@@ -105,6 +105,15 @@
                             "Type": "checkbox",
                             "Default": false,
                             "Tooltip": "Show each mod's default text instead of translations.\nMCM's own menus still follow the game language.\nRequires a game restart.",
+                            "VisibleIf": {
+                                "Conditions": [
+                                    {
+                                        "ExpectedValue": "99",
+                                        "SettingId": "debug_level",
+                                        "Operator": ">="
+                                    }
+                                ]
+                            },
                             "Handles": {
                                 "NameHandle": "hea1f7a28g08d8g4fabga873gf7a6f364731e",
                                 "TooltipHandle": "hf03a5af4g799dg4ba9g84eeg7afae7c67531"
