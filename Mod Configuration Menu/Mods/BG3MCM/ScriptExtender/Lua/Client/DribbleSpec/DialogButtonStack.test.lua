@@ -64,7 +64,7 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         ctx.stub(IMGUIHelpers, "AddTooltip", function() end)
         local parent, popup = FakePopupParent()
         return setmetatable({
-            Widget = { Group = parent, ModUUID = "mod", Setting = { Id = "list" }, Enabled = true, Elements = { {} } },
+            Widget = { Group = parent, ModUUID = "mod", Setting = { Id = "list", GetId = function() return "list" end }, Enabled = true, Elements = { {} } },
         }, ListV2IMGUIWidget), popup
     end
 
