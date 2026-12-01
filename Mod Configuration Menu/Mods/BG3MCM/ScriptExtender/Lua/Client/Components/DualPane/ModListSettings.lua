@@ -7,10 +7,10 @@ local FEEDBACK_SUCCESS = Color.NormalizedRGBA(0, 200, 0, 1)
 
 -- Display order, starting with the default
 local SORT_CHOICES = {
-    { mode = "alphabetical", handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a01b2c3" },
-    { mode = "manual", handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a02b2c3" },
-    { mode = "recent", handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a03b2c3" },
-    { mode = "frequent", handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a04b2c3" },
+    { mode = ModListPreferences.SORT_ALPHABETICAL, handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a01b2c3" },
+    { mode = ModListPreferences.SORT_MANUAL, handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a02b2c3" },
+    { mode = ModListPreferences.SORT_RECENT, handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a03b2c3" },
+    { mode = ModListPreferences.SORT_FREQUENT, handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a04b2c3" },
 }
 
 ---@class ModListSettings

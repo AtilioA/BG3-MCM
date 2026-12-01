@@ -24,6 +24,11 @@
 KeybindingCaptureSession = {}
 KeybindingCaptureSession.__index = KeybindingCaptureSession
 
+---@type KeybindingCaptureDevice
+KeybindingCaptureSession.DEVICE_KEYBOARD = "Keyboard"
+---@type KeybindingCaptureDevice
+KeybindingCaptureSession.DEVICE_MOUSE = "Mouse"
+
 ---@type table<string, KeybindingCaptureState>
 local CaptureState = { Listening = "listening", AwaitingRelease = "awaiting-release", Closed = "closed" }
 
@@ -190,35 +195,54 @@ end
 function KeybindingCaptureSession:HandleKeyInput(e)
     local key = tostring(e.Key):upper()
     local claimed = self.ClaimedInput
-    if claimed and claimed.Device == "Keyboard" and e.Event == "KeyUp" and key == claimed.Input then
+    if
+        claimed
+        and claimed.Device == KeybindingCaptureSession.DEVICE_KEYBOARD
+        and e.Event == KeybindingsRegistry.EVENT_KEY_UP
+        and key == claimed.Input
+    then
         claimEvent(e)
         self:Close(Reason.Released)
         return
     end
 
     if KeybindingManager:IsActiveModifier(key) then
-        if (e.Event == "KeyDown" or e.Event == "KeyUp") and not e.Repeat then self:NotifyModifiersChanged() end
+        if
+            (e.Event == KeybindingsRegistry.EVENT_KEY_DOWN or e.Event == KeybindingsRegistry.EVENT_KEY_UP)
+            and not e.Repeat
+        then
+            self:NotifyModifiersChanged()
+        end
         return
     end
 
-    if self.State ~= CaptureState.Listening or e.Event ~= "KeyDown" or e.Repeat then return end
+    if self.State ~= CaptureState.Listening or e.Event ~= KeybindingsRegistry.EVENT_KEY_DOWN or e.Repeat then return end
 
     claimEvent(e)
     if key == "ESCAPE" then
-        self:AwaitRelease("Keyboard", key, { kind = "cancelled", reason = Reason.Escape })
+        self:AwaitRelease(KeybindingCaptureSession.DEVICE_KEYBOARD, key, { kind = "cancelled", reason = Reason.Escape })
         return
     end
 
     local binding = key == "BACKSPACE" and { Key = "", ModifierKeys = {} }
         or { Key = key, ModifierKeys = InputCallbackManager.GetHeldModifiers() }
-    self:AwaitRelease("Keyboard", key, { kind = "binding", binding = binding, reason = Reason.Selected })
+    self:AwaitRelease(
+        KeybindingCaptureSession.DEVICE_KEYBOARD,
+        key,
+        { kind = "binding", binding = binding, reason = Reason.Selected }
+    )
 end
 
 ---Handles mouse capture and records one binding outcome.
 ---@param e EclLuaMouseButtonEventParams
 function KeybindingCaptureSession:HandleMouseInput(e)
     local claimed = self.ClaimedInput
-    if claimed and claimed.Device == "Mouse" and not e.Pressed and e.Button == claimed.Input then
+    if
+        claimed
+        and claimed.Device == KeybindingCaptureSession.DEVICE_MOUSE
+        and not e.Pressed
+        and e.Button == claimed.Input
+    then
         claimEvent(e)
         self:Close(Reason.Released)
         return
@@ -228,12 +252,16 @@ function KeybindingCaptureSession:HandleMouseInput(e)
     -- Unsupported buttons bind to nothing. Claim both edges so the click never reaches the game.
     if e.Button < KeybindingManager.MOUSE_BUTTON_MIN or e.Button > KeybindingManager.MOUSE_BUTTON_MAX then
         claimEvent(e)
-        self:AwaitRelease("Mouse", e.Button, { kind = "cancelled", reason = Reason.UnsupportedButton })
+        self:AwaitRelease(
+            KeybindingCaptureSession.DEVICE_MOUSE,
+            e.Button,
+            { kind = "cancelled", reason = Reason.UnsupportedButton }
+        )
         return
     end
 
     claimEvent(e)
-    self:AwaitRelease("Mouse", e.Button, {
+    self:AwaitRelease(KeybindingCaptureSession.DEVICE_MOUSE, e.Button, {
         kind = "binding",
         binding = { Button = e.Button, ModifierKeys = InputCallbackManager.GetHeldModifiers() },
         reason = Reason.Selected,

@@ -268,14 +268,17 @@ end
 ---@param ranks ModListGroupRanks
 ---@return boolean
 local function comparesFirst(a, b, mode, ranks)
-    if mode == "manual" then
+    if mode == ModListPreferences.SORT_MANUAL then
         local aPosition, bPosition = ranks.positions[a.id], ranks.positions[b.id]
         if aPosition and bPosition then return aPosition < bPosition end
         if aPosition or bPosition then return aPosition ~= nil end
-    elseif mode == "frequent" and ranks.count[a.id] ~= ranks.count[b.id] then
+    elseif mode == ModListPreferences.SORT_FREQUENT and ranks.count[a.id] ~= ranks.count[b.id] then
         return ranks.count[a.id] > ranks.count[b.id]
     end
-    if (mode == "recent" or mode == "frequent") and ranks.last[a.id] ~= ranks.last[b.id] then
+    if
+        (mode == ModListPreferences.SORT_RECENT or mode == ModListPreferences.SORT_FREQUENT)
+        and ranks.last[a.id] ~= ranks.last[b.id]
+    then
         return ranks.last[a.id] > ranks.last[b.id]
     end
     local aName, bName = a.name:lower(), b.name:lower()
@@ -730,7 +733,7 @@ local function groupingHidesPlacement(plan, order)
         if entry.id == plan.item.id and plan.pinned ~= nil then pinned = plan.pinned == true end
         table.insert(entries, entry:CloneWithPinned(pinned))
     end
-    sortResolvedGroup(entries, order, { mode = "manual", foldersFirst = true, usage = {} }, true)
+    sortResolvedGroup(entries, order, { mode = ModListPreferences.SORT_MANUAL, foldersFirst = true, usage = {} }, true)
     ---@type integer|nil, integer|nil
     local itemIndex, targetIndex
     for index, entry in ipairs(entries) do
@@ -773,7 +776,7 @@ function ModListState:Move(item, source, destination, target, resolved)
     local plan, reason = planMove(item, source, destination, target, resolved)
     if not plan then return false, reason end
     local sameGroup = source == destination
-    local switchesToManual = sameGroup and self.preferences:GetSortMode() ~= "manual"
+    local switchesToManual = sameGroup and self.preferences:GetSortMode() ~= ModListPreferences.SORT_MANUAL
     -- Groups that hold both folders and mods can hide a cross-kind drop under Folders first.
     local mayConflict = sameGroup
         and plan.destinationGroup.canContainFolders

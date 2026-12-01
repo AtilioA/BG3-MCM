@@ -24,7 +24,7 @@ end
 ---@param profile string The profile name
 ---@return string The localized button label
 local function getDeleteProfileButtonLabel(profile)
-    if profile == "Default" then
+    if profile == ProfileManager.DEFAULT_PROFILE then
         return Ext.Loca.GetTranslatedString("hfdf59b69495c4aeca03f38977a00a69d431c")
     else
         local newString = VCString:InterpolateLocalizedMessage(
@@ -91,7 +91,7 @@ function UIProfileManager:UpdateDeleteProfileButton(deleteProfileButton, profile
     if not deleteProfileButton then return end
     local currentProfile = profile or ProfileService:GetCurrentProfile()
     deleteProfileButton.Label = getDeleteProfileButtonLabel(currentProfile)
-    deleteProfileButton.Visible = (currentProfile ~= "Default")
+    deleteProfileButton.Visible = (currentProfile ~= ProfileManager.DEFAULT_PROFILE)
 end
 
 ---Set up the delete profile button click handler
@@ -102,14 +102,14 @@ function UIProfileManager:SetupDeleteProfileButton(deleteProfileButton, profileC
 
     deleteProfileButton.OnClick = function()
         local currentProfile = ProfileService:GetCurrentProfile()
-        if currentProfile == "Default" then
+        if currentProfile == ProfileManager.DEFAULT_PROFILE then
             MCMWarn(0, "Cannot delete the default profile.")
             return
         end
 
         -- Delete the current profile and switch to Default
         ProfileService:DeleteProfile(currentProfile)
-        ProfileService:SetProfile("Default")
+        ProfileService:SetProfile(ProfileManager.DEFAULT_PROFILE)
 
         -- Update UI
         if profileCombo then
@@ -117,7 +117,7 @@ function UIProfileManager:SetupDeleteProfileButton(deleteProfileButton, profileC
             if profiles then
                 profileCombo.Options = profiles.Profiles or {}
                 profileCombo.SelectedIndex = 0 -- Select Default profile (first in list)
-                self:UpdateDeleteProfileButton(deleteProfileButton, "Default")
+                self:UpdateDeleteProfileButton(deleteProfileButton, ProfileManager.DEFAULT_PROFILE)
             end
         end
     end

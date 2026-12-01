@@ -22,7 +22,7 @@ local INPUT_CLEANUP_GAME_STATES = {
 }
 
 -- Table to hold pending callback registrations.
----@type { modUUID: string, actionId: string, callback: function, eventType: string|nil }[]
+---@type { modUUID: string, actionId: string, callback: function, eventType: KeybindingEventType|nil }[]
 InputCallbackManager._PendingKeybindingCallbacks = {}
 -- Emit once keybindings are loaded.
 ---@type ReplaySubject
@@ -33,7 +33,7 @@ InputCallbackManager.KeybindingsLoadedSubject = RX.ReplaySubject.Create(1)
 ---@param modUUID string The mod's unique identifier.
 ---@param actionId string The key of the action.
 ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) The raw input event callback.
----@param eventType? string Optional event type: "KeyDown", "KeyUp", or nil for both (backward compatible)
+---@param eventType? KeybindingEventType Optional event type: "KeyDown", "KeyUp", or nil for both (backward compatible)
 function InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback, eventType)
     if InputCallbackManager._KeybindingsLoaded then
         InputCallbackManager.RegisterKeybinding(modUUID, actionId, callback, eventType)
@@ -104,7 +104,7 @@ end
 ---@param actionId string The key of the action.
 ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) The raw key-down or mouse-press callback.
 function InputCallbackManager.SetKeyDownCallback(modUUID, actionId, callback)
-    InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback, "KeyDown")
+    InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback, KeybindingsRegistry.EVENT_KEY_DOWN)
 end
 
 --- Registers a keybinding callback for KeyUp events only.
@@ -112,7 +112,7 @@ end
 ---@param actionId string The key of the action.
 ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) The raw key-up or mouse-release callback.
 function InputCallbackManager.SetKeyUpCallback(modUUID, actionId, callback)
-    InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback, "KeyUp")
+    InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback, KeybindingsRegistry.EVENT_KEY_UP)
 end
 
 --- Initializes the manager: subscribes to global events and routes them into RX streams.
@@ -124,13 +124,19 @@ function InputCallbackManager.Initialize()
     Ext.Events.KeyInput:Subscribe(function(e)
         local key = tostring(e.Key):upper()
         if KeybindingManager:IsActiveModifier(key) then
-            if e.Event == "KeyDown" then
+            if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN then
                 InputCallbackManager._HeldModifiers[key] = true
-            elseif e.Event == "KeyUp" then
+            elseif e.Event == KeybindingsRegistry.EVENT_KEY_UP then
                 InputCallbackManager._HeldModifiers[key] = nil
             end
         end
-        if KeybindingCaptureSession.ConsumeClaimedRelease("Keyboard", key, e.Event == "KeyUp") then
+        if
+            KeybindingCaptureSession.ConsumeClaimedRelease(
+                KeybindingCaptureSession.DEVICE_KEYBOARD,
+                key,
+                e.Event == KeybindingsRegistry.EVENT_KEY_UP
+            )
+        then
             e:PreventAction()
             return
         end
@@ -138,7 +144,13 @@ function InputCallbackManager.Initialize()
         InputCallbackManager._KeyInputSubject:OnNext(e)
     end)
     Ext.Events.MouseButtonInput:Subscribe(function(e)
-        if KeybindingCaptureSession.ConsumeClaimedRelease("Mouse", e.Button, not e.Pressed) then
+        if
+            KeybindingCaptureSession.ConsumeClaimedRelease(
+                KeybindingCaptureSession.DEVICE_MOUSE,
+                e.Button,
+                not e.Pressed
+            )
+        then
             e:PreventAction()
             return
         end
@@ -162,7 +174,7 @@ end
 --- @param modUUID string
 --- @param actionId string
 --- @param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams)
---- @param eventType? string Optional event type: "KeyDown", "KeyUp", or nil for both
+--- @param eventType? KeybindingEventType Optional event type: "KeyDown", "KeyUp", or nil for both
 --- @return boolean
 function InputCallbackManager.RegisterKeybinding(modUUID, actionId, callback, eventType)
     return KeybindingsRegistry.RegisterCallback(modUUID, actionId, "KeyboardMouse", callback, eventType)

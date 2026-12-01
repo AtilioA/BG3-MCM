@@ -98,12 +98,18 @@ local function sanitizeHandles(value, contextLabel, defaultTable)
     return value or defaultTable
 end
 
+---@alias LegacyBooleanString "true"|"false"
+---@type LegacyBooleanString
+local LEGACY_BOOL_TRUE = "true"
+---@type LegacyBooleanString
+local LEGACY_BOOL_FALSE = "false"
+
 ---@param value unknown
 ---@return unknown
 local function coerceLegacyBoolean(value)
-    if value == "true" then
+    if value == LEGACY_BOOL_TRUE then
         return true
-    elseif value == "false" then
+    elseif value == LEGACY_BOOL_FALSE then
         return false
     end
     return value
@@ -113,8 +119,8 @@ end
 local function coerceLegacyBooleanOptions(tbl)
     if type(tbl) ~= "table" then return end
     for key, value in pairs(tbl) do
-        if LegacyCompat.CoercedBooleanFields[key] and (value == "true" or value == "false") then
-            tbl[key] = value == "true"
+        if LegacyCompat.CoercedBooleanFields[key] and (value == LEGACY_BOOL_TRUE or value == LEGACY_BOOL_FALSE) then
+            tbl[key] = value == LEGACY_BOOL_TRUE
         end
     end
 end

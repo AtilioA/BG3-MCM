@@ -6,7 +6,7 @@
 ---@field currentProfile string
 ---@field profiles ProfileListData
 ProfileService = {
-    currentProfile = "Default",
+    currentProfile = ProfileManager.DEFAULT_PROFILE,
     profiles = {},
 }
 
@@ -40,7 +40,7 @@ function ProfileService:SetProfile(profileName)
         end
     end
 
-    if exists or profileName == "Default" then
+    if exists or profileName == ProfileManager.DEFAULT_PROFILE then
         self.currentProfile = profileName
         MCMAPI:SetProfile(profileName)
         return true
@@ -81,7 +81,7 @@ end
 ---@param profileName string
 ---@return boolean success
 function ProfileService:DeleteProfile(profileName)
-    if not profileName or profileName == "" or profileName == "Default" then return false end
+    if not profileName or profileName == "" or profileName == ProfileManager.DEFAULT_PROFILE then return false end
 
     -- Check if profile exists
     local exists = false
@@ -98,7 +98,7 @@ function ProfileService:DeleteProfile(profileName)
         MCMAPI:DeleteProfile(profileName)
 
         -- If we're deleting the current profile, switch to Default
-        if self.currentProfile == profileName then self:SetProfile("Default") end
+        if self.currentProfile == profileName then self:SetProfile(ProfileManager.DEFAULT_PROFILE) end
 
         -- Update local cache
         self:GetProfiles()

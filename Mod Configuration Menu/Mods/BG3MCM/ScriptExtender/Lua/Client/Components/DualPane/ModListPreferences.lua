@@ -99,6 +99,15 @@ ModListPreferences = _Class:Create("ModListPreferences", nil, {
     warnedInvalid = false,
 })
 
+---@type ModListSortMode
+ModListPreferences.SORT_ALPHABETICAL = "alphabetical"
+---@type ModListSortMode
+ModListPreferences.SORT_MANUAL = "manual"
+---@type ModListSortMode
+ModListPreferences.SORT_RECENT = "recent"
+---@type ModListSortMode
+ModListPreferences.SORT_FREQUENT = "frequent"
+
 --- Register the preferences variable; no default, because Store writes defaults to the file immediately
 ---@param store MCMStoreAPI
 ---@return ModListPreferences
@@ -151,7 +160,7 @@ end
 
 ---@return ModListSortMode
 function ModListPreferences:GetSortMode()
-    return self:read().SortMode or "alphabetical"
+    return self:read().SortMode or ModListPreferences.SORT_ALPHABETICAL
 end
 
 ---@return boolean
@@ -203,7 +212,7 @@ end
 function ModListPreferences:ApplyReorder(switchToManual, clearFoldersFirst)
     if not switchToManual and not clearFoldersFirst then return true end
     return self:changeView(function(preferences)
-        if switchToManual then preferences.SortMode = "manual" end
+        if switchToManual then preferences.SortMode = ModListPreferences.SORT_MANUAL end
         if clearFoldersFirst then preferences.FoldersFirst = false end
     end)
 end
@@ -258,7 +267,8 @@ function ModListPreferences:RefreshRanks()
     local preferences = self:read()
     local mode = preferences.SortMode
     local sequence = (preferences.Usage or {}).Sequence or 0
-    local changed = (mode == "recent" or mode == "frequent") and sequence ~= ((self.frozenUsage or {}).Sequence or 0)
+    local changed = (mode == ModListPreferences.SORT_RECENT or mode == ModListPreferences.SORT_FREQUENT)
+        and sequence ~= ((self.frozenUsage or {}).Sequence or 0)
     self.frozenUsage = nil
     return changed
 end
