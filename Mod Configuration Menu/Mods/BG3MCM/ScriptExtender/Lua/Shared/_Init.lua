@@ -3,20 +3,14 @@ local function updateLoca()
         local fileName = string.format("Localization/English/%s.xml", file)
         local contents
 
-        -- Catches other LoadFile IO errors; a missing file returns nil. The error is dropped, see the disabled log below.
-        local success, err = pcall(function()
+        -- Catches other LoadFile IO errors; a missing file returns nil. The error is deliberately not logged.
+        local success = pcall(function()
             contents = Ext.IO.LoadFile(fileName, "data")
         end)
 
-        if not success then
-            -- MCMWarn(2, "Error loading loca file: " .. err)
-            return
-        end
+        if not success then return end
 
-        if not contents then
-            -- MCMWarn(1, "Failed to load loca file: " .. fileName)
-            return
-        end
+        if not contents then return end
 
         for line in string.gmatch(contents, "([^\r\n]+)\r*\n") do
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')

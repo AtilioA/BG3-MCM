@@ -190,9 +190,6 @@ function EventButtonIMGUIWidget:CreateWidgetElements()
     -- Register for callbacks via RX when widget is created
     -- This allows for callbacks to be registered even if the button hasn't been created yet
     self:RegisterCallbackSub()
-
-    -- Initialize button enabled state based on current registry (not necessary since we already subscribe to registry changes)
-    -- self:UpdateButtonState(EventButtonRegistry.GetRegistry())
 end
 
 function EventButtonIMGUIWidget:GetCooldown()
@@ -401,8 +398,6 @@ end
 function EventButtonIMGUIWidget:InitActionStream()
     self._actionSubject = RX.Subject.Create()
     self._actionSubscription = self._actionSubject:Subscribe(function(event)
-        -- Only do the following if no feedback was set by mod authors
-        -- self:_HandleActionFeedback(event)
         self:_HandleActionCooldown(event)
     end)
 end

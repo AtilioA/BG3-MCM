@@ -91,9 +91,6 @@ function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
     -- Select the target tab
     targetTab.SetSelected = true
 
-    -- Set focus on the tab (IMGUI object doesn't have that method)
-    -- if targetTab.SetFocus then
-    -- targetTab:SetFocus()
     if targetTab.StatusFlags then targetTab.StatusFlags = { "Focused" } end
 
     -- Trigger the tab's OnActivate callback if it exists

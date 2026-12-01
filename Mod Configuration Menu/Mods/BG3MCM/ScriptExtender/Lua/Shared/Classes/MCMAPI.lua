@@ -391,21 +391,8 @@ function MCMAPI:ResetSettingValue(settingId, modUUID, clientRequest)
         )
     else
         self:SetSettingValue(settingId, defaultValue, modUUID, not shouldEmitEvent)
-        -- NetChannels.MCM_SETTING_RESET:Broadcast({
-        --     modUUID = modUUID,
-        --     settingId = settingId,
-        --     defaultValue = defaultValue
-        -- })
     end
 end
-
---- Reset all settings for a mod to their default values
--- function MCMAPI:ResetAllSettings(modUUID)
---     local modBlueprint = self.blueprints[modUUID]
---     local defaultSettings = Blueprint:GetDefaultSettingsFromBlueprint(modBlueprint)
-
---     ModConfig:UpdateAllSettingsForMod(modUUID, defaultSettings)
--- end
 
 --- Registers a callback for an event button
 ---@param modUUID string The UUID of the mod
@@ -604,22 +591,3 @@ function MCMAPI:ShowEventButtonFeedback(modUUID, settingId, message, feedbackTyp
 
     return success
 end
-
--- UNUSED since profile management currently calls shared code
--- --- Message handler for when the (IMGUI) client requests a new profile to be created
--- Ext.RegisterNetListener("MCM_Client_Request_Create_Profile", function(_, payload)
---     local payload = Ext.Json.Parse(payload)
---     local newProfileName = payload.profileName
-
---     MCMDebug(1, "Will create a new profile named " .. newProfileName)
---     MCMAPI:CreateProfile(newProfileName)
--- end)
-
--- --- Message handler for when the (IMGUI) client requests a profile to be deleted
--- Ext.RegisterNetListener("MCM_Client_Request_Delete_Profile", function(_, payload)
---     local payload = Ext.Json.Parse(payload)
---     local profileToDelete = payload.profileName
-
---     MCMDebug(1, "Will delete the profile named " .. profileToDelete)
---     MCMAPI:DeleteProfile(profileToDelete)
--- end)

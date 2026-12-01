@@ -14,10 +14,6 @@ function Gamepad.IsPlayerUsingGamepad(playerIndex)
 
     -- Check if player has a device assigned
     return inputManager.PlayerDevices[playerIndex + 1] == 1
-
-    -- Check the device ID
-    -- local deviceId = inputManager.PlayerDeviceIDs[playerIndex + 1]
-    -- return deviceId ~= 65535 and deviceId ~= 256 and deviceId ~= 1
 end
 
 function Gamepad.IsEntityControllerMode(entity)
