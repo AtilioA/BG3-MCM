@@ -87,8 +87,9 @@ D.describe(
 
         --- Replaces the registry's subject and widget map, so no test touches the live coordinator
         ---@param ctx table
-        ---@return table world subject (a real BehaviorSubject), widgets, warnings, errors, tooltips, cooldowns
+        ---@return { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm: fun(), tooltipThrows: boolean|nil } world subject (a real BehaviorSubject), widgets, warnings, errors, tooltips, cooldowns
         local function IsolatedWorld(ctx)
+            ---@type { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm: fun(), tooltipThrows: boolean|nil }
             local world = {
                 subject = BehaviorSubject.Create({}),
                 registry = {},
@@ -204,6 +205,7 @@ D.describe(
             end)
             ctx.stub(EventButtonRegistry.GetSubject(), "OnNext", function() end)
             local original = EventButtonRegistry.Registry[MOD_UUID]
+            ---@type EventButtonRegistryEntry
             local entry = { eventButtonCallback = function() end }
             EventButtonRegistry.Registry[MOD_UUID] = { [SETTING_ID] = entry }
 
@@ -244,7 +246,9 @@ D.describe(
                 local world = IsolatedWorld(ctx)
                 local first = NewWidget()
                 local second = NewWidget()
+                ---@type string|nil
                 local feedback
+                ---@param message string
                 second.UpdateFeedback = function(_, message)
                     feedback = message
                 end
@@ -282,6 +286,7 @@ D.describe(
             D.test("stops deliveries, unregisters the widget and destroys its group", function(ctx)
                 local world = IsolatedWorld(ctx)
                 local widget = NewWidget()
+                ---@type { DestroyCalls: integer }
                 local group = widget.Widget.Group
 
                 widget:Destroy()
@@ -379,6 +384,7 @@ D.describe(
                 local widget = NewWidget()
 
                 widget:UpdateFeedback("Done", "success", 1)
+                ---@type { Label: string, DestroyCalls: integer }
                 local label = widget._actionFeedbackLabel
                 D.expect(label.Label).toBe("Done")
 
@@ -393,6 +399,7 @@ D.describe(
                 local widget = NewWidget()
 
                 widget:UpdateFeedback("Done", "success", 1)
+                ---@type { Label: string, DestroyCalls: integer }
                 local label = widget._actionFeedbackLabel
                 D.expect(label.Label).toBe("Done")
 

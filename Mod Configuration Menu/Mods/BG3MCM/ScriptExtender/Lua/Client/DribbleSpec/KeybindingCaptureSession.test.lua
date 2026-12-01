@@ -49,8 +49,10 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         }
     end
 
+    ---@type table|nil
     local originalWindow
     local capturedWindow = false
+    ---@type table|nil
     local heldModifiersBefore
     local ownsCaptureState = false
 

@@ -42,6 +42,7 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
     ---@return nil
     local function Cleanup()
         local registry = KeybindingsRegistry.GetRegistry()
+        ---@cast registry table<string, table[]>
         registry[MOD_A] = nil
         registry[MOD_B] = nil
         KeybindingsRegistry.GetSubject():OnNext(registry)
@@ -77,6 +78,7 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
         ---@cast action KeybindingUIAction
 
         -- One shared fetch, reused across rows.
+        ---@type NativeKeybindingsResult
         local nativeData = NativeKeybindings.GetAll()
         nativeEventName = "NativeFly"
 

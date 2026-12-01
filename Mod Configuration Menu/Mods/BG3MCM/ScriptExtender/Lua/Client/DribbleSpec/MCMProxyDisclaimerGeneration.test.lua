@@ -4,6 +4,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     local MOD_UUID = "00000000-0000-0000-0000-00000000E025"
     local DISCLAIMER_HANDLE = "h99e6c7f6eb9c43238ca27a89bb45b9690607"
 
+    ---@type table|nil, ReplaySubject
     local savedDualPane, savedUIReady
 
     D.beforeEach(function()
@@ -141,7 +142,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     end)
 
     D.test("clears the disclaimer before inserting with the request arguments", function(ctx)
+        ---@type { disclaimers: { Label: string }[], inserts: table[], onInsert: (fun())|nil }
         local view = FakeView("A")
+        ---@type string|nil
         local labelAtInsert
         view.onInsert = function()
             labelAtInsert = view.disclaimers[1].Label

@@ -5,7 +5,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     --- In-memory stand-in for MCM.Store, so tests never touch the player's MCM_state.json
     ---@class LeftPaneMenuFakeStore : MCMStoreAPI
     ---@field values table
-    ---@param values? table Initial Store values, e.g. { UI = ... }
+    ---@param values? table<string, table|false|nil> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return LeftPaneMenuFakeStore store
     local function FakeStore(values, unreadable)
@@ -938,6 +938,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     D.test("dropping a folder on another folder reorders Main", function()
         local first = { kind = "folder", id = "first", items = {} }
         local second = { kind = "folder", id = "second", items = {} }
+        ---@type table|nil
         local moved
         local pane = setmetatable({
             resolved = { main = { first, second }, hidden = {} },
