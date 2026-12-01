@@ -51,9 +51,9 @@ end
 
 --- Update values for the MCM window
 ---@param settingId string The ID of the setting to update
----@param value any The new value of the setting
+---@param _value any The new value of the setting
 ---@param modUUID string The UUID of the mod
-function IMGUIAPI:UpdateMCMWindowValues(settingId, value, modUUID)
+function IMGUIAPI:UpdateMCMWindowValues(settingId, _value, modUUID)
     if modUUID ~= ModuleUUID then return end
 
     -- The font is global, so it must not depend on the MCM window existing
@@ -177,8 +177,8 @@ function IMGUIAPI:OpenMCMWindow(playSound)
 end
 
 --- Closes the MCM window.
---- @param playSound boolean Whether to play a sound effect when closing the window.
-function IMGUIAPI:CloseMCMWindow(playSound)
+--- @param _playSound boolean Whether to play a sound effect when closing the window.
+function IMGUIAPI:CloseMCMWindow(_playSound)
     if not MCM_WINDOW then
         MCMWarn(0, "Tried to close MCM window, but it doesn't exist")
         return

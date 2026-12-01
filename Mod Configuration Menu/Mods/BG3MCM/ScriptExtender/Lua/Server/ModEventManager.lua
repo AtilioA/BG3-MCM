@@ -1,7 +1,7 @@
 -- Server-only operations extend the shared ModEventManager table.
 
 --- Send a legacy net message to a specific user
----@param userID number
+---@param userID integer
 ---@param channel string
 ---@param payload table|any
 ---@return boolean sent

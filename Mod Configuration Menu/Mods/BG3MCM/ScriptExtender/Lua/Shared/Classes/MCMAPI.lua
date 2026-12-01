@@ -407,7 +407,12 @@ end
 ---@param settingId string The ID of the event button setting
 ---@param callback function The callback function to be executed when the event button is clicked
 ---@return boolean success Whether the callback was successfully registered
+-- bg3-lint: allow BG3-MOVABLE -- shared API; server callers get the guarded early return
 function MCMAPI:RegisterEventButtonCallback(modUUID, settingId, callback)
+    if not Ext.IsClient() then
+        MCMWarn(0, "Event buttons are client-only. Cannot register event button callback.")
+        return false
+    end
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot register event button callback.")
         return false
@@ -444,7 +449,12 @@ end
 ---@param modUUID string
 ---@param settingId string
 ---@return boolean success
+-- bg3-lint: allow BG3-MOVABLE -- shared API; server callers get the guarded early return
 function MCMAPI:UnregisterEventButtonCallback(modUUID, settingId)
+    if not Ext.IsClient() then
+        MCMWarn(0, "Event buttons are client-only. Cannot unregister event button callback.")
+        return false
+    end
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot unregister event button callback.")
         return false
@@ -470,7 +480,12 @@ end
 ---@param disabled boolean Whether the button should be disabled
 ---@param tooltipText? string Optional tooltip text to show when disabled
 ---@return boolean success True if the state was updated successfully
+-- bg3-lint: allow BG3-MOVABLE -- shared API; server callers get the guarded early return
 function MCMAPI:SetEventButtonDisabled(modUUID, settingId, disabled, tooltipText)
+    if not Ext.IsClient() then
+        MCMWarn(0, "Event buttons are client-only. Cannot set event button disabled state.")
+        return false
+    end
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot set event button disabled state.")
         return false
@@ -513,7 +528,12 @@ end
 ---@param modUUID string The UUID of the mod that owns the button
 ---@param settingId string The ID of the event button setting
 ---@return boolean|nil isDisabled True if disabled, false if enabled, nil if button not found
+-- bg3-lint: allow BG3-MOVABLE -- shared API; server callers get the guarded early return
 function MCMAPI:IsEventButtonDisabled(modUUID, settingId)
+    if not Ext.IsClient() then
+        MCMWarn(0, "Event buttons are client-only. Cannot get event button disabled state.")
+        return nil
+    end
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get event button disabled state.")
         return nil

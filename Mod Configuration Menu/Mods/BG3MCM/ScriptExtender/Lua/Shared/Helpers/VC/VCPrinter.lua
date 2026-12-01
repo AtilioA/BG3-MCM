@@ -77,7 +77,7 @@ end
 function Printer:Colorize(text, fontColor, backgroundColor)
     local fr, fg, fb = table.unpack(fontColor or self.FontColor)
     local br, bg, bb = table.unpack(backgroundColor or self.BackgroundColor)
-    return string.format("\x1b[38;2;%s;%s;%s;48;2;%s;%s;%sm%s", fr, fg, fb, br, bg, bb, text)
+    return string.format("\27[38;2;%s;%s;%s;48;2;%s;%s;%sm%s", fr, fg, fb, br, bg, bb, text)
 end
 
 function Printer:ToggleApplyColor()
@@ -110,12 +110,7 @@ end
 
 function Printer:PrintTest(debugLevel, ...)
     if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
-        else
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
-        end
+        local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
 
@@ -132,12 +127,7 @@ end
 
 function Printer:PrintWarning(debugLevel, ...)
     if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
-        else
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
-        end
+        local s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
 
@@ -154,12 +144,7 @@ end
 
 function Printer:PrintError(debugLevel, ...)
     if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
-        else
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
-        end
+        local s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
 
@@ -176,12 +161,7 @@ end
 
 function Printer:PrintDeprecation(debugLevel, ...)
     if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
-        else
-            s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
-        end
+        local s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
 
@@ -198,12 +178,7 @@ end
 
 function Printer:PrintDebug(debugLevel, ...)
     if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
-        else
-            s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
-        end
+        local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
 

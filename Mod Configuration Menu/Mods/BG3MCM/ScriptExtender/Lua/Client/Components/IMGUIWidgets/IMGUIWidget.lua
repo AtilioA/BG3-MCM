@@ -52,12 +52,12 @@ function IMGUIWidget:GetIconSizes(multiplier)
     return { iconSize, iconSize }
 end
 
----@param group ExtuiTreeParent
----@param setting BlueprintSetting
----@param initialValue MCMSettingValue
----@param modUUID string
+---@param _group ExtuiTreeParent
+---@param _setting BlueprintSetting
+---@param _initialValue MCMSettingValue
+---@param _modUUID string
 ---@return IMGUIWidget|nil
-function IMGUIWidget:new(group, setting, initialValue, modUUID)
+function IMGUIWidget:new(_group, _setting, _initialValue, _modUUID)
     error(
         "This is an abstract class and cannot be instantiated directly. IMGUIWidget:New() must be overridden in a derived class"
     )
@@ -161,7 +161,7 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     return widget
 end
 
-function IMGUIWidget:UpdateCurrentValue(value)
+function IMGUIWidget:UpdateCurrentValue(_value)
     error("IMGUIWidget:UpdateCurrentValue must be overridden in a derived class")
 end
 
@@ -174,9 +174,9 @@ end
 
 --- Extract the value from the widget's OnChange event
 --- This must be implemented by each widget subclass to properly handle its specific event structure
---- @param value unknown The value from the OnChange event
+--- @param _value unknown The value from the OnChange event
 --- @return MCMSettingValue The extracted value
-function IMGUIWidget:GetOnChangeValue(value)
+function IMGUIWidget:GetOnChangeValue(_value)
     error("IMGUIWidget:GetOnChangeValue must be overridden in a derived class")
 end
 

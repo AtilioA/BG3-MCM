@@ -6,7 +6,7 @@
 
 ---@class FilteredElements
 ---@field element ElementTable
----@field indexInElements number
+---@field indexInElements integer
 
 ---@class ListV2IMGUIWidget: IMGUIWidget
 ---@field Widget ListV2IMGUIWidget.Widget
@@ -148,7 +148,7 @@ function ListV2IMGUIWidget:ShowDeleteAllConfirmationPopup()
     -- Check if the popup group exists and destroy it if it does
     xpcall(function()
         if self.Widget.ConfirmationPopup then self.Widget.ConfirmationPopup:Destroy() end
-    end, function(err) end)
+    end, function(_err) end)
 
     -- Create a new group for popup confirmation
     self.Widget.ConfirmationPopup = self.Widget.Group:AddPopup("ConfirmDeleteAllPopup")
@@ -290,7 +290,7 @@ end
 
 ---Renders a single table row for an element
 ---@param imguiTable any The IMGUI table to which the row is added (replace `any` with the actual table type if known)
----@param entry { element: ElementTable, indexInElements: number } The entry containing the element and its index
+---@param entry { element: ElementTable, indexInElements: integer } The entry containing the element and its index
 ---@return nil
 function ListV2IMGUIWidget:RenderTableRow(imguiTable, entry)
     local element = entry.element
@@ -343,7 +343,7 @@ end
 
 ---Adds the move up and move down buttons to a table row
 ---@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
----@param indexInElements number The current index of the element in the list
+---@param indexInElements integer The current index of the element in the list
 ---@param element ElementTable The element to move
 ---@return nil
 function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
@@ -413,7 +413,7 @@ end
 
 ---Adds the remove button to a table row
 ---@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
----@param indexInElements number The current index of the element in the list
+---@param indexInElements integer The current index of the element in the list
 ---@param element ElementTable The element to remove
 ---@return nil
 function ListV2IMGUIWidget:AddRemoveButton(tableRow, indexInElements, element)
@@ -976,7 +976,7 @@ function ListV2IMGUIWidget:ShowResetConfirmationPopup(setting, ModUUID)
     -- Check if the popup group exists and destroy it if it does
     xpcall(function()
         if self.Widget.ResetConfirmationPopup then self.Widget.ResetConfirmationPopup:Destroy() end
-    end, function(err) end)
+    end, function(_err) end)
 
     -- Create a new group for popup confirmation
     self.Widget.ResetConfirmationPopup = self.Widget.Group:AddPopup("ConfirmResetPopup")

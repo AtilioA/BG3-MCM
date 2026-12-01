@@ -99,7 +99,7 @@ Ext.Events.ControllerButtonInput:Subscribe(handleControllerInput)
 
 -- Common handler for configs payloads
 -- REFACTOR: consolidate with InitClientMCM
-local function onConfigsReceived(mods, profiles)
+local function onConfigsReceived(mods, _profiles)
     if _hasReceivedConfigPayload and _hasReceivedConfigPayload == true then
         MCMDebug(1, "Received duplicate MCM config payload; skipping redundant client initialization")
         return

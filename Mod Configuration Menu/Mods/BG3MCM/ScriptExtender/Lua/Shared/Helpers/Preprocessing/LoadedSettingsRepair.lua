@@ -124,13 +124,11 @@ function LoadedSettingsRepair:RemoveDeprecatedKeys(blueprint, settings)
     end)
 
     for key, value in pairs(settings) do
-        if not validSettings[key] then
-            if type(value) == "table" and next(value) == nil then
-                -- Preserve the old flattening holdover until JSON cleanup semantics are changed
-            else
-                MCMWarn(2, "Removing deprecated setting: %s", key)
-                settings[key] = nil
-            end
+        -- Preserve the old flattening holdover (empty tables) until JSON cleanup semantics are changed
+        local isFlatteningHoldover = type(value) == "table" and next(value) == nil
+        if not validSettings[key] and not isFlatteningHoldover then
+            MCMWarn(2, "Removing deprecated setting: %s", key)
+            settings[key] = nil
         end
     end
 end

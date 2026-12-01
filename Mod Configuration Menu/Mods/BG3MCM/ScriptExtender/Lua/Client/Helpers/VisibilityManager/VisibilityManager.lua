@@ -127,8 +127,8 @@ end
 --- Handles a setting update event by re-evaluating all registered UI elements that depend on the updated setting.
 --- @param modUUID string - The mod's unique identifier.
 --- @param settingId string - The ID of the setting that was updated.
---- @param value any - The new value (evaluation still uses MCMRendering to fetch the current value).
-function VisibilityManager.handleSettingUpdate(modUUID, settingId, value)
+--- @param _value any - The new value (evaluation still uses MCMRendering to fetch the current value).
+function VisibilityManager.handleSettingUpdate(modUUID, settingId, _value)
     --- Defer evaluation by one tick to ensure MCMRendering is up-to-date.
     VCTimer:OnTicks(1, function()
         local modElements = VisibilityManager.registered[modUUID]

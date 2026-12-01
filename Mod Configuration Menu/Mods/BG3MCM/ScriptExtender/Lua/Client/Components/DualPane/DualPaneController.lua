@@ -51,6 +51,7 @@ ICON_DETACH = "ico_popup_d"
 
 -- Get proportion of screen size based on working number for 4K
 -- TODO: Generate dynamic expanded target when SE adds support for calculating text width
+---@return number
 TARGET_WIDTH_EXPANDED = function()
     return MCM.Get("sidebar_width")
 end
@@ -67,6 +68,7 @@ local RX = {
     TimerScheduler = Ext.Require("Lib/reactivex/schedulers/timerscheduler.lua"),
 }
 
+---@return number
 function GetAnimationDuration()
     return MCM.Get("animation_duration")
 end
@@ -678,7 +680,7 @@ function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
 end
 
 -- Helper called from LeftPane buttons.
-function DualPaneController:SwitchVisibleContent(button, uuid)
+function DualPaneController:SwitchVisibleContent(_button, uuid)
     self:SetVisibleFrame(uuid)
     self.leftPane:SetActiveItem(uuid)
 end
