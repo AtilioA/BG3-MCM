@@ -228,10 +228,37 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             items = { { kind = "mod", id = MOD_A, name = "A" } },
             members = { MOD_A },
         })
-        D.expect(#popup.items).toBe(3)
+        D.expect(#popup.items).toBe(4)
         popup.items[2].OnClick()
         D.expect(store.values.UI.Folders.f).toBe(nil)
         D.expect(store.values.UI.Mods[MOD_A].Folder).toBe(false)
+    end)
+
+    D.test("folder menu hides and shows a folder and resets its window expansion state", function()
+        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } } } })
+        local popup = FakePopup()
+        local pane = setmetatable({
+            expandedGroups = { f = true },
+            parent = {
+                AddPopup = function()
+                    return popup
+                end,
+            },
+            visibility = ModListState:New(store),
+            mods = {},
+            RebuildModEntries = function() end,
+        }, LeftPane)
+        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", hidden = false, items = {}, members = {} })
+        D.expect(#popup.items).toBe(4)
+        popup.items[4].OnClick()
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+        D.expect(pane.expandedGroups.f).toBeNil()
+
+        pane.expandedGroups.f = true
+        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", hidden = true, items = {}, members = {} })
+        popup.items[4].OnClick()
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBeNil()
+        D.expect(pane.expandedGroups.f).toBeNil()
     end)
 
     D.test("blank sidebar menu only creates folders", function()
@@ -250,7 +277,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         pane.OpenFolderNamePopup = function(_, folder, mod)
             opened = folder == nil and mod == nil
         end
-        pane:OpenFolderMenu({ kind = "folder", id = "Main", name = "Main list" })
+        pane:OpenBlankSpaceMenu()
         D.expect(#popup.items).toBe(1)
         popup.items[1].OnClick()
         D.expect(opened).toBe(true)
@@ -861,7 +888,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         local widgets = {}
-        pane:RenderModListItems(FakeContainer(widgets), resolved.main, "Main", false, {})
+        pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
         local header = widgets[1]
         D.expect(header.CanDrag).toBe(false)
         header.OnDragDrop(header, { UserData = { kind = "mod", id = MOD_B, group = "Main" } })
@@ -885,12 +912,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             createModEntries = function() end,
             RebuildModEntries = function() end,
         }, LeftPane)
-        pane.RenderModListGroup = function(_, id)
-            targets[id] = {}
-            return targets[id]
+        pane.RenderModListGroup = function(_, group)
+            targets[group.id] = {}
+            return targets[group.id]
         end
         local widgets = {}
-        pane:RenderModListItems(FakeContainer(widgets), resolved.main, "Main", false, {})
+        pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
         for _, widget in ipairs(widgets) do
             targets[widget.kind] = widget
         end
@@ -936,11 +963,20 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     end)
 
     D.test("dropping a folder on another folder reorders Main", function()
-        local first = { kind = "folder", id = "first", items = {} }
-        local second = { kind = "folder", id = "second", items = {} }
+        local first = ModListFolderEntry:New({ id = "first", name = "First" })
+        local second = ModListFolderEntry:New({ id = "second", name = "Second" })
+        local mainGroup = ModListGroup:New({
+            id = "Main",
+            items = { first, second },
+            canContainFolders = true,
+        })
         local moved
         local pane = setmetatable({
-            resolved = { main = { first, second }, hidden = {} },
+            resolved = {
+                main = mainGroup.items,
+                hidden = {},
+                groups = { Main = mainGroup, first = first:ToGroup(), second = second:ToGroup() },
+            },
             visibility = {
                 Move = function(_, dragged, from, destination, target)
                     moved = { dragged, from, destination, target }
@@ -962,11 +998,21 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         D.expect(moved).toEqual({ second, "Main", "Main", first })
     end)
 
-    D.test("dropping a folder into Hidden refuses nesting without saving", function()
-        local folder = { kind = "folder", id = "folder", items = {} }
+    D.test("dropping a folder into another folder refuses nesting without saving", function()
+        local folder = ModListFolderEntry:New({ id = "folder", name = "Folder" })
+        local other = ModListFolderEntry:New({ id = "other", name = "Other" })
+        local mainGroup = ModListGroup:New({
+            id = "Main",
+            items = { folder, other },
+            canContainFolders = true,
+        })
         local refusal
         local pane = setmetatable({
-            resolved = { main = { folder }, hidden = {} },
+            resolved = {
+                main = mainGroup.items,
+                hidden = {},
+                groups = { Main = mainGroup, folder = folder:ToGroup(), other = other:ToGroup() },
+            },
             visibility = {
                 Move = function()
                     error("nested folder must not be saved")
@@ -987,9 +1033,140 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@cast uiSource ExtuiStyledRenderable
         ---@cast uiTarget ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiSource, "folder", "folder", "Main")
-        pane:ConfigureModListDrag(uiTarget, "group", "Hidden", "Hidden")
+        pane:ConfigureModListDropTarget(uiTarget, "group", "other", "other")
         target.OnDragDrop(target, source)
         D.expect(refusal).toBe("nested")
+    end)
+
+    D.test("dropping a folder onto Hidden hides it and clears its expansion state", function()
+        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } } } })
+        local state = ModListState:New(store)
+        local resolved = state:Resolve({})
+        local rebuilt = false
+        local pane = setmetatable({
+            expandedGroups = { f = true },
+            resolved = resolved,
+            visibility = state,
+            mods = {},
+            RebuildModEntries = function()
+                rebuilt = true
+            end,
+        }, LeftPane)
+        ---@type FakeStyledRenderable
+        local source = {}
+        ---@type FakeStyledRenderable
+        local target = {}
+        local uiSource, uiTarget = source, target
+        ---@cast uiSource ExtuiStyledRenderable
+        ---@cast uiTarget ExtuiStyledRenderable
+        pane:ConfigureModListDrag(uiSource, "folder", "f", "Main")
+        pane:ConfigureModListDrag(uiTarget, "group", "Hidden", "Hidden")
+        target.OnDragDrop(target, source)
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+        D.expect(pane.expandedGroups.f).toBeNil()
+        D.expect(rebuilt).toBe(true)
+    end)
+
+    D.test("hidden folders render collapsed inside Hidden mods and reset when Hidden collapses", function(ctx)
+        local widgets = {}
+        ctx.stub(IMGUIHelpers, "DestroyChildren", function() end)
+        local store = FakeStore({
+            UI = { Folders = { f = { Name = "HiddenFolder", HiddenFromList = true } } },
+            ModListPreferences = { SortMode = "manual" },
+        })
+        local writes = 0
+        local set = store.Set
+        store.Set = function(var, value)
+            writes = writes + 1
+            return set(var, value)
+        end
+        local pane = setmetatable({
+            parent = {},
+            modEntriesGroup = FakeContainer(widgets),
+            expandedGroups = {},
+            visibility = ModListState:New(store),
+            createModEntries = function() end,
+        }, LeftPane)
+        pane:RebuildModEntries({})
+
+        local hiddenHeader, hiddenBox, folderHeader, folderBox
+        for index, widget in ipairs(widgets) do
+            if widget.kind == "tree" and widget.Label:find("HiddenFolder", 1, true) then
+                folderHeader = widget
+                folderBox = widgets[index + 1]
+            elseif widget.kind == "tree" then
+                hiddenHeader = widget
+                hiddenBox = widgets[index + 1]
+            end
+        end
+        assert(hiddenHeader and hiddenBox and folderHeader and folderBox)
+        -- Hidden mods and its nested hidden folder both start collapsed
+        D.expect(hiddenBox.Visible).toBe(false)
+        D.expect(folderBox.Visible).toBe(false)
+
+        -- Expanding Hidden reveals the collapsed hidden folder without writing preferences
+        hiddenHeader.OnExpand()
+        D.expect(hiddenBox.Visible).toBe(true)
+        D.expect(folderBox.Visible).toBe(false)
+        D.expect(writes).toBe(0)
+
+        -- Expanding the hidden folder does not write to CollapsedFolders
+        folderHeader.OnExpand()
+        D.expect(folderBox.Visible).toBe(true)
+        D.expect(writes).toBe(0)
+
+        -- Collapsing Hidden resets nested hidden folders back to collapsed
+        pane.RebuildModEntries = function() end
+        hiddenHeader.OnCollapse()
+        D.expect(pane.expandedGroups.Hidden).toBe(false)
+        D.expect(pane.expandedGroups.f).toBeNil()
+        D.expect(pane:isGroupExpanded("f")).toBe(false)
+    end)
+
+    D.test("hidden mods header counts standalone hidden mods plus mods inside hidden folders", function(ctx)
+        local MOD_C = "00000000-0000-0000-0000-00000000C003"
+        local widgets = {}
+        ctx.stub(IMGUIHelpers, "DestroyChildren", function() end)
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "HiddenFolder", HiddenFromList = true } },
+                Mods = {
+                    [MOD_A] = { HiddenFromList = true },
+                    [MOD_B] = { Folder = "f" },
+                    [MOD_C] = { Folder = "f" },
+                },
+            },
+            ModListPreferences = { SortMode = "manual" },
+        })
+        local mods = {}
+        for _, id in ipairs({ MOD_A, MOD_B, MOD_C }) do
+            mods[id] = {
+                blueprint = {
+                    GetModName = function()
+                        return id
+                    end,
+                    GetHiddenFromList = function()
+                        return false
+                    end,
+                    GetListFolder = function()
+                        return nil
+                    end,
+                },
+            }
+        end
+        ctx.stub(MCMUtils, "SortModsByName", function()
+            return { MOD_A, MOD_B, MOD_C }
+        end)
+        local pane = setmetatable({
+            parent = {},
+            modEntriesGroup = FakeContainer(widgets),
+            expandedGroups = {},
+            visibility = ModListState:New(store),
+            createModEntries = function() end,
+        }, LeftPane)
+        pane:RebuildModEntries(mods)
+        D.expect(pane.hiddenModsHeader.Label)
+            .toBe(VCString:InterpolateLocalizedMessage("h31b35bbef8544e26b213f5a93c926ecc7865", 3))
     end)
 
     D.test("dragging a folder mod reveals only its group's main-list destination", function(ctx)
@@ -1167,7 +1344,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 visibility = ModListState:New(FakeStore()),
             }, LeftPane)
             if kind == "folder" then
-                pane:OpenFolderMenu({ kind = "folder", id = "Main", name = "Main list" })
+                pane:OpenBlankSpaceMenu()
             else
                 pane:OpenModEntryMenu(ModuleUUID, false)
             end
@@ -1195,7 +1372,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             visibility = ModListState:New(FakeStore()),
             resolved = { main = {} },
         }, LeftPane)
-        pane:OpenFolderMenu({ kind = "folder", id = "Main", name = "Main" })
+        pane:OpenBlankSpaceMenu()
         local row = popup.items[1]
         row.OnHoverEnter()
         D.expect(held).toBe(true)
@@ -1355,7 +1532,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         local widgets = {}
-        pane:RenderModListItems(FakeContainer(widgets), resolved.main, "Main", false, {})
+        pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
         widgets[1].OnDragDrop(widgets[1], { UserData = { kind = "mod", id = MOD_A, group = "Main" } })
         local after = state:Resolve(mods)
         D.expect(after.main[1].id).toBe(ModuleUUID)

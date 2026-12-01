@@ -893,4 +893,90 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             D.expect(store.values.UI.Order.Main).toContain(ABSENT_MOD)
         end)
     end)
+
+    D.test("hiding and showing a folder moves it with its members between Main and Hidden", function()
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Utilities" } },
+                Mods = { [MOD_A] = { Folder = "f" }, [MOD_B] = { Folder = "f", HiddenFromList = true } },
+            },
+        })
+        local state = ModListState:New(store)
+        local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" }, { id = MOD_C, name = "C" } }
+
+        local before = state:Resolve(mods)
+        local folder = before.main[2]
+        D.expect(state:SetHidden("f", true, "folder", folder)).toBe(true)
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+
+        local hiddenResult = state:Resolve(mods)
+        D.expect(#hiddenResult.main).toBe(1)
+        D.expect(hiddenResult.main[1].id).toBe(MOD_C)
+        D.expect(#hiddenResult.hidden).toBe(2)
+        local hiddenFolder
+        for _, entry in ipairs(hiddenResult.hidden) do
+            if entry.kind == "folder" then hiddenFolder = entry end
+        end
+        assert(hiddenFolder)
+        D.expect(hiddenFolder.id).toBe("f")
+        D.expect(hiddenFolder.hidden).toBe(true)
+        D.expect(#hiddenFolder.items).toBe(1)
+        D.expect(hiddenFolder.items[1].id).toBe(MOD_A)
+
+        D.expect(state:SetHidden("f", false, "folder", hiddenFolder)).toBe(true)
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBeNil()
+        local shownResult = state:Resolve(mods)
+        D.expect(#shownResult.main).toBe(2)
+        D.expect(#shownResult.hidden).toBe(1)
+    end)
+
+    D.test("hiding a virtual folder materializes it and keeps its author association", function()
+        local store = FakeStore()
+        local state = ModListState:New(store)
+        local mods = { { id = MOD_A, name = "A" } }
+        local defaults = { [MOD_A] = { ListFolder = "Libraries" } }
+
+        local result = state:Resolve(mods, defaults)
+        local folder = result.main[1]
+        D.expect(state:SetHidden(folder.id, true, "folder", folder)).toBe(true)
+        D.expect(store.values.UI.Folders[folder.id]).toEqual({
+            Name = "Libraries",
+            Suggested = "Libraries",
+            HiddenFromList = true,
+        })
+
+        local reloaded = state:Resolve(mods, defaults)
+        D.expect(#reloaded.main).toBe(0)
+        D.expect(reloaded.hidden[1].id).toBe(folder.id)
+        D.expect(reloaded.hidden[1].items[1].id).toBe(MOD_A)
+    end)
+
+    D.test("folders move between Main and Hidden, reject nesting, and clean Hidden order on delete", function()
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "First" }, g = { Name = "Second" } },
+                Mods = { [MOD_A] = { Folder = "f" } },
+            },
+        })
+        local state = ModListState:New(store)
+        local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
+
+        local resolved = state:Resolve(mods)
+        local folderF = resolved.main[2]
+        D.expect(state:Move(folderF, "Main", "g", nil, resolved)).toBe(false)
+        D.expect(state:Move(folderF, "Main", "Hidden", nil, resolved)).toBe(true)
+        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+
+        local inHidden = state:Resolve(mods)
+        D.expect(inHidden.hidden[1].id).toBe("f")
+        -- Drag a mod into the hidden folder
+        D.expect(state:Move(inHidden.main[1], "Main", "f", nil, inHidden)).toBe(true)
+        D.expect(store.values.UI.Mods[MOD_B].Folder).toBe("f")
+        D.expect(store.values.UI.Mods[MOD_B].HiddenFromList).toBe(false)
+
+        -- Delete hidden folder cleans Hidden order
+        D.expect(state:DeleteFolder("f", { MOD_A, MOD_B })).toBe(true)
+        D.expect(store.values.UI.Order.Hidden).toEqual({})
+        D.expect(store.values.UI.Folders.f).toBeNil()
+    end)
 end)
