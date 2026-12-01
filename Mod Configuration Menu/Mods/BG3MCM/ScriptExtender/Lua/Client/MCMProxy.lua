@@ -42,6 +42,7 @@ end
 ---@param tabId? string Blueprint TabId of the target tab; matches the tab regardless of language
 ---@return fun(gameState: any) handleGameState
 function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
+    ---@type ExtuiTabItem|nil, ExtuiText|nil
     local disclaimerTab, disclaimerElement
     local inserted = false
     return function(gameState)

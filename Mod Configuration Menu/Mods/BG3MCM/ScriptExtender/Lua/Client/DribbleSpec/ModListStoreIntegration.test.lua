@@ -46,6 +46,7 @@ local function ReadFile(path)
 end
 
 D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_sorting", "client", "unit" } }, function()
+    ---@type { Isolate: fun(self: table, ctx: table), Restore: fun(self: table), emittedEvents: table[], sentToServer: table[] }
     local fixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
 
     D.beforeEach(function(ctx)
@@ -80,6 +81,7 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
     ---@return fun() allow Lets every later write succeed
     -- bg3-lint: allow BG3-ENGINE-WRITE -- the SaveFile result is the contract under test, and the Sandbox already stubs this function
     local function FailSaves(ctx, failFrom)
+        ---@type table<string, integer>, function, boolean
         local attempts, sandboxSave, failing = {}, Ext.IO.SaveFile, true
         ctx.stub(Ext.IO, "SaveFile", function(path, content)
             attempts[path] = (attempts[path] or 0) + 1
@@ -183,6 +185,7 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
     end)
 
     D.test("TestFailedRollbackReportsPartialAndTheStateOnDisk", function(ctx)
+        ---@type string[]
         local warnings = {}
         ctx.stub(_G, "MCMWarn", function(_, message)
             table.insert(warnings, message)
@@ -239,10 +242,12 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
         D.expect(state.preferences:RecordOpen(MOD_A)).toBe(true)
         D.expect(state:SetPinned(MOD_B, true)).toBe(true)
 
+        ---@type { SortMode: ModListSortMode, FoldersFirst: boolean, Usage: { Mods: table<string, ModListUsageRecord> } }
         local preferences = ReadFile(PREFERENCES_PATH)[PREFERENCES_VAR]
         D.expect(preferences.SortMode).toBe("recent")
         D.expect(preferences.FoldersFirst).toBe(true)
         D.expect(preferences.Usage.Mods[MOD_A].Count).toBe(1)
+        ---@type { Order: table<string, string[]>, Mods: table<string, SavedModListChoice> }
         local layout = ReadFile(LAYOUT_PATH)[LAYOUT_VAR]
         D.expect(layout.Order.Main).toEqual({ MOD_A, "x", MOD_B, "y" })
         D.expect(layout.Mods[MOD_B].Pinned).toBe(true)

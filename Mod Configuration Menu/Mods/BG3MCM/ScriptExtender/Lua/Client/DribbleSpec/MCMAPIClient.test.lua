@@ -1,9 +1,13 @@
 local TableInjector = Ext.Require("Shared/Helpers/MCM/GlobalTable/TableInjector.lua")
 
 D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
+    ---@type table|nil
     local originalMCMAPIMods
+    ---@type table|nil
     local originalModConfigMods
+    ---@type table<string, ModSettings>
     local originalClientMods
+    ---@type integer|nil
     local subscriptionIndex
 
     D.beforeEach(function()
@@ -44,6 +48,7 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
             settingsValues = { [settingId] = true },
         }
         local receivedEvents = {}
+        ---@cast receivedEvents MCM_Setting_Saved_Payload[]
 
         MCMAPI.mods = { [modUUID] = mod }
         ModConfig.mods = { [modUUID] = mod }
@@ -55,6 +60,7 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
         subscriptionIndex = ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(eventData)
             table.insert(receivedEvents, eventData)
         end)
+        ---@type MCMTable
         local publicMCM = TableInjector.injectSharedMCMTable({}, modUUID)
 
         local initialValue = publicMCM.Get(settingId)
@@ -98,11 +104,13 @@ D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } },
             MCMAPI.mods = original
         end)
         MCMAPI.mods = { [uuid] = { blueprint = blueprint, settingsValues = { list = current } } }
+        ---@type { id: string, value: table, modUUID: string, emit: boolean }
         local sent
         ctx.stub(MCMProxy, "SetSettingValue", function(_, id, value, modUUID, _, emit)
             sent = { id = id, value = value, modUUID = modUUID, emit = emit }
             return { accepted = true }
         end)
+        ---@type MCMTable
         local facade = TableInjector.injectSharedMCMTable({}, uuid)
         D.expect(
             facade.List.SetEnabled({ listSettingId = "list", itemName = "one", enabled = false, shouldEmitEvent = true })

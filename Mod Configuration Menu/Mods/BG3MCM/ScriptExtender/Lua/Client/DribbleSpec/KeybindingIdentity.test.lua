@@ -29,6 +29,7 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
         }, { __index = KeybindingV2IMGUIWidget })
         ---@cast widget KeybindingV2IMGUIWidget
         widget:RenderKeybindingTables()
+        ---@type table, table
         local first, second = group.Children[1], group.Children[2]
         D.expect(first.IDContext).toBe(a .. "_CollapsingHeader")
         D.expect(second.IDContext).toBe(b .. "_CollapsingHeader")

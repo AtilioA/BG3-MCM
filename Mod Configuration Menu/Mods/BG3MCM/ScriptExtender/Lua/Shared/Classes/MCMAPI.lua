@@ -261,7 +261,7 @@ function MCMAPI:GetSettingValue(settingId, modUUID)
 end
 
 --- Get the names of all settings in the mod settings table
----@param modSettingsTable table The mod settings table
+---@param modSettingsTable table<string, MCMSettingValue> The mod settings table
 ---@return string[] The names of all settings
 function MCMAPI:GetSettingsIDs(modSettingsTable)
     local settingIDs = {}

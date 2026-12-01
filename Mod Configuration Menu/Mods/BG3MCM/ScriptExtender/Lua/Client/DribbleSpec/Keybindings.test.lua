@@ -28,7 +28,9 @@ local ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
 
 D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit" } }, function()
     local TEST_MOD_UUID = "00000000-0000-0000-0000-000000000042"
+    ---@type { loaded: boolean|nil, subscribed: boolean|nil, pending: table, subject: ReplaySubject }|nil
     local inputCallbackState
+    ---@type table|nil
     local heldModifiersBefore
     local registryBefore
     local ownsInputState = false
@@ -127,6 +129,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         if not ownsInputState then return end
         ownsInputState = false
         local registry = KeybindingsRegistry.GetRegistry()
+        ---@cast registry table<string, table[]>
         for modUUID in pairs(registry) do
             registry[modUUID] = nil
         end
@@ -156,6 +159,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         heldModifiersBefore = InputCallbackManager._HeldModifiers
         InputCallbackManager._HeldModifiers = {}
         local registry = KeybindingsRegistry.GetRegistry()
+        ---@cast registry table<string, table[]>
         registryBefore = {}
         for modUUID, actions in pairs(registry) do
             registryBefore[modUUID] = actions
@@ -248,6 +252,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
     D.test("applies authoritative keyboard mouse and unbound values", function()
         RegisterActions({ MouseAction("authoritative", { Button = 7, ModifierKeys = {} }) })
+        ---@type { keyboardBinding: KeybindingKeyboardBinding|nil, mouseBinding: KeybindingMouseBinding|nil, enabled: boolean, allowConflict: boolean }
         local entry = KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID]["authoritative"]
 
         KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "authoritative", {
@@ -283,6 +288,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
     D.test("does not clear a binding when the authoritative value is missing", function()
         RegisterActions({ MouseAction("missing-authority", { Button = 7, ModifierKeys = {} }) })
+        ---@type { keyboardBinding: KeybindingKeyboardBinding|nil, mouseBinding: KeybindingMouseBinding|nil, enabled: boolean, allowConflict: boolean }
         local entry = KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID]["missing-authority"]
 
         D.expect(KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "missing-authority", nil)).toBeFalsy()
@@ -293,6 +299,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
     D.test("does not clear a binding on a rejected save without an old value", function()
         RegisterActions({ MouseAction("rejected-save", { Button = 7, ModifierKeys = {} }) })
+        ---@type { keyboardBinding: KeybindingKeyboardBinding|nil, mouseBinding: KeybindingMouseBinding|nil, enabled: boolean, allowConflict: boolean }
         local entry = KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID]["rejected-save"]
 
         Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Throw({
@@ -310,6 +317,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
     D.test("rolls back a rejected save to its authoritative old value", function()
         RegisterActions({ MouseAction("authoritative-rejection", { Button = 7, ModifierKeys = {} }) })
+        ---@type { keyboardBinding: KeybindingKeyboardBinding|nil, mouseBinding: KeybindingMouseBinding|nil, enabled: boolean, allowConflict: boolean }
         local entry = KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID]["authoritative-rejection"]
 
         Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Throw({
@@ -798,6 +806,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             return { Public = {}, Internal = {} }
         end)
 
+        ---@type KeybindingCaptureSession|nil
         local capturedSession
         local startCapture = KeybindingCaptureSession.Start
         ctx.stub(KeybindingCaptureSession, "Start", function(options)
@@ -972,6 +981,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             subject = InputCallbackManager.KeybindingsLoadedSubject,
         }
 
+        ---@type ReplaySubject
         local subject = ReplaySubject.Create(1)
         InputCallbackManager._KeybindingsLoaded = false
         InputCallbackManager._KeybindingsLoadedSubscribed = false
@@ -1024,6 +1034,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             MouseAction("first", { Button = 10, ModifierKeys = modifiers }, true),
             MouseAction("second", { Button = 10, ModifierKeys = modifiers }, false),
         })
+        ---@type table[]
         local calls = {}
         KeybindingsRegistry.RegisterCallback(
             TEST_MOD_UUID,

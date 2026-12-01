@@ -4,6 +4,7 @@ NotificationPreferences = _Class:Create("NotificationPreferences", nil, {
     NotificationPreferencesFilePath = "notification_preferences.json",
 })
 
+---@return table<string, table<string, table<string, any>>>
 function NotificationPreferences:LoadUserPreferences()
     local data = JsonLayer:LoadJSONFile(self.NotificationPreferencesFilePath)
     return data or {}
@@ -12,7 +13,7 @@ end
 --- Stores the user preference for a notification
 --- @param notificationKey string The unique identifier for the notification
 --- @param modKey string|nil The key of the mod (optional)
---- @param preferenceValue table The preference value to store
+--- @param preferenceValue table<string, any> The preference value to store
 local function storeUserPreference(notificationKey, modKey, preferenceValue)
     if notificationKey == nil or preferenceValue == nil then return end
 

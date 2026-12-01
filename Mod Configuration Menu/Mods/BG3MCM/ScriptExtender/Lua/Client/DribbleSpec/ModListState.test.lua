@@ -8,7 +8,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     --- In-memory stand-in for MCM.Store, so tests never touch the player's MCM_state.json
     ---@class ModListStateFakeStore : MCMStoreAPI
     ---@field values table
-    ---@param values? table Initial Store values, e.g. { UI = ... }
+    ---@param values? table<string, table|false> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return ModListStateFakeStore store
     local function FakeStore(values, unreadable)
@@ -34,6 +34,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     ---@param choices table<string, boolean> Mod UUID -> HiddenFromList
     ---@return table ui
     local function UIWithChoices(choices)
+        ---@type table<string, { HiddenFromList: boolean }>
         local mods = {}
         for modUUID, hidden in pairs(choices) do
             mods[modUUID] = { HiddenFromList = hidden }
@@ -42,6 +43,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end
 
     local function resolve(state, ids, defaults)
+        ---@type ModListInput[], table<string, ModListAuthorDefaults>
         local mods, author = {}, {}
         for _, id in ipairs(ids) do
             table.insert(mods, { id = id, name = id })
@@ -288,6 +290,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             })
             local state = ModListState:New(store)
             local result = state:Resolve({})
+            ---@type ResolvedModListEntry, ResolvedModListEntry
             local dragged, target
             for _, folder in ipairs(result.main) do
                 if folder.id == "f" then
@@ -443,6 +446,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(result.main[1].id).toBe(MOD_B)
         D.expect(state:Move(result.main[1], "Main", "f", nil, result)).toBe(true)
         result = state:Resolve(mods)
+        ---@type ResolvedModListEntry, ResolvedModListEntry
         local folder, other
         for _, entry in ipairs(result.main) do
             if entry.id == "f" then folder = entry end
@@ -753,6 +757,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local state = ModListState:New(store)
         local mods = { { id = ModuleUUID, name = "MCM" }, { id = MOD_A, name = "A" } }
         local result = state:Resolve(mods)
+        ---@type { Mods: table<string, SavedModListChoice> }
         local before = table.deepcopy(store.values.UI)
         D.expect(state:SetHidden(ModuleUUID, true)).toBe(false)
         D.expect(state:UseDefault(ModuleUUID)).toBe(false)
@@ -813,6 +818,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             return ids
         end
 
+        ---@return table<string, SavedModListChoice>
         local function pinnedChoices()
             return { [MOD_A] = { Pinned = true }, [MOD_B] = { Pinned = true }, [MOD_C] = { Pinned = true } }
         end

@@ -31,6 +31,7 @@ MessageBox = {}
 local function CreateResponseHandler(box, callbackField)
     local generation = box.PopupGeneration
     return function()
+        ---@type function|nil
         local callback = box[callbackField]
         if callback then callback() end
         -- The callback may have shown a replacement popup, which must stay open

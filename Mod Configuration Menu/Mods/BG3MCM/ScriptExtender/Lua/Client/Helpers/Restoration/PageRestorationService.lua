@@ -50,6 +50,7 @@ function PageRestorationService:RestoreLastModPage()
 
     -- Get the last mod UUID from config
     local config = Config:getCfg()
+    ---@type string|nil
     local lastModUUID = config.lastUsedPage
 
     -- Check if the lastModUUID is empty or nil (e.g.: was never set)

@@ -1,5 +1,8 @@
 ---@class DialogService
-DialogService = { cache = {} }
+DialogService = {
+    ---@type table<string, MessageBox>
+    cache = {},
+}
 
 ---Show or re-open a confirmation dialog
 ---@param modUUID string
@@ -12,6 +15,7 @@ DialogService = { cache = {} }
 ---@return any MessageBox instance
 function DialogService:Confirm(modUUID, key, parentGroup, title, message, onOk, onCancel)
     local id = modUUID .. "_" .. key
+    ---@type MessageBox|nil
     local box = self.cache[id]
     if not box then
         box = MessageBox:Create(
@@ -33,6 +37,7 @@ end
 ---@param key string
 function DialogService:Destroy(modUUID, key)
     local id = modUUID .. "_" .. key
+    ---@type MessageBox|nil
     local box = self.cache[id]
     if box then
         box:Close()

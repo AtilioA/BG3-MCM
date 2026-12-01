@@ -12,12 +12,14 @@ local function evaluateSingleCondition(modUUID, operator, expectedValue)
 end
 
 D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
+    ---@type { modUUID: string, widget: table, hadModElements: boolean, clientMods: table }|nil
     local visibilityFixture
 
     D.afterEach(function()
         if not visibilityFixture then return end
         MCMClientState.mods = visibilityFixture.clientMods
 
+        ---@type table<table, VisibleIfDefinition|string>|nil
         local modElements = VisibilityManager.registered[visibilityFixture.modUUID]
         if modElements then
             modElements[visibilityFixture.widget] = nil
@@ -125,6 +127,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
         local settingId = "__visibility_manager_test_setting__"
         local values = { [modUUID] = false, [otherModUUID] = false }
         local deferred = {}
+        ---@type table<table, VisibleIfDefinition|string>|nil
         local modElements = VisibilityManager.registered[modUUID]
         local widget = { Visible = nil }
         visibilityFixture = {
@@ -152,6 +155,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
         })
         D.expect(widget.Visible).toBe(false)
 
+        ---@type { Throw: fun(self: table, payload: table) }
         local settingSaved = Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]
         values[modUUID] = true
         settingSaved:Throw({ modUUID = modUUID, settingId = settingId, value = true })

@@ -1,4 +1,5 @@
 D.describe("MCM initialization isolation", { tags = { "initialization", "client", "unit" } }, function()
+    ---@type boolean|nil
     local initializedBefore
     D.beforeEach(function()
         initializedBefore = InputCallbackManager._initialized

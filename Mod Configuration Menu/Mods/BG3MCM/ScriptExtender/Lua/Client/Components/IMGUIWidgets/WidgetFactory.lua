@@ -1,3 +1,4 @@
+---@type table<string, boolean>
 local warnedDeprecation = {}
 
 local function warnDeprecation(deprecatedSettingType, modUUID, newType)

@@ -100,7 +100,7 @@ function NativeKeybindings.GetAll()
     end
 
     --- Processes a single binding and validates it
-    ---@param binding table The binding to process
+    ---@param binding NativeKeybindingBinding The binding to process
     ---@return table|nil The processed binding or nil if invalid
     local function processBinding(binding)
         if not binding or not binding.InputId or binding.InputId == "" then return nil end
@@ -134,6 +134,7 @@ function NativeKeybindings.GetAll()
     ---@return NativeKeybindingBinding[]
     local function extractBindings(def)
         local eventId = tostring(def.EventID)
+        ---@type NativeKeybindingBinding[]
         local eventBindings = inputBindings[eventId] or {}
         local bindings = {}
         for _, binding in ipairs(eventBindings) do
@@ -185,6 +186,7 @@ function NativeKeybindings.GetAll()
 end
 
 --- Sort helper
+---@param list NativeKeybinding[]
 function NativeKeybindings.SortKeybindings(list)
     table.sort(list, function(a, b)
         local catA = a.CategoryName or ""
@@ -250,6 +252,7 @@ function NativeKeybindings.GetByCategory()
     local keybindings = NativeKeybindings.GetAll()
 
     local function groupByCategory(kbList)
+        ---@type table<string, NativeKeybinding[]>
         local byCategory = {}
         for _, kb in ipairs(kbList) do
             local category = kb.CategoryName
@@ -266,8 +269,11 @@ function NativeKeybindings.GetByCategory()
         Internal = groupByCategory(keybindings.Internal or {}),
     }
 
-    -- Filter out empty categories
+    --- Filter out empty categories
+    ---@param categories table<string, NativeKeybinding[]>
+    ---@return table<string, NativeKeybinding[]>
     local function filterEmptyCategories(categories)
+        ---@type table<string, NativeKeybinding[]>
         local filtered = {}
         for category, bindings in pairs(categories) do
             if #bindings > 0 then filtered[category] = bindings end

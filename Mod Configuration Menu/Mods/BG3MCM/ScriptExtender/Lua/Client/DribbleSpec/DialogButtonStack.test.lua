@@ -26,7 +26,7 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         }, popup
     end
 
-    ---@param popup table
+    ---@param popup { buttons: table[], spacing: number[]|nil }
     ---@param count integer
     local function ExpectStack(popup, count)
         D.expect(#popup.buttons).toBe(count)

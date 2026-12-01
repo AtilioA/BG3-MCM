@@ -42,6 +42,11 @@ function MCMRendering:SetClientStateValue(settingId, value, modUUID)
     self:UpdateSettingValue(mod, settingId, value, modUUID)
 end
 
+--- Update the client-side and server-side value of one setting
+---@param mod ModSettings The settings entry of the mod
+---@param settingId string The ID of the setting
+---@param value any The new value of the setting
+---@param modUUID string The UUID of the mod
 function MCMRendering:UpdateSettingValue(mod, settingId, value, modUUID)
     -- Update client values for the setting
     mod.settingsValues[settingId] = value
@@ -345,7 +350,7 @@ function MCMRendering:CreateMainTable()
 end
 
 --- Add a spacing dummy that is hidden when its visibility condition fails
----@param parent ExtuiGroup
+---@param parent ExtuiTreeParent
 ---@param modUUID string The UUID of the mod
 ---@param visibleIf string|VisibleIfConditionGroup|nil Visibility condition, or "" when none
 ---@param height integer
@@ -364,6 +369,7 @@ function MCMRendering:RenderMenuPageContent(modUUID)
     local modSettings = self.mods[modUUID].settingsValues
     local blueprintTabs = modBlueprint:GetTabs() or {}
     local hasBlueprintTabs = #blueprintTabs > 0
+    ---@type ExtuiGroup|nil
     local uiGroupMod = DualPane.rightPane:GetModGroup(modUUID)
     if not uiGroupMod then
         uiGroupMod = DualPane.rightPane:CreateModGroup(
@@ -399,6 +405,7 @@ function MCMRendering:RenderMenuPageContent(modUUID)
     else
         -- Render root settings directly when blueprint has no tabs
         local rootSettings = modBlueprint:GetSettings() or {}
+        ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
         local settingGroups = {}
         for _, setting in ipairs(rootSettings) do
             local group = self:CreateModMenuSetting(uiGroupMod, setting, modSettings, modUUID)
@@ -468,6 +475,7 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
         end
     elseif #tabSettings > 0 then
         -- Gather setting groups to add dummy separators (which makes them go away if visibility conditions are not met)
+        ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
         local settingGroups = {}
         for _, setting in ipairs(tabSettings) do
             local group = self:CreateModMenuSetting(imguiTab, setting, modSettings, modUUID)
@@ -488,7 +496,7 @@ end
 
 --- Create a new section for a mod in the MCM
 ---@param sectionIndex number The index of the section
----@param modGroup any The IMGUI group for the mod
+---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param section BlueprintSection The section to create a tab for
 ---@param modSettings table<string, table> The settings for the mod
 ---@param modUUID string The UUID of the mod
@@ -497,6 +505,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     if sectionIndex > 1 then addConditionalSpacingDummy(modGroup, modUUID, section:GetVisibleIf(), 5) end
 
     local sectionName = section:GetLocaName()
+    ---@cast sectionName string
     local sectionId = section:GetId()
     local sectionDescription = section:GetDescription()
     local sectionOptions = section:GetOptions()
@@ -507,6 +516,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
         VisibilityManager.registerCondition(modUUID, sectionGroup, section:GetVisibleIf())
     end
 
+    ---@type ExtuiTreeParent
     local sectionContentElement = sectionGroup
     if sectionOptions.IsCollapsible then
         local sectionCollapsingHeader = sectionGroup:AddCollapsingHeader(sectionName)
@@ -529,6 +539,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     end
 
     -- Gather setting groups to add dummy separators (which makes them go away if visibility conditions are not met)
+    ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
     local settingGroups = {}
     for _, setting in ipairs(section:GetSettings()) do
         local group = self:CreateModMenuSetting(sectionContentElement, setting, modSettings, modUUID)
@@ -547,11 +558,11 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
 end
 
 --- Create a new setting for a mod in the MCM
----@param modGroup any The IMGUI group for the mod
+---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param setting BlueprintSetting The setting to create a widget for
 ---@param modSettings table<string, table> The settings for the mod
 ---@param modUUID string The UUID of the mod
----@return ExtuiStyledRenderable|nil
+---@return ExtuiGroup|nil
 function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUUID)
     if setting:GetType() == "keybinding_v2" then return nil end
 

@@ -64,6 +64,7 @@ local function _normalizeSizeKey(fontSize)
 end
 
 function Font.GetFontSizeOptions()
+    ---@type string[]
     local out = {}
     for _, key in ipairs(FONT_SIZE_ORDER) do
         out[#out + 1] = VCString.ToTitleCase(key)

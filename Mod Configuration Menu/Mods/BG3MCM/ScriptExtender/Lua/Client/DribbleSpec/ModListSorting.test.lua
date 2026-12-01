@@ -8,7 +8,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     --- In-memory stand-in for MCM.Store; `refused` names variables whose writes fail
     ---@class ModListSortingFakeStore : MCMStoreAPI
     ---@field values table
-    ---@param values? table
+    ---@param values? table<string, table|false|nil>
     ---@param refused? table<string, boolean>
     ---@return ModListSortingFakeStore store
     local function FakeStore(values, refused)
@@ -29,6 +29,8 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         }
     end
 
+    ---@param entries ResolvedModListEntry[]
+    ---@return string[] ids
     local function ids(entries)
         local result = {}
         for _, entry in ipairs(entries) do
@@ -217,6 +219,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
             D.expect(state.preferences:GetSortMode()).toBe("manual")
             local shown = ids(state:Resolve(GROUPED_MODS).main)
             D.expect(shown[1] == MOD_A or shown[2] == MOD_A).toBe(true)
+            ---@type integer, integer
             local aAt, xAt
             for index, id in ipairs(shown) do
                 if id == MOD_A then
@@ -429,6 +432,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("preferences use their own client-only file, away from the shareable layout", function()
         local registered = {}
+        ---@cast registered table<string, { storageConfig: { fileName: string, SyncToClient: boolean, SyncToServer: boolean } }>
         local store = FakeStore()
         store.RegisterVar = function(var, options)
             registered[var] = options
@@ -910,6 +914,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("Clear usage history waits for confirmation and reports the result", function(ctx)
         local store = FakeStore({ [PREFERENCES] = { SortMode = "manual", Usage = usage({}) } })
         local settings = Settings(store)
+        ---@type function
         local confirm
         local dialog = { SetOkLabel = function() end, SetCancelLabel = function() end, Show = function() end }
         ctx.stub(DialogService, "Confirm", function(_, _, _, _, _, _, onOk)

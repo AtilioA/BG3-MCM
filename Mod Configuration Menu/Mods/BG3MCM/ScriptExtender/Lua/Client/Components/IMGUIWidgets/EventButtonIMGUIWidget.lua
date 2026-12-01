@@ -48,6 +48,11 @@ local RX = {
     Observer = Ext.Require("Lib/reactivex/observer.lua"),
 }
 
+---@param handle string|nil
+---@param fallback string|nil
+---@param defaultHandle string
+---@param defaultText string
+---@return string
 local function resolveConfirmText(handle, fallback, defaultHandle, defaultText)
     local resolved = VCString:ResolveBlueprintText(handle, fallback)
     if resolved ~= nil and resolved ~= "" then return resolved end
@@ -80,6 +85,7 @@ function EventButtonIMGUIWidget:GetButtonLabel(setting)
     local handles = setting:GetHandles() or {}
 
     local hasLabel = self:HasLabel(setting)
+    ---@type string|nil
     local labelHandle = handles.EventButtonHandles and handles.EventButtonHandles.LabelHandle
     local label = VCString:ResolveBlueprintText(labelHandle, hasLabel and options.Label or nil)
     if label ~= nil and label ~= "" then return label end
@@ -98,7 +104,10 @@ end
 ---@param settingId string
 ---@return ExtuiImageButton|nil button nil when the caller must use a text button
 local function createImageButton(container, label, icon, settingId)
-    local button, isUsable
+    ---@type ExtuiImageButton|nil
+    local button
+    ---@type boolean|nil
+    local isUsable
 
     -- AddImageButton throws on an invalid size, before it creates a child.
     local success, err = pcall(function()

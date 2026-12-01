@@ -2,6 +2,7 @@
 ---@field private _hiddenWindowVisibility table<ExtuiWindow, boolean>?
 IMGUIAPI = _Class:Create("IMGUIAPI", nil, {})
 
+---@type table<string, function[]>
 IMGUIAPI.insertedTabs = {}
 
 --- Returns live MCM-owned windows without retaining destroyed windows.
@@ -23,6 +24,7 @@ function IMGUIAPI:HideMCMWindows()
     local visibility = self._hiddenWindowVisibility
     if not visibility then return end
 
+    ---@type table<ExtuiWindow, boolean>
     local liveVisibility = {}
     for _, window in ipairs(self:GetMCMWindows()) do
         liveVisibility[window] = window.Visible or visibility[window] == true

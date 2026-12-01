@@ -74,7 +74,10 @@ function RightPane:GetModTabBar(modUUID)
     return nil
 end
 
+---@param modUUID string
+---@return ExtuiGroup|nil
 function RightPane:GetModGroup(modUUID)
+    ---@type ExtuiGroup|nil
     return self.contentGroups[modUUID]
 end
 

@@ -123,6 +123,7 @@ function SubtabRestorationService:UpdateLastUsedSubtab(modUUID, subtabName)
 
     -- Get the config and ensure lastUsedModSubTabs exists
     local config = Config:getCfg()
+    ---@type table<string, string>
     config.lastUsedModSubTabs = config.lastUsedModSubTabs or {}
 
     -- Only update if it's a different subtab

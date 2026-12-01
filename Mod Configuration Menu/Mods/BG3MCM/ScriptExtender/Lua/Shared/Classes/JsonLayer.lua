@@ -156,9 +156,12 @@ end
 ---@param shouldPreserveFunction function A predicate function that determines whether to preserve a table
 ---@return table flattenedSettings Flattened settings table
 function JsonLayer:FlattenSettingsJSON(settings, shouldPreserveFunction)
+    ---@type table<string|integer, StorageValue>
     local flatJson = {}
 
     -- Function to recursively flatten the table
+    ---@param tbl table<string|integer, StorageValue>
+    ---@param path (string|integer)[]
     local function flattenTable(tbl, path)
         for key, value in pairs(tbl) do
             path[#path + 1] = key
