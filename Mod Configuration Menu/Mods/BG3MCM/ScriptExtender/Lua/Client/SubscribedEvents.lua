@@ -99,6 +99,8 @@ Ext.Events.ControllerButtonInput:Subscribe(handleControllerInput)
 
 -- Common handler for configs payloads
 -- REFACTOR: consolidate with InitClientMCM
+---@param mods table<string, ModSettings> Mod configs keyed by mod UUID
+---@param _profiles table<string, any> Saved profiles keyed by profile name
 local function onConfigsReceived(mods, _profiles)
     if _hasReceivedConfigPayload and _hasReceivedConfigPayload == true then
         MCMDebug(1, "Received duplicate MCM config payload; skipping redundant client initialization")
@@ -196,6 +198,7 @@ NetChannels.MCM_RELAY_TO_SERVERS:SetHandler(function(data)
 end)
 
 NetChannels.MCM_EMIT_ON_CLIENTS:SetHandler(function(data)
+    ---@cast data { eventName: string, eventData: any }
     if not data or not data.eventName then
         MCMWarn(0, "Invalid emit data received - missing eventName")
         return
@@ -220,6 +223,7 @@ NetChannels.MCM_ENSURE_MODVAR_REGISTERED:SetHandler(function(data)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(payload)
+    ---@cast payload { modUUID: string, settingId: string, value: any, oldValue?: any, error?: boolean }
     local modUUID = payload.modUUID
     local settingId = payload.settingId
     local value = payload.value
@@ -246,6 +250,7 @@ end)
 
 --- SECTION: Mod events
 ModEventManager:Subscribe(EventChannels.MCM_SETTING_RESET, function(data)
+    ---@cast data { modUUID: string, settingId: string, defaultValue: any }
     local modUUID = data.modUUID
     local settingId = data.settingId
     local defaultValue = data.defaultValue
@@ -256,6 +261,7 @@ ModEventManager:Subscribe(EventChannels.MCM_SETTING_RESET, function(data)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(data)
+    ---@cast data { modUUID: string, settingId: string, value: any }
     MCMDebug(1, "Firing MCM_SETTING_SAVED on client")
     local modUUID = data.modUUID
     local settingId = data.settingId
@@ -270,6 +276,7 @@ ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(data)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_ENUM_CHOICES_UPDATED, function(data)
+    ---@cast data { modUUID: string, settingId: string, value: any, choices?: any, choicesHandles?: any }
     local modUUID = data.modUUID
     local settingId = data.settingId
     local choices = data.choices or {}
@@ -286,6 +293,7 @@ ModEventManager:Subscribe(EventChannels.MCM_ENUM_CHOICES_UPDATED, function(data)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ADDED, function(data)
+    ---@cast data { modUUID: string, tabName?: string, tabCallback: function, skipDisclaimer?: boolean }
     local modUUID = data.modUUID
     local tabName = data.tabName
     local tabCallback = data.tabCallback
@@ -296,6 +304,7 @@ ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ADDED, function(data)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_PROFILE_ACTIVATED, function(data)
+    ---@cast data { newSettings: table<string, ModSettings> }
     local newSettings = data.newSettings
     if type(newSettings) ~= "table" then return end
 

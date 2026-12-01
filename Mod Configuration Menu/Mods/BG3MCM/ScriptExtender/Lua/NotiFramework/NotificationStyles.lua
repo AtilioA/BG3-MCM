@@ -3,6 +3,7 @@
 ---@field borderColor RGBAColor The RGBA color of the border
 ---@field titleBgActive RGBAColor The RGBA color of the active title background
 ---@field titleBg RGBAColor The RGBA color of the title background
+---@type table<string, NotificationStyle>
 NotificationStyles = {
     error = {
         icon = "ico_exclamation_01",
