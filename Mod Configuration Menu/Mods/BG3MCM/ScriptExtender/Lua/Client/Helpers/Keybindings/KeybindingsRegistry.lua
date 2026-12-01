@@ -476,7 +476,9 @@ local function collectMatchingMouseBindings(button, heldModifiers)
     local matched = {}
     local inputBinding = { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(heldModifiers) }
     for _modUUID, actions in pairs(registry) do
-        for _actionId, binding in pairs(actions) do
+        for _actionId, binding in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
             if type(binding) == "table" then
                 ---@cast binding KeybindingRegistryEntry
                 if

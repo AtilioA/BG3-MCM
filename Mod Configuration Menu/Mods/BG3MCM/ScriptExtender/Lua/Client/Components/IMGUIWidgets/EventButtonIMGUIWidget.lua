@@ -6,18 +6,6 @@
 ---@field Button (ExtuiButton|ExtuiImageButton)|nil
 ---@field ButtonCallback function|nil
 
----@class EventButtonIMGUIWidget: IMGUIWidget
----@field FEEDBACK_TYPE table<string, string>
----@field FEEDBACK_COLORS table<string, vec4>
----@field Widget EventButtonWidgetState
----@field _actionSubject table|nil
----@field _actionSubscription Subscription|nil
----@field _registrySubscription Subscription|Observer|nil
----@field _actionFeedbackLabel ExtuiText|nil
----@field _feedbackTooltip ExtuiStyledRenderable|nil
----@field _cooldownTimer unknown
----@field _cooldownEndTime number
----@field _isCooldownActive boolean
 -- Feedback colours, one per FEEDBACK_TYPE entry.
 local FEEDBACK_RGBA = {
     success = { 0, 200, 0, 1 },
@@ -32,6 +20,18 @@ local ACTION_ERROR_COLOR = { 255, 0, 0, 1 }
 local ACTION_FEEDBACK_MS = 5000
 local LOG_LEVEL_VERBOSE = 3
 
+---@class EventButtonIMGUIWidget: IMGUIWidget
+---@field FEEDBACK_TYPE table<string, string>
+---@field FEEDBACK_COLORS table<string, vec4>
+---@field Widget EventButtonWidgetState
+---@field _actionSubject table|nil
+---@field _actionSubscription Subscription|nil
+---@field _registrySubscription Subscription|Observer|nil
+---@field _actionFeedbackLabel ExtuiText|nil
+---@field _feedbackTooltip ExtuiStyledRenderable|nil
+---@field _cooldownTimer unknown
+---@field _cooldownEndTime number
+---@field _isCooldownActive boolean
 EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
     FEEDBACK_TYPE = {
         SUCCESS = "success",
