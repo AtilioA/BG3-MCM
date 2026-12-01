@@ -47,6 +47,7 @@ end
 local function _coerceJSONString(payload, callerName)
     if type(payload) == "string" then return payload end
 
+    -- Expects Ext.Json.Stringify to throw on a payload it cannot serialize; the warning below reports it.
     local success, jsonStr = pcall(Ext.Json.Stringify, payload)
     if not success then
         MCMWarn(0, "%s: failed to serialize payload to JSON: %s", callerName, jsonStr)
@@ -417,6 +418,7 @@ local function _finalize(id)
         return false
     end
 
+    -- Expects the channel handler to throw; the error is logged and the transfer is dropped.
     local ok, err = pcall(handler, assembled)
     if not ok then
         MCMError(0, "ChunkedNet handler error for channel '%s': %s", transfer.targetChannel, err)

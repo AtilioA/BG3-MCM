@@ -192,6 +192,7 @@ function ModVarAdapter:_doSetValue(key, value, moduleUUID, storageConfig)
     -- Ensure the variable is registered before writing.
     self:EnsureRegistered(key, moduleUUID, storageConfig)
 
+    -- Expects a mod variables API call to throw; the warning after the block reports it.
     local ok, err = pcall(function()
         local vars = Ext.Vars.GetModVariables(moduleUUID)
         if not vars then

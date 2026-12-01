@@ -93,6 +93,7 @@ local function wireRequestHandlers()
         local command = netEventsRegistry.commands[registryKey]
         if command then
             channel:SetRequestHandler(function(data, peerId)
+                -- Expects a command to throw; the handler logs the error.
                 local ok, result = xpcall(function()
                     local userID = MCMUtils:PeerToUserID(peerId)
                     return command:execute(data, userID)
@@ -139,6 +140,8 @@ function SubscribedEvents.SubscribeToEvents()
     -- Ext.Events.ResetCompleted:Subscribe(EHandlers.OnReset)
 
     ---@param userID integer
+    ---@param userName string
+    ---@param userProfileID string
     Ext.Osiris.RegisterListener("UserConnected", 3, "after", function(userID, userName, userProfileID)
         MCMDebug(1, "UserConnected: %s %s %s", userID, userName, userProfileID)
         MCMServer:LoadAndSendSettingsToUser(userID)

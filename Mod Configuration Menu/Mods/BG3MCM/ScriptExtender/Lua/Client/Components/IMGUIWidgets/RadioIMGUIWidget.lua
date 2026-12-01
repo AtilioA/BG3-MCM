@@ -28,6 +28,7 @@ end
 ---@param group ExtuiGroup The IMGUI group to add the radio buttons to
 ---@param setting BlueprintSetting The setting containing the radio button options
 ---@param initialValue any The current value of the setting
+---@return ExtuiRadioButton[]
 function RadioIMGUIWidget:CreateRadioButtons(group, setting, initialValue)
     local buttons = {}
     local options = { table.unpack(setting:GetOptions().Choices) }
@@ -44,6 +45,8 @@ function RadioIMGUIWidget:CreateRadioButtons(group, setting, initialValue)
     return buttons
 end
 
+---@param setting BlueprintSetting
+---@param index integer
 ---@return string|nil
 function RadioIMGUIWidget:getLocalizedValue(setting, index)
     local settingHandles = setting:GetHandles()

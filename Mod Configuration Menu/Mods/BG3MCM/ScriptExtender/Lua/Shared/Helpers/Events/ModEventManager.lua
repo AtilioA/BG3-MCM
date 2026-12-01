@@ -25,6 +25,7 @@ local function postLegacyNetMessageToServerAndClients(channel, payload)
 
     if payload == nil then payload = {} end
 
+    -- Expects Ext.Json.Stringify to throw on a payload it cannot serialize; the warning below reports it.
     local okPayload, payloadJson = pcall(Ext.Json.Stringify, payload)
     if not okPayload then
         MCMWarn(0, "Failed to serialize legacy payload for channel '%s'", channel)
@@ -32,6 +33,7 @@ local function postLegacyNetMessageToServerAndClients(channel, payload)
     end
 
     local sent = false
+    -- Expects a net API call to throw; the handler logs it and the event is not sent.
     xpcall(function()
         if Ext.IsServer() then
             Ext.Net.BroadcastMessage(channel, payloadJson)
@@ -53,6 +55,7 @@ end
 --- @param bothContexts? boolean Whether to emit the event in both contexts. Default is true.
 local function emitModEvent(eventName, eventData, bothContexts)
     local function relayModEventEmissionToOtherContext(eventName, eventData)
+        -- Expects a net broadcast or post to throw; the handler logs it and the event is not relayed.
         xpcall(function()
             if Ext.IsServer() then
                 NetChannels.MCM_EMIT_ON_CLIENTS:Broadcast({
@@ -77,6 +80,7 @@ local function emitModEvent(eventName, eventData, bothContexts)
     end
 
     if MCMPrinter.LogLevels.debug and MCMPrinter.DebugLevel >= 1 then
+        -- Expects Ext.DumpExport to throw on unusual event data; the warning below reports it.
         local success, payloadDump = pcall(Ext.DumpExport, eventData)
         if success then
             MCMDebug(1, "Emitting mod event: %s with data: %s", eventName, payloadDump)

@@ -122,6 +122,7 @@ end
 
 --- Create a new MCM profile
 ---@param profileName string The name of the new profile
+---@return boolean success Whether the profile was created
 function MCMServer:CreateProfile(profileName)
     -- TODO: properly call ModConfig method instead of bastardizing the already bad OOP
     local success = ModConfig.profileManager:CreateProfile(profileName)

@@ -21,6 +21,7 @@ end
 
 ---Set the active profile
 ---@param profileName string
+---@return boolean?
 function ProfileService:SetProfile(profileName)
     if not profileName or profileName == "" then return end
 

@@ -48,6 +48,7 @@ function SettingsFile:Load()
 
     local content = Ext.IO.LoadFile(self.FilePath)
     if content and content ~= "" then
+        -- Expects Ext.Json.Parse to throw on a corrupt settings file; the warning below reports it.
         local ok, parsed = pcall(Ext.Json.Parse, content)
         if ok and type(parsed) == "table" then
             self.Data = parsed

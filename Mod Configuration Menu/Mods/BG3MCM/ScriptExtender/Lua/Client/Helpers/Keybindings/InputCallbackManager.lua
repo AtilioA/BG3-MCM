@@ -159,6 +159,7 @@ end
 --- @param actionId string
 --- @param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams)
 --- @param eventType? string Optional event type: "KeyDown", "KeyUp", or nil for both
+--- @return boolean
 function InputCallbackManager.RegisterKeybinding(modUUID, actionId, callback, eventType)
     return KeybindingsRegistry.RegisterCallback(modUUID, actionId, "KeyboardMouse", callback, eventType)
 end

@@ -35,6 +35,8 @@ end
 
 --- Create a new MCM profile
 ---@param profileName string The name of the new profile
+---@return boolean success Whether the profile was created
+---@return string|nil errorMessage Error message if creation failed, nil on success
 function MCMAPI:CreateProfile(profileName)
     local success, errorMessage = ModConfig:GetProfiles():CreateProfile(profileName)
 
@@ -218,6 +220,7 @@ end
 --- Check if a setting value is valid given the mod blueprint
 ---@param settingId string The id of the setting
 ---@param value MCMSettingValue The value to check
+---@param modUUID string The UUID of the mod
 ---@return boolean Whether the value is valid
 function MCMAPI:IsSettingValueValid(settingId, value, modUUID)
     if not modUUID then

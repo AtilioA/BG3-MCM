@@ -585,6 +585,7 @@ end
 ---@param groupId string
 function LeftPane:createModEntries(modUUIDs, container, isHidden, createdUUIDs, groupId)
     for _, modUUID in ipairs(modUUIDs) do
+        -- Expects an error from a broken mod entry; the warning below logs it and the loop continues.
         local success, err = xpcall(function()
             local blueprint = self.mods[modUUID].blueprint
             local modDescription = VCString:AddNewlinesAfterPeriods(blueprint:GetModDescription())

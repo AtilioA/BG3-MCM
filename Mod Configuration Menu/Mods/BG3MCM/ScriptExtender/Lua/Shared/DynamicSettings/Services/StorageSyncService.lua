@@ -26,6 +26,7 @@ end
 local function parsePayload(payload)
     if type(payload) == "table" then return payload end
 
+    -- Expects Ext.Json.Parse to throw on a malformed payload; nil tells the caller it was unusable.
     local ok, parsed = pcall(Ext.Json.Parse, payload)
     if ok and type(parsed) == "table" then return parsed end
 

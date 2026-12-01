@@ -63,6 +63,63 @@ function IMGUIWidget:new(_group, _setting, _initialValue, _modUUID)
     )
 end
 
+---@param owner IMGUIWidget
+---@param group ExtuiTreeParent
+---@param setting BlueprintSetting
+---@param widgetName string
+---@param settingType string
+---@return ExtuiText|nil
+local function createSettingTitle(owner, group, setting, widgetName, settingType)
+    if settingType == "checkbox" then
+        local options = setting:GetOptions()
+        -- Only create normal title if InlineTitle is explicitly false
+        if options and options.InlineTitle == false then return owner:CreateTitle(group, widgetName) end
+        return nil
+    end
+    if settingType == "event_button" then
+        -- For event_button, avoid duplicate text: if neither Label nor Icon are provided, do not create a separate title.
+        local hasLabel = EventButtonIMGUIWidget:HasLabel(setting)
+        local hasIcon = EventButtonIMGUIWidget:HasIcon(setting)
+        if hasLabel or hasIcon then return owner:CreateTitle(group, widgetName) end
+        return nil
+    end
+    return owner:CreateTitle(group, widgetName)
+end
+
+---@param widget IMGUIWidget
+local function interceptUpdateCurrentValue(widget)
+    if widget._originalUpdateCurrentValue then return end
+    widget._originalUpdateCurrentValue = widget.UpdateCurrentValue
+    widget.UpdateCurrentValue = function(self, value)
+        -- Update internal value tracking
+        self._currentValue = value
+
+        -- Call the original method
+        self:_originalUpdateCurrentValue(value)
+
+        -- Update reset button visibility
+        self:UpdateResetButtonVisibility()
+    end
+end
+
+---@param owner IMGUIWidget
+---@param widget IMGUIWidget
+local function interceptOnChange(owner, widget)
+    local originalOnChange = widget.Widget.OnChange
+    if not originalOnChange then return end
+    widget.Widget.OnChange = function(value)
+        -- Update internal tracking before executing original handler
+        local actualValue = owner:ExtractValueFromWidgetEvent(widget, value)
+        widget._currentValue = actualValue
+
+        -- Call original handler
+        originalOnChange(value)
+
+        -- Update visibility after value change
+        widget:UpdateResetButtonVisibility()
+    end
+end
+
 -- TODO: add this annotation to all IMGUIWidget subclasses
 --- Create a new IMGUI widget
 ---@param group ExtuiTreeParent The IMGUI group to add the widget to
@@ -77,20 +134,8 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
 
     -- Kludge since class instantiation and rendering are coupled in the code;
     -- That prohibits knowing class details before rendering. This is a workaround to avoid a major refactoring.
-    local options = setting:GetOptions()
     local settingType = setting:GetType()
-    local title
-    if settingType == "checkbox" then
-        -- Only create normal title if InlineTitle is explicitly false
-        if options and options.InlineTitle == false then title = self:CreateTitle(group, widgetName) end
-    elseif settingType == "event_button" then
-        -- For event_button, avoid duplicate text: if neither Label nor Icon are provided, do not create a separate title.
-        local hasLabel = EventButtonIMGUIWidget:HasLabel(setting)
-        local hasIcon = EventButtonIMGUIWidget:HasIcon(setting)
-        if hasLabel or hasIcon then title = self:CreateTitle(group, widgetName) end
-    else
-        title = self:CreateTitle(group, widgetName)
-    end
+    local title = createSettingTitle(self, group, setting, widgetName, settingType)
 
     local widget = widgetClass:new(group, setting, initialValue, modUUID)
     ---@cast widget IMGUIWidget
@@ -107,20 +152,7 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     widget._currentValue = initialValue
     widget._defaultValue = setting:GetDefault()
 
-    -- First, intercept the original UpdateCurrentValue method
-    if not widget._originalUpdateCurrentValue then
-        widget._originalUpdateCurrentValue = widget.UpdateCurrentValue
-        widget.UpdateCurrentValue = function(self, value)
-            -- Update internal value tracking
-            self._currentValue = value
-
-            -- Call the original method
-            self:_originalUpdateCurrentValue(value)
-
-            -- Update reset button visibility
-            self:UpdateResetButtonVisibility()
-        end
-    end
+    interceptUpdateCurrentValue(widget)
 
     -- Store a reference to handle OnChange interception after widget is fully created
     widget._needsOnChangeIntercept = true
@@ -138,20 +170,7 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     -- Now intercept OnChange handlers if needed
     -- We do this after initialization because some widgets might set up their OnChange handlers during initialization
     if widget._needsOnChangeIntercept and widget.Widget then
-        local originalOnChange = widget.Widget.OnChange
-        if originalOnChange then
-            widget.Widget.OnChange = function(value)
-                -- Update internal tracking before executing original handler
-                local actualValue = self:ExtractValueFromWidgetEvent(widget, value)
-                widget._currentValue = actualValue
-
-                -- Call original handler
-                originalOnChange(value)
-
-                -- Update visibility after value change
-                widget:UpdateResetButtonVisibility()
-            end
-        end
+        interceptOnChange(self, widget)
         widget._needsOnChangeIntercept = nil
     end
 

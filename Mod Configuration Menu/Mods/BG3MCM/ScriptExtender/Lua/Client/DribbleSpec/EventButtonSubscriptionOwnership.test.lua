@@ -86,6 +86,7 @@ D.describe(
         end
 
         --- Replaces the registry's subject and widget map, so no test touches the live coordinator
+        ---@param ctx table
         ---@return table world subject (a real BehaviorSubject), widgets, warnings, errors, tooltips, cooldowns
         local function IsolatedWorld(ctx)
             local world = {
@@ -146,6 +147,7 @@ D.describe(
             return world
         end
 
+        ---@param options? table
         ---@return table widget Real widget built through its constructor; widget.tree.dead kills its handles
         local function NewWidget(options)
             local tree = { dead = false }

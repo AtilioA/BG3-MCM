@@ -621,6 +621,8 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     ---@param ctx table
     ---@param preferences table Saved ModListPreferences document
     ---@param ui table|nil Saved layout
+    ---@param refused boolean|nil Whether the preferences file refuses writes
+    ---@return table session
     local function UsagePane(ctx, preferences, ui, refused)
         ctx.stub(DualPane, "SwitchVisibleContent", function() end)
         local store = FakeStore({ [PREFERENCES] = preferences, UI = ui }, refused and { [PREFERENCES] = true } or nil)

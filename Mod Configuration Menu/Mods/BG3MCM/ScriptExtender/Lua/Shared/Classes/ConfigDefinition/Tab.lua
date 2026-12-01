@@ -20,6 +20,7 @@ BlueprintTab = _Class:Create("BlueprintTab", nil, {
 
 --- Constructor for the BlueprintTab class.
 --- @param options table
+--- @return table
 function BlueprintTab:New(options)
     local self = setmetatable({}, BlueprintTab)
     self.TabId = options.TabId or ""

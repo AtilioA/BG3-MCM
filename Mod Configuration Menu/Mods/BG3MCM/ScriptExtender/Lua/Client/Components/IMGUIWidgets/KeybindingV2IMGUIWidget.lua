@@ -95,6 +95,60 @@ function KeybindingV2IMGUIWidget:BuildActionValue(action, enabled, allowConflict
     )
 end
 
+---@param binding KeybindingRegistryEntry
+---@param searchText string
+---@return boolean
+local function bindingInputMatches(binding, searchText)
+    local matchesKeyboard = binding.keyboardBinding
+        and binding.keyboardBinding.Key
+        and VCString:FuzzyMatch(binding.keyboardBinding.Key:upper(), searchText)
+        and binding.keyboardBinding.ModifierKeys
+    local matchesPresentationKeyboard = binding.keyboardBinding
+        and binding.keyboardBinding.Key
+        and VCString:FuzzyMatch(KeyPresentationMapping:GetKBViewKey(binding.keyboardBinding):upper(), searchText)
+    local matchesMouse = binding.mouseBinding
+        and binding.mouseBinding.Button
+        and VCString:FuzzyMatch(KeyPresentationMapping:GetMouseViewKey(binding.mouseBinding):upper(), searchText)
+    if matchesKeyboard or matchesPresentationKeyboard or matchesMouse then return true end
+    return false
+end
+
+---@param modName string
+---@param binding KeybindingRegistryEntry
+---@param searchText string
+---@return boolean
+local function actionMatchesSearch(modName, binding, searchText)
+    local matchesModName = VCString:FuzzyMatch(modName:upper(), searchText)
+    local matchesActionName = VCString:FuzzyMatch(binding.actionName:upper(), searchText)
+    local matchesTooltip = VCString:FuzzyMatch((binding.tooltip or ""):upper(), searchText)
+    local matchesInput = bindingInputMatches(binding, searchText)
+    if searchText == "" or matchesModName or matchesActionName or matchesInput or matchesTooltip then return true end
+    return false
+end
+
+---@param modUUID string
+---@param actionId string
+---@param binding KeybindingRegistryEntry
+---@return KeybindingUIAction
+local function buildFilteredAction(modUUID, actionId, binding)
+    return {
+        ModUUID = modUUID,
+        ActionName = binding.actionName,
+        ActionId = actionId,
+        Enabled = binding.enabled,
+        DefaultEnabled = binding.defaultEnabled,
+        KeyboardMouseBinding = binding.keyboardBinding or ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING,
+        DefaultKeyboardMouseBinding = binding.defaultKeyboardBinding,
+        MouseBinding = binding.mouseBinding or { Button = 0, ModifierKeys = {} },
+        DefaultMouseBinding = binding.defaultMouseBinding or { Button = 0, ModifierKeys = {} },
+        DefaultAllowConflict = binding.defaultAllowConflict,
+        Description = binding.description,
+        AllowConflict = binding.allowConflict,
+        Tooltip = binding.tooltip,
+        SortOrder = binding.sortOrder,
+    }
+end
+
 ---Filters actions using the centralized registry based on the current search text
 function KeybindingV2IMGUIWidget:FilterActions()
     local filteredMods = {}
@@ -110,53 +164,8 @@ function KeybindingV2IMGUIWidget:FilterActions()
         end
         local filteredActions = {}
         for actionId, binding in pairs(actions) do
-            if actionId ~= "_keybindingSortMode" then
-                local matchesModName = VCString:FuzzyMatch(modName:upper(), searchText)
-                local matchesActionName = VCString:FuzzyMatch(binding.actionName:upper(), searchText)
-                local matchesTooltip = VCString:FuzzyMatch((binding.tooltip or ""):upper(), searchText)
-                local matchesKeyboard = binding.keyboardBinding
-                    and binding.keyboardBinding.Key
-                    and VCString:FuzzyMatch(binding.keyboardBinding.Key:upper(), searchText)
-                    and binding.keyboardBinding.ModifierKeys
-                local matchesPresentationKeyboard = binding.keyboardBinding
-                    and binding.keyboardBinding.Key
-                    and VCString:FuzzyMatch(
-                        KeyPresentationMapping:GetKBViewKey(binding.keyboardBinding):upper(),
-                        searchText
-                    )
-                local matchesMouse = binding.mouseBinding
-                    and binding.mouseBinding.Button
-                    and VCString:FuzzyMatch(
-                        KeyPresentationMapping:GetMouseViewKey(binding.mouseBinding):upper(),
-                        searchText
-                    )
-                if
-                    searchText == ""
-                    or matchesModName
-                    or matchesActionName
-                    or matchesKeyboard
-                    or matchesPresentationKeyboard
-                    or matchesMouse
-                    or matchesTooltip
-                then
-                    table.insert(filteredActions, {
-                        ModUUID = modUUID,
-                        ActionName = binding.actionName,
-                        ActionId = actionId,
-                        Enabled = binding.enabled,
-                        DefaultEnabled = binding.defaultEnabled,
-                        KeyboardMouseBinding = binding.keyboardBinding
-                            or ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING,
-                        DefaultKeyboardMouseBinding = binding.defaultKeyboardBinding,
-                        MouseBinding = binding.mouseBinding or { Button = 0, ModifierKeys = {} },
-                        DefaultMouseBinding = binding.defaultMouseBinding or { Button = 0, ModifierKeys = {} },
-                        DefaultAllowConflict = binding.defaultAllowConflict,
-                        Description = binding.description,
-                        AllowConflict = binding.allowConflict,
-                        Tooltip = binding.tooltip,
-                        SortOrder = binding.sortOrder,
-                    })
-                end
+            if actionId ~= "_keybindingSortMode" and actionMatchesSearch(modName, binding, searchText) then
+                table.insert(filteredActions, buildFilteredAction(modUUID, actionId, binding))
             end
         end
 
@@ -412,6 +421,7 @@ end
 ---@param mod KeybindingUIMod The mod data containing actions to render
 ---@param nativeData? NativeKeybindingsResult Shared catalog from the table refresh; fetched per row when nil
 function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData)
+    -- Expects an error while rendering one keybinding table; the handler logs it and rendering continues.
     xpcall(function()
         local columns = 4
         local imguiTable = modGroup:AddTable("", columns)

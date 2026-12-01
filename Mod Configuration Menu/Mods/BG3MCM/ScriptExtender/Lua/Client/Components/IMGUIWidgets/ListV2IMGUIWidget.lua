@@ -40,6 +40,14 @@ ListV2IMGUIWidget = _Class:Create("ListV2IMGUIWidget", IMGUIWidget)
 ---@field SearchResultsCurrentPage number|nil The current page of search results
 ---@field SearchResults string[]|nil The filtered search results
 
+---@param options table|nil
+---@return integer
+local function resolvePageSize(options)
+    local pageSize = math.min((options and options.PageSize) or 5, 20)
+    if pageSize < 5 then pageSize = 5 end
+    return pageSize
+end
+
 ---Creates a new instance of ListV2IMGUIWidget
 ---@param group ExtuiGroup The parent IMGUI group
 ---@param setting BlueprintSetting The setting associated with this widget
@@ -52,8 +60,7 @@ function ListV2IMGUIWidget:new(group, setting, initialValue, ModUUID)
 
     initialValue = initialValue or {}
     local options = setting:GetOptions()
-    local pageSize = math.min((options and options.PageSize) or 5, 20)
-    if pageSize < 5 then pageSize = 5 end
+    local pageSize = resolvePageSize(options)
     local readOnly = (options and options.ReadOnly) == true
     local settingId = setting:GetId()
 

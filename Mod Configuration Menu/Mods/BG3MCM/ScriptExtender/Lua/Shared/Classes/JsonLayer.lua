@@ -48,6 +48,7 @@ function JsonLayer:LoadJSONFile(filePath)
         return nil
     end
 
+    -- Expects Ext.Json.Parse to throw on malformed JSON; the warning below reports it.
     local success, data = pcall(Ext.Json.Parse, fileContent)
     if not success then
         MCMWarn(0, "Failed to parse JSON file: %s", filePath)
@@ -77,6 +78,7 @@ function JsonLayer:TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
 
     MCMDebug(4, "Entering TryParseModBlueprintJSON with parameters: %s, %s", blueprintJSONStr, modUUID)
 
+    -- Expects Ext.Json.Parse to throw on malformed blueprint JSON; the warning below reports it.
     local success, data = pcall(Ext.Json.Parse, blueprintJSONStr)
     if success then
         return data

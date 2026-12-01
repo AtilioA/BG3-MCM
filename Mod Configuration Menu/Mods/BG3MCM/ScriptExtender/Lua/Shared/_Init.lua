@@ -3,6 +3,7 @@ local function updateLoca()
         local fileName = string.format("Localization/English/%s.xml", file)
         local contents
 
+        -- Catches other LoadFile IO errors; a missing file returns nil. The error is dropped, see the disabled log below.
         local success, err = pcall(function()
             contents = Ext.IO.LoadFile(fileName, "data")
         end)

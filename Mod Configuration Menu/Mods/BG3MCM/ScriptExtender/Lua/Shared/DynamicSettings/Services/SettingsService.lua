@@ -175,6 +175,7 @@ function SettingsService.Get(moduleUUID, varName)
     -- If nil, return registered default
     if raw == nil then return entry.default end
 
+    -- Expects coerceAndValidate to throw on a value that fails validation; the warning below reports it.
     local ok, val = pcall(coerceAndValidate, entry, raw)
     if not ok then
         MCMWarn(
@@ -211,6 +212,7 @@ function SettingsService.GetAllForStorageType(moduleUUID, storageType)
     for varName, entry in pairs(bucket) do
         local raw = adapter:GetValue(varName, moduleUUID, entry.storageConfig)
         if raw ~= nil then
+            -- Expects coerceAndValidate to throw on an invalid stored value; that key is left out of the result.
             local ok, val = pcall(coerceAndValidate, entry, raw)
             if ok then result[varName] = val end
         else
