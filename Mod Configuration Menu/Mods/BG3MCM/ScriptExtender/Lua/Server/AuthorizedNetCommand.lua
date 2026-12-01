@@ -38,6 +38,7 @@ end
 ---@param peerId number The peer ID of the user.
 ---@return table The response with { success = boolean, data = any, error = string? }
 function AuthorizedNetCommand:execute(data, peerId)
+    ---@type integer
     local userId = MCMUtils:PeerToUserID(peerId)
     if not self:IsUserAuthorized(userId) then
         MCMWarn(
@@ -47,6 +48,7 @@ function AuthorizedNetCommand:execute(data, peerId)
         )
         return { success = false, error = "Unauthorized: Only host can perform this action in host-only mode." }
     else
+        ---@type table<string, any>
         local result = self.callback(data, userId)
 
         -- Ensure standard response format

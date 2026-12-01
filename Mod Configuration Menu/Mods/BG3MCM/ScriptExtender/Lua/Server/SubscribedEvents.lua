@@ -90,11 +90,13 @@ local function wireRequestHandlers()
 
     -- Wire up request/reply handlers
     for channel, registryKey in pairs(requestReplyChannels) do
+        ---@type NetCommand|nil
         local command = netEventsRegistry.commands[registryKey]
         if command then
             channel:SetRequestHandler(function(data, peerId)
                 -- Expects a command to throw; the handler logs the error.
                 local ok, result = xpcall(function()
+                    ---@type integer
                     local userID = MCMUtils:PeerToUserID(peerId)
                     return command:execute(data, userID)
                 end, function(err)
@@ -118,9 +120,11 @@ local function wireRequestHandlers()
 
     -- Wire up fire-and-forget handlers
     for channel, registryKey in pairs(fireAndForgetChannels) do
+        ---@type NetCommand|nil
         local command = netEventsRegistry.commands[registryKey]
         if command then
             channel:SetHandler(function(data, peerId)
+                ---@type integer
                 local userID = MCMUtils:PeerToUserID(peerId)
                 command:execute(data, userID)
             end)
@@ -128,6 +132,7 @@ local function wireRequestHandlers()
     end
 end
 
+---@param registry table<string, function> Handlers keyed by mod event name
 local function registerModEventListeners(registry)
     for eventName, handler in pairs(registry) do
         ModEventManager:Subscribe(eventName, handler)
