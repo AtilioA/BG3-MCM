@@ -139,6 +139,8 @@ function SubscribedEvents.SubscribeToEvents()
     -- Ext.Events.ResetCompleted:Subscribe(EHandlers.OnReset)
 
     ---@param userID integer
+    ---@param userName string
+    ---@param userProfileID string
     Ext.Osiris.RegisterListener("UserConnected", 3, "after", function(userID, userName, userProfileID)
         MCMDebug(1, "UserConnected: %s %s %s", userID, userName, userProfileID)
         MCMServer:LoadAndSendSettingsToUser(userID)

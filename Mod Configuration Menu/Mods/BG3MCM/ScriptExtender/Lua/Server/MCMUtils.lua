@@ -10,6 +10,7 @@ function MCMUtils:IsUserHost(userId)
 end
 
 --- Play a sound effect on the host character (don't know if this works for multiplayer, would probably require getting the player character)
+--- @param userid integer
 --- @param id GUIDSTRING
 function MCMUtils:PlaySound(userid, id)
     local character = self:GetUserCharacter(userid) or Osi.GetHostCharacter()

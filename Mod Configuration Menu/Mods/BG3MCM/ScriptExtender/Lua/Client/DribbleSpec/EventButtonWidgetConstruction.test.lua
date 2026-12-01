@@ -130,6 +130,7 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
     end
 
     --- Silences and counts icon warnings
+    ---@param ctx table
     ---@return table warnings Formatted messages
     local function CaptureWarnings(ctx)
         local warnings = {}

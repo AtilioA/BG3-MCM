@@ -34,7 +34,11 @@ function RightPane:FocusModContentChildWindow()
     return true
 end
 
+---@param modUUID string
+---@param modName string|nil
+---@param modDescription? string
 ---@param hasTabBar? boolean
+---@return ExtuiGroup
 function RightPane:CreateModGroup(modUUID, modName, modDescription, hasTabBar)
     local group = self.parent:AddGroup(modUUID)
     local modNameWidget = group:AddSeparatorText(modName)

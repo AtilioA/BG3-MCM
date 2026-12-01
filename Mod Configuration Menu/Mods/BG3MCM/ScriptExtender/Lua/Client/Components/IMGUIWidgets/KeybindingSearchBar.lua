@@ -43,6 +43,7 @@ end
 
 ---Renders the search bar UI
 ---@param group ExtuiGroup The IMGUI group to render into
+---@return ExtuiInputText
 function KeybindingSearchBar:Render(group)
     group:AddSpacing()
     group:AddText(Ext.Loca.GetTranslatedString("ha01f9dde75564cd7902c5056f1f3d03ba1ea"))

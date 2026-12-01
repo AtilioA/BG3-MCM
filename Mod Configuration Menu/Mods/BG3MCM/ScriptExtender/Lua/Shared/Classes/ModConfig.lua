@@ -81,6 +81,7 @@ end
 --- Generates the full path to a settings file, starting from the Script Extender folder.
 --- @param modUUID GUIDSTRING The mod's UUID to get the path for.
 --- @param profileName? string Profile to read, or the current profile when omitted.
+--- @return string
 function ModConfig:GetSettingsFilePath(modUUID, profileName)
     return self.profileManager:GetModProfileSettingsPath(modUUID, profileName) .. "/settings.json"
 end
@@ -259,6 +260,7 @@ end
 ---@param blueprint Blueprint The blueprint for the mod
 ---@param prepareOnly? boolean
 ---@param profileName? string
+---@return table|nil
 function ModConfig:LoadSettingsForMod(modUUID, blueprint, prepareOnly, profileName)
     local settingsFilePath = self:GetSettingsFilePath(modUUID, profileName)
     local settings = JsonLayer:LoadJSONFile(settingsFilePath)
@@ -275,6 +277,7 @@ end
 ---@param settings table The table with all settings for the mod
 ---@param settingsFilePath string The file path of the settings.json file
 ---@param prepareOnly? boolean
+---@return table|nil
 function ModConfig:HandleLoadedSettings(modUUID, blueprint, settings, settingsFilePath, prepareOnly)
     MCMSuccess(1, "Loaded settings for mod: %s", modUUID)
     settings = LoadedSettingsRepair:Repair(blueprint, settings)
@@ -292,6 +295,7 @@ end
 ---@param blueprint Blueprint The blueprint for the mod
 ---@param settingsFilePath string The file path of the settings.json file
 ---@param prepareOnly? boolean
+---@return table|nil
 function ModConfig:HandleMissingSettings(modUUID, blueprint, settingsFilePath, prepareOnly)
     local defaultSettingsJSON = Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
     if prepareOnly then return defaultSettingsJSON end

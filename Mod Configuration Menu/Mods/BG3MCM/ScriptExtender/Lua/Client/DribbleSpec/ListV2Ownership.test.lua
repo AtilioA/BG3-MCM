@@ -196,6 +196,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         return fx
     end
 
+    ---@param fx table
     ---@return string[] shown Names of live table rows
     local function ShownNames(fx)
         local shown = {}

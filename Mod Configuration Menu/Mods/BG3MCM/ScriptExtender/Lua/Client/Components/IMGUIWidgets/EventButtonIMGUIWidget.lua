@@ -57,6 +57,7 @@ local function resolveConfirmText(handle, fallback, defaultHandle, defaultText)
 end
 
 ---@param setting? BlueprintSetting
+---@return boolean
 function EventButtonIMGUIWidget:HasLabel(setting)
     if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}
@@ -64,6 +65,7 @@ function EventButtonIMGUIWidget:HasLabel(setting)
 end
 
 ---@param setting? BlueprintSetting
+---@return boolean|nil
 function EventButtonIMGUIWidget:HasIcon(setting)
     if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}
@@ -71,6 +73,7 @@ function EventButtonIMGUIWidget:HasIcon(setting)
 end
 
 ---@param setting? BlueprintSetting
+---@return string
 function EventButtonIMGUIWidget:GetButtonLabel(setting)
     if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}

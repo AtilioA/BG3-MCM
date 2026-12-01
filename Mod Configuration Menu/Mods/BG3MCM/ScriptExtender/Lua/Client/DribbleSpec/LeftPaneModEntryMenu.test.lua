@@ -341,6 +341,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     --- Store whose preference file alone refuses writes
     ---@param values table
+    ---@return LeftPaneMenuFakeStore store
     local function PreferenceFailureStore(values)
         local store = FakeStore(values)
         local set = store.Set

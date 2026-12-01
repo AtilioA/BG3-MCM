@@ -70,6 +70,7 @@ end
 
 --- @param widget ExtuiStyledRenderable
 --- @param setting BlueprintSetting
+--- @return ExtuiStyledRenderable|nil
 function SliderIntIMGUIWidget:SetupTooltip(widget, setting)
     return IMGUIHelpers.AddTooltipWithRange(widget, setting, "%s")
 end

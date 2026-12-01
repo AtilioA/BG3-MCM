@@ -345,9 +345,12 @@ function MCMRendering:CreateMainTable()
     DualPane:SetVisibleFrame(ModuleUUID)
 end
 
---- Create a new tab for a mod in the MCM
+--- Add a spacing dummy that is hidden when its visibility condition fails
+---@param parent ExtuiGroup
 ---@param modUUID string The UUID of the mod
----@return nil
+---@param visibleIf string|VisibleIfConditionGroup|nil Visibility condition, or "" when none
+---@param height integer
+---@return ExtuiStyledRenderable
 local function addConditionalSpacingDummy(parent, modUUID, visibleIf, height)
     local dummy = parent:AddDummy(0, height)
     if type(visibleIf) == "table" and visibleIf.Conditions then

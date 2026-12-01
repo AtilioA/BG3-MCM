@@ -69,6 +69,7 @@ end
 --- Determines if a developer-only action should be included based on the provided options.
 --- @param action table The action to evaluate for inclusion.
 --- @param options ActionFilterOptions|nil The options that may affect inclusion.
+--- @return boolean
 function KeybindingsRegistry:ShouldIncludeDeveloperAction(action, options)
     local includeDeveloper = options and options.includeDeveloper
     return not (action.IsDeveloperOnly and not includeDeveloper)
@@ -208,6 +209,7 @@ end
 ---@param inputType string The input type (e.g., "KeyboardMouse")
 ---@param callback function The callback function
 ---@param eventType? string Optional event type: "KeyDown", "KeyUp", or nil for both (backward compatible)
+---@return boolean Whether the binding was found and the callback registered
 function KeybindingsRegistry.RegisterCallback(modUUID, actionId, inputType, callback, eventType)
     local modTable = registry[modUUID]
     if not modTable or not modTable[actionId] then
