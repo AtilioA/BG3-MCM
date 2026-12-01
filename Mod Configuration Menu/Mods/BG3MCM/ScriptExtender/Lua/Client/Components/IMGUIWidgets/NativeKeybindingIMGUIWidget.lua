@@ -1,5 +1,10 @@
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
+-- Dark plate behind the binding label.
+local BINDING_BUTTON_COLOR = { 18, 18, 18, 1 }
+-- Gap above and below a category header.
+local CATEGORY_HEADER_PADDING = 5
+
 ---@class NativeKeybindingCategoryAction
 ---@field ActionId string?
 ---@field ActionName string?
@@ -133,7 +138,7 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
         -- Show unassigned state if no bindings at all
         local kbButton = cell:AddButton(ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING)
         kbButton.SameLine = false
-        kbButton:SetColor("Button", Color.NormalizedRGBA(18, 18, 18, 1))
+        kbButton:SetColor("Button", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLOR)))
         kbButton:SetColor("Text", Color.HEXToRGBA("#777777"))
         kbButton.IDContext = "Native_KBMouse_" .. (action.ActionId or action.ActionName or "") .. "_unassigned"
         return
@@ -166,9 +171,9 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
 
         local kbButton = cell:AddButton(bindingText)
         kbButton.SameLine = false
-        kbButton:SetColor("Button", Color.NormalizedRGBA(18, 18, 18, 1))
-        kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(18, 18, 18, 1))
-        kbButton:SetColor("ButtonHovered", Color.NormalizedRGBA(18, 18, 18, 1))
+        kbButton:SetColor("Button", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLOR)))
+        kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLOR)))
+        kbButton:SetColor("ButtonHovered", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLOR)))
         kbButton.IDContext = string.format("Native_KBMouse_%s_%d", action.ActionId or action.ActionName or "", i)
 
         firstButton = false
@@ -187,7 +192,7 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
     -- Add category header as a collapsible header
     local categoryHeader = nativeHeader:AddCollapsingHeader(catName)
     categoryHeader.DefaultOpen = false
-    categoryHeader:AddDummy(5, 5)
+    categoryHeader:AddDummy(CATEGORY_HEADER_PADDING, CATEGORY_HEADER_PADDING)
 
     -- Sort actions by translated names
     local sortedActions = self:SortActionsByTranslatedName(category.Actions)

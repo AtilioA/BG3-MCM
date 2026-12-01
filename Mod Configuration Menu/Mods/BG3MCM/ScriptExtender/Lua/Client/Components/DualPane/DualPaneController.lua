@@ -61,6 +61,10 @@ HOVER_DELAY_MS = 5000
 
 local SIDEBAR_FADE_END_FACTOR = 0.33
 local MILLISECONDS_PER_SECOND = 1000
+-- Log level for the diagnostics that explain a skipped collapse or fade.
+local LOG_LEVEL_VERBOSE = 3
+-- Orange text that marks the disclaimer of a mod tab.
+local DISCLAIMER_TEXT_COLOR = { 255, 165, 0, 1 }
 
 --- @type HeaderActions|nil
 HeaderActionsInstance = nil
@@ -338,7 +342,7 @@ function DualPaneController:FadeSidebarOutAlpha(durationInS)
 
     -- Prevent fade out if the right pane content is detached
     if self:_shouldSkipCollapseOrFade() then
-        MCMDebug(3, "Right pane is detached, skipping sidebar fade out.")
+        MCMDebug(LOG_LEVEL_VERBOSE, "Right pane is detached, skipping sidebar fade out.")
         self.menuScrollChildWindow:SetStyle("Alpha", self.windowOpacity)
         return
     end
@@ -402,7 +406,7 @@ function DualPaneController:ScheduleAutoCollapse()
 
     -- Prevent auto-collapse if the right pane content is detached
     if self:_shouldSkipCollapseOrFade() then
-        MCMDebug(3, "Right pane is detached, skipping auto-collapse.")
+        MCMDebug(LOG_LEVEL_VERBOSE, "Right pane is detached, skipping auto-collapse.")
         return
     end
 
@@ -500,7 +504,7 @@ function DualPaneController:CreateTabWithDisclaimer(modUUID, tabName, disclaimer
         local text = Ext.Loca.GetTranslatedString(disclaimerLocaKey)
         text = VCString:ReplaceBrWithNewlines(text)
         disclaimerElement = tab:AddText(text)
-        disclaimerElement:SetColor("Text", Color.NormalizedRGBA(255, 165, 0, 1))
+        disclaimerElement:SetColor("Text", Color.NormalizedRGBA(table.unpack(DISCLAIMER_TEXT_COLOR)))
         disclaimerElement.TextWrapPos = 0
     end
 

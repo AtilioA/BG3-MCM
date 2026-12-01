@@ -2,6 +2,9 @@
 ---@field Widget ExtuiColorPicker
 ColorPickerIMGUIWidget = _Class:Create("ColorPickerIMGUIWidget", IMGUIWidget)
 
+-- Colour pickers take the red, green and blue components only; blue is the third.
+local RGB_BLUE_INDEX = 3
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue RGBAColor
@@ -10,7 +13,7 @@ ColorPickerIMGUIWidget = _Class:Create("ColorPickerIMGUIWidget", IMGUIWidget)
 function ColorPickerIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = ColorPickerIMGUIWidget })
     ---@cast instance ColorPickerIMGUIWidget
-    local rgb = { initialValue[1], initialValue[2], initialValue[3] }
+    local rgb = { initialValue[1], initialValue[2], initialValue[RGB_BLUE_INDEX] }
     instance.Widget = group:AddColorPicker("", rgb)
     instance.Widget.OnChange = function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Color, modUUID)

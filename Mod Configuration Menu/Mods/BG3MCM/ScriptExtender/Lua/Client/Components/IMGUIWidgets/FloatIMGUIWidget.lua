@@ -2,6 +2,9 @@
 ---@field Widget ExtuiInputScalar
 FloatIMGUIWidget = _Class:Create("FloatIMGUIWidget", IMGUIWidget)
 
+-- Wait for this long after the last keystroke before saving the typed value.
+local INPUT_DEBOUNCE_MS = 200
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue number
@@ -11,7 +14,7 @@ function FloatIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = FloatIMGUIWidget })
     ---@cast instance FloatIMGUIWidget
     instance.Widget = group:AddInputScalar("", initialValue)
-    instance.Widget.OnChange = VCTimer:Debounce(200, function(value)
+    instance.Widget.OnChange = VCTimer:Debounce(INPUT_DEBOUNCE_MS, function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Value[1], modUUID)
     end)
     return instance

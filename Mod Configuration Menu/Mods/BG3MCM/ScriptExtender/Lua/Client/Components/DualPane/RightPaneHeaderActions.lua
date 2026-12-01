@@ -14,12 +14,17 @@
 HeaderActions = {}
 HeaderActions.__index = HeaderActions
 
+-- Header action buttons are larger than the standard button.
+local ACTION_BUTTON_SIZE_MULTIPLIER = 1.5
+local ACTION_BUTTON_FRAME_ROUNDING = 3.0
+-- Space between the toggle buttons and the remaining header actions.
+local HEADER_ACTIONS_LEADING_SPACE = 15
+
 -- REFACTOR: replace DualPane.rightPane calls with encapsulation
 
 function HeaderActions:New(parent)
     local self = setmetatable({}, HeaderActions)
     self.group = parent:AddGroup("HeaderActions")
-    local headerActionButtonSizeMultiplier = 1.5
 
     -- Create toggle buttons and set their OnClick to call DualPane:ToggleSidebar()
     self.expandBtn = self:CreateActionButton(
@@ -29,7 +34,7 @@ function HeaderActions:New(parent)
             "hbb483085e7f04700beb8cc5bf94a98b4g6ac",
             KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)
         ),
-        headerActionButtonSizeMultiplier
+        ACTION_BUTTON_SIZE_MULTIPLIER
     )
     self.expandBtn.SameLine = true
     self.collapseBtn = self:CreateActionButton(
@@ -39,7 +44,7 @@ function HeaderActions:New(parent)
             "h4e0e208daa6a439ca5ba95a668a7ac36d882",
             KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)
         ),
-        headerActionButtonSizeMultiplier
+        ACTION_BUTTON_SIZE_MULTIPLIER
     )
     self.collapseBtn.SameLine = true
     self.expandBtn.OnClick = function()
@@ -57,14 +62,14 @@ function HeaderActions:New(parent)
         self.collapseBtn.Visible = true
     end
 
-    local dummy = self.group:AddDummy(15, 0)
+    local dummy = self.group:AddDummy(HEADER_ACTIONS_LEADING_SPACE, 0)
     dummy.SameLine = true
 
     self.detachBtn = self:CreateActionButton(
         Ext.Loca.GetTranslatedString("h861b52b0eba84565aa41b19875c087d1fea6"),
         ICON_DETACH,
         Ext.Loca.GetTranslatedString("h5270f62d04b243b6b9ea0473bd610aa72b0e"),
-        headerActionButtonSizeMultiplier
+        ACTION_BUTTON_SIZE_MULTIPLIER
     )
     self.detachBtn.SameLine = true
     self.detachBtn.OnClick = function()
@@ -79,7 +84,7 @@ function HeaderActions:New(parent)
         Ext.Loca.GetTranslatedString("he66f0182055744419b01312c1d04dc85e906"),
         "input_dropDownArrow_d",
         Ext.Loca.GetTranslatedString("hc2133fbab6fb47a9a4f71e83a715780237e1"),
-        headerActionButtonSizeMultiplier
+        ACTION_BUTTON_SIZE_MULTIPLIER
     )
     self.reattachBtn.SameLine = true
     self.reattachBtn.Visible = false
@@ -138,7 +143,7 @@ function HeaderActions:CreateActionButton(text, icon, tooltip, multiplier)
     else
         button:SetStyle("FramePadding", 1, 1)
     end
-    button:SetStyle("FrameRounding", 3.0, 3.0)
+    button:SetStyle("FrameRounding", ACTION_BUTTON_FRAME_ROUNDING, ACTION_BUTTON_FRAME_ROUNDING)
 
     button.IDContext = "HeaderAction_" .. text .. "_BUTTON"
     if tooltip and tooltip ~= "" then IMGUIHelpers.AddTooltip(button, tooltip, "HeaderAction_" .. text) end

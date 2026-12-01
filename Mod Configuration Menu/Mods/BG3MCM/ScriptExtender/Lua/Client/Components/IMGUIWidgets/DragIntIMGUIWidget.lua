@@ -2,6 +2,9 @@
 ---@field Widget ExtuiDragInt
 DragIntIMGUIWidget = _Class:Create("DragIntIMGUIWidget", IMGUIWidget)
 
+-- Shortest interval between change callbacks while the user drags.
+local CHANGE_THROTTLE_MS = 33
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue integer
@@ -12,7 +15,7 @@ function DragIntIMGUIWidget:new(group, setting, initialValue, modUUID)
     ---@cast instance DragIntIMGUIWidget
     local options = setting:GetOptions()
     instance.Widget = group:AddDragInt("", initialValue, options.Min, options.Max)
-    instance.Widget.OnChange = VCTimer:Throttle(33, function(value)
+    instance.Widget.OnChange = VCTimer:Throttle(CHANGE_THROTTLE_MS, function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Value[1], modUUID)
     end)
     return instance

@@ -18,6 +18,20 @@
 ---@field _cooldownTimer unknown
 ---@field _cooldownEndTime number
 ---@field _isCooldownActive boolean
+-- Feedback colours, one per FEEDBACK_TYPE entry.
+local FEEDBACK_RGBA = {
+    success = { 0, 200, 0, 1 },
+    error = { 220, 0, 0, 1 },
+    info = { 0, 120, 215, 1 },
+    warning = { 255, 165, 0, 1 },
+}
+-- Colours for the label that reports an action's immediate result.
+local ACTION_SUCCESS_COLOR = { 0, 255, 0, 1 }
+local ACTION_ERROR_COLOR = { 255, 0, 0, 1 }
+-- How long the action result label stays on screen.
+local ACTION_FEEDBACK_MS = 5000
+local LOG_LEVEL_VERBOSE = 3
+
 EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
     FEEDBACK_TYPE = {
         SUCCESS = "success",
@@ -27,10 +41,10 @@ EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
     },
 
     FEEDBACK_COLORS = {
-        ["success"] = Color.NormalizedRGBA(0, 200, 0, 1),
-        ["error"] = Color.NormalizedRGBA(220, 0, 0, 1),
-        ["info"] = Color.NormalizedRGBA(0, 120, 215, 1),
-        ["warning"] = Color.NormalizedRGBA(255, 165, 0, 1),
+        ["success"] = Color.NormalizedRGBA(table.unpack(FEEDBACK_RGBA.success)),
+        ["error"] = Color.NormalizedRGBA(table.unpack(FEEDBACK_RGBA.error)),
+        ["info"] = Color.NormalizedRGBA(table.unpack(FEEDBACK_RGBA.info)),
+        ["warning"] = Color.NormalizedRGBA(table.unpack(FEEDBACK_RGBA.warning)),
     },
 
     _actionSubject = nil,
@@ -421,9 +435,9 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
             VCString:ResolveBlueprintText("hbaeea4f4db8b46ed98f47a36a38cbe72c463", "Action executed!") --[[@as string]]
         )
         label.SameLine = false
-        label:SetColor("Text", Color.NormalizedRGBA(0, 255, 0, 1))
+        label:SetColor("Text", Color.NormalizedRGBA(table.unpack(ACTION_SUCCESS_COLOR)))
         self._actionFeedbackLabel = label
-        Ext.Timer.WaitFor(5000, function()
+        Ext.Timer.WaitFor(ACTION_FEEDBACK_MS, function()
             if self._actionFeedbackLabel then
                 self._actionFeedbackLabel:Destroy()
                 self._actionFeedbackLabel = nil
@@ -435,7 +449,7 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
             VCString:InterpolateLocalizedMessage("h56d95a2dbb034ce6a8145626d3abf55fg274", author)
         )
         label.SameLine = false
-        label:SetColor("Text", Color.NormalizedRGBA(255, 0, 0, 1))
+        label:SetColor("Text", Color.NormalizedRGBA(table.unpack(ACTION_ERROR_COLOR)))
         self._actionFeedbackLabel = label
     end
 end
@@ -473,13 +487,24 @@ end
 function EventButtonIMGUIWidget:UpdateFeedback(message, feedbackType, duration)
     if not self.Widget or not self.Widget.Button then return end
     if not message or message == "" then return end
-    MCMDebug(3, "Updating feedback for %s:%s - %s", self.Widget.ModUUID, self.Widget.Setting:GetId(), message)
+    MCMDebug(
+        LOG_LEVEL_VERBOSE,
+        "Updating feedback for %s:%s - %s",
+        self.Widget.ModUUID,
+        self.Widget.Setting:GetId(),
+        message
+    )
 
     -- Clear previous feedback if any
     if self._actionFeedbackLabel then
         self._actionFeedbackLabel:Destroy()
         self._actionFeedbackLabel = nil
-        MCMDebug(3, "Cleared previous feedback for %s:%s", self.Widget.ModUUID, self.Widget.Setting:GetId())
+        MCMDebug(
+            LOG_LEVEL_VERBOSE,
+            "Cleared previous feedback for %s:%s",
+            self.Widget.ModUUID,
+            self.Widget.Setting:GetId()
+        )
     end
 
     -- Create and display the feedback label

@@ -7,6 +7,9 @@ local ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
 ---@field _debounceTimer any
 KeybindingSearchBar = _Class:Create("KeybindingSearchBar", {})
 
+-- Wait for this long after the last keystroke before filtering the list.
+local SEARCH_DEBOUNCE_MS = 50
+
 KeybindingSearchBar.SearchSubject = nil
 
 ---Creates a new instance of KeybindingSearchBar
@@ -20,7 +23,7 @@ function KeybindingSearchBar:new(onSearchChanged)
     instance.SearchSubject = ReplaySubject.Create(1)
 
     -- Setup debounced search
-    instance._debounceTimer = VCTimer:Debounce(50, function()
+    instance._debounceTimer = VCTimer:Debounce(SEARCH_DEBOUNCE_MS, function()
         if onSearchChanged then onSearchChanged(instance._searchText) end
         instance.SearchSubject:OnNext(instance._searchText)
     end)

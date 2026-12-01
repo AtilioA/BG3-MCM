@@ -4,6 +4,11 @@
 ---@field NextButton ExtuiButton|ExtuiImageButton
 SliderFloatIMGUIWidget = _Class:Create("SliderFloatIMGUIWidget", IMGUIWidget)
 
+-- Shortest interval between change callbacks while the user drags.
+local CHANGE_THROTTLE_MS = 33
+-- Step used when the setting's options do not declare one.
+local DEFAULT_STEP = 0.1
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue number
@@ -17,7 +22,7 @@ function SliderFloatIMGUIWidget:new(group, setting, initialValue, modUUID)
     local settingId = setting:GetId()
 
     -- Get step value from options, default to 0.1 if not specified
-    local step = options.Step or 0.1
+    local step = options.Step or DEFAULT_STEP
 
     -- Decrement button
     instance.PreviousButton = WidgetHelpers.CreateSliderStepButton(
@@ -37,7 +42,7 @@ function SliderFloatIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     -- Actual slider
     instance.Widget = group:AddSlider("", initialValue, options.Min, options.Max)
-    instance.Widget.OnChange = VCTimer:Throttle(33, function(value)
+    instance.Widget.OnChange = VCTimer:Throttle(CHANGE_THROTTLE_MS, function(value)
         IMGUIAPI:SetSettingValue(settingId, value.Value[1], modUUID)
     end)
     instance.Widget.SameLine = true

@@ -4,6 +4,13 @@
 ---@class UIProfileManager
 UIProfileManager = {}
 
+-- Red for a rejected profile name, green for a created profile.
+local ERROR_TEXT_COLOR = { 255, 0, 0, 1 }
+local SUCCESS_TEXT_COLOR = { 0, 255, 0, 1 }
+-- How long the button keeps showing the result before it reverts.
+local ERROR_FEEDBACK_MS = 3000
+local SUCCESS_FEEDBACK_MS = 2000
+
 ---Find the index of a profile in the profiles list
 ---@param self UIProfileManager
 ---@param profile string The profile name to find
@@ -147,11 +154,11 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
     local function showError(message)
         -- Change button to show error state
         profileButton.Label = message
-        profileButton:SetColor("Text", Color.NormalizedRGBA(255, 0, 0, 1)) --
+        profileButton:SetColor("Text", Color.NormalizedRGBA(table.unpack(ERROR_TEXT_COLOR)))
         profileButton.Disabled = true
 
         -- Revert after 3 seconds
-        VCTimer:OnTime(3000, function()
+        VCTimer:OnTime(ERROR_FEEDBACK_MS, function()
             profileButton.Label = originalButtonText
             profileButton:SetColor("Text", UIStyle.Colors.Text)
             profileButton.Disabled = false
@@ -189,10 +196,10 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
                 profileButton.Label = Ext.Loca.GetTranslatedString("hb7ab5c14941a4ad2937bd55a042659951217")
                     or "Created!"
                 profileButton.Disabled = true
-                profileButton:SetColor("Text", Color.NormalizedRGBA(0, 255, 0, 1))
+                profileButton:SetColor("Text", Color.NormalizedRGBA(table.unpack(SUCCESS_TEXT_COLOR)))
 
                 -- Revert after 2 seconds
-                VCTimer:OnTime(2000, function()
+                VCTimer:OnTime(SUCCESS_FEEDBACK_MS, function()
                     profileButton.Label = originalButtonText
                     profileButton:SetColor("Text", UIStyle.Colors.Text)
                 end)
