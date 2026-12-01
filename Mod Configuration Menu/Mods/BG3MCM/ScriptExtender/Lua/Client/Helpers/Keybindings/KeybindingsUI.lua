@@ -52,6 +52,20 @@ local function resolveKeybindingFlags(setting, currentBinding, options)
     }
 end
 
+---@param options table|nil
+---@return table<string, boolean>
+local function resolveTriggerOptions(options)
+    return {
+        ShouldTriggerOnRepeat = Fallback_Value(options and options.ShouldTriggerOnRepeat, false),
+        ShouldTriggerOnKeyUp = Fallback_Value(options and options.ShouldTriggerOnKeyUp, false),
+        ShouldTriggerOnKeyDown = Fallback_Value(options and options.ShouldTriggerOnKeyDown, true),
+        BlockIfLevelNotStarted = Fallback_Value(options and options.BlockIfLevelNotStarted, false),
+        PreventAction = Fallback_Value(options and options.PreventAction, true),
+        IsDeveloperOnly = Fallback_Value(options and options.IsDeveloperOnly, false),
+        SkipCallback = Fallback_Value(options and options.SkipCallback, false),
+    }
+end
+
 --- Builds the unified action table for one keybinding_v2 setting.
 ---@param setting table The keybinding setting
 ---@param settingIndex integer The setting position in the blueprint
@@ -61,6 +75,7 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
     local settingId = setting:GetId()
     local options = setting:GetOptions()
     local flags = resolveKeybindingFlags(setting, currentBinding, options)
+    local triggers = resolveTriggerOptions(options)
     local keyboardBinding, mouseBinding = resolveKeybindingBindings(setting, currentBinding)
 
     if currentBinding then
@@ -86,15 +101,15 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
         ),
         Description = setting.GetDescription and setting:GetDescription() or "",
         Tooltip = setting.GetTooltip and setting:GetTooltip() or "",
-        ShouldTriggerOnRepeat = Fallback_Value(options and options.ShouldTriggerOnRepeat, false),
-        ShouldTriggerOnKeyUp = Fallback_Value(options and options.ShouldTriggerOnKeyUp, false),
-        ShouldTriggerOnKeyDown = Fallback_Value(options and options.ShouldTriggerOnKeyDown, true),
-        BlockIfLevelNotStarted = Fallback_Value(options and options.BlockIfLevelNotStarted, false),
-        PreventAction = Fallback_Value(options and options.PreventAction, true),
-        IsDeveloperOnly = Fallback_Value(options and options.IsDeveloperOnly, false),
+        ShouldTriggerOnRepeat = triggers.ShouldTriggerOnRepeat,
+        ShouldTriggerOnKeyUp = triggers.ShouldTriggerOnKeyUp,
+        ShouldTriggerOnKeyDown = triggers.ShouldTriggerOnKeyDown,
+        BlockIfLevelNotStarted = triggers.BlockIfLevelNotStarted,
+        PreventAction = triggers.PreventAction,
+        IsDeveloperOnly = triggers.IsDeveloperOnly,
         AllowConflict = flags.AllowConflict,
         DefaultAllowConflict = flags.DefaultAllowConflict,
-        SkipCallback = Fallback_Value(options and options.SkipCallback, false),
+        SkipCallback = triggers.SkipCallback,
         SortOrder = (setting.GetSortOrder and setting:GetSortOrder()) or settingIndex,
     }
 end
@@ -128,6 +143,16 @@ function KeybindingsUI.GetAllKeybindings()
     return keybindings
 end
 
+---@param kBinding table
+---@return table[] keyboard and mouse bindings of the native keybinding
+local function collectKeyboardMouseBindings(kBinding)
+    local bindings = {}
+    for _, binding in ipairs(kBinding.Bindings or {}) do
+        if binding.InputType == "Keyboard" or binding.InputType == "Mouse" then table_insert(bindings, binding) end
+    end
+    return bindings
+end
+
 --- Gets native keybindings in unified model
 ---@return table[] unified native keybinding groups
 function KeybindingsUI.GetNativeKeybindings()
@@ -145,12 +170,7 @@ function KeybindingsUI.GetNativeKeybindings()
     for category, keybindings in pairs(byCategory) do
         local actions = {}
         for _, kBinding in ipairs(keybindings) do
-            local bindings = {}
-            for _, binding in ipairs(kBinding.Bindings or {}) do
-                if binding.InputType == "Keyboard" or binding.InputType == "Mouse" then
-                    table_insert(bindings, binding)
-                end
-            end
+            local bindings = collectKeyboardMouseBindings(kBinding)
             local action = {
                 ActionId = kBinding.EventName or "",
                 ActionName = kBinding.EventName or "",

@@ -236,6 +236,22 @@ function BlueprintPreprocessing:VerifyIDUniqueness(blueprint)
         and self:VerifySettingKeyUniqueness(blueprint)
 end
 
+--- Runs the type-specific validator for a setting.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param settingType string The canonical setting type
+---@return boolean True if the type-specific validation passes or the type has none
+local function validateSettingByType(self, setting, settingType)
+    if settingType == "enum" then return self:ValidateEnumSetting(setting) end
+    if settingType == "radio" then return self:ValidateRadioSetting(setting) end
+    if self:IsSliderSetting(settingType) then return self:ValidateSliderSetting(setting) end
+    if settingType == "keybinding_v2" then return self:ValidateKeybindingV2Setting(setting) end
+    if settingType == "event_button" then return self:ValidateEventButtonSetting(setting) end
+    if settingType == "checkbox" then return self:ValidateCheckboxSetting(setting) end
+    if settingType == "list_v2" then return self:ValidateListV2Setting(setting) end
+    return true
+end
+
 --- Validate the setting data in the blueprint (e.g.: ensure that all IDs are unique, default values are valid, etc.)
 ---@param blueprint Blueprint The blueprint data to validate
 function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
@@ -271,41 +287,9 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
                 return
             end
 
-            if settingType == "enum" then
-                if not self:ValidateEnumSetting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif settingType == "radio" then
-                if not self:ValidateRadioSetting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif self:IsSliderSetting(settingType) then
-                if not self:ValidateSliderSetting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif settingType == "keybinding_v2" then
-                if not self:ValidateKeybindingV2Setting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif settingType == "event_button" then
-                if not self:ValidateEventButtonSetting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif settingType == "checkbox" then
-                if not self:ValidateCheckboxSetting(setting) then
-                    isValid = false
-                    return
-                end
-            elseif settingType == "list_v2" then
-                if not self:ValidateListV2Setting(setting) then
-                    isValid = false
-                    return
-                end
+            if not validateSettingByType(self, setting, settingType) then
+                isValid = false
+                return
             end
 
             if not self:ValidateSettingDefault(setting) then
@@ -419,6 +403,96 @@ function BlueprintPreprocessing:SetDefaultStepForSlider(setting)
     end
 end
 
+--- Validates the Icon option of an event_button setting.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param settingId string The setting ID used in warnings
+---@param icon unknown The Options.Icon value
+---@return boolean True if the icon is valid
+local function validateEventButtonIcon(self, settingId, icon)
+    if type(icon) ~= "table" then
+        MCMWarn(
+            0,
+            "Options.Icon for event_button setting '"
+                .. settingId
+                .. "' must be an object with a Name field. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    local isValid = true
+    if type(icon.Name) ~= "string" or icon.Name == "" then
+        MCMWarn(
+            0,
+            "Options.Icon.Name for event_button setting '"
+                .. settingId
+                .. "' must be a non-empty string. "
+                .. contactAuthor(self)
+        )
+        isValid = false
+    end
+
+    if icon.Size ~= nil then
+        if type(icon.Size) ~= "table" or type(icon.Size.Width) ~= "number" or type(icon.Size.Height) ~= "number" then
+            MCMWarn(
+                0,
+                "Options.Icon.Size for event_button setting '"
+                    .. settingId
+                    .. "' must be a table with numeric Width and Height fields. "
+                    .. contactAuthor(self)
+            )
+            isValid = false
+        end
+    end
+
+    return isValid
+end
+
+--- Validates the ConfirmDialog option of an event_button setting.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param settingId string The setting ID used in warnings
+---@param dialog table The Options.ConfirmDialog table
+---@return boolean True if the dialog is valid
+local function validateEventButtonConfirmDialog(self, settingId, dialog)
+    for _, field in ipairs({ "Title", "Message", "ConfirmText", "CancelText" }) do
+        if dialog[field] == nil then
+            MCMWarn(
+                0,
+                string.format(
+                    "Missing required field 'Options.ConfirmDialog.%s' for event_button setting '%s'. ",
+                    field,
+                    settingId
+                ) .. contactAuthor(self)
+            )
+            return false
+        end
+    end
+
+    local isValid = true
+    local validFieldTypes = {
+        Title = "string",
+        Message = "string",
+        ConfirmText = "string",
+        CancelText = "string",
+    }
+    for field, expectedType in pairs(validFieldTypes) do
+        if dialog[field] ~= nil and type(dialog[field]) ~= expectedType then
+            MCMWarn(
+                0,
+                string.format(
+                    "Options.ConfirmDialog.%s for event_button setting '%s' must be a %s. ",
+                    field,
+                    settingId,
+                    expectedType
+                ) .. contactAuthor(self)
+            )
+            isValid = false
+        end
+    end
+
+    return isValid
+end
+
 --- Validates the options for an event_button setting
 ---@param setting BlueprintSetting The setting to validate
 ---@return boolean True if the setting is valid, false otherwise
@@ -443,45 +517,7 @@ function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
         isValid = false
     end
 
-    if options.Icon ~= nil then
-        if type(options.Icon) ~= "table" then
-            MCMWarn(
-                0,
-                "Options.Icon for event_button setting '"
-                    .. settingId
-                    .. "' must be an object with a Name field. "
-                    .. contactAuthor(self)
-            )
-            isValid = false
-        else
-            if type(options.Icon.Name) ~= "string" or options.Icon.Name == "" then
-                MCMWarn(
-                    0,
-                    "Options.Icon.Name for event_button setting '"
-                        .. settingId
-                        .. "' must be a non-empty string. "
-                        .. contactAuthor(self)
-                )
-                isValid = false
-            end
-            if options.Icon.Size ~= nil then
-                if
-                    type(options.Icon.Size) ~= "table"
-                    or type(options.Icon.Size.Width) ~= "number"
-                    or type(options.Icon.Size.Height) ~= "number"
-                then
-                    MCMWarn(
-                        0,
-                        "Options.Icon.Size for event_button setting '"
-                            .. settingId
-                            .. "' must be a table with numeric Width and Height fields. "
-                            .. contactAuthor(self)
-                    )
-                    isValid = false
-                end
-            end
-        end
-    end
+    if options.Icon ~= nil and not validateEventButtonIcon(self, settingId, options.Icon) then isValid = false end
 
     if options.Label ~= nil then
         if type(options.Label) ~= "string" or options.Label == "" then
@@ -506,42 +542,8 @@ function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
                     .. contactAuthor(self)
             )
             isValid = false
-        else
-            local dialog = options.ConfirmDialog
-            for _, field in ipairs({ "Title", "Message", "ConfirmText", "CancelText" }) do
-                if dialog[field] == nil then
-                    MCMWarn(
-                        0,
-                        string.format(
-                            "Missing required field 'Options.ConfirmDialog.%s' for event_button setting '%s'. ",
-                            field,
-                            settingId
-                        ) .. contactAuthor(self)
-                    )
-                    return false
-                end
-            end
-
-            local validFieldTypes = {
-                Title = "string",
-                Message = "string",
-                ConfirmText = "string",
-                CancelText = "string",
-            }
-            for field, expectedType in pairs(validFieldTypes) do
-                if dialog[field] ~= nil and type(dialog[field]) ~= expectedType then
-                    MCMWarn(
-                        0,
-                        string.format(
-                            "Options.ConfirmDialog.%s for event_button setting '%s' must be a %s. ",
-                            field,
-                            settingId,
-                            expectedType
-                        ) .. contactAuthor(self)
-                    )
-                    isValid = false
-                end
-            end
+        elseif not validateEventButtonConfirmDialog(self, settingId, options.ConfirmDialog) then
+            isValid = false
         end
     end
 
@@ -570,6 +572,98 @@ local function validateKeybindingBooleanOption(self, setting, options, optionKey
     return true
 end
 
+--- Validates the type, integer value and range of a keybinding_v2 mouse default button.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param mouse table The Default.Mouse table
+---@return boolean True if the button is valid
+local function validateMouseDefaultButton(self, setting, mouse)
+    if type(mouse) ~= "table" then
+        MCMWarn(
+            0,
+            "Default.Mouse for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be a table. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    if mouse.Button == nil or type(mouse.Button) ~= "number" then
+        MCMWarn(
+            0,
+            "Default.Mouse.Button for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be a number. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    if mouse.Button ~= math.floor(mouse.Button) then
+        MCMWarn(
+            0,
+            "Default.Mouse.Button for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be an integer. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    if mouse.Button < KeybindingManager.MOUSE_BUTTON_MIN or mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX then
+        MCMWarn(
+            0,
+            "Default.Mouse.Button for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be between 1 and "
+                .. KeybindingManager.MOUSE_BUTTON_MAX
+                .. ". "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    return true
+end
+
+--- Validates and normalizes the modifier keys of a keybinding_v2 mouse default.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param mouse table The Default.Mouse table
+---@return boolean True if the modifier keys are valid
+local function validateMouseDefaultModifiers(self, setting, mouse)
+    if mouse.ModifierKeys ~= nil and type(mouse.ModifierKeys) ~= "table" then
+        MCMWarn(
+            0,
+            "Default.Mouse.ModifierKeys for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be a table. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(mouse.ModifierKeys)
+    if not normalizedModifiers then
+        MCMWarn(
+            0,
+            "Invalid modifier '"
+                .. tostring(invalidModifier)
+                .. "' in Default.Mouse.ModifierKeys for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "'. Valid modifiers are: "
+                .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
+                .. ". "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+    mouse.ModifierKeys = normalizedModifiers
+
+    return true
+end
+
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
 ---@param setting BlueprintSetting The setting to validate
 ---@return boolean True if the setting default is valid
@@ -593,82 +687,8 @@ local function validateKeybindingV2Default(self, setting)
     end
 
     if default.Mouse then
-        if type(default.Mouse) ~= "table" then
-            MCMWarn(
-                0,
-                "Default.Mouse for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "' must be a table. "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-
-        if default.Mouse.Button == nil or type(default.Mouse.Button) ~= "number" then
-            MCMWarn(
-                0,
-                "Default.Mouse.Button for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "' must be a number. "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-
-        if default.Mouse.Button ~= math.floor(default.Mouse.Button) then
-            MCMWarn(
-                0,
-                "Default.Mouse.Button for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "' must be an integer. "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-
-        if
-            default.Mouse.Button < KeybindingManager.MOUSE_BUTTON_MIN
-            or default.Mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX
-        then
-            MCMWarn(
-                0,
-                "Default.Mouse.Button for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "' must be between 1 and "
-                    .. KeybindingManager.MOUSE_BUTTON_MAX
-                    .. ". "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-
-        if default.Mouse.ModifierKeys ~= nil and type(default.Mouse.ModifierKeys) ~= "table" then
-            MCMWarn(
-                0,
-                "Default.Mouse.ModifierKeys for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "' must be a table. "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-
-        local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(default.Mouse.ModifierKeys)
-        if not normalizedModifiers then
-            MCMWarn(
-                0,
-                "Invalid modifier '"
-                    .. tostring(invalidModifier)
-                    .. "' in Default.Mouse.ModifierKeys for keybinding_v2 setting '"
-                    .. setting:GetId()
-                    .. "'. Valid modifiers are: "
-                    .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
-                    .. ". "
-                    .. contactAuthor(self)
-            )
-            return false
-        end
-        default.Mouse.ModifierKeys = normalizedModifiers
+        return validateMouseDefaultButton(self, setting, default.Mouse)
+            and validateMouseDefaultModifiers(self, setting, default.Mouse)
     end
 
     return true
@@ -875,6 +895,138 @@ function BlueprintPreprocessing:ValidateVisibleIf(visibleIf, blueprint, elementT
     return validateVisibleIfConditions(self, visibleIf, blueprint, elementType, elementId)
 end
 
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param condition table The VisibleIf condition
+---@param blueprint Blueprint The blueprint data for reference
+---@param where string The element and condition label used in warnings
+---@return boolean True if SettingId is a non-empty string naming an existing setting
+local function validateVisibleIfSettingId(self, condition, blueprint, where)
+    if not condition.SettingId then
+        MCMWarn(
+            0,
+            where
+                .. " missing SettingId. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    if type(condition.SettingId) ~= "string" or condition.SettingId == "" then
+        MCMWarn(
+            0,
+            where
+                .. " with invalid SettingId (not a non-empty string). "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    -- Validate that the referenced setting exists
+    local settingExists = BlueprintShape:IsSettingId(blueprint, condition.SettingId)
+
+    if not settingExists then
+        MCMWarn(
+            0,
+            where
+                .. " referencing non-existent SettingId '"
+                .. condition.SettingId
+                .. "'. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    return true
+end
+
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param condition table The VisibleIf condition
+---@param where string The element and condition label used in warnings
+---@return boolean True if Operator is a known operator string
+local function validateVisibleIfOperator(self, condition, where)
+    if not condition.Operator then
+        MCMWarn(
+            0,
+            where
+                .. " missing Operator. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    if type(condition.Operator) ~= "string" then
+        MCMWarn(
+            0,
+            where
+                .. " with invalid Operator (not a string). "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    if not BlueprintContract.VisibleIfOperators[condition.Operator] then
+        MCMWarn(
+            0,
+            where
+                .. " with invalid Operator '"
+                .. condition.Operator
+                .. "'. "
+                .. "Must be one of: ==, !=, >, <, >=, <=. "
+                .. contactAuthor(self)
+        )
+        return false
+    end
+
+    return true
+end
+
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param condition table The VisibleIf condition
+---@param where string The element and condition label used in warnings
+---@return boolean True if ExpectedValue is a string, boolean, or number
+local function validateVisibleIfExpectedValue(self, condition, where)
+    if condition.ExpectedValue == nil then
+        MCMWarn(
+            0,
+            where
+                .. " missing ExpectedValue. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    -- According to schema, ExpectedValue must be string, boolean, or number
+    local expectedValueType = type(condition.ExpectedValue)
+    if expectedValueType ~= "string" and expectedValueType ~= "boolean" and expectedValueType ~= "number" then
+        MCMWarn(
+            0,
+            where
+                .. " with invalid ExpectedValue type ('"
+                .. expectedValueType
+                .. "'). "
+                .. "Must be string, boolean, or number. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
+        return false
+    end
+
+    return true
+end
+
 --- Validates a single visibility condition
 ---@param condition table The condition to validate
 ---@param blueprint Blueprint The blueprint data for reference
@@ -903,16 +1055,13 @@ function BlueprintPreprocessing:ValidateVisibilityCondition(
         return false
     end
 
+    local where = elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex
     for _, invalidConditionKey in
         ipairs(collectUnknownKeys(condition, BlueprintContract.AllowedKeys.VisibleIfCondition))
     do
         MCMWarn(
             0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
+            where
                 .. " with unknown field '"
                 .. invalidConditionKey
                 .. "'. "
@@ -921,149 +1070,9 @@ function BlueprintPreprocessing:ValidateVisibilityCondition(
         )
     end
 
-    -- Validate SettingId
-    if not condition.SettingId then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " missing SettingId. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    if type(condition.SettingId) ~= "string" or condition.SettingId == "" then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " with invalid SettingId (not a non-empty string). "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    -- Validate that the referenced setting exists
-    local settingExists = BlueprintShape:IsSettingId(blueprint, condition.SettingId)
-
-    if not settingExists then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " referencing non-existent SettingId '"
-                .. condition.SettingId
-                .. "'. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    -- Validate Operator
-    if not condition.Operator then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " missing Operator. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    if type(condition.Operator) ~= "string" then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " with invalid Operator (not a string). "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    if not BlueprintContract.VisibleIfOperators[condition.Operator] then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " with invalid Operator '"
-                .. condition.Operator
-                .. "'. "
-                .. "Must be one of: ==, !=, >, <, >=, <=. "
-                .. contactAuthor(self)
-        )
-        return false
-    end
-
-    -- Validate ExpectedValue
-    if condition.ExpectedValue == nil then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " missing ExpectedValue. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    -- According to schema, ExpectedValue must be string, boolean, or number
-    local expectedValueType = type(condition.ExpectedValue)
-    if expectedValueType ~= "string" and expectedValueType ~= "boolean" and expectedValueType ~= "number" then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has VisibleIf condition #"
-                .. conditionIndex
-                .. " with invalid ExpectedValue type ('"
-                .. expectedValueType
-                .. "'). "
-                .. "Must be string, boolean, or number. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
-        )
-        return false
-    end
-
-    return true
+    return validateVisibleIfSettingId(self, condition, blueprint, where)
+        and validateVisibleIfOperator(self, condition, where)
+        and validateVisibleIfExpectedValue(self, condition, where)
 end
 
 --- Emits the standard wrong-default-type warning.
@@ -1088,6 +1097,49 @@ local function isColorArray(value)
         and type(value[2]) == "number"
         and type(value[3]) == "number"
         and type(value[4]) == "number"
+end
+
+--- Validates the key and modifier keys of a keybinding_v2 keyboard default.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param keyboard table The Default.Keyboard table
+---@return boolean True if the key and modifier keys are valid
+local function validateKeyboardDefault(self, setting, keyboard)
+    local key = keyboard.Key
+    if type(key) ~= "string" or (key ~= "" and not table.contains(SDLKeys.ScanCodes, key)) then
+        MCMWarn(
+            0,
+            "Invalid key '"
+                .. tostring(key)
+                .. "' in Keyboard.Key for setting '"
+                .. setting:GetId()
+                .. "'. Valid keys are: "
+                .. table.concat(SDLKeys.ScanCodes, ", ")
+        )
+        return false
+    end
+
+    if keyboard.ModifierKeys ~= nil and type(keyboard.ModifierKeys) ~= "table" then
+        MCMWarn(0, "Keyboard.ModifierKeys must be a table. " .. contactAuthor(self))
+        return false
+    end
+
+    local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(keyboard.ModifierKeys)
+    if not normalizedModifiers then
+        MCMWarn(
+            0,
+            "Invalid modifier '"
+                .. tostring(invalidModifier)
+                .. "' in Keyboard.ModifierKeys for setting '"
+                .. setting:GetId()
+                .. "'. Valid modifiers are: "
+                .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
+        )
+        return false
+    end
+    keyboard.ModifierKeys = normalizedModifiers
+
+    return true
 end
 
 --- Validates the default of a keybinding_v2 setting.
@@ -1129,42 +1181,7 @@ local function validateKeybindingV2DefaultValue(self, setting)
 
     if not hasKeyboard then return true end
 
-    local keyboard = default.Keyboard
-    local key = keyboard.Key
-    if type(key) ~= "string" or (key ~= "" and not table.contains(SDLKeys.ScanCodes, key)) then
-        MCMWarn(
-            0,
-            "Invalid key '"
-                .. tostring(key)
-                .. "' in Keyboard.Key for setting '"
-                .. setting:GetId()
-                .. "'. Valid keys are: "
-                .. table.concat(SDLKeys.ScanCodes, ", ")
-        )
-        return false
-    end
-
-    if keyboard.ModifierKeys ~= nil and type(keyboard.ModifierKeys) ~= "table" then
-        MCMWarn(0, "Keyboard.ModifierKeys must be a table. " .. contactAuthor(self))
-        return false
-    end
-
-    local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(keyboard.ModifierKeys)
-    if not normalizedModifiers then
-        MCMWarn(
-            0,
-            "Invalid modifier '"
-                .. tostring(invalidModifier)
-                .. "' in Keyboard.ModifierKeys for setting '"
-                .. setting:GetId()
-                .. "'. Valid modifiers are: "
-                .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
-        )
-        return false
-    end
-    keyboard.ModifierKeys = normalizedModifiers
-
-    return true
+    return validateKeyboardDefault(self, setting, default.Keyboard)
 end
 
 ---@param value unknown
@@ -1246,6 +1263,77 @@ local DelegatedValidators = {
     radio = true,
 }
 
+--- Validates the default of a float or color setting.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param settingType string The setting type: float, color_picker, or color_edit
+---@param default unknown The setting default
+---@return boolean True if the default is valid
+local function validateNumericDefault(self, setting, settingType, default)
+    if settingType == "float" then
+        if type(default) ~= "number" then return warnDefaultType(self, setting, "a number") end
+        if not SettingValidators.float(setting, default) then
+            MCMWarn(
+                0,
+                "Default value for float setting '%s' is outside its optional Min/Max bounds. %s",
+                setting:GetId(),
+                contactAuthor(self)
+            )
+        end
+        return true
+    end
+
+    if not isColorArray(default) then return warnDefaultType(self, setting, "a table of 4 numbers") end
+    if not SettingValidators[settingType](setting, default) then
+        MCMWarn(
+            0,
+            "Default color for setting '%s' has channel(s) outside [0, 1]. %s",
+            setting:GetId(),
+            contactAuthor(self)
+        )
+    end
+    return true
+end
+
+--- Validates the default of every other setting type that has a default check.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param setting BlueprintSetting The setting to validate
+---@param settingType string The setting type
+---@param default unknown The setting default
+---@return boolean True if the default is valid
+local function validateDefaultByType(self, setting, settingType, default)
+    if settingType == "list_v2" then return validateListV2DefaultValue(self, setting) end
+    if settingType == "list" then return true end
+    if settingType == "keybinding" then
+        if not SettingValidators.keybinding(setting, default) then
+            MCMWarn(
+                1,
+                "Legacy keybinding setting '%s' has an invalid default value. %s",
+                setting:GetId(),
+                contactAuthor(self)
+            )
+        end
+        return true
+    end
+    if settingType == "keybinding_v2" then
+        return validateKeybindingV2DefaultValue(self, setting) and validateKeybindingV2Default(self, setting)
+    end
+    if DelegatedValidators[settingType] then
+        if not SettingValidators[settingType](setting, default) then
+            MCMWarn(
+                0,
+                "Invalid default value for %s setting '%s'. %s",
+                settingType,
+                setting:GetId(),
+                contactAuthor(self)
+            )
+            return false
+        end
+        return true
+    end
+    return true
+end
+
 --- Validates that a setting's blueprint Default matches its type and constraints.
 ---@param setting BlueprintSetting The setting to validate
 ---@return boolean True if the default is valid
@@ -1260,59 +1348,11 @@ function BlueprintPreprocessing:ValidateSettingDefault(setting)
 
     local default = setting.Default
 
-    if settingType == "float" then
-        if type(default) ~= "number" then return warnDefaultType(self, setting, "a number") end
-        if not SettingValidators.float(setting, default) then
-            MCMWarn(
-                0,
-                "Default value for float setting '%s' is outside its optional Min/Max bounds. %s",
-                setting:GetId(),
-                contactAuthor(self)
-            )
-        end
-        return true
-    elseif settingType == "color_picker" or settingType == "color_edit" then
-        if not isColorArray(default) then return warnDefaultType(self, setting, "a table of 4 numbers") end
-        if not SettingValidators[settingType](setting, default) then
-            MCMWarn(
-                0,
-                "Default color for setting '%s' has channel(s) outside [0, 1]. %s",
-                setting:GetId(),
-                contactAuthor(self)
-            )
-        end
-        return true
-    elseif settingType == "list_v2" then
-        return validateListV2DefaultValue(self, setting)
-    elseif settingType == "list" then
-        return true
-    elseif settingType == "keybinding" then
-        if not SettingValidators.keybinding(setting, default) then
-            MCMWarn(
-                1,
-                "Legacy keybinding setting '%s' has an invalid default value. %s",
-                setting:GetId(),
-                contactAuthor(self)
-            )
-        end
-        return true
-    elseif settingType == "keybinding_v2" then
-        return validateKeybindingV2DefaultValue(self, setting) and validateKeybindingV2Default(self, setting)
-    elseif DelegatedValidators[settingType] then
-        if not SettingValidators[settingType](setting, default) then
-            MCMWarn(
-                0,
-                "Invalid default value for %s setting '%s'. %s",
-                settingType,
-                setting:GetId(),
-                contactAuthor(self)
-            )
-            return false
-        end
-        return true
+    if settingType == "float" or settingType == "color_picker" or settingType == "color_edit" then
+        return validateNumericDefault(self, setting, settingType, default)
     end
 
-    return true
+    return validateDefaultByType(self, setting, settingType, default)
 end
 
 function BlueprintPreprocessing:BlueprintStepShouldBeNonZeroNumber(setting)

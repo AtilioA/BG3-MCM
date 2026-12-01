@@ -75,6 +75,17 @@ local function validOrder(order)
     return count == #order
 end
 
+--- Every key of an optional saved map must be a string and every entry must pass validEntry.
+---@param map table|nil
+---@param validEntry fun(entry: unknown): boolean
+---@return boolean
+local function validEntries(map, validEntry)
+    for id, entry in pairs(map or {}) do
+        if type(id) ~= "string" or not validEntry(entry) then return false end
+    end
+    return true
+end
+
 --- Validate the persisted mod-list fields without changing the document.
 ---@param ui unknown
 ---@return boolean
@@ -86,16 +97,9 @@ local function validSavedUI(ui)
     end
     local counter = ui.NextFolder
     if counter ~= nil and (type(counter) ~= "number" or counter < 1 or counter % 1 ~= 0) then return false end
-    for id, mod in pairs(ui.Mods or {}) do
-        if type(id) ~= "string" or not validModChoice(mod) then return false end
-    end
-    for id, folder in pairs(ui.Folders or {}) do
-        if type(id) ~= "string" or not validFolder(folder) then return false end
-    end
-    for id, order in pairs(ui.Order or {}) do
-        if type(id) ~= "string" or not validOrder(order) then return false end
-    end
-    return true
+    return validEntries(ui.Mods, validModChoice)
+        and validEntries(ui.Folders, validFolder)
+        and validEntries(ui.Order, validOrder)
 end
 
 -- Created folder IDs; distinct from IDs written by unreleased builds, so the counter never meets them
@@ -297,6 +301,15 @@ local function sortResolvedGroup(items, order, view, foldersFirst)
     end)
 end
 
+--- Drop virtual folders that received no mods.
+---@param main ResolvedModListEntry[]
+local function removeEmptyVirtualFolders(main)
+    for index = #main, 1, -1 do
+        local folder = main[index]
+        if folder.virtual and #folder.items == 0 then table.remove(main, index) end
+    end
+end
+
 --- Resolve present mods into ordered main and hidden groups.
 ---@param mods ModListInput[]
 ---@param authorDefaults? table<string, ModListAuthorDefaults>
@@ -312,10 +325,7 @@ function ModListState:Resolve(mods, authorDefaults)
         local defaults = authorDefaults and authorDefaults[mod.id] or {}
         assignMod(context, mod, choices[mod.id] or {}, defaults)
     end
-    for index = #context.result.main, 1, -1 do
-        local folder = context.result.main[index]
-        if folder.virtual and #folder.items == 0 then table.remove(context.result.main, index) end
-    end
+    removeEmptyVirtualFolders(context.result.main)
     local view = self.preferences:GetView()
     for id, items in pairs(context.groups) do
         sortResolvedGroup(items, orders[id] or {}, view, view.foldersFirst and id == "Main")
@@ -368,21 +378,10 @@ function ModListState:change(change)
     return self.store.Set("UI", ui)
 end
 
---- Reserve the next folder ID from the layout's counter, skipping any ID the document already references.
---- CreateFolder raises the counter in the same write, so an ID is never handed out twice, even after its folder is deleted.
----@param resolved ResolvedModList|nil
----@return string|nil id Nil when the layout is invalid
-function ModListState:NextFolderId(resolved)
-    local ui = self.store.Get("UI")
-    if not validSavedUI(ui) then return nil end
-    ui = ui or {}
-    local used = {}
-    for _, folder in ipairs(resolved and resolved.main or {}) do
-        used[folder.id] = true
-    end
-    for id in pairs(ui.Folders or {}) do
-        used[id] = true
-    end
+--- Mark the folder IDs that saved mod choices and group orders reference.
+---@param used table<string, boolean>
+---@param ui SavedModListUI
+local function markSavedReferences(used, ui)
     for _, choice in pairs(ui.Mods or {}) do
         if choice.Folder then used[choice.Folder] = true end
     end
@@ -392,6 +391,33 @@ function ModListState:NextFolderId(resolved)
             used[id] = true
         end
     end
+end
+
+--- Collect every ID the saved layout and resolved groups already reference.
+---@param ui SavedModListUI
+---@param resolved ResolvedModList|nil
+---@return table<string, boolean> used
+local function collectUsedIds(ui, resolved)
+    local used = {}
+    for _, folder in ipairs(resolved and resolved.main or {}) do
+        used[folder.id] = true
+    end
+    for id in pairs(ui.Folders or {}) do
+        used[id] = true
+    end
+    markSavedReferences(used, ui)
+    return used
+end
+
+--- Reserve the next folder ID from the layout's counter, skipping any ID the document already references.
+--- CreateFolder raises the counter in the same write, so an ID is never handed out twice, even after its folder is deleted.
+---@param resolved ResolvedModList|nil
+---@return string|nil id Nil when the layout is invalid
+function ModListState:NextFolderId(resolved)
+    local ui = self.store.Get("UI")
+    if not validSavedUI(ui) then return nil end
+    ui = ui or {}
+    local used = collectUsedIds(ui, resolved)
     local number = ui.NextFolder or 1
     while used[FOLDER_ID_PREFIX .. number] do
         number = number + 1
@@ -547,6 +573,32 @@ end
 ---@field insertAfter boolean
 ---@field pinned? boolean New pin value for a same-group drop across pin sections
 
+--- Decide the pin change and the effective target for a drop.
+--- Moving between groups keeps the source pin instead of adopting the target's section.
+---@param item ResolvedModListEntry
+---@param target ResolvedModListEntry|nil
+---@param sameGroup boolean
+---@return boolean|nil changedPin
+---@return ResolvedModListEntry|nil target
+local function pinTargetForDrop(item, target, sameGroup)
+    if not target or (item.pinned == true) == (target.pinned == true) then return nil, target end
+    if sameGroup then return target.pinned == true, target end
+    return nil, nil
+end
+
+--- True when a same-group drop lands after its target, meaning the item sits before the target now.
+---@param entries ResolvedModListEntry[]
+---@param item ResolvedModListEntry
+---@param target ResolvedModListEntry|nil
+---@param sameGroup boolean
+---@return boolean
+local function dropsAfterTarget(entries, item, target, sameGroup)
+    if not sameGroup or not target then return false end
+    local sourcePosition = entryPosition(entries, item)
+    local targetPosition = entryPosition(entries, target)
+    return (sourcePosition and targetPosition and sourcePosition < targetPosition) or false
+end
+
 --- Validate the drop before creating a copy of saved state.
 ---@param item ResolvedModListEntry
 ---@param source string
@@ -561,17 +613,9 @@ local function planMove(item, source, destination, target, resolved)
     local entries, folder = destinationGroup(resolved, destination)
     if not entries or (target and not entryPosition(entries, target)) then return nil, "unavailable" end
     local sameGroup = source == destination
-    local pinned = item.pinned == true
     local changedPin
-    if target and pinned ~= (target.pinned == true) and sameGroup then
-        changedPin = target.pinned == true
-    elseif target and pinned ~= (target.pinned == true) then
-        -- Moving between groups preserves the source pin instead of adopting the target's section.
-        target = nil
-    end
+    changedPin, target = pinTargetForDrop(item, target, sameGroup)
     if target and item.id == target.id then return nil, "unchanged" end
-    local sourcePosition = source == destination and entryPosition(entries, item)
-    local targetPosition = target and entryPosition(entries, target)
     return {
         item = item,
         source = source,
@@ -580,7 +624,7 @@ local function planMove(item, source, destination, target, resolved)
         target = target,
         folder = folder,
         pinned = changedPin,
-        insertAfter = (sourcePosition and targetPosition and sourcePosition < targetPosition) or false,
+        insertAfter = dropsAfterTarget(entries, item, target, sameGroup),
     }
 end
 

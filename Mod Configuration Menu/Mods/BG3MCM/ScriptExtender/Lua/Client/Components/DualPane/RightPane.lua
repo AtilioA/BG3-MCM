@@ -74,6 +74,21 @@ function RightPane:GetModGroup(modUUID)
     return self.contentGroups[modUUID]
 end
 
+---Matches normalized stored tab ID or name against normalized target ID or name; empty targets never match.
+---@param userData any
+---@param normalizedTargetId string
+---@param normalizedTargetName string
+---@return boolean
+local function storedTabMatches(userData, normalizedTargetId, normalizedTargetName)
+    if type(userData) ~= "table" then return false end
+    local storedId = DualPaneController:NormalizeTabName(userData.tabId)
+    local storedName = DualPaneController:NormalizeTabName(userData.tabName)
+    local matchesId = normalizedTargetId ~= "" and (storedId == normalizedTargetId or storedName == normalizedTargetId)
+    local matchesName = normalizedTargetName ~= ""
+        and (storedId == normalizedTargetName or storedName == normalizedTargetName)
+    return matchesId or matchesName
+end
+
 ---@param tab ExtuiTabItem|nil
 ---@param targetId string
 ---@param targetName string|nil
@@ -84,45 +99,13 @@ local function doesTabMatchCriteria(tab, targetId, targetName)
     local normalizedTargetId = DualPaneController:NormalizeTabName(targetId)
     local normalizedTargetName = DualPaneController:NormalizeTabName(targetName)
     local hasTargetId = normalizedTargetId ~= ""
-    local hasTargetName = normalizedTargetName ~= ""
 
-    if not hasTargetId and not hasTargetName then return false end
+    if not hasTargetId and normalizedTargetName == "" then return false end
 
     local candidateId = DualPaneController:NormalizeTabName(tab.IDContext)
     if hasTargetId and candidateId == normalizedTargetId then return true end
 
-    local userData = tab.UserData
-    if type(userData) == "table" then
-        -- Compare stored tab ID and name with target ID and name
-        local storedId = DualPaneController:NormalizeTabName(userData.tabId)
-        if storedId ~= "" then
-            if hasTargetId and storedId == normalizedTargetId then return true end
-
-            if hasTargetName and storedId == normalizedTargetName then return true end
-        end
-
-        local storedName = DualPaneController:NormalizeTabName(userData.tabName)
-        if storedName ~= "" then
-            if hasTargetName and storedName == normalizedTargetName then return true end
-
-            if hasTargetId and storedName == normalizedTargetId then return true end
-        end
-    end
-
-    -- Compare label value with target name
-    if hasTargetName then
-        local labelValue = nil
-        if type(tab.UserData.tabName) == "string" then
-            labelValue = tab.UserData.tabName
-        elseif type(tab.UserData.tabId) == "string" then
-            labelValue = tab.UserData.tabId
-        end
-
-        local normalizedLabel = DualPaneController:NormalizeTabName(labelValue)
-        if normalizedLabel ~= "" and normalizedLabel == normalizedTargetName then return true end
-    end
-
-    return false
+    return storedTabMatches(tab.UserData, normalizedTargetId, normalizedTargetName)
 end
 
 ---@param modTabBar ExtuiTabBar

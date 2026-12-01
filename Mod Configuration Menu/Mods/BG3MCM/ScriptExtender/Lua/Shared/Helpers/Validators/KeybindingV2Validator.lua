@@ -1,6 +1,78 @@
 ---@class KeybindingV2Validator: Validator
 KeybindingV2Validator = _Class:Create("KeybindingV2Validator", Validator)
 
+---@param label string Either "Keyboard" or "Mouse"
+---@param modifiers string[]
+---@return boolean
+local function validateModifierKeys(label, modifiers)
+    if type(modifiers) ~= "table" then
+        MCMWarn(0, "Validation failed: %s.ModifierKeys is not a table.", label)
+        return false
+    end
+    for _, mod in ipairs(modifiers) do
+        if not KeybindingManager:IsValidModifierKey(mod) then
+            MCMWarn(0, "Validation failed: Invalid modifier key '%s'.", mod)
+            return false
+        end
+    end
+    return true
+end
+
+---@param keyboard KeybindingKeyboardBinding
+---@param mouse KeybindingMouseBinding
+---@return boolean
+local function validateSingleInputSource(keyboard, mouse)
+    local kbHasValue = keyboard.Key and keyboard.Key ~= ""
+    local mouseHasValue = KeybindingManager:IsMouseBindingAssigned(mouse)
+    if kbHasValue and mouseHasValue then
+        MCMWarn(0, "Validation failed: Cannot have both Keyboard and Mouse bindings assigned. Use one or the other.")
+        return false
+    end
+    return true
+end
+
+---@param keyboard KeybindingKeyboardBinding
+---@return boolean
+local function validateKeyboardBinding(keyboard)
+    if keyboard.Key and keyboard.Key ~= "" and not table.contains(SDLKeys.ScanCodes, keyboard.Key) then
+        MCMWarn(0, "Validation failed: Invalid key '%s'.", keyboard.Key)
+        return false
+    end
+    if keyboard.ModifierKeys and not validateModifierKeys("Keyboard", keyboard.ModifierKeys) then return false end
+    return true
+end
+
+---@param button integer
+---@return boolean
+local function validateMouseButton(button)
+    if type(button) ~= "number" then
+        MCMWarn(0, "Validation failed: Mouse.Button is not a number.")
+        return false
+    end
+    if button ~= math.floor(button) then
+        MCMWarn(0, "Validation failed: Mouse.Button must be an integer, got %s.", button)
+        return false
+    end
+    if button < KeybindingManager.MOUSE_BUTTON_UNASSIGNED or button > KeybindingManager.MOUSE_BUTTON_MAX then
+        MCMWarn(
+            0,
+            "Validation failed: Mouse.Button must be between 0 and %s, got %s.",
+            KeybindingManager.MOUSE_BUTTON_MAX,
+            button
+        )
+        return false
+    end
+    return true
+end
+
+---@param mouse KeybindingMouseBinding
+---@return boolean
+local function validateMouseBinding(mouse)
+    if mouse.Button ~= nil and not validateMouseButton(mouse.Button) then return false end
+    if mouse.ModifierKeys and not validateModifierKeys("Mouse", mouse.ModifierKeys) then return false end
+    return true
+end
+
 ---@param config BlueprintSetting
 ---@param value MCMSettingValue
 ---@return boolean
@@ -21,81 +93,9 @@ function KeybindingV2Validator.Validate(config, value)
         return false
     end
 
-    if hasKeyboard and hasMouse then
-        ---@cast keyboard KeybindingKeyboardBinding
-        ---@cast mouse KeybindingMouseBinding
-        local kbHasValue = keyboard.Key and keyboard.Key ~= ""
-        local mouseHasValue = KeybindingManager:IsMouseBindingAssigned(mouse)
-        if kbHasValue and mouseHasValue then
-            MCMWarn(
-                0,
-                "Validation failed: Cannot have both Keyboard and Mouse bindings assigned. Use one or the other."
-            )
-            return false
-        end
-    end
-
-    if hasKeyboard then
-        ---@cast keyboard KeybindingKeyboardBinding
-        if keyboard.Key then
-            if keyboard.Key ~= "" and not table.contains(SDLKeys.ScanCodes, keyboard.Key) then
-                MCMWarn(0, "Validation failed: Invalid key '%s'.", keyboard.Key)
-                return false
-            end
-        end
-
-        if keyboard.ModifierKeys then
-            if type(keyboard.ModifierKeys) ~= "table" then
-                MCMWarn(0, "Validation failed: Keyboard.ModifierKeys is not a table.")
-                return false
-            end
-            for _, mod in ipairs(keyboard.ModifierKeys) do
-                if not KeybindingManager:IsValidModifierKey(mod) then
-                    MCMWarn(0, "Validation failed: Invalid modifier key '%s'.", mod)
-                    return false
-                end
-            end
-        end
-    end
-
-    if hasMouse then
-        ---@cast mouse KeybindingMouseBinding
-        if mouse.Button ~= nil then
-            if type(mouse.Button) ~= "number" then
-                MCMWarn(0, "Validation failed: Mouse.Button is not a number.")
-                return false
-            end
-            if mouse.Button ~= math.floor(mouse.Button) then
-                MCMWarn(0, "Validation failed: Mouse.Button must be an integer, got %s.", mouse.Button)
-                return false
-            end
-            if
-                mouse.Button < KeybindingManager.MOUSE_BUTTON_UNASSIGNED
-                or mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX
-            then
-                MCMWarn(
-                    0,
-                    "Validation failed: Mouse.Button must be between 0 and %s, got %s.",
-                    KeybindingManager.MOUSE_BUTTON_MAX,
-                    mouse.Button
-                )
-                return false
-            end
-        end
-
-        if mouse.ModifierKeys then
-            if type(mouse.ModifierKeys) ~= "table" then
-                MCMWarn(0, "Validation failed: Mouse.ModifierKeys is not a table.")
-                return false
-            end
-            for _, mod in ipairs(mouse.ModifierKeys) do
-                if not KeybindingManager:IsValidModifierKey(mod) then
-                    MCMWarn(0, "Validation failed: Invalid modifier key '%s'.", mod)
-                    return false
-                end
-            end
-        end
-    end
+    if hasKeyboard and hasMouse and not validateSingleInputSource(keyboard, mouse) then return false end
+    if hasKeyboard and not validateKeyboardBinding(keyboard) then return false end
+    if hasMouse and not validateMouseBinding(mouse) then return false end
 
     MCMDebug(2, "Validation succeeded for keybinding configuration.")
     return true
