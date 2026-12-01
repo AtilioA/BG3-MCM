@@ -246,17 +246,17 @@ function EventButtonIMGUIWidget:HandleButtonClick()
         )
 
         -- Show confirmation dialog via service
-        local dialog = DialogService:Confirm(
-            self.Widget.ModUUID,
-            setting:GetId() .. "_Confirm",
-            self.Widget.Group,
-            title,
-            message,
-            function()
+        local dialog = DialogService:Confirm({
+            modUUID = self.Widget.ModUUID,
+            key = setting:GetId() .. "_Confirm",
+            parentGroup = self.Widget.Group,
+            title = title,
+            message = message,
+            onOk = function()
                 wrappedCallback()
             end,
-            function() end
-        )
+            onCancel = function() end,
+        })
 
         dialog:SetOkLabel(okLabel)
         dialog:SetCancelLabel(cancelLabel)

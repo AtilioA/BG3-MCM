@@ -110,7 +110,7 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
         D.expect(tab:GetTabDescription()).toBe("Description")
         D.expect(tab:GetSettings()[1]:GetId()).toBe("tab-setting")
         local section = tab:GetSections()[1]
-        section:AddSetting("Name", "text", "default", "description")
+        section:AddSetting({ Name = "Name", Type = "text", Default = "default", Description = "description" })
         D.expect(section:GetLocaName()).toBe("Section")
         D.expect(section:GetSettings()[1]:GetDefault()).toBe("default")
         D.expect(#tab:GetAllSettings()).toBe(2)
@@ -129,7 +129,7 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
         blueprint:AddSetting({ Id = "root" })
         tab:AddSection({ SectionName = "Nested" })
         tab:AddSetting({ Id = "nested" })
-        section:AddSetting("Name", "text", "value", "Description")
+        section:AddSetting({ Name = "Name", Type = "text", Default = "value", Description = "Description" })
         setting:SetId("after")
         D.expect(invalidations).toBe(9)
     end)

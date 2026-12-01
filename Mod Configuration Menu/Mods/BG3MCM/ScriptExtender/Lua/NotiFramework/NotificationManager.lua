@@ -55,26 +55,29 @@ function NotificationManager:GetAvailableNotificationOptions()
     }
 end
 
+---@class NotificationSpec
+---@field id string The unique identifier for the notification
+---@field severity NotificationSeverity The severity level (info, success, warning, error)
+---@field title string The notification title
+---@field message string The notification message
+---@field options? NotificationOptions Configuration options for the notification
+---@field modUUID string The UUID of the mod creating the notification
+
 --- Creates a new warning IMGUIwindow
----@param id string The unique identifier for the warning IMGUIwindow
----@param severity NotificationSeverity The warning severity
----@param title string The title of the warning IMGUIwindow
----@param message string The message to display in the IMGUIwindow
----@param options NotificationOptions The options for the warning IMGUIwindow
----@param modUUID string The UUID of the mod that owns the warning
----@return NotificationManager instance The notification instance creaated by the manager
-function NotificationManager:new(id, severity, title, message, options, modUUID)
+---@param spec NotificationSpec The notification specification
+---@return NotificationManager instance The notification instance created by the manager
+function NotificationManager:new(spec)
     -- Preprocess options for validity
-    options = NotificationOptions:PreprocessOptions(options)
+    local options = NotificationOptions:PreprocessOptions(spec.options)
     local dontShowAgainButton = options.dontShowAgainButton
     if dontShowAgainButton == nil then dontShowAgainButton = DEFAULT_DONT_SHOW_AGAIN_BUTTON end
 
     local instance = _MetaClass.New(NotificationManager, {
-        id = id,
-        notificationSeverity = severity,
-        title = title,
-        message = message,
-        modUUID = modUUID,
+        id = spec.id,
+        notificationSeverity = spec.severity,
+        title = spec.title,
+        message = spec.message,
+        modUUID = spec.modUUID,
         options = {
             duration = options.duration,
             -- This shouldn't even be needed, but this is Lua after all
@@ -328,19 +331,19 @@ function NotificationManager:StartButtonCountdown(button, countdown)
 end
 
 --- Creates a new IMGUI notification or returns an existing one with the same title and message
----@param id string The unique identifier for the notification
----@param severity NotificationSeverity The severity level (info, success, warning, error)
----@param title string The notification title
----@param message string The notification message
----@param options NotificationOptions Configuration options for the notification
----@param modUUID string The UUID of the mod creating the notification
+---@param spec NotificationSpec The notification specification
 ---@return NotificationManager|nil The created notification or an existing one with matching title/message
 -- bg3-lint: allow BG3-MOVABLE -- Shared code notifies on both sides; TODO: send server notifications to clients over a net channel
-function NotificationManager:CreateIMGUINotification(id, severity, title, message, options, modUUID)
+function NotificationManager:CreateIMGUINotification(spec)
     if Ext.IsServer() then
         -- TODO: Ext.Net.PostMessageToClient
         return nil
     end
+
+    local id = spec.id
+    local title = spec.title
+    local message = spec.message
+    local modUUID = spec.modUUID
 
     -- Check if we should show this notification based on preferences
     if not NotificationPreferences:ShouldShowNotification(id, modUUID) then return nil end
@@ -366,7 +369,14 @@ function NotificationManager:CreateIMGUINotification(id, severity, title, messag
     end
 
     -- Create and register new notification
-    local newNotification = NotificationManager:new(id, severity, title, message, options, modUUID)
+    local newNotification = NotificationManager:new({
+        id = id,
+        severity = spec.severity,
+        title = title,
+        message = message,
+        options = spec.options,
+        modUUID = modUUID,
+    })
     if newNotification then
         notificationRegistry:Add(newNotification)
         MCMDebug(
@@ -421,7 +431,14 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowInfo = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, "info", title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification({
+                id = id,
+                severity = "info",
+                title = title,
+                message = message,
+                options = options,
+                modUUID = modUUID,
+            })
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -429,7 +446,14 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowSuccess = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, "success", title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification({
+                id = id,
+                severity = "success",
+                title = title,
+                message = message,
+                options = options,
+                modUUID = modUUID,
+            })
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -437,7 +461,14 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowWarning = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, "warning", title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification({
+                id = id,
+                severity = "warning",
+                title = title,
+                message = message,
+                options = options,
+                modUUID = modUUID,
+            })
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -445,7 +476,14 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowError = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, "error", title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification({
+                id = id,
+                severity = "error",
+                title = title,
+                message = message,
+                options = options,
+                modUUID = modUUID,
+            })
         end,
     }
 end

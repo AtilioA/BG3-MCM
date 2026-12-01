@@ -120,8 +120,8 @@ D.describe(
                 EventButtonRegistry.Widgets = originalWidgets
             end)
             ctx.stub(ModEventManager, "Emit", function() end)
-            ctx.stub(DialogService, "Confirm", function(_, _, _, _, _, _, onConfirm)
-                world.queuedConfirm = onConfirm
+            ctx.stub(DialogService, "Confirm", function(_, options)
+                world.queuedConfirm = options.onOk
                 return { SetOkLabel = function() end, SetCancelLabel = function() end, Show = function() end }
             end)
             ctx.stub(VCString, "InterpolateLocalizedMessage", function(_, _, value)

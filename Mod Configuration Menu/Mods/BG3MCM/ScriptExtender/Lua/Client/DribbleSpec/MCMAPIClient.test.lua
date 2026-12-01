@@ -106,6 +106,7 @@ D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } },
         MCMAPI.mods = { [uuid] = { blueprint = blueprint, settingsValues = { list = current } } }
         ---@type { id: string, value: table, modUUID: string, emit: boolean }
         local sent
+        -- bg3-lint: allow BG3-TOO-MANY-PARAMS -- stub matches MCMProxy:SetSettingValue method signature with explicit self
         ctx.stub(MCMProxy, "SetSettingValue", function(_, id, value, modUUID, _, emit)
             sent = { id = id, value = value, modUUID = modUUID, emit = emit }
             return { accepted = true }

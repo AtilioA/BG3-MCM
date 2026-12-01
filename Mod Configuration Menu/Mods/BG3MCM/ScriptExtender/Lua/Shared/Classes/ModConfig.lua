@@ -32,13 +32,9 @@ ModConfig.MCMParamsFilename = "mcm_params.json"
 -- bg3-lint: allow BG3-MOVABLE -- shared config loading calls it; only the client logs the warning. FIXME: call it only from the client load path and move it to a Client/ ModConfig extension
 function ModConfig:CheckMCMDependency(modUUID, blueprint)
     -- Avoid unnecessary verbosity.
-    if Ext.IsServer() then return end
-
-    if modUUID == ModuleUUID then return end
-
-    if InvalidMods:IsModInvalid(modUUID) then return end
-
-    if blueprint:GetOptional() then return end
+    if Ext.IsServer() or modUUID == ModuleUUID or InvalidMods:IsModInvalid(modUUID) or blueprint:GetOptional() then
+        return
+    end
 
     local modData = Ext.Mod.GetMod(modUUID)
     if not modData then return end

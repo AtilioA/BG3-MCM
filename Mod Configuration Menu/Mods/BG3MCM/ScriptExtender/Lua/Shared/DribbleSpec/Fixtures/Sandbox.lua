@@ -77,16 +77,15 @@ return function(storageSyncService, jsonAdapter, settingsService)
         end)
 
         self.notifications = {}
-        ctx.stub(
-            NotificationManager,
-            "CreateIMGUINotification",
-            function(_manager, id, severity, title, message, options)
-                table.insert(
-                    self.notifications,
-                    { id = id, severity = severity, title = title, message = message, options = options }
-                )
-            end
-        )
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_manager, spec)
+            table.insert(self.notifications, {
+                id = spec.id,
+                severity = spec.severity,
+                title = spec.title,
+                message = spec.message,
+                options = spec.options,
+            })
+        end)
         -- Timers are dropped so no callback outlives the test.
         -- Ext.OnNextTick sits on each mod's Ext proxy, which drops writes, so it cannot be stubbed.
         ctx.stub(Ext.Timer, "WaitFor", drop)

@@ -82,17 +82,20 @@ function LoadedSettingsRepair:HandleListV2SettingMigration(blueprint, setting, s
     end
     settings[setting:GetId()] = migrated
 
-    NotificationManager:CreateIMGUINotification(
-        "Migrated_listV2_setting_" .. setting:GetId() .. "for_mod_" .. blueprint:GetModUUID(),
-        "success",
-        string.format("Migrated ListV2 setting %s", setting:GetLocaName()),
-        string.format("The ListV2 setting for mod %s has been migrated to the new format.", blueprint:GetModUUID()),
-        {
+    NotificationManager:CreateIMGUINotification({
+        id = "Migrated_listV2_setting_" .. setting:GetId() .. "for_mod_" .. blueprint:GetModUUID(),
+        severity = "success",
+        title = string.format("Migrated ListV2 setting %s", setting:GetLocaName()),
+        message = string.format(
+            "The ListV2 setting for mod %s has been migrated to the new format.",
+            blueprint:GetModUUID()
+        ),
+        options = {
             duration = 10,
             displayOnceOnly = true,
         },
-        ModuleUUID
-    )
+        modUUID = ModuleUUID,
+    })
 
     MCMSuccess(0, "Successfully migrated ListV2 setting: %s", setting:GetId())
 end

@@ -93,21 +93,24 @@ function BlueprintSection:SetSectionDescription(value)
     self.SectionDescription = value
 end
 
----@param name string
----@param type string
----@param default MCMSettingValue
----@param description string
----@param options? table<string, unknown>
----@param sectionName? string
+---@class BlueprintSectionSettingOptions
+---@field Name string
+---@field Type string
+---@field Default MCMSettingValue
+---@field Description string
+---@field Options? table<string, unknown>
+---@field BlueprintSection? string
+
+---@param settingOptions BlueprintSectionSettingOptions
 ---@return BlueprintSection
-function BlueprintSection:AddSetting(name, type, default, description, options, sectionName)
+function BlueprintSection:AddSetting(settingOptions)
     local setting = BlueprintSetting:New({
-        Name = name,
-        Type = type,
-        Default = default,
-        Description = description,
-        BlueprintSection = sectionName or self.SectionName,
-        Options = options or {},
+        Name = settingOptions.Name,
+        Type = settingOptions.Type,
+        Default = settingOptions.Default,
+        Description = settingOptions.Description,
+        BlueprintSection = settingOptions.BlueprintSection or self.SectionName,
+        Options = settingOptions.Options or {},
     })
     table.insert(self.Settings, setting)
     BlueprintShape:InvalidateCache()

@@ -65,13 +65,9 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldFlattenMigrateAndValidate", function(ctx)
         local notifications = {}
-        ctx.stub(
-            NotificationManager,
-            "CreateIMGUINotification",
-            function(_self, _id, _severity, _title, _message, options)
-                table.insert(notifications, options)
-            end
-        )
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_self, spec)
+            table.insert(notifications, spec.options)
+        end)
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprint = Blueprint:New({
             ModUUID = modUUID,

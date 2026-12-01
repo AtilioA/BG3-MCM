@@ -236,19 +236,37 @@ function BlueprintPreprocessing:VerifyIDUniqueness(blueprint)
         and self:VerifySettingKeyUniqueness(blueprint)
 end
 
+---@type table<string, fun(self: HelperBlueprintPreprocessing, setting: BlueprintSetting): boolean>
+local SETTING_TYPE_VALIDATORS = {
+    enum = function(self, setting)
+        return self:ValidateEnumSetting(setting)
+    end,
+    radio = function(self, setting)
+        return self:ValidateRadioSetting(setting)
+    end,
+    keybinding_v2 = function(self, setting)
+        return self:ValidateKeybindingV2Setting(setting)
+    end,
+    event_button = function(self, setting)
+        return self:ValidateEventButtonSetting(setting)
+    end,
+    checkbox = function(self, setting)
+        return self:ValidateCheckboxSetting(setting)
+    end,
+    list_v2 = function(self, setting)
+        return self:ValidateListV2Setting(setting)
+    end,
+}
+
 --- Runs the type-specific validator for a setting.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
 ---@param setting BlueprintSetting The setting to validate
 ---@param settingType string The canonical setting type
 ---@return boolean True if the type-specific validation passes or the type has none
 local function validateSettingByType(self, setting, settingType)
-    if settingType == "enum" then return self:ValidateEnumSetting(setting) end
-    if settingType == "radio" then return self:ValidateRadioSetting(setting) end
+    local validator = SETTING_TYPE_VALIDATORS[settingType]
+    if validator then return validator(self, setting) end
     if self:IsSliderSetting(settingType) then return self:ValidateSliderSetting(setting) end
-    if settingType == "keybinding_v2" then return self:ValidateKeybindingV2Setting(setting) end
-    if settingType == "event_button" then return self:ValidateEventButtonSetting(setting) end
-    if settingType == "checkbox" then return self:ValidateCheckboxSetting(setting) end
-    if settingType == "list_v2" then return self:ValidateListV2Setting(setting) end
     return true
 end
 
@@ -748,44 +766,29 @@ local function buildVisibleIfConditionSignature(condition)
     return condition.SettingId .. "|" .. condition.Operator .. "|" .. expectedValueType .. "|" .. expectedValue
 end
 
---- Validates the Conditions array of a VisibleIf group.
+--- Validates that a VisibleIf.Conditions value is a non-empty, dense, 1-based array.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
----@param visibleIf table The VisibleIf group to validate
----@param blueprint Blueprint The blueprint data for reference
+---@param conditions unknown The VisibleIf.Conditions field
 ---@param elementType string The type of element ("Setting", "Tab", "Section")
 ---@param elementId string The ID of the element being validated
----@return boolean True if the Conditions array is valid
-local function validateVisibleIfConditions(self, visibleIf, blueprint, elementType, elementId)
-    if not visibleIf.Conditions then
-        MCMWarn(
-            0,
-            elementType .. " '" .. elementId .. "' has VisibleIf without Conditions array. " .. contactAuthor(self)
-        )
-        return false
+---@return boolean True if conditions is a valid non-empty array
+local function validateVisibleIfConditionsArray(self, conditions, elementType, elementId)
+    ---@type string|nil
+    local errSuffix
+    if not conditions then
+        errSuffix = "' has VisibleIf without Conditions array. "
+    elseif type(conditions) ~= "table" then
+        errSuffix = "' has invalid VisibleIf.Conditions (not an array). "
+    elseif #conditions == 0 then
+        errSuffix = "' has empty VisibleIf.Conditions array. "
     end
-
-    if type(visibleIf.Conditions) ~= "table" then
-        MCMWarn(
-            0,
-            elementType
-                .. " '"
-                .. elementId
-                .. "' has invalid VisibleIf.Conditions (not an array). "
-                .. contactAuthor(self)
-        )
-        return false
-    end
-
-    if #visibleIf.Conditions == 0 then
-        MCMWarn(
-            0,
-            elementType .. " '" .. elementId .. "' has empty VisibleIf.Conditions array. " .. contactAuthor(self)
-        )
+    if errSuffix then
+        MCMWarn(0, elementType .. " '" .. elementId .. errSuffix .. contactAuthor(self))
         return false
     end
 
     local conditionCount = 0
-    for key, _ in pairs(visibleIf.Conditions) do
+    for key, _ in pairs(conditions) do
         if type(key) ~= "number" or key < 1 or math.floor(key) ~= key then
             MCMWarn(
                 0,
@@ -800,7 +803,7 @@ local function validateVisibleIfConditions(self, visibleIf, blueprint, elementTy
         conditionCount = conditionCount + 1
     end
 
-    if conditionCount ~= #visibleIf.Conditions then
+    if conditionCount ~= #conditions then
         MCMWarn(
             0,
             elementType
@@ -811,6 +814,19 @@ local function validateVisibleIfConditions(self, visibleIf, blueprint, elementTy
         )
         return false
     end
+
+    return true
+end
+
+--- Validates the Conditions array of a VisibleIf group.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@param visibleIf table The VisibleIf group to validate
+---@param blueprint Blueprint The blueprint data for reference
+---@param elementType string The type of element ("Setting", "Tab", "Section")
+---@param elementId string The ID of the element being validated
+---@return boolean True if the Conditions array is valid
+local function validateVisibleIfConditions(self, visibleIf, blueprint, elementType, elementId)
+    if not validateVisibleIfConditionsArray(self, visibleIf.Conditions, elementType, elementId) then return false end
 
     local conditionSignatures = {}
     for i, condition in ipairs(visibleIf.Conditions) do
@@ -1303,7 +1319,9 @@ end
 ---@return boolean True if the default is valid
 local function validateDefaultByType(self, setting, settingType, default)
     if settingType == "list_v2" then return validateListV2DefaultValue(self, setting) end
-    if settingType == "list" then return true end
+    if settingType == "keybinding_v2" then
+        return validateKeybindingV2DefaultValue(self, setting) and validateKeybindingV2Default(self, setting)
+    end
     if settingType == "keybinding" then
         if not SettingValidators.keybinding(setting, default) then
             MCMWarn(
@@ -1313,23 +1331,13 @@ local function validateDefaultByType(self, setting, settingType, default)
                 contactAuthor(self)
             )
         end
-        return true
-    end
-    if settingType == "keybinding_v2" then
-        return validateKeybindingV2DefaultValue(self, setting) and validateKeybindingV2Default(self, setting)
-    end
-    if DelegatedValidators[settingType] then
-        if not SettingValidators[settingType](setting, default) then
-            MCMWarn(
-                0,
-                "Invalid default value for %s setting '%s'. %s",
-                settingType,
-                setting:GetId(),
-                contactAuthor(self)
-            )
-            return false
-        end
-        return true
+    elseif
+        settingType ~= "list"
+        and DelegatedValidators[settingType]
+        and not SettingValidators[settingType](setting, default)
+    then
+        MCMWarn(0, "Invalid default value for %s setting '%s'. %s", settingType, setting:GetId(), contactAuthor(self))
+        return false
     end
     return true
 end

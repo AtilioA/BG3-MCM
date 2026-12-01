@@ -374,19 +374,14 @@ local function _finalize(id)
         return false
     end
 
+    local invalidTransfer = false
     if not VCString:IsNonEmptyString(transfer.targetChannel) then
         MCMWarn(0, "ChunkedNet: transfer '%s' is missing targetChannel metadata", id)
-        Client._transfers[id] = nil
-        return false
-    end
-
-    if type(transfer.totalChunks) ~= "number" then
+        invalidTransfer = true
+    elseif type(transfer.totalChunks) ~= "number" then
         MCMWarn(0, "ChunkedNet: transfer '%s' ended without totalChunks metadata", id)
-        Client._transfers[id] = nil
-        return false
-    end
-
-    if transfer.received < transfer.totalChunks then
+        invalidTransfer = true
+    elseif transfer.received < transfer.totalChunks then
         MCMWarn(
             0,
             "ChunkedNet: transfer '%s' ended early for '%s' (%d/%d chunks received)",
@@ -395,6 +390,9 @@ local function _finalize(id)
             transfer.received,
             transfer.totalChunks
         )
+        invalidTransfer = true
+    end
+    if invalidTransfer then
         Client._transfers[id] = nil
         return false
     end
@@ -420,14 +418,10 @@ local function _finalize(id)
 
     -- Expects the channel handler to throw; the error is logged and the transfer is dropped.
     local ok, err = pcall(handler, assembled)
-    if not ok then
-        MCMError(0, "ChunkedNet handler error for channel '%s': %s", transfer.targetChannel, err)
-        Client._transfers[id] = nil
-        return false
-    end
+    if not ok then MCMError(0, "ChunkedNet handler error for channel '%s': %s", transfer.targetChannel, err) end
 
     Client._transfers[id] = nil
-    return true
+    return ok
 end
 
 ---Finalize a transfer when the END packet arrives.

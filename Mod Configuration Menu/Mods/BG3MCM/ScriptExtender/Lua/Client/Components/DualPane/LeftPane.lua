@@ -259,14 +259,14 @@ function LeftPane:FinishModListChange(saved)
         self:RebuildModEntries(self.mods)
         return
     end
-    NotificationManager:CreateIMGUINotification(
-        "MCM_ModListSave",
-        "warning",
-        Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd"),
-        Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),
-        { duration = 5, dontShowAgainButton = false },
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = "MCM_ModListSave",
+        severity = "warning",
+        title = Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd"),
+        message = Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),
+        options = { duration = 5, dontShowAgainButton = false },
+        modUUID = ModuleUUID,
+    })
 end
 
 --- Prepare the shared right-click popup with a styled title and separator.
@@ -562,14 +562,14 @@ end
 ---@param generation integer
 ---@param reason ModListMoveFailure
 function LeftPane:RefuseModListDrop(widget, generation, reason)
-    NotificationManager:CreateIMGUINotification(
-        "MCM_ModListDrop",
-        "warning",
-        Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag007"),
-        Ext.Loca.GetTranslatedString(DROP_REASON_HANDLES[reason]),
-        { duration = 5, dontShowAgainButton = false },
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = "MCM_ModListDrop",
+        severity = "warning",
+        title = Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag007"),
+        message = Ext.Loca.GetTranslatedString(DROP_REASON_HANDLES[reason]),
+        options = { duration = 5, dontShowAgainButton = false },
+        modUUID = ModuleUUID,
+    })
     self:FlashBorder(widget, UIStyle.TextStyles.Error, generation)
 end
 
