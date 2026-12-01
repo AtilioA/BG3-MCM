@@ -7,27 +7,32 @@
 --- Loading and saving profile data to the MCM configuration file
 --- Creating new profiles
 --- Setting the current profile
+local DEFAULT_PROFILE = "Default"
+
 ---@class ProfileManager : MetaClass
 ---@field DefaultProfile string The name of the default profile
 ---@field SelectedProfile string The name of the currently selected profile
 ---@field Profiles string[] A list of profile names
 ---@field DefaultConfig table The default configuration settings
 ProfileManager = _Class:Create("ProfileManager", nil, {
-    DefaultProfile = "Default",
-    SelectedProfile = "Default",
-    Profiles = { "Default" },
+    DefaultProfile = DEFAULT_PROFILE,
+    SelectedProfile = DEFAULT_PROFILE,
+    Profiles = { DEFAULT_PROFILE },
     DefaultConfig = {
         Features = {
             Profiles = {
-                DefaultProfile = "Default",
-                SelectedProfile = "Default",
+                DefaultProfile = DEFAULT_PROFILE,
+                SelectedProfile = DEFAULT_PROFILE,
                 Profiles = {
-                    "Default",
+                    DEFAULT_PROFILE,
                 },
             },
         },
     },
 })
+
+---@type string
+ProfileManager.DEFAULT_PROFILE = DEFAULT_PROFILE
 
 ---@param mcmParams table|nil
 ---@return ProfileManager|nil
@@ -55,7 +60,9 @@ end
 ---@return string The name of the currently selected profile, or the default profile if no profile data is found.
 function ProfileManager:GetCurrentProfile()
     -- Fallback to default if no profile data is found
-    if not self.Profiles or type(self.Profiles) ~= "table" then return self.DefaultProfile or "Default" end
+    if not self.Profiles or type(self.Profiles) ~= "table" then
+        return self.DefaultProfile or ProfileManager.DEFAULT_PROFILE
+    end
 
     if self.SelectedProfile then return self.SelectedProfile end
 
@@ -141,7 +148,7 @@ function ProfileManager:CreateProfile(profileName)
     end
 
     -- Check for reserved names
-    if profileName == "Default" then
+    if profileName == ProfileManager.DEFAULT_PROFILE then
         local errorMsg = "'Default' is a reserved profile name"
         MCMWarn(1, errorMsg)
         return false, errorMsg

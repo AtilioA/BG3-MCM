@@ -7,10 +7,12 @@ KeybindingManager = {}
 KeybindingManager.MOUSE_BUTTON_MIN = 1
 KeybindingManager.MOUSE_BUTTON_MAX = 10
 KeybindingManager.MOUSE_BUTTON_UNASSIGNED = 0
+---@type string
+KeybindingManager.MODIFIER_NONE = "NONE"
 
 -- These are the supported modifier values; NONE represents an empty/unmodified binding.
 KeybindingManager.SUPPORTED_MODIFIERS = {
-    "NONE",
+    KeybindingManager.MODIFIER_NONE,
     "LShift",
     "RShift",
     "LCtrl",
@@ -21,7 +23,7 @@ KeybindingManager.SUPPORTED_MODIFIERS = {
 
 local allowedActiveModifiers = {}
 for _, modifier in ipairs(KeybindingManager.SUPPORTED_MODIFIERS) do
-    if modifier ~= "NONE" then allowedActiveModifiers[modifier:upper()] = true end
+    if modifier ~= KeybindingManager.MODIFIER_NONE then allowedActiveModifiers[modifier:upper()] = true end
 end
 
 -- Checks if a table is a keybinding table
@@ -44,7 +46,7 @@ function KeybindingManager:IsValidModifierKey(modifier)
     if type(modifier) ~= "string" then return false end
 
     local normalizedModifier = modifier:upper()
-    return normalizedModifier == "NONE" or self:IsActiveModifier(normalizedModifier)
+    return normalizedModifier == self.MODIFIER_NONE or self:IsActiveModifier(normalizedModifier)
 end
 
 ---@param modifier any
@@ -53,7 +55,7 @@ function KeybindingManager:IsModifierNull(modifier)
     if modifier == nil then return true end
     if type(modifier) ~= "string" then return false end
     local normalized = modifier:upper()
-    return normalized == "" or normalized == "NONE"
+    return normalized == "" or normalized == self.MODIFIER_NONE
 end
 
 ---Normalizes a modifier list for persistence and exact comparisons.

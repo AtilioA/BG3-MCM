@@ -35,7 +35,14 @@ local RX = {
     BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua"),
 }
 
+---@alias KeybindingEventType "KeyDown"|"KeyUp"
+
 KeybindingsRegistry = {}
+
+---@type KeybindingEventType
+KeybindingsRegistry.EVENT_KEY_DOWN = "KeyDown"
+---@type KeybindingEventType
+KeybindingsRegistry.EVENT_KEY_UP = "KeyUp"
 
 -- Internal registry: a table mapping mod UUID to its actions.
 ---@type table<string, KeybindingModActions>
@@ -248,7 +255,7 @@ end
 ---@param actionId string The ID of the action
 ---@param inputType string The input type (e.g., "KeyboardMouse")
 ---@param callback function The callback function
----@param eventType? string Optional event type: "KeyDown", "KeyUp", or nil for both (backward compatible)
+---@param eventType? KeybindingEventType Optional event type: "KeyDown", "KeyUp", or nil for both (backward compatible)
 ---@return boolean Whether the binding was found and the callback registered
 function KeybindingsRegistry.RegisterCallback(modUUID, actionId, inputType, callback, eventType)
     local modTable = registry[modUUID]
@@ -258,9 +265,9 @@ function KeybindingsRegistry.RegisterCallback(modUUID, actionId, inputType, call
     end
 
     if inputType == "KeyboardMouse" then
-        if eventType == "KeyDown" then
+        if eventType == KeybindingsRegistry.EVENT_KEY_DOWN then
             modTable[actionId].keyDownCallback = callback
-        elseif eventType == "KeyUp" then
+        elseif eventType == KeybindingsRegistry.EVENT_KEY_UP then
             modTable[actionId].keyUpCallback = callback
         else
             -- Backward compatible: set both to the same callback
@@ -290,27 +297,29 @@ local function canTriggerBinding(binding)
 end
 
 ---@param binding KeybindingRegistryEntry
----@param eventType "KeyDown"|"KeyUp"
+---@param eventType KeybindingEventType
 ---@param isRepeat? boolean
 ---@return boolean
 local function shouldTriggerEvent(binding, eventType, isRepeat)
-    if eventType == "KeyDown" and not binding.shouldTriggerOnKeyDown then return false end
-    if eventType == "KeyUp" and not binding.shouldTriggerOnKeyUp then return false end
+    if eventType == KeybindingsRegistry.EVENT_KEY_DOWN and not binding.shouldTriggerOnKeyDown then return false end
+    if eventType == KeybindingsRegistry.EVENT_KEY_UP and not binding.shouldTriggerOnKeyUp then return false end
     if isRepeat and not binding.shouldTriggerOnRepeat then return false end
     return true
 end
 
 ---@param binding KeybindingRegistryEntry
----@param eventType "KeyDown"|"KeyUp"
+---@param eventType KeybindingEventType
 ---@return function|nil
 local function getCallback(binding, eventType)
-    if eventType == "KeyDown" then return binding.keyDownCallback or binding.keyboardCallback end
+    if eventType == KeybindingsRegistry.EVENT_KEY_DOWN then
+        return binding.keyDownCallback or binding.keyboardCallback
+    end
     return binding.keyUpCallback or binding.keyboardCallback
 end
 
 ---@param binding KeybindingRegistryEntry
 ---@param e EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams
----@param eventType "KeyDown"|"KeyUp"
+---@param eventType KeybindingEventType
 local function invokeCallback(binding, e, eventType)
     local callback = getCallback(binding, eventType)
     if not callback then
@@ -373,7 +382,7 @@ end
 
 ---@param e EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams
 ---@param triggered KeybindingRegistryEntry[]
----@param eventType "KeyDown"|"KeyUp"
+---@param eventType KeybindingEventType
 local function dispatchCallbacks(e, triggered, eventType)
     if shouldBlockConflictingCallbacks(triggered) then return end
     for _, binding in ipairs(triggered) do
@@ -484,7 +493,7 @@ function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
 
     if #matched > 0 and KeybindingsRegistry.ShouldPreventAction(e, matched, false) then e:PreventAction() end
 
-    local eventType = e.Pressed and "KeyDown" or "KeyUp"
+    local eventType = e.Pressed and KeybindingsRegistry.EVENT_KEY_DOWN or KeybindingsRegistry.EVENT_KEY_UP
     local triggered = {}
     for _, binding in ipairs(matched) do
         if shouldTriggerEvent(binding, eventType, false) then table.insert(triggered, binding) end

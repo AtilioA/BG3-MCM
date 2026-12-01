@@ -5,6 +5,8 @@
 -- It supports adding mod-specific content and menu sections, facilitating a structured presentation of mod configurations.
 --------------------------------------------
 
+---@alias SidebarAnimation "expand"|"collapse"
+
 ---@class DualPaneController
 ---@field window any
 ---@field leftPane LeftPane
@@ -14,7 +16,7 @@
 ---@field userHasInteracted boolean
 ---@field hoverSubscription any
 ---@field currentAnimationState string|nil
----@field currentAnimation any
+---@field currentAnimation SidebarAnimation|nil
 ---@field menuScrollChildWindow ExtuiChildWindow
 ---@field contentScrollChildWindow ExtuiChildWindow
 ---@field mainLayoutTable ExtuiTable
@@ -43,6 +45,11 @@ DualPaneController = _Class:Create("DualPaneController", nil, {
     windowOpacity = 1,
 })
 DualPaneController.__index = DualPaneController
+
+---@type SidebarAnimation
+DualPaneController.ANIMATION_EXPAND = "expand"
+---@type SidebarAnimation
+DualPaneController.ANIMATION_COLLAPSE = "collapse"
 
 -- Constants
 ICON_TOGGLE_COLLAPSE = "panner_left_d"
@@ -157,7 +164,7 @@ end
 -- It stops if the current animation state no longer matches the expected state.
 ---@param targetWidth number
 ---@param targetAlphaFactor number Sidebar alpha relative to windowOpacity
----@param expectedState string
+---@param expectedState SidebarAnimation
 ---@param onComplete fun()|nil
 ---@return nil
 function DualPaneController:animateSidebar(targetWidth, targetAlphaFactor, expectedState, onComplete)
@@ -423,14 +430,14 @@ end
 -- Expand the sidebar (menu pane) 'asynchronously'
 function DualPaneController:Expand()
     self:CancelAutoCollapse()
-    -- Set the current animation to "expand". This cancels any ongoing collapse animation.
-    self.currentAnimation = "expand"
+    -- Set the current animation to expand. This cancels any ongoing collapse animation.
+    self.currentAnimation = DualPaneController.ANIMATION_EXPAND
     HeaderActionsInstance:UpdateToggleButtons(false)
     self.menuScrollChildWindow.Visible = true
     self.menuScrollChildWindow:SetFocus()
     local targetWidth = GetMenuColumnWidth()
 
-    self:animateSidebar(targetWidth, 1, "expand", function()
+    self:animateSidebar(targetWidth, 1, DualPaneController.ANIMATION_EXPAND, function()
         self.isCollapsed = false
         HeaderActionsInstance:UpdateToggleButtons(self.isCollapsed)
         self:AttachHoverListeners()
@@ -446,9 +453,9 @@ function DualPaneController:Collapse()
     -- Store the current width before collapsing. Not working since Width is not updating correctly?
     -- self.lastExpandedWidth = self.mainLayoutTable.ColumnDefs[1].Width
 
-    self.currentAnimation = "collapse"
+    self.currentAnimation = DualPaneController.ANIMATION_COLLAPSE
     HeaderActionsInstance:UpdateToggleButtons(true)
-    self:animateSidebar(TARGET_WIDTH_COLLAPSED, 0, "collapse", function()
+    self:animateSidebar(TARGET_WIDTH_COLLAPSED, 0, DualPaneController.ANIMATION_COLLAPSE, function()
         self.menuScrollChildWindow.Visible = false
         self.isCollapsed = true
         HeaderActionsInstance:UpdateToggleButtons(self.isCollapsed)
@@ -462,10 +469,10 @@ function DualPaneController:ToggleSidebar()
     self.userHasInteracted = true
 
     -- If we are collapsing (:skull:), cancel and start expanding, vice versa
-    if self.currentAnimation == "collapse" then
+    if self.currentAnimation == DualPaneController.ANIMATION_COLLAPSE then
         self:Expand()
         return
-    elseif self.currentAnimation == "expand" then
+    elseif self.currentAnimation == DualPaneController.ANIMATION_EXPAND then
         self:Collapse()
         return
     end
