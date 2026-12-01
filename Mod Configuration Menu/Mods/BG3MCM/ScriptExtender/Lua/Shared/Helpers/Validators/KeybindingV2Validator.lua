@@ -2,13 +2,14 @@
 KeybindingV2Validator = _Class:Create("KeybindingV2Validator", Validator)
 
 ---@param label string Either "Keyboard" or "Mouse"
----@param modifiers string[]
+---@param modifiers unknown
 ---@return boolean
 local function validateModifierKeys(label, modifiers)
     if type(modifiers) ~= "table" then
         MCMWarn(0, "Validation failed: %s.ModifierKeys is not a table.", label)
         return false
     end
+    ---@cast modifiers table
     for _, mod in ipairs(modifiers) do
         if not KeybindingManager:IsValidModifierKey(mod) then
             MCMWarn(0, "Validation failed: Invalid modifier key '%s'.", mod)

@@ -86,11 +86,13 @@ end
 local function storedTabMatches(userData, normalizedTargetId, normalizedTargetName)
     if type(userData) ~= "table" then return false end
     local storedId = DualPaneController:NormalizeTabName(userData.tabId)
+    if normalizedTargetId ~= "" and storedId == normalizedTargetId then return true end
+    if normalizedTargetName ~= "" and storedId == normalizedTargetName then return true end
+    if type(userData.tabName) ~= "string" then return false end
+
     local storedName = DualPaneController:NormalizeTabName(userData.tabName)
-    local matchesId = normalizedTargetId ~= "" and (storedId == normalizedTargetId or storedName == normalizedTargetId)
-    local matchesName = normalizedTargetName ~= ""
-        and (storedId == normalizedTargetName or storedName == normalizedTargetName)
-    return matchesId or matchesName
+    if storedName == "" then return false end
+    return storedName == normalizedTargetId or storedName == normalizedTargetName
 end
 
 ---@param tab ExtuiTabItem|nil
