@@ -3,6 +3,18 @@ local RX = {
     ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
 
+-- Layout and text values for the menu sections built below.
+local VIEWPORT_SIZE_DIVISOR = 3
+local ONBOARDING_NOTIFICATION_DURATION_SECONDS = 20
+local PROFILE_HEADER_BOTTOM_SPACING = 10
+local SETTING_GROUP_SPACING = 10
+local SECTION_SPACING = 5
+local TAB_ACTIVATION_DEBUG_LEVEL = 3
+local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
+local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
+local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
+local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
+
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
 ---@field settingsValues table<string, any> A table of settings for the mod
@@ -134,7 +146,7 @@ end
 
 function MCMRendering:GetMCMWindowSizeConstraints()
     local viewportSize = Ext.IMGUI.GetViewportSize()
-    return { viewportSize[1] / 3, viewportSize[2] / 3 }
+    return { viewportSize[1] / VIEWPORT_SIZE_DIVISOR, viewportSize[2] / VIEWPORT_SIZE_DIVISOR }
 end
 
 --- Ensures the MCM window is within the viewport bounds
@@ -205,7 +217,7 @@ function MCMRendering:EnsureWindowFocused()
             displayOnceOnly = true,
             -- dontShowAgainButtonCountdownInSec = 5,
             dontShowAgainButton = false,
-            duration = 20,
+            duration = ONBOARDING_NOTIFICATION_DURATION_SECONDS,
         },
         ModuleUUID
     )
@@ -327,7 +339,7 @@ end
 function MCMRendering:CreateProfileManagementHeader()
     if MCMProxy:IsMainMenu() or Ext.Net.IsHost() then
         UIProfileManager:CreateProfileContent()
-        MCM_WINDOW:AddDummy(0, 10)
+        MCM_WINDOW:AddDummy(0, PROFILE_HEADER_BOTTOM_SPACING)
     end
 end
 
@@ -393,7 +405,7 @@ function MCMRendering:RenderMenuPageContent(modUUID)
             VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor, modVersion)
         local modInfoText = uiGroupMod:AddText(infoText)
         modInfoText.TextWrapPos = 0
-        modInfoText:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 0.5))
+        modInfoText:SetColor("Text", Color.NormalizedRGBA(table.unpack(FOOTER_TEXT_COLOR)))
         modInfoText.IDContext = modUUID .. "_FOOTER"
     end
 
@@ -419,7 +431,7 @@ function MCMRendering:RenderMenuPageContent(modUUID)
 
         for i, settingGroup in ipairs(settingGroups) do
             if i < #settingGroups then
-                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, 10)
+                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
             end
         end
     end
@@ -453,7 +465,7 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
     end
 
     imguiTab.OnActivate = function()
-        MCMDebug(3, "Activating tab %s", tabName)
+        MCMDebug(TAB_ACTIVATION_DEBUG_LEVEL, "Activating tab %s", tabName)
         ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
             modUUID = modUUID,
             tabName = tabName,
@@ -488,7 +500,7 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
         end
         for i, settingGroup in ipairs(settingGroups) do
             if i < #settingGroups then
-                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, 10)
+                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
             end
         end
     end
@@ -502,7 +514,7 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modSettings, modUUID)
-    if sectionIndex > 1 then addConditionalSpacingDummy(modGroup, modUUID, section:GetVisibleIf(), 5) end
+    if sectionIndex > 1 then addConditionalSpacingDummy(modGroup, modUUID, section:GetVisibleIf(), SECTION_SPACING) end
 
     local sectionName = section:GetLocaName()
     ---@cast sectionName string
@@ -524,8 +536,8 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     else
         local sectionHeader = sectionContentElement:AddSeparatorText(sectionName)
         sectionHeader.IDContext = modUUID .. "_" .. sectionName
-        sectionHeader:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
-        sectionHeader:SetColor("Separator", Color.NormalizedRGBA(255, 255, 255, 0.33))
+        sectionHeader:SetColor("Text", Color.NormalizedRGBA(table.unpack(SECTION_HEADER_TEXT_COLOR)))
+        sectionHeader:SetColor("Separator", Color.NormalizedRGBA(table.unpack(SECTION_HEADER_SEPARATOR_COLOR)))
     end
 
     if sectionDescription and sectionDescription ~= "" then
@@ -534,7 +546,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
         local addedDescription = sectionContentElement:AddText(sectionDescriptionText)
         addedDescription.TextWrapPos = 0
         addedDescription.IDContext = sectionGroup.IDContext .. "_Description_"
-        addedDescription:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 0.67))
+        addedDescription:SetColor("Text", Color.NormalizedRGBA(table.unpack(SECTION_DESCRIPTION_TEXT_COLOR)))
         sectionContentElement:AddDummy(0, 2)
     end
 
@@ -552,7 +564,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     end
     for i, settingGroup in ipairs(settingGroups) do
         if i < #settingGroups then
-            addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, 10)
+            addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
         end
     end
 end

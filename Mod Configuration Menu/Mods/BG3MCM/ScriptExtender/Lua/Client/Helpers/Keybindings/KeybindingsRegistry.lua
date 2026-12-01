@@ -35,6 +35,9 @@ local RX = {
     BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua"),
 }
 
+-- Seconds the keybinding conflict notification stays on screen.
+local KEYBINDING_CONFLICT_NOTIFICATION_DURATION_SECONDS = 10
+
 KeybindingsRegistry = {}
 
 -- Internal registry: a table mapping mod UUID to its actions.
@@ -389,7 +392,7 @@ function KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
         "warning",
         conflictTitle,
         conflictStr,
-        { duration = 10, dontShowAgainButton = false },
+        { duration = KEYBINDING_CONFLICT_NOTIFICATION_DURATION_SECONDS, dontShowAgainButton = false },
         ModuleUUID
     )
 end

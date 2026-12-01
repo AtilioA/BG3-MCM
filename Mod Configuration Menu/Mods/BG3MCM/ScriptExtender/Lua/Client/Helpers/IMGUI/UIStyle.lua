@@ -1,81 +1,177 @@
 UIStyle = {}
 -- Thanks Aahz for the original code
 
+-- ImGui takes color channels as separate arguments, so the palette lives in tables.
+local function rgba(channels)
+    return Color.NormalizedRGBA(table.unpack(channels))
+end
+
+local UNOFFICIAL_COLOR = {
+    PINNED_HEADER_SEPARATOR = { 66, 48, 32, 1 },
+    BOX = { 46, 38, 38, 1 },
+    GROUP_BOX_BG = { 37, 31, 30, 1 },
+    GROUP_BOX_BORDER = { 125, 93, 62, 1 },
+    BOX_HOVER = { 97, 66, 54, 0.78 },
+    BOX_ACTIVE = { 30.60, 204, 237.15, 0.33 },
+}
+
+local COLOR = {
+    BORDER = { 82, 60, 40, 0.1 },
+    BORDER_SHADOW = { 18, 18, 18, 0.78 },
+    BUTTON = { 117, 102, 74, 0.5 },
+    BUTTON_ACTIVE = { 183, 122, 81, 0.7 },
+    BUTTON_HOVERED = { 163, 102, 71, 0.5 },
+    CHECK_MARK = { 219, 201, 173, 0.78 },
+    CHILD_BG = { 29, 27, 27, 0.4 },
+    DRAG_DROP_TARGET = { 18, 18, 18, 0.78 },
+    FRAME_BG = { 24, 19, 17, 1 },
+    FRAME_BG_ACTIVE = { 34, 27, 22, 1 },
+    FRAME_BG_HOVERED = { 34, 27, 22, 1 },
+    HEADER = { 92, 76, 69, 0.76 },
+    HEADER_HOVERED = { 105, 71, 56, 0.86 },
+    MENU_BAR_BG = { 18, 18, 18, 0.47 },
+    MODAL_WINDOW_DIM_BG = { 46, 38, 38, 0.73 },
+    NAV_HIGHLIGHT = { 140, 0, 0, 0.78 },
+    NAV_WINDOWING_DIM_BG = { 18, 18, 18, 0.78 },
+    NAV_WINDOWING_HIGHLIGHT = { 140, 0, 0, 0.78 },
+    PLOT_HISTOGRAM = { 219, 201, 173, 0.63 },
+    PLOT_HISTOGRAM_HOVERED = { 105, 71, 56, 1.0 },
+    PLOT_LINES = { 219, 201, 173, 0.63 },
+    PLOT_LINES_HOVERED = { 105, 71, 56, 1.0 },
+    RESIZE_GRIP = { 242, 209, 153, 0.15 },
+    SCROLLBAR_GRAB = { 92, 76, 69, 0.76 },
+    SCROLLBAR_GRAB_HOVERED = { 120, 89, 71, 0.86 },
+    SEPARATOR = { 82, 60, 40, 1 },
+    SEPARATOR_ACTIVE = { 175, 135, 104, 1 },
+    SEPARATOR_HOVERED = { 125, 96, 74, 1 },
+    SLIDER_GRAB = { 242, 209, 153, 0.14 },
+    SLIDER_GRAB_ACTIVE = { 133, 133, 64, 0.3 },
+    TABLE_BORDER_LIGHT = { 143, 117, 66, 0.78 },
+    TABLE_BORDER_STRONG = { 168, 94, 23, 0.78 },
+    TABLE_HEADER_BG = { 184, 158, 110, 0.47 },
+    TABLE_ROW_BG = { 161, 176, 87, 0.25 },
+    TABLE_ROW_BG_ALT = { 133, 74, 38, 0.25 },
+    TAB_UNFOCUSED = { 13, 13, 13, 0.78 },
+    TAB_UNFOCUSED_ACTIVE = { 13, 13, 13, 0.78 },
+    TEXT = { 219, 201, 173, 0.78 },
+    TEXT_DISABLED = { 219, 201, 173, 0.18 },
+    TEXT_SELECTED_BG = { 145, 54, 54, 0.43 },
+    TITLE_BG = { 18, 18, 18, 1.0 },
+    TITLE_BG_COLLAPSED = { 13, 13, 13, 0.75 },
+    WINDOW_BG = { 18, 18, 18, 0.9 },
+}
+
+local TEXT_COLOR = {
+    SETTING_TITLE = { 250, 240, 220, 0.9 },
+    SETTING_TITLE_HOVERED = { 255, 250, 240, 1.0 },
+    SETTING_DESCRIPTION = { 190, 170, 150, 0.9 },
+    SETTING_DESCRIPTION_HOVERED = { 210, 192, 172, 1.0 },
+    ERROR = { 255, 55, 55, 1 },
+}
+
+-- Shape of the rounded input styles.
+local INPUT_FRAME_ROUNDING = 10
+local INPUT_GRAB_ROUNDING = 10
+local COMBO_FRAME_PADDING = { 8.0, 4.0 }
+
+-- Values for the global style table.
+local BUTTON_TEXT_ALIGN = 0.5
+local CELL_PADDING = 4.0
+local CHILD_ROUNDING = 4.0
+local DISABLED_ALPHA = 0.5
+local FRAME_PADDING = 4.0
+local FRAME_ROUNDING = 3.0
+local GRAB_MIN_SIZE = 20.0
+local GRAB_ROUNDING = 4.0
+local INDENT_SPACING = 21.0
+local ITEM_INNER_SPACING = 4.0
+local ITEM_SPACING = 8.0
+local SCROLLBAR_ROUNDING = 9.0
+local SCROLLBAR_SIZE = 10.0
+local SEPARATOR_TEXT_ALIGN = { 0.0, 0.5 }
+local SEPARATOR_TEXT_BORDER_SIZE = 3
+local SEPARATOR_TEXT_PADDING = { 28.0, 6.0 }
+local TAB_ROUNDING = 6.0
+local WINDOW_MIN_SIZE = 32.0
+local WINDOW_PADDING = 3.0
+local WINDOW_ROUNDING = 4.0
+local WINDOW_TITLE_ALIGN = 0.5
+
 UIStyle.UnofficialColors = {
     ["TooltipBorder"] = Color.HEXToRGBA("#99724c"),
     ["TooltipSeparator"] = Color.HEXToRGBA("#524444"),
-    ["PinnedHeaderSeparator"] = Color.NormalizedRGBA(66, 48, 32, 1),
-    ["BoxColor"] = Color.NormalizedRGBA(46, 38, 38, 1),
-    ["GroupBoxBg"] = Color.NormalizedRGBA(37, 31, 30, 1),
-    ["GroupBoxBorder"] = Color.NormalizedRGBA(125, 93, 62, 1),
-    ["BoxHoverColor"] = Color.NormalizedRGBA(97, 66, 54, 0.78),
-    ["BoxActiveColor"] = Color.NormalizedRGBA(30.60, 204, 237.15, 0.33),
+    ["PinnedHeaderSeparator"] = rgba(UNOFFICIAL_COLOR.PINNED_HEADER_SEPARATOR),
+    ["BoxColor"] = rgba(UNOFFICIAL_COLOR.BOX),
+    ["GroupBoxBg"] = rgba(UNOFFICIAL_COLOR.GROUP_BOX_BG),
+    ["GroupBoxBorder"] = rgba(UNOFFICIAL_COLOR.GROUP_BOX_BORDER),
+    ["BoxHoverColor"] = rgba(UNOFFICIAL_COLOR.BOX_HOVER),
+    ["BoxActiveColor"] = rgba(UNOFFICIAL_COLOR.BOX_ACTIVE),
 }
 
 UIStyle.Colors = {
-    ["Border"] = Color.NormalizedRGBA(82, 60, 40, 0.1),
-    ["BorderShadow"] = Color.NormalizedRGBA(18, 18, 18, 0.78),
-    ["Button"] = Color.NormalizedRGBA(117, 102, 74, 0.5),
-    ["ButtonActive"] = Color.NormalizedRGBA(183, 122, 81, 0.7),
-    ["ButtonHovered"] = Color.NormalizedRGBA(163, 102, 71, 0.5),
-    ["CheckMark"] = Color.NormalizedRGBA(219, 201, 173, 0.78),
-    ["ChildBg"] = Color.NormalizedRGBA(29, 27, 27, 0.4),
-    ["DragDropTarget"] = Color.NormalizedRGBA(18, 18, 18, 0.78),
-    ["FrameBg"] = Color.NormalizedRGBA(24, 19, 17, 1),
-    ["FrameBgActive"] = Color.NormalizedRGBA(34, 27, 22, 1),
-    ["FrameBgHovered"] = Color.NormalizedRGBA(34, 27, 22, 1),
-    ["Header"] = Color.NormalizedRGBA(92, 76, 69, 0.76),
+    ["Border"] = rgba(COLOR.BORDER),
+    ["BorderShadow"] = rgba(COLOR.BORDER_SHADOW),
+    ["Button"] = rgba(COLOR.BUTTON),
+    ["ButtonActive"] = rgba(COLOR.BUTTON_ACTIVE),
+    ["ButtonHovered"] = rgba(COLOR.BUTTON_HOVERED),
+    ["CheckMark"] = rgba(COLOR.CHECK_MARK),
+    ["ChildBg"] = rgba(COLOR.CHILD_BG),
+    ["DragDropTarget"] = rgba(COLOR.DRAG_DROP_TARGET),
+    ["FrameBg"] = rgba(COLOR.FRAME_BG),
+    ["FrameBgActive"] = rgba(COLOR.FRAME_BG_ACTIVE),
+    ["FrameBgHovered"] = rgba(COLOR.FRAME_BG_HOVERED),
+    ["Header"] = rgba(COLOR.HEADER),
     ["HeaderActive"] = UIStyle.UnofficialColors.BoxActiveColor,
-    ["HeaderHovered"] = Color.NormalizedRGBA(105, 71, 56, 0.86),
-    ["MenuBarBg"] = Color.NormalizedRGBA(18, 18, 18, 0.47),
-    ["ModalWindowDimBg"] = Color.NormalizedRGBA(46, 38, 38, 0.73),
-    ["NavHighlight"] = Color.NormalizedRGBA(140, 0, 0, 0.78),
-    ["NavWindowingDimBg"] = Color.NormalizedRGBA(18, 18, 18, 0.78),
-    ["NavWindowingHighlight"] = Color.NormalizedRGBA(140, 0, 0, 0.78),
-    ["PlotHistogram"] = Color.NormalizedRGBA(219, 201, 173, 0.63),
-    ["PlotHistogramHovered"] = Color.NormalizedRGBA(105, 71, 56, 1.0),
-    ["PlotLines"] = Color.NormalizedRGBA(219, 201, 173, 0.63),
-    ["PlotLinesHovered"] = Color.NormalizedRGBA(105, 71, 56, 1.0),
+    ["HeaderHovered"] = rgba(COLOR.HEADER_HOVERED),
+    ["MenuBarBg"] = rgba(COLOR.MENU_BAR_BG),
+    ["ModalWindowDimBg"] = rgba(COLOR.MODAL_WINDOW_DIM_BG),
+    ["NavHighlight"] = rgba(COLOR.NAV_HIGHLIGHT),
+    ["NavWindowingDimBg"] = rgba(COLOR.NAV_WINDOWING_DIM_BG),
+    ["NavWindowingHighlight"] = rgba(COLOR.NAV_WINDOWING_HIGHLIGHT),
+    ["PlotHistogram"] = rgba(COLOR.PLOT_HISTOGRAM),
+    ["PlotHistogramHovered"] = rgba(COLOR.PLOT_HISTOGRAM_HOVERED),
+    ["PlotLines"] = rgba(COLOR.PLOT_LINES),
+    ["PlotLinesHovered"] = rgba(COLOR.PLOT_LINES_HOVERED),
     ["PopupBg"] = Color.HEXToRGBA("#1A1A1A"),
-    ["ResizeGrip"] = Color.NormalizedRGBA(242, 209, 153, 0.15),
+    ["ResizeGrip"] = rgba(COLOR.RESIZE_GRIP),
     ["ResizeGripActive"] = UIStyle.UnofficialColors.BoxActiveColor,
     ["ResizeGripHovered"] = UIStyle.UnofficialColors.BoxHoverColor,
     ["ScrollbarBg"] = UIStyle.UnofficialColors.BoxColor,
-    ["ScrollbarGrab"] = Color.NormalizedRGBA(92, 76, 69, 0.76),
+    ["ScrollbarGrab"] = rgba(COLOR.SCROLLBAR_GRAB),
     ["ScrollbarGrabActive"] = UIStyle.UnofficialColors.BoxActiveColor,
-    ["ScrollbarGrabHovered"] = Color.NormalizedRGBA(120, 89, 71, 0.86),
-    ["Separator"] = Color.NormalizedRGBA(82, 60, 40, 1),
-    ["SeparatorActive"] = Color.NormalizedRGBA(175, 135, 104, 1),
-    ["SeparatorHovered"] = Color.NormalizedRGBA(125, 96, 74, 1),
-    ["SliderGrab"] = Color.NormalizedRGBA(242, 209, 153, 0.14),
-    ["SliderGrabActive"] = Color.NormalizedRGBA(133, 133, 64, 0.3),
+    ["ScrollbarGrabHovered"] = rgba(COLOR.SCROLLBAR_GRAB_HOVERED),
+    ["Separator"] = rgba(COLOR.SEPARATOR),
+    ["SeparatorActive"] = rgba(COLOR.SEPARATOR_ACTIVE),
+    ["SeparatorHovered"] = rgba(COLOR.SEPARATOR_HOVERED),
+    ["SliderGrab"] = rgba(COLOR.SLIDER_GRAB),
+    ["SliderGrabActive"] = rgba(COLOR.SLIDER_GRAB_ACTIVE),
     ["Tab"] = UIStyle.UnofficialColors.BoxColor,
     ["TabActive"] = UIStyle.UnofficialColors.BoxActiveColor,
     ["TabHovered"] = UIStyle.UnofficialColors.BoxHoverColor,
-    ["TableBorderLight"] = Color.NormalizedRGBA(143, 117, 66, 0.78),
-    ["TableBorderStrong"] = Color.NormalizedRGBA(168, 94, 23, 0.78),
-    ["TableHeaderBg"] = Color.NormalizedRGBA(184, 158, 110, 0.47),
-    ["TableRowBg"] = Color.NormalizedRGBA(161, 176, 87, 0.25),
-    ["TableRowBgAlt"] = Color.NormalizedRGBA(133, 74, 38, 0.25),
-    ["TabUnfocused"] = Color.NormalizedRGBA(13, 13, 13, 0.78),
-    ["TabUnfocusedActive"] = Color.NormalizedRGBA(13, 13, 13, 0.78),
-    ["Text"] = Color.NormalizedRGBA(219, 201, 173, 0.78),
-    ["TextDisabled"] = Color.NormalizedRGBA(219, 201, 173, 0.18),
-    ["TextSelectedBg"] = Color.NormalizedRGBA(145, 54, 54, 0.43),
-    ["TitleBg"] = Color.NormalizedRGBA(18, 18, 18, 1.0),
+    ["TableBorderLight"] = rgba(COLOR.TABLE_BORDER_LIGHT),
+    ["TableBorderStrong"] = rgba(COLOR.TABLE_BORDER_STRONG),
+    ["TableHeaderBg"] = rgba(COLOR.TABLE_HEADER_BG),
+    ["TableRowBg"] = rgba(COLOR.TABLE_ROW_BG),
+    ["TableRowBgAlt"] = rgba(COLOR.TABLE_ROW_BG_ALT),
+    ["TabUnfocused"] = rgba(COLOR.TAB_UNFOCUSED),
+    ["TabUnfocusedActive"] = rgba(COLOR.TAB_UNFOCUSED_ACTIVE),
+    ["Text"] = rgba(COLOR.TEXT),
+    ["TextDisabled"] = rgba(COLOR.TEXT_DISABLED),
+    ["TextSelectedBg"] = rgba(COLOR.TEXT_SELECTED_BG),
+    ["TitleBg"] = rgba(COLOR.TITLE_BG),
     ["TitleBgActive"] = UIStyle.UnofficialColors.BoxColor,
-    ["TitleBgCollapsed"] = Color.NormalizedRGBA(13, 13, 13, 0.75),
-    ["WindowBg"] = Color.NormalizedRGBA(18, 18, 18, 0.9),
+    ["TitleBgCollapsed"] = rgba(COLOR.TITLE_BG_COLLAPSED),
+    ["WindowBg"] = rgba(COLOR.WINDOW_BG),
 }
 
 UIStyle.Colors["Border"] = UIStyle.Colors["ScrollbarGrab"]
 
 UIStyle.TextStyles = {
-    ["SettingTitle"] = Color.NormalizedRGBA(250, 240, 220, 0.9),
-    ["SettingTitleHovered"] = Color.NormalizedRGBA(255, 250, 240, 1.0),
-    ["SettingDescription"] = Color.NormalizedRGBA(190, 170, 150, 0.9),
-    ["SettingDescriptionHovered"] = Color.NormalizedRGBA(210, 192, 172, 1.0),
-    ["Error"] = Color.NormalizedRGBA(255, 55, 55, 1),
+    ["SettingTitle"] = rgba(TEXT_COLOR.SETTING_TITLE),
+    ["SettingTitleHovered"] = rgba(TEXT_COLOR.SETTING_TITLE_HOVERED),
+    ["SettingDescription"] = rgba(TEXT_COLOR.SETTING_DESCRIPTION),
+    ["SettingDescriptionHovered"] = rgba(TEXT_COLOR.SETTING_DESCRIPTION_HOVERED),
+    ["Error"] = rgba(TEXT_COLOR.ERROR),
 }
 
 UIStyle.CustomTabStyles = {
@@ -136,13 +232,13 @@ UIStyle.InputStyles = {
     },
     ["combo"] = {
         ["FrameBorderSize"] = 1.0,
-        ["FrameRounding"] = 10,
-        ["FramePadding"] = { 8.0, 4.0 },
+        ["FrameRounding"] = INPUT_FRAME_ROUNDING,
+        ["FramePadding"] = COMBO_FRAME_PADDING,
     },
     ["slider_int"] = {
         ["FrameBorderSize"] = 1.0,
-        ["FrameRounding"] = 10,
-        ["GrabRounding"] = 10,
+        ["FrameRounding"] = INPUT_FRAME_ROUNDING,
+        ["GrabRounding"] = INPUT_GRAB_ROUNDING,
     },
 }
 
@@ -163,34 +259,34 @@ UIStyle.InputStyleByType = {
 
 UIStyle.Styles = {
     ["Alpha"] = 1.0,
-    ["ButtonTextAlign"] = 0.5, -- vec2?
-    ["CellPadding"] = 4.0, -- vec2?
+    ["ButtonTextAlign"] = BUTTON_TEXT_ALIGN, -- vec2?
+    ["CellPadding"] = CELL_PADDING, -- vec2?
     ["ChildBorderSize"] = 1.0,
-    ["ChildRounding"] = 4.0,
-    ["DisabledAlpha"] = 0.5,
+    ["ChildRounding"] = CHILD_ROUNDING,
+    ["DisabledAlpha"] = DISABLED_ALPHA,
     ["FrameBorderSize"] = 0.0,
-    ["FramePadding"] = 4.0, -- vec2?
-    ["FrameRounding"] = 3.0,
-    ["GrabMinSize"] = 20.0,
-    ["GrabRounding"] = 4.0,
-    ["IndentSpacing"] = 21.0,
-    ["ItemInnerSpacing"] = 4.0, -- vec2?
-    ["ItemSpacing"] = 8.0, -- vec2?
+    ["FramePadding"] = FRAME_PADDING, -- vec2?
+    ["FrameRounding"] = FRAME_ROUNDING,
+    ["GrabMinSize"] = GRAB_MIN_SIZE,
+    ["GrabRounding"] = GRAB_ROUNDING,
+    ["IndentSpacing"] = INDENT_SPACING,
+    ["ItemInnerSpacing"] = ITEM_INNER_SPACING, -- vec2?
+    ["ItemSpacing"] = ITEM_SPACING, -- vec2?
     ["PopupBorderSize"] = 1.0,
     ["PopupRounding"] = 2.0,
-    ["ScrollbarRounding"] = 9.0,
-    ["ScrollbarSize"] = 10.0,
+    ["ScrollbarRounding"] = SCROLLBAR_ROUNDING,
+    ["ScrollbarSize"] = SCROLLBAR_SIZE,
     ["SelectableTextAlign"] = 0.0, -- vec2?
-    ["SeparatorTextAlign"] = { 0.0, 0.5 },
-    ["SeparatorTextBorderSize"] = 3,
-    ["SeparatorTextPadding"] = { 28.0, 6.0 },
+    ["SeparatorTextAlign"] = SEPARATOR_TEXT_ALIGN,
+    ["SeparatorTextBorderSize"] = SEPARATOR_TEXT_BORDER_SIZE,
+    ["SeparatorTextPadding"] = SEPARATOR_TEXT_PADDING,
     ["TabBarBorderSize"] = 1.0,
-    ["TabRounding"] = 6.0,
+    ["TabRounding"] = TAB_ROUNDING,
     ["WindowBorderSize"] = 1,
-    ["WindowMinSize"] = 32.0, -- vec2?
-    ["WindowPadding"] = 3.0,
-    ["WindowRounding"] = 4.0,
-    ["WindowTitleAlign"] = 0.5, -- vec2?
+    ["WindowMinSize"] = WINDOW_MIN_SIZE, -- vec2?
+    ["WindowPadding"] = WINDOW_PADDING,
+    ["WindowRounding"] = WINDOW_ROUNDING,
+    ["WindowTitleAlign"] = WINDOW_TITLE_ALIGN, -- vec2?
 }
 
 return UIStyle
