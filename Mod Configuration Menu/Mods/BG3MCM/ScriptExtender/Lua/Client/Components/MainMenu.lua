@@ -76,8 +76,6 @@ function MainMenu.CreateMainMenu()
         aboutPopupGeneral:AddSeparatorText(
             VCString:InterpolateLocalizedMessage("h4a0ed3db05bb46c59094f7d5be8e90fa09d2", modVersion, modAuthor)
         )
-        -- local aboutPopupDescription = MCM_WINDOW:AddPopup("About MCM - Description")
-        -- aboutPopupGeneral:AddSeparatorText("Description")
         aboutPopupGeneral:AddText(Ext.Loca.GetTranslatedString("h03d35de7f7cf49fcb748f08dd7bd46fb5474"))
         aboutPopupGeneral:AddText(Ext.Loca.GetTranslatedString("hbefc18dccd3646c3bee89e1c8a773eee8c44"))
         aboutPopupGeneral:AddText(Ext.Loca.GetTranslatedString("ha3e6f6909b9744fcb28a1be741580718eebc"))

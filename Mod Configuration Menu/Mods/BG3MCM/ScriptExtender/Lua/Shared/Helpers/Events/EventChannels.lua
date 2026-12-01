@@ -7,7 +7,6 @@ EventChannels = {}
 --- @return MCMSettingValue value The new value of the setting
 EventChannels.MCM_SETTING_SAVED = "MCM_Setting_Saved"
 -- REMOVED: Use MCM_SETTING_SAVED instead
--- EventChannels.MCM_SETTING_UPDATED = "MCM_Setting_Updated"
 EventChannels.MCM_INTERNAL_SETTING_SAVED = "MCM_Internal_Setting_Saved"
 
 --- Fired when a dynamic setting value has been updated.
@@ -23,10 +22,6 @@ EventChannels.MCM_DYNAMIC_SETTING_SAVED = "MCM_Dynamic_Setting_Saved"
 --- @return string settingId The ID of the setting
 --- @return MCMSettingValue defaultValue The default value of the setting
 EventChannels.MCM_SETTING_RESET = "MCM_Setting_Reset"
-
---- Fired when all mod settings are reset to their default values.
---- @return string modUUID The UUID of the mod
--- EventChannels.MCM_ALL_MOD_SETTINGS_RESET = "MCM_All_Mod_Settings_Reset"
 
 --- Fired when a new profile is created.
 --- @return string profileName The name of the created profile

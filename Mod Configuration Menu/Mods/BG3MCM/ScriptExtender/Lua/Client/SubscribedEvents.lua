@@ -65,38 +65,6 @@ end)
 
 Ext.Events.ControllerButtonInput:Subscribe(handleControllerInput)
 
--- Ext.Events.MouseButtonInput:Subscribe(function(e)
---     _D(e)
---     if e.Pressed then
---         _D(e)
---         -- Handle mouse button input here
---         -- Example: Check which button was pressed and its position
---         if e.Button == 1 then -- Left mouse button
---             print("Left mouse button pressed at: (" .. e.X .. ", " .. e.Y .. ")")
---         elseif e.Button == 2 then -- Right mouse button
---             print("Right mouse button pressed at: (" .. e.X .. ", " .. e.Y .. ")")
---         end
---     end
--- end)
-
--- -- Handle controller axis input
--- Ext.Events.ControllerAxisInput:Subscribe(function(e)
-
---     -- _D(e)
---     -- Handle controller axis input here
---     -- print("Controller axis " .. e.Axis .. " moved with value: " .. e.Value)
--- end)
-
--- -- Handle controller button input
--- Ext.Events.ControllerButtonInput:Subscribe(function(e)
---     -- e:PreventAction()
---     -- e:StopPropagation()
---     -- _D(e)
---     -- if e.Pressed then
---         -- print("Controller button " .. e.Button .. " pressed.")
---     -- end
--- end)
-
 -- Common handler for configs payloads
 -- REFACTOR: consolidate with InitClientMCM
 ---@param mods table<string, ModSettings> Mod configs keyed by mod UUID
@@ -257,7 +225,6 @@ ModEventManager:Subscribe(EventChannels.MCM_SETTING_RESET, function(data)
 
     -- Update the displayed value for the setting
     IMGUIAPI:UpdateSettingUIValue(settingId, defaultValue, modUUID)
-    -- MCMClientState:SetClientStateValue(settingId, defaultValue, modUUID)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(data)
@@ -330,7 +297,3 @@ MCMAPI.ConfigsLoaded:Subscribe(function(ConfigsLoaded)
 
     MCMPrinter:UpdateLogLevels()
 end)
-
--- if Ext.Debug.IsDeveloperMode() then
---     InitClientMCM()
--- end

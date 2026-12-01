@@ -270,10 +270,6 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
     for _, categoryItem in ipairs(sortedCategories) do
         self:RenderCategory(nativeHeader, categoryItem)
     end
-
-    -- group:AddDummy(0, 5)
-
-    -- group:AddSeparator()
 end
 
 ---@param action NativeKeybindingCategoryAction

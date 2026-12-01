@@ -88,11 +88,7 @@ function ListV2IMGUIWidget:new(group, setting, initialValue, ModUUID)
     instance:FilterElements()
     instance:RenderHeader()
     instance:RenderList()
-    if not instance.Widget.ReadOnly then
-        instance:AddInputAndAddButton()
-        -- Not needed since it's called by IMGUIWidget
-        -- instance:AddResetButton(instance.Widget.ResetGroup, setting, ModUUID)
-    end
+    if not instance.Widget.ReadOnly then instance:AddInputAndAddButton() end
 
     return instance
 end
@@ -909,7 +905,6 @@ end
 ---Refreshes the entire widget, re-rendering all components
 ---@return nil
 function ListV2IMGUIWidget:Refresh()
-    -- IMGUIHelpers.DestroyChildren(self.Widget.HeaderGroup)
     IMGUIHelpers.DestroyChildren(self.Widget.TableGroup)
     if not self.Widget.ReadOnly then
         -- Both die with InputGroup's children; AddInputAndAddButton recreates them
@@ -918,12 +913,8 @@ function ListV2IMGUIWidget:Refresh()
         IMGUIHelpers.DestroyChildren(self.Widget.InputGroup)
         IMGUIHelpers.DestroyChildren(self.Widget.ResetGroup)
     end
-    -- self:RenderHeader()
     self:RenderList()
-    if not self.Widget.ReadOnly then
-        self:AddInputAndAddButton()
-        -- self:AddResetButton(self.Widget.ResetGroup, self.Widget.Setting, self.Widget.ModUUID)
-    end
+    if not self.Widget.ReadOnly then self:AddInputAndAddButton() end
 end
 
 ---Refreshes only the list table without re-rendering the header or input sections

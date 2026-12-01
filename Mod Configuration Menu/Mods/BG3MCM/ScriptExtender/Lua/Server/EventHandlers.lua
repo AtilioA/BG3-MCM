@@ -149,11 +149,6 @@ function EHandlers.OnClientRequestSetEnumChoices(data, userID)
     }
 end
 
--- function EHandlers.OnClientRequestProfiles(_)
---     MCMDebug(1, "Received profiles request")
---     MCMServer:SendProfiles()
--- end
-
 --- Handle client request to set active profile
 ---@param data ProfileNameRequest Request data with profileName
 ---@param _userID integer The user ID of the requesting client

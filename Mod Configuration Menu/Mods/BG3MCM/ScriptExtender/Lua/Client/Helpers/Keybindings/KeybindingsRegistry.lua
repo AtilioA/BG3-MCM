@@ -279,7 +279,6 @@ function KeybindingsRegistry.RegisterCallback(modUUID, actionId, inputType, call
     end
 
     -- It is not necessary to update the registry when registering a callback
-    -- keybindingsSubject:OnNext(registry)
     return true
 end
 

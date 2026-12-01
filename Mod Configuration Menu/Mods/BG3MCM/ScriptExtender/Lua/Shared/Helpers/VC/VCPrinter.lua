@@ -59,7 +59,6 @@ Printer = _Class:Create("Printer", nil, {
 ---@param b integer 0-255
 function Printer:SetFontColor(r, g, b)
     self.FontColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Font Color to %s %s %s", r, g, b)
 end
 
 ---@param r integer 0-255
@@ -67,7 +66,6 @@ end
 ---@param b integer 0-255
 function Printer:SetBackgroundColor(r, g, b)
     self.BackgroundColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Background Color to %s %s %s", r, g, b)
 end
 
 ---@param text string

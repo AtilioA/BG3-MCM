@@ -234,8 +234,6 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTables()
     self:ClearDynamicElements()
 
     -- FIXME: display a "No results" message when #self.Widget.FilteredActions == 0
-    -- local noResultsText = group:AddText(Ext.Loca.GetTranslatedString("hd3bbec3b1be2455986b5da92492f445d4296"))
-    -- noResultsText.TextWrapPos = 0
 
     self:SortFilteredActions()
 
@@ -329,7 +327,6 @@ function KeybindingV2IMGUIWidget:RenderBindingCell(row, mod, action, isDisabled)
     kbButton.OnClick = function()
         self:StartListeningForInput(mod, action, "KeyboardMouse", kbButton)
     end
-    -- kbButton.SameLine = true
     IMGUIHelpers.AddTooltip(
         kbButton,
         Ext.Loca.GetTranslatedString("h232887313a904f9b8a0818632bb3a418ad0e"),
@@ -374,7 +371,6 @@ end
 ---@param action KeybindingUIAction
 ---@param isDisabled boolean
 function KeybindingV2IMGUIWidget:RenderResetButton(kbCell, row, mod, action, isDisabled)
-    -- local resetCell = row:AddCell()
     local resetButton = kbCell:AddImageButton(
         Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459"),
         ClientGlobals.RESET_SETTING_BUTTON_ICON,
