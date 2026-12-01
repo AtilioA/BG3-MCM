@@ -109,6 +109,7 @@ function ProfileManager:SetCurrentProfile(profileName)
     self:SaveProfileValuesToConfig()
     ModConfig:SaveAllSettings()
 
+    ---@type table<string, { settingsValues: table }>
     local profileSettings = {}
     for modUUID, modSettings in pairs(ModConfig.mods or {}) do
         profileSettings[modUUID] = { settingsValues = modSettings.settingsValues or {} }

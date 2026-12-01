@@ -129,7 +129,7 @@ function Blueprint:SetSettings(value)
 end
 
 --- Constructor for the Blueprint class.
---- @param options table
+---@param options { ModUUID?: string, SchemaVersion?: number, Optional?: boolean, ModName?: string, ModDescription?: string, Tabs?: table[], Sections?: table[], Settings?: table[], Handles?: table, KeybindingSortMode?: string, ListFolder?: string, HiddenFromList?: boolean }
 --- @return Blueprint
 function Blueprint:New(options)
     local self = setmetatable({}, Blueprint)
@@ -235,6 +235,7 @@ end
 --- @param blueprint Blueprint The blueprint to use for the settings
 --- @return table<string, any> settings The plain settings table with default values
 function Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
+    ---@type table<string, MCMSettingValue>
     local settings = {}
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)

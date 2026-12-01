@@ -19,7 +19,7 @@ BlueprintSection = _Class:Create("BlueprintSection", nil, {
 })
 
 --- Constructor for the BlueprintSection class.
---- @param options table
+---@param options { SectionId?: string, SectionName?: string, SectionDescription?: string, VisibleIf?: VisibleIfDefinition|string, Options?: table, Tabs?: table[], Settings?: table[], Handles?: table }
 --- @return BlueprintSection
 function BlueprintSection:New(options)
     local self = setmetatable({}, BlueprintSection)
