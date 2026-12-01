@@ -28,10 +28,10 @@ end
 
 --- Handle client request for configs
 --- Uses ChunkedNet to send large response back to client
----@param data table Request data (contains userID)
----@param userID number The user ID of the requesting client
+---@param _data table Request data (contains userID)
+---@param userID integer The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestConfigs(data, userID)
+function EHandlers.OnClientRequestConfigs(_data, userID)
     MCMDebug(2, "Received MCM settings request from user: %s", userID)
 
     if not MCMAPI.mods or next(MCMAPI.mods) == nil or not MCMAPI.profiles or next(MCMAPI.profiles) == nil then
@@ -45,9 +45,9 @@ end
 
 --- Handle client request to set a setting value
 ---@param data table Request data with settingId, value, modUUID
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestSetSettingValue(data, userID)
+function EHandlers.OnClientRequestSetSettingValue(data, _userID)
     local settingId = data.settingId
     local value = data.value
     local modUUID = data.modUUID
@@ -71,9 +71,9 @@ end
 
 --- Handle client request to reset a setting value
 ---@param data table Request data with settingId, modUUID
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestResetSettingValue(data, userID)
+function EHandlers.OnClientRequestResetSettingValue(data, _userID)
     local settingId = data.settingId
     local modUUID = data.modUUID
 
@@ -121,9 +121,9 @@ end
 
 --- Handle client request to set active profile
 ---@param data table Request data with profileName
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestSetProfile(data, userID)
+function EHandlers.OnClientRequestSetProfile(data, _userID)
     local profileName = data.profileName
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
@@ -137,9 +137,9 @@ end
 
 --- Handle client request to create a new profile
 ---@param data table Request data with profileName
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestCreateProfile(data, userID)
+function EHandlers.OnClientRequestCreateProfile(data, _userID)
     local profileName = data.profileName
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
@@ -153,9 +153,9 @@ end
 
 --- Handle client request to delete a profile
 ---@param data table Request data with profileName
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnClientRequestDeleteProfile(data, userID)
+function EHandlers.OnClientRequestDeleteProfile(data, _userID)
     local profileName = data.profileName
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
@@ -207,10 +207,10 @@ local function updateNotificationStatus(userId, MCMModVars)
 end
 
 --- Handle user spamming MCM button
----@param data table Request data
+---@param _data table Request data
 ---@param userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnUserSpamMCMButton(data, userID)
+function EHandlers.OnUserSpamMCMButton(_data, userID)
     MCMDebug(1, "User is spamming MCM button; showing troubleshooting notification")
 
     local userCharacter = MCMUtils:GetUserCharacter(userID)
@@ -226,9 +226,9 @@ end
 
 --- Handle relay to clients (cross-context messaging)
 ---@param data table Request data with channel and payload
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnRelayToClients(data, userID)
+function EHandlers.OnRelayToClients(data, _userID)
     if not data or not data.channel then return { success = false, error = "Invalid relay data: missing channel" } end
 
     if data.payload == nil then data.payload = {} end
@@ -240,9 +240,9 @@ end
 
 --- Handle emit on server (cross-context event emission)
 ---@param data table Request data with eventName and eventData
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnEmitOnServer(data, userID)
+function EHandlers.OnEmitOnServer(data, _userID)
     if not data or not data.eventName then
         return { success = false, error = "Invalid emit data: missing eventName" }
     end
@@ -265,9 +265,9 @@ end
 
 --- Handle synchronization of ModVar registration
 ---@param data table Request data with varName, moduleUUID, storageConfig
----@param userID number The user ID of the requesting client
+---@param _userID number The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnEnsureModVarRegistered(data, userID)
+function EHandlers.OnEnsureModVarRegistered(data, _userID)
     local varName = data.varName
     local moduleUUID = data.moduleUUID
     local storageConfig = data.storageConfig

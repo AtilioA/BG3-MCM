@@ -8,8 +8,8 @@ local DEFAULT_DONT_SHOW_AGAIN_BUTTON = true
 local DEFAULT_DONT_SHOW_AGAIN_BUTTON_COUNTDOWN = 5
 
 local FADE_OUT_DURATION = 2
--- 60 FPS
-local FRAME_INTERVAL = 1000 / 60
+-- 60 FPS; timer intervals must be whole milliseconds
+local FRAME_INTERVAL = 16
 local ICON_SIZE = 64
 
 ---@class NotificationManager : MetaClass

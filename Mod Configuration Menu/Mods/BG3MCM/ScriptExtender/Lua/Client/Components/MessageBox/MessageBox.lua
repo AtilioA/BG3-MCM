@@ -245,7 +245,7 @@ function MessageBox:Close()
         xpcall(function()
             self.PopupDialog:Destroy()
             self.PopupDialog = nil
-        end, function(err) end)
+        end, function(_err) end)
     end
 end
 

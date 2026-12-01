@@ -39,11 +39,13 @@ local function createMCMButtonPressTracker(hasServer)
     local timeWindow = 5000
     local revertTime = 15000
 
+    local function resetPressCount()
+        pressCount = 0
+    end
+
     return function()
         pressCount = pressCount + 1
-        if pressCount == 1 then Ext.Timer.WaitFor(timeWindow, function()
-            pressCount = 0
-        end) end
+        if pressCount == 1 then Ext.Timer.WaitFor(timeWindow, resetPressCount) end
         if pressCount > pressLimit then
             MCMWarn(
                 0,

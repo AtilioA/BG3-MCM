@@ -51,7 +51,7 @@ function KeybindingV2IMGUIWidget:new(group)
     end
 
     -- Subscribe to registry changes so UI updates automatically.
-    instance._registrySubscription = KeybindingsRegistry:GetSubject():Subscribe(function(newRegistry)
+    instance._registrySubscription = KeybindingsRegistry:GetSubject():Subscribe(function(_newRegistry)
         if instance._captureSession then return end
         instance:FilterActions()
         instance:RefreshUI()
@@ -209,11 +209,9 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTables()
     local group = self.Widget.Group
     self:ClearDynamicElements()
 
-    if #self.Widget.FilteredActions == 0 then
-        -- FIXME: display a "No results" message
-        -- local noResultsText = group:AddText(Ext.Loca.GetTranslatedString("hd3bbec3b1be2455986b5da92492f445d4296"))
-        -- noResultsText.TextWrapPos = 0
-    end
+    -- FIXME: display a "No results" message when #self.Widget.FilteredActions == 0
+    -- local noResultsText = group:AddText(Ext.Loca.GetTranslatedString("hd3bbec3b1be2455986b5da92492f445d4296"))
+    -- noResultsText.TextWrapPos = 0
 
     self:SortFilteredActions()
 
@@ -684,8 +682,8 @@ function KeybindingV2IMGUIWidget:Destroy()
 end
 
 ---Updates the current value (not used)
----@param value unknown The new value (unused)
-function KeybindingV2IMGUIWidget:UpdateCurrentValue(value)
+---@param _value unknown The new value (unused)
+function KeybindingV2IMGUIWidget:UpdateCurrentValue(_value)
     -- Not used.
 end
 

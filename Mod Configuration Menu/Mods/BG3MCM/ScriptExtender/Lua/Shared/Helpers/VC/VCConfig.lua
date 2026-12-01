@@ -176,12 +176,10 @@ function VCConfig:LoadJSONConfig()
     end
 
     local updated = self:UpdateConfig(jsonConfig, self.defaultConfig)
+    -- A "Config file loaded." message is omitted: it is too verbose and there is no proper Printer object here.
     if updated then
         self:SaveConfig(self.configFilePath, jsonConfig)
         VCPrint(0, "Config file updated with new options." .. " (" .. self.configFilePath .. ")")
-    else
-        -- Commented out because it's too verbose and we don't have access to a proper Printer object here
-        -- VCPrint(1, "Config file loaded.")
     end
 
     return jsonConfig

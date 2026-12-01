@@ -201,8 +201,8 @@ function BlueprintSetting:GetValue()
 end
 
 --- Set the value of the setting
----@param value MCMSettingValue
-function BlueprintSetting:SetValue(value) end
+---@param _value MCMSettingValue
+function BlueprintSetting:SetValue(_value) end
 
 --- Reset the setting to its default value
 function BlueprintSetting:ResetToDefault() end

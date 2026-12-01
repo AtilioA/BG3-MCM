@@ -310,10 +310,8 @@ function MCMRendering:ConvertModTablesToBlueprints()
         elseif type(config.blueprint) ~= "table" then
             MCMWarn(1, "Skipping blueprint conversion for mod '%s': blueprint is missing or invalid", tostring(modUUID))
         elseif
-            _Class:GetClassName(config.blueprint) == "Blueprint" and type(config.blueprint.GetModName) == "function"
+            _Class:GetClassName(config.blueprint) ~= "Blueprint" or type(config.blueprint.GetModName) ~= "function"
         then
-            -- Already converted.
-        else
             config.blueprint = Blueprint:New(config.blueprint)
         end
     end

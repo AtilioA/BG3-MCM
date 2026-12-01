@@ -47,7 +47,7 @@ function MainMenu.CreateMainMenu()
         local helpPopupUI = MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("ha41e66cbd942447c808e6bd19f0ff635f69e"))
 
         helpPopupUI:AddSeparatorText(Ext.Loca.GetTranslatedString("h504a5f8e7f544190b496bcde61c78dcb7ba6"))
-        local text1 = helpPopupUI:AddText(Ext.Loca.GetTranslatedString("hfadac6e330134b9ba8e5e2f1a16cf77cd3bg"))
+        helpPopupUI:AddText(Ext.Loca.GetTranslatedString("hfadac6e330134b9ba8e5e2f1a16cf77cd3bg"))
         local text2 = helpPopupUI:AddText(Ext.Loca.GetTranslatedString("h54470141a99c47ba95e92f57da1100de5467"))
         text2.TextWrapPos = 0
         helpPopupUI:AddSeparatorText(Ext.Loca.GetTranslatedString("h126fa009e82d48508463fd049554b08bb8a0"))

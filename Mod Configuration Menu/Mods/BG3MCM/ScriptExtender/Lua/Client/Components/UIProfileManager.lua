@@ -7,7 +7,7 @@ UIProfileManager = {}
 ---Find the index of a profile in the profiles list
 ---@param self UIProfileManager
 ---@param profile string The profile name to find
----@return number|nil index The 1-based index of the profile, or nil if not found
+---@return integer|nil index The 1-based index of the profile, or nil if not found
 function UIProfileManager:FindProfileIndex(profile)
     if not profile then return nil end
 

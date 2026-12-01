@@ -129,10 +129,10 @@ end
 
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
----@param currentValue MCMSettingValue
+---@param _currentValue MCMSettingValue
 ---@param modUUID string
 ---@return EventButtonIMGUIWidget
-function EventButtonIMGUIWidget:new(group, setting, currentValue, modUUID)
+function EventButtonIMGUIWidget:new(group, setting, _currentValue, modUUID)
     local instance = setmetatable({}, { __index = EventButtonIMGUIWidget })
     ---@cast instance EventButtonIMGUIWidget
 
@@ -363,7 +363,7 @@ function EventButtonIMGUIWidget:RegisterCallbackSub()
     subject:Subscribe(observer)
 end
 
-function EventButtonIMGUIWidget:UpdateCurrentValue(value)
+function EventButtonIMGUIWidget:UpdateCurrentValue(_value)
     -- Event buttons don't have a value to update, they only execute callbacks
 end
 
