@@ -29,6 +29,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.test("formats malformed blueprint error details", function()
+        -- Expects JSONParseError to throw; the test checks the message it builds.
         local ok, err = pcall(function()
             JsonLayer:JSONParseError(
                 "Failed to load MCM blueprint JSON file for mod: %s. Please contact %s about this issue.",
@@ -47,6 +48,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.test("formats missing blueprint error details", function()
+        -- Expects FileNotFoundError to throw; the test checks the message it builds.
         local ok, err = pcall(function()
             JsonLayer:FileNotFoundError("Blueprint file not found for mod: %s", "Example Mod")
         end)
@@ -58,6 +60,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.test("LoadBlueprintForMod reports a missing fixture with mod context", function()
+        -- Expects LoadBlueprintForMod to throw for a missing fixture; the test checks its message.
         local ok, err = pcall(function()
             JsonLayer:LoadBlueprintForMod(fixtureModData("Missing"))
         end)
@@ -69,6 +72,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.test("LoadBlueprintForMod reports malformed fixture with mod and author context", function()
+        -- Expects LoadBlueprintForMod to throw for a malformed fixture; the test checks its message.
         local ok, err = pcall(function()
             JsonLayer:LoadBlueprintForMod(fixtureModData("Malformed"))
         end)
@@ -109,6 +113,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
 
     D.test("LoadBlueprintForMod rejects mod data without a directory", function()
         for _, modData in ipairs({ false, {}, { Info = {} } }) do
+            -- Expects LoadBlueprintForMod to throw for each invalid mod data value.
             local ok, err = pcall(function()
                 ---@diagnostic disable-next-line: param-type-mismatch -- Invalid mod data is deliberately passed to test rejection.
                 JsonLayer:LoadBlueprintForMod(modData or nil)
@@ -124,6 +129,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
         local modData = fixtureModData("Sandbox")
         syncStateFixture.files["Mods/" .. modData.Info.Directory .. "/MCM_blueprint.json"] = "1"
 
+        -- Expects LoadBlueprintForMod to throw on the invalid blueprint file written above.
         local ok, err = pcall(function()
             JsonLayer:LoadBlueprintForMod(modData)
         end)

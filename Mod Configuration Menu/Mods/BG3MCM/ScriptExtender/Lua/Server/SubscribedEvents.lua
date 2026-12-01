@@ -93,6 +93,7 @@ local function wireRequestHandlers()
         local command = netEventsRegistry.commands[registryKey]
         if command then
             channel:SetRequestHandler(function(data, peerId)
+                -- Expects a command to throw; the handler logs the error.
                 local ok, result = xpcall(function()
                     local userID = MCMUtils:PeerToUserID(peerId)
                     return command:execute(data, userID)

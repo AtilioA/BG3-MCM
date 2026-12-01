@@ -18,6 +18,7 @@ function LoadOrderHealthCheckToggles:RunAllChecks()
     }
     for _, check in ipairs(checks) do
         if MCMAPI:GetSettingValue(check.settingId, ModuleUUID) then
+            -- Expects a health check to throw; the traceback is logged and the other checks still run.
             local success, err = xpcall(function()
                 check.run(LoadOrderHealthCheck)
             end, debug.traceback)

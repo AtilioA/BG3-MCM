@@ -177,6 +177,7 @@ end
 ---@param container ExtuiTreeParent|nil
 function IMGUIHelpers.DestroyChildren(container)
     if not container then return end
+    -- Expects RemoveAllChildren to throw on a widget that is already gone; the handler logs it.
     xpcall(function()
         container:RemoveAllChildren()
     end, function(err)

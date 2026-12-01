@@ -281,6 +281,7 @@ local function invokeCallback(binding, e, eventType)
     end
 
     MCMPrint(1, "Dispatching keybinding callback for mod '%s', action '%s'.", binding.modUUID, binding.actionName)
+    -- Expects an error thrown by a keybinding callback; the handler logs it instead of propagating it.
     xpcall(function()
         callback(e)
     end, function(err)

@@ -193,6 +193,7 @@ function RightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
 
     if callback then
         tab.UserData.Callback = callback
+        -- Expects an error thrown by a tab callback; the handler logs it so the UI keeps running.
         xpcall(function()
             callback(tab)
         end, function(err)

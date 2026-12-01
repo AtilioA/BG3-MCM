@@ -423,6 +423,7 @@ end
 ---@param mod KeybindingUIMod The mod data containing actions to render
 ---@param nativeData? NativeKeybindingsResult Shared catalog from the table refresh; fetched per row when nil
 function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData)
+    -- Expects an error while rendering one keybinding table; the handler logs it and rendering continues.
     xpcall(function()
         local columns = 4
         local imguiTable = modGroup:AddTable("", columns)

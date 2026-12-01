@@ -115,6 +115,7 @@ local function parseTablePayload(payload, errorMessage)
     if type(payload) == "table" then return payload end
 
     if type(payload) == "string" then
+        -- Expects Ext.Json.Parse to throw on malformed JSON; the caller then reports errorMessage.
         local ok, data = pcall(Ext.Json.Parse, payload)
         if ok and type(data) == "table" then return data end
     end

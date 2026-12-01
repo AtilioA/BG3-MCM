@@ -335,6 +335,7 @@ function MCMRendering:CreateMainTable()
     local createdUUIDs = DualPane.leftPane:RebuildModEntries(self.mods)
     for _, modUUID in ipairs(MCMUtils.SortModsByName(self.mods)) do
         if createdUUIDs[modUUID] then
+            -- Expects an error while rendering one mod's page; the traceback is logged and other mods still render.
             local success, err = xpcall(function()
                 self.mods[modUUID].widgets = {}
                 self:RenderMenuPageContent(modUUID)
