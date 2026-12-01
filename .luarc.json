@@ -4,6 +4,7 @@
   "workspace.library": [
     "../BG3-lint/luals/bg3se/library/ExtIdeHelpers.lua",
     "../BG3-lint/luals/bg3se/library/Osi.lua",
+    "../DribbleSpec/DribbleSpec/Mods/DribbleSpec/ScriptExtender/Lua/Shared/DribbleSpec/Docs/DribblesIdeHelpers.lua",
     "tools/luals/BG3SESupplement.meta.lua"
   ],
   "workspace.ignoreDir": [
@@ -19,7 +20,6 @@
   "diagnostics.workspaceRate": 25,
   "diagnostics.workspaceDelay": 5000,
   "diagnostics.severity": {
-    "unused-local": "Information",
     "code-after-break": "Error!",
     "missing-return": "Warning",
     "missing-return-value": "Error",
@@ -29,12 +29,38 @@
     "return-type-mismatch": "Error"
   },
   "diagnostics.groupSeverity": {
-    "type-check": "Error"
+    "type-check": "Error",
+    "ambiguity": "Warning",
+    "await": "Warning",
+    "duplicate": "Warning",
+    "global": "Warning",
+    "luadoc": "Warning",
+    "redefined": "Warning",
+    "strict": "Warning",
+    "strong": "Warning",
+    "unbalanced": "Warning",
+    "unused": "Warning"
   },
   "diagnostics.unusedLocalExclude": [
     "_*"
   ],
   "type.checkTableShape": true,
   "type.inferParamType": true,
-  "hint.enable": true
+  "hint.enable": true,
+  "type.weakUnionCheck": false,
+  "type.weakNilCheck": false,
+  "type.castNumberToInteger": false,
+  "diagnostics.groupFileStatus": {
+    "ambiguity": "Any",
+    "await": "Any",
+    "duplicate": "Any",
+    "global": "Any",
+    "luadoc": "Any",
+    "redefined": "Any",
+    "strict": "Any",
+    "strong": "Any",
+    "type-check": "Any",
+    "unbalanced": "Any",
+    "unused": "Any"
+  }
 }

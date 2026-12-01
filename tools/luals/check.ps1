@@ -128,6 +128,11 @@ try {
             continue
         }
 
+        # Vendored libraries (Lib/reactivex) are not ours to annotate; BG3-lint skips them too.
+        if ($relPath.StartsWith($luaRootPrefix + "Lib/", [System.StringComparison]::OrdinalIgnoreCase)) {
+            continue
+        }
+
         if ($requestedRelPaths.Count -gt 0) {
             $matched = $false
             foreach ($req in $requestedRelPaths) {
