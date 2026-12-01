@@ -4,6 +4,9 @@
 ---@field NextButton ExtuiButton|ExtuiImageButton
 IntIMGUIWidget = _Class:Create("IntIMGUIWidget", IMGUIWidget)
 
+-- Wait for this long after the last keystroke before saving the typed value.
+local INPUT_DEBOUNCE_MS = 200
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue integer
@@ -45,7 +48,7 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     -- Actual int input widget
     instance.Widget = group:AddInputInt("", initialValue)
-    instance.Widget.OnChange = VCTimer:Debounce(200, function(value)
+    instance.Widget.OnChange = VCTimer:Debounce(INPUT_DEBOUNCE_MS, function(value)
         IMGUIAPI:SetSettingValue(settingId, value.Value[1], modUUID)
     end)
     instance.Widget.SameLine = true

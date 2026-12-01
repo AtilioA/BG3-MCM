@@ -2,6 +2,9 @@
 
 MainMenu = {}
 
+-- Column width that the licence text wraps at.
+local LICENSE_WRAP_WIDTH = 100
+
 function MainMenu.CreateMainMenu()
     local function CreateHelpTroubleshootingPopup()
         local helpTroubleshootingPopup =
@@ -88,20 +91,20 @@ function MainMenu.CreateMainMenu()
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("h5bce8e943b4f4effa9f3b5f44caf244360ea"))
         aboutPopupLicense:AddSeparatorText(Ext.Loca.GetTranslatedString("h2c396610bbc24069bf3ee724d868fad5g2e7"))
         aboutPopupLicense:AddText(
-            VCString:Wrap(Ext.Loca.GetTranslatedString("h63f26391dd0c4953b167c927ce04240057c7"), 100)
+            VCString:Wrap(Ext.Loca.GetTranslatedString("h63f26391dd0c4953b167c927ce04240057c7"), LICENSE_WRAP_WIDTH)
         )
         aboutPopupLicense:AddText(
-            VCString:Wrap(Ext.Loca.GetTranslatedString("h9f85429a1ac84568b1c53940d5f28bc1a2e6"), 100)
+            VCString:Wrap(Ext.Loca.GetTranslatedString("h9f85429a1ac84568b1c53940d5f28bc1a2e6"), LICENSE_WRAP_WIDTH)
         )
         aboutPopupLicense:AddText(
-            VCString:Wrap(Ext.Loca.GetTranslatedString("hd006c103dba44c48bb3826b5dbbe3f6133b1"), 100)
+            VCString:Wrap(Ext.Loca.GetTranslatedString("hd006c103dba44c48bb3826b5dbbe3f6133b1"), LICENSE_WRAP_WIDTH)
         )
         aboutPopupLicense:AddText(
-            VCString:Wrap(Ext.Loca.GetTranslatedString("h445fe7fd555e480f9090a0203b1d0a0811g7"), 100)
+            VCString:Wrap(Ext.Loca.GetTranslatedString("h445fe7fd555e480f9090a0203b1d0a0811g7"), LICENSE_WRAP_WIDTH)
         )
         aboutPopupLicense:AddSeparator()
         aboutPopupLicense:AddText(
-            VCString:Wrap(Ext.Loca.GetTranslatedString("h4fbe91cade4c4f2f904e55bf12b3ec22egfc"), 100)
+            VCString:Wrap(Ext.Loca.GetTranslatedString("h4fbe91cade4c4f2f904e55bf12b3ec22egfc"), LICENSE_WRAP_WIDTH)
         )
 
         return aboutPopupLicense

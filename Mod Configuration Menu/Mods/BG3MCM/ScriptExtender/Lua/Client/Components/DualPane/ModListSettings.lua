@@ -3,7 +3,14 @@
 -- The Mod list section of MCM's Sidebar tab; rendered in code because blueprint settings are profile-scoped and server-routed.
 ------------------------------------------------------------
 
-local FEEDBACK_SUCCESS = Color.NormalizedRGBA(0, 200, 0, 1)
+local FEEDBACK_SUCCESS_RGBA = { 0, 200, 0, 1 }
+local FEEDBACK_SUCCESS = Color.NormalizedRGBA(table.unpack(FEEDBACK_SUCCESS_RGBA))
+-- Gap between the sections of this pane.
+local SECTION_SPACING = 5
+-- Header title, header rule and description text colours.
+local HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
+local HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
+local DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 
 -- Display order, starting with the default
 local SORT_CHOICES = {
@@ -42,7 +49,7 @@ function ModListSettings:New(parent, leftPane)
     obj:renderHeader()
     obj:renderOrderChoices()
     obj:renderActions()
-    parent:AddDummy(0, 5)
+    parent:AddDummy(0, SECTION_SPACING)
     leftPane.listSettings = obj
     return obj
 end
@@ -50,11 +57,11 @@ end
 ---@private
 function ModListSettings:renderHeader()
     local header = self.group:AddSeparatorText(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a00b2c3"))
-    header:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
-    header:SetColor("Separator", Color.NormalizedRGBA(255, 255, 255, 0.33))
+    header:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    header:SetColor("Separator", Color.NormalizedRGBA(table.unpack(HEADER_SEPARATOR_COLOR)))
     local description = self.group:AddText(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a05b2c3"))
     description.TextWrapPos = 0
-    description:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 0.67))
+    description:SetColor("Text", Color.NormalizedRGBA(table.unpack(DESCRIPTION_TEXT_COLOR)))
     self.group:AddDummy(0, 2)
 end
 
@@ -82,7 +89,7 @@ function ModListSettings:renderActions()
     self.foldersFirst.OnChange = function(checkbox)
         self:SelectFoldersFirst(checkbox.Checked)
     end
-    self.group:AddDummy(0, 5)
+    self.group:AddDummy(0, SECTION_SPACING)
     local clear = self.group:AddButton(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a07b2c3"))
     clear.OnClick = function()
         self:ConfirmClearUsage()

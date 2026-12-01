@@ -20,14 +20,23 @@ IMGUIWidget = _Class:Create("IMGUIWidget", nil, {
     _resetButton = nil,
 })
 
+-- Icon size grows with viewport height, then rounds to a whole pixel.
+local ICON_SIZE_HEIGHT_FACTOR = 0.0194
+local ICON_SIZE_BASE = 0.048
+local ROUNDING_OFFSET = 0.5
+-- "Medium" is our reference font size.
+local REFERENCE_FONT_SIZE = 32
+-- Grey used for text and widgets that a dependency has disabled.
+local DISABLED_TEXT_COLOR = { 140, 140, 140, 1 }
+
 -- Function to estimate icon size based on viewport size
 -- This is used to scale the icon size based on the resolution, so that it looks good on all resolutions
 ---@param height integer The height of the viewport
 ---@return number iconSize The estimated icon size
 function IMGUIWidget:EstimateIconSize(height)
     -- Base icon size calculation from viewport height
-    local baseIconSize = 0.0194 * height + 0.048
-    return math.floor(baseIconSize + 0.5)
+    local baseIconSize = ICON_SIZE_HEIGHT_FACTOR * height + ICON_SIZE_BASE
+    return math.floor(baseIconSize + ROUNDING_OFFSET)
 end
 
 --- Get the icon sizes for the widget, taking font size into account
@@ -39,8 +48,7 @@ function IMGUIWidget:GetIconSizes(multiplier)
     -- Calculate font size scaling
     local fontSizeScaling = 1.0
     local currentFontSize = MCMClientState:GetMCMFontSize()
-    -- "Medium" is our reference size (32.0f)
-    local referenceSize = 32
+    local referenceSize = REFERENCE_FONT_SIZE
 
     if currentFontSize and Font and Font.GetSizeValue then
         local sizeValue = Font.GetSizeValue(currentFontSize)
@@ -383,5 +391,5 @@ end
 ---@param element ExtuiStyledRenderable The IMGUI element to style
 ---@return nil
 function IMGUIWidget:ApplyDisabledStyle(element)
-    element:SetColor("Text", Color.NormalizedRGBA(140, 140, 140, 1))
+    element:SetColor("Text", Color.NormalizedRGBA(table.unpack(DISABLED_TEXT_COLOR)))
 end

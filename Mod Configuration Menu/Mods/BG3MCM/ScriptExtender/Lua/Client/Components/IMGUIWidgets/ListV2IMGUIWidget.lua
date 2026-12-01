@@ -12,6 +12,26 @@
 ---@field Widget ListV2IMGUIWidget.Widget
 ListV2IMGUIWidget = _Class:Create("ListV2IMGUIWidget", IMGUIWidget)
 
+-- Paging defaults: a list shows this many entries per page unless told otherwise.
+local DEFAULT_PAGE_SIZE = 5
+local MAX_PAGE_SIZE = 20
+-- Wait for this long after the last keystroke before filtering the list.
+local SEARCH_DEBOUNCE_MS = 50
+-- Gap between the controls of a confirmation popup.
+local POPUP_ITEM_SPACING_X = 8
+local POPUP_ITEM_SPACING_Y = 6
+-- Value, actions, up/down and remove columns before the read-only/reorder limits apply.
+local COLUMN_COUNT = 4
+-- Olive and rust tints that mark rows of a list whose dependency is disabled.
+local DISABLED_ROW_BG_COLOR = { 161, 176, 87, 0.15 }
+local DISABLED_ROW_BG_ALT_COLOR = { 133, 74, 38, 0.15 }
+-- Pages at each end that show plain buttons instead of the page number input.
+local PAGE_INPUT_EDGE_PAGES = 2
+-- The page number input is this many icon widths wide.
+local PAGE_INPUT_WIDTH_MULTIPLIER = 1.5
+-- Space that separates the reset and delete-all buttons from the list.
+local RESET_BUTTONS_LEADING_WIDTH = 40
+
 ---@class ListV2IMGUIWidget.Widget
 ---@field instance ListV2IMGUIWidget The widget instance
 ---@field Group ExtuiGroup The main IMGUI group for the widget
@@ -43,8 +63,8 @@ ListV2IMGUIWidget = _Class:Create("ListV2IMGUIWidget", IMGUIWidget)
 ---@param options table|nil
 ---@return integer
 local function resolvePageSize(options)
-    local pageSize = math.min((options and options.PageSize) or 5, 20)
-    if pageSize < 5 then pageSize = 5 end
+    local pageSize = math.min((options and options.PageSize) or DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
+    if pageSize < DEFAULT_PAGE_SIZE then pageSize = DEFAULT_PAGE_SIZE end
     return pageSize
 end
 
@@ -128,7 +148,7 @@ function ListV2IMGUIWidget:RenderHeader()
             self.Widget.SearchInput = headerGroup:AddInputText("", self.Widget.SearchText)
             IMGUIHelpers:ApplyInputStyle(self.Widget.SearchInput, "default")
             self.Widget.SearchInput.IDContext = self.Widget.ModUUID .. "_SearchInput_" .. self.Widget.Setting:GetId()
-            self.Widget.SearchInput.OnChange = VCTimer:Debounce(50, function(input)
+            self.Widget.SearchInput.OnChange = VCTimer:Debounce(SEARCH_DEBOUNCE_MS, function(input)
                 self.Widget.SearchText = input.Text
                 self:FilterElements()
                 self:RefreshList()
@@ -155,7 +175,7 @@ function ListV2IMGUIWidget:ShowDeleteAllConfirmationPopup()
 
     -- Create a new group for popup confirmation
     self.Widget.ConfirmationPopup = self.Widget.Group:AddPopup("ConfirmDeleteAllPopup")
-    self.Widget.ConfirmationPopup:SetStyle("ItemSpacing", 8, 6)
+    self.Widget.ConfirmationPopup:SetStyle("ItemSpacing", POPUP_ITEM_SPACING_X, POPUP_ITEM_SPACING_Y)
     self.Widget.ConfirmationPopup.IDContext = self.Widget.ModUUID
         .. "_ConfirmDeleteAllPopup_"
         .. self.Widget.Setting:GetId()
@@ -243,7 +263,7 @@ end
 ---@param tableGroup ExtuiGroup The group to which the table belongs
 ---@return ExtuiTable imguiTable The created IMGUI table
 function ListV2IMGUIWidget:CreateTable(tableGroup)
-    local columns = 4
+    local columns = COLUMN_COUNT
     -- No 'Remove' column if the list is read-only
     if self.Widget.ReadOnly then columns = columns - 1 end
     -- No 'Up/down' column if reordering is disabled
@@ -256,8 +276,8 @@ function ListV2IMGUIWidget:CreateTable(tableGroup)
     imguiTable.RowBg = true
 
     if not self.Widget.Enabled then
-        imguiTable:SetColor("TableRowBg", Color.NormalizedRGBA(161, 176, 87, 0.15))
-        imguiTable:SetColor("TableRowBgAlt", Color.NormalizedRGBA(133, 74, 38, 0.15))
+        imguiTable:SetColor("TableRowBg", Color.NormalizedRGBA(table.unpack(DISABLED_ROW_BG_COLOR)))
+        imguiTable:SetColor("TableRowBgAlt", Color.NormalizedRGBA(table.unpack(DISABLED_ROW_BG_ALT_COLOR)))
     end
 
     -- Auto-fit action columns to their labels and controls instead of a single icon.
@@ -511,12 +531,12 @@ function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
     addPageButton("1", 1, currentPage == 1)
 
     -- Input for page number
-    if currentPage <= totalPages - 2 or currentPage >= 3 then
+    if currentPage <= totalPages - PAGE_INPUT_EDGE_PAGES or currentPage > PAGE_INPUT_EDGE_PAGES then
         local pageInput = paginationGroup:AddInputText("", tostring(currentPage))
         IMGUIHelpers:ApplyInputStyle(pageInput, "default")
         pageInput.IDContext = self.Widget.ModUUID .. "_PageInput_" .. self.Widget.Setting:GetId()
         pageInput.Text = tostring(currentPage or "...")
-        pageInput.SizeHint = { IMGUIWidget:GetIconSizes()[1] * 1.5, 0 }
+        pageInput.SizeHint = { IMGUIWidget:GetIconSizes()[1] * PAGE_INPUT_WIDTH_MULTIPLIER, 0 }
         pageInput:Tooltip():AddText(Ext.Loca.GetTranslatedString("hb22eb0c6c4ed41b28966287ab5b20c7b35a3"))
         pageInput.AutoSelectAll = true
         pageInput.EnterReturnsTrue = true
@@ -941,7 +961,7 @@ end
 ---@return nil
 ---@see IMGUIAPI:ResetSettingValue
 function ListV2IMGUIWidget:AddResetButton(group, setting, ModUUID)
-    group:AddDummy(40, 0)
+    group:AddDummy(RESET_BUTTONS_LEADING_WIDTH, 0)
     local resetButton = group:AddButton(Ext.Loca.GetTranslatedString("hefc87cc64ef74547b4ccade4ff1676994d53"))
     resetButton.IDContext = ModUUID .. "_" .. "ResetButton_" .. setting:GetId()
     resetButton:Tooltip():AddText(Ext.Loca.GetTranslatedString("hd2a185ef63ff4c6695b20baf5fd6e08b2b8a"))
@@ -982,7 +1002,7 @@ function ListV2IMGUIWidget:ShowResetConfirmationPopup(setting, ModUUID)
 
     -- Create a new group for popup confirmation
     self.Widget.ResetConfirmationPopup = self.Widget.Group:AddPopup("ConfirmResetPopup")
-    self.Widget.ResetConfirmationPopup:SetStyle("ItemSpacing", 8, 6)
+    self.Widget.ResetConfirmationPopup:SetStyle("ItemSpacing", POPUP_ITEM_SPACING_X, POPUP_ITEM_SPACING_Y)
     self.Widget.ResetConfirmationPopup.IDContext = self.Widget.ModUUID
         .. "_ConfirmResetPopup_"
         .. self.Widget.Setting:GetId()

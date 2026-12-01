@@ -24,6 +24,20 @@ MessageBoxMode = {
 ---@field ContextId string|nil A custom context ID for this message box
 MessageBox = {}
 
+-- Largest side of the popup; the message text wraps inside it.
+local POPUP_MAX_SIZE = 600
+-- Gap between the controls of the popup.
+local POPUP_ITEM_SPACING_X = 8
+local POPUP_ITEM_SPACING_Y = 6
+-- Space above the button row.
+local BUTTONS_TOP_SPACING = 5
+-- Upper bound of the random part of a generated context ID.
+local CONTEXT_ID_RANDOM_MAX = 1000000
+-- Text and button colours: white title, dimmed message, olive OK button.
+local TITLE_TEXT_COLOR = { 255, 255, 255, 1 }
+local MESSAGE_TEXT_COLOR = { 200, 200, 200, 0.9 }
+local OK_BUTTON_COLOR = { 117, 140, 74, 0.33 }
+
 ---Creates a click handler that runs a response, then closes the popup that owns the button
 ---@param box MessageBox
 ---@param callbackField string The MessageBox field that holds the response callback
@@ -62,7 +76,7 @@ function MessageBox:Create(title, message, mode, modUUID, contextId)
         YesLabel = nil,
         NoLabel = nil,
         ModUUID = modUUID or ModuleUUID,
-        ContextId = contextId or ("MessageBox_" .. tostring(math.random(1000000))),
+        ContextId = contextId or ("MessageBox_" .. tostring(math.random(CONTEXT_ID_RANDOM_MAX))),
     }
 
     setmetatable(instance, { __index = self })
@@ -151,13 +165,13 @@ function MessageBox:Show(parentGroup)
 
     self.PopupDialog = group:AddPopup(self.ContextId .. "_Popup")
     self.PopupGeneration = self.PopupGeneration + 1
-    self.PopupDialog:SetSizeConstraints({ 600, 600 })
-    self.PopupDialog:SetStyle("ItemSpacing", 8, 6)
+    self.PopupDialog:SetSizeConstraints({ POPUP_MAX_SIZE, POPUP_MAX_SIZE })
+    self.PopupDialog:SetStyle("ItemSpacing", POPUP_ITEM_SPACING_X, POPUP_ITEM_SPACING_Y)
     self.PopupDialog.IDContext = self.ModUUID .. "_" .. self.ContextId
 
     -- Add title text
     local titleText = self.PopupDialog:AddText(self.Title)
-    titleText:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    titleText:SetColor("Text", Color.NormalizedRGBA(table.unpack(TITLE_TEXT_COLOR)))
     titleText.TextWrapPos = 0
 
     -- Add separator
@@ -165,10 +179,10 @@ function MessageBox:Show(parentGroup)
 
     -- Add message text
     local messageText = self.PopupDialog:AddText(self.Message)
-    messageText:SetColor("Text", Color.NormalizedRGBA(200, 200, 200, 0.9))
+    messageText:SetColor("Text", Color.NormalizedRGBA(table.unpack(MESSAGE_TEXT_COLOR)))
     messageText.TextWrapPos = 0
 
-    self.PopupDialog:AddDummy(0, 5)
+    self.PopupDialog:AddDummy(0, BUTTONS_TOP_SPACING)
 
     -- Add buttons based on mode
     if self.Mode == MessageBoxMode.Ok then
@@ -198,7 +212,7 @@ function MessageBox:AddOkButton()
     local button = self.PopupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_OkButton"
     button.Size = { -1, 0 }
-    button:SetColor("Button", Color.NormalizedRGBA(117, 140, 74, 0.33))
+    button:SetColor("Button", Color.NormalizedRGBA(table.unpack(OK_BUTTON_COLOR)))
     button.OnClick = CreateResponseHandler(self, "OkCallback")
     return button
 end

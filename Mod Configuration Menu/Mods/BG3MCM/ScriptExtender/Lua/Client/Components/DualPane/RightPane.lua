@@ -16,6 +16,16 @@ RightPane = _Class:Create("RightPane", nil, {
 })
 RightPane.__index = RightPane
 
+-- Space between a mod's description and its first setting group.
+local DESCRIPTION_BOTTOM_SPACING = 5
+-- Detached windows start at one sixth of the viewport in each direction.
+local DETACHED_WINDOW_SIZE_DIVISOR = 6
+-- Log level for the per-tab trace messages.
+local LOG_LEVEL_VERBOSE = 3
+-- A tab bar's IDContext always ends with this suffix.
+local TAB_BAR_ID_SUFFIX = "_TABS"
+local TAB_BAR_ID_SUFFIX_LENGTH = -#TAB_BAR_ID_SUFFIX
+
 function RightPane:New(parent)
     local self = setmetatable({}, RightPane)
     -- Should:tm: be the contentScrollChildWindow
@@ -47,7 +57,7 @@ function RightPane:CreateModGroup(modUUID, modName, modDescription, hasTabBar)
     if modDescription and modDescription ~= "" then
         local desc = group:AddText(VCString:AddFullStop(modDescription))
         desc.TextWrapPos = 0
-        group:AddDummy(0, 5)
+        group:AddDummy(0, DESCRIPTION_BOTTOM_SPACING)
     end
     self.contentGroups[modUUID] = group
     self.currentMod = { group = group, modUUID = modUUID }
@@ -69,7 +79,7 @@ function RightPane:GetModTabBar(modUUID)
     if table.isEmpty(self.contentGroups[modUUID].Children) then return nil end
 
     for _, child in ipairs(self.contentGroups[modUUID].Children) do
-        if child.IDContext and child.IDContext:sub(-5) == "_TABS" then
+        if child.IDContext and child.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
             return child --[[@as ExtuiTabBar]]
         end
     end
@@ -173,7 +183,7 @@ function RightPane:CreateTab(modUUID, tabName, tabId)
     tab.UserData.tabName = tabName
 
     tab.OnActivate = function()
-        MCMDebug(3, "Activating tab %s", tabName)
+        MCMDebug(LOG_LEVEL_VERBOSE, "Activating tab %s", tabName)
 
         ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
             modUUID = modUUID,
@@ -232,9 +242,9 @@ function RightPane:SetVisibleGroup(modUUID)
             group.Visible = (uuid == modUUID)
 
             -- Debug info
-            MCMDebug(3, "Setting visibility for mod %s to %s", uuid, group.Visible)
+            MCMDebug(LOG_LEVEL_VERBOSE, "Setting visibility for mod %s to %s", uuid, group.Visible)
         else
-            MCMDebug(3, "Skipping visibility update for detached mod %s", uuid)
+            MCMDebug(LOG_LEVEL_VERBOSE, "Skipping visibility update for detached mod %s", uuid)
         end
     end
 
@@ -268,7 +278,11 @@ end
 local function createDetachedWindow(name)
     local detachedWindow = Ext.IMGUI.NewWindow(name)
     local minSize = Ext.IMGUI.GetViewportSize()
-    detachedWindow:SetStyle("WindowMinSize", minSize[1] / 6, minSize[2] / 6)
+    detachedWindow:SetStyle(
+        "WindowMinSize",
+        minSize[1] / DETACHED_WINDOW_SIZE_DIVISOR,
+        minSize[2] / DETACHED_WINDOW_SIZE_DIVISOR
+    )
     IMGUIHelpers.SetFont(detachedWindow, MCMRendering:GetMCMFontSize())
 
     return detachedWindow
@@ -341,7 +355,7 @@ function RightPane:ReattachModGroup(modUUID)
     -- Find the tab bar before detachment to preserve reference
     if #group.Children > 0 then
         for _, child in ipairs(group.Children) do
-            if child.IDContext and child.IDContext:sub(-5) == "_TABS" then
+            if child.IDContext and child.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
                 tabBar = child
                 break
             end

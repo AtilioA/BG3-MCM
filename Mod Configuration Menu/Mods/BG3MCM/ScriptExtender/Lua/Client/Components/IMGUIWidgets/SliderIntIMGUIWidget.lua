@@ -4,6 +4,9 @@
 ---@field NextButton ExtuiButton|ExtuiImageButton
 SliderIntIMGUIWidget = _Class:Create("SliderIntIMGUIWidget", IMGUIWidget)
 
+-- Shortest interval between change callbacks while the user drags.
+local CHANGE_THROTTLE_MS = 33
+
 ---@param group ExtuiGroup
 ---@param setting BlueprintSetting
 ---@param initialValue integer
@@ -40,7 +43,7 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     -- Actual slider
     instance.Widget = group:AddSliderInt("", initialValue, options.Min, options.Max)
-    instance.Widget.OnChange = VCTimer:Throttle(33, function(value)
+    instance.Widget.OnChange = VCTimer:Throttle(CHANGE_THROTTLE_MS, function(value)
         IMGUIAPI:SetSettingValue(settingId, value.Value[1], modUUID)
     end)
     instance.Widget.SameLine = true

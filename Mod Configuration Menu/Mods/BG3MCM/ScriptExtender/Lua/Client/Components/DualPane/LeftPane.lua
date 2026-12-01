@@ -35,6 +35,38 @@ LeftPane.__index = LeftPane
 -- Template that marks the menu item matching the author default, such as "Hide (Default)"
 local DEFAULT_SUFFIX_HANDLE = "hcb10ab3d15cd177683b0b8c2076b4499ccdc"
 
+-- Height of a mod list row; a negative width makes SE fill the available space.
+local LIST_ROW_HEIGHT = 50
+local LIST_STRETCH_WIDTH = -2
+-- Height of a bulleted context menu row.
+local MENU_ROW_HEIGHT = 28
+-- White text used by menu buttons and popup titles.
+local HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
+-- Styling shared by the folder-name and context popups.
+local POPUP_STYLE = {
+    windowPaddingX = 12,
+    windowPaddingY = 10,
+    itemSpacingX = 8,
+    itemSpacingY = 6,
+    minWidth = 200,
+}
+-- Vertical text alignment that centres a label on its row.
+local TEXT_VERTICAL_CENTER = 0.5
+-- Seconds that a mod-list notification stays on screen.
+local NOTIFICATION_DURATION_S = 5
+-- Border blink: fades in over this share of the duration, then out.
+local FLASH_HALF_PROGRESS = 0.5
+-- Horizontal gap between the widgets of a collapsing or separator header.
+local HEADER_ITEM_SPACING_X = 8
+-- Gap below the pinned heading.
+local PINNED_HEADER_ITEM_SPACING_Y = 3
+-- Padding inside the table cell that holds a group's entries.
+local GROUP_CELL_PADDING_X = 4
+local GROUP_CELL_PADDING_Y = 6
+-- Component indexes of a vec4 colour.
+local COLOR_BLUE_INDEX = 3
+local COLOR_ALPHA_INDEX = 4
+
 function LeftPane:New(parent)
     local self = setmetatable({}, LeftPane)
     self.parent = parent -- Should:tm: be the menuScrollChildWindow
@@ -55,10 +87,10 @@ end
 ---@return ExtuiButton
 function LeftPane:CreateMenuButton(text, description, uuid, parent)
     local button = (parent or self.parent):AddButton(text)
-    button.Size = { -2, 50 }
-    button:SetStyle("ButtonTextAlign", 0, 0.5)
+    button.Size = { LIST_STRETCH_WIDTH, LIST_ROW_HEIGHT }
+    button:SetStyle("ButtonTextAlign", 0, TEXT_VERTICAL_CENTER)
     button.IDContext = "MenuButton_" .. text .. "_" .. uuid
-    button:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    button:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
     button.OnClick = function()
         self:OpenFromList(button, uuid)
     end
@@ -130,9 +162,9 @@ local function addStyledPopup(parent, id)
     -- Match the configured window opacity while avoiding the sidebar fade
     popup:SetStyle("Alpha", DualPane and DualPane.windowOpacity or 1)
     popup:SetStyle("PopupBorderSize", 2)
-    popup:SetStyle("WindowPadding", 12, 10)
-    popup:SetStyle("ItemSpacing", 8, 6)
-    popup:SetSizeConstraints({ 200, 0 })
+    popup:SetStyle("WindowPadding", POPUP_STYLE.windowPaddingX, POPUP_STYLE.windowPaddingY)
+    popup:SetStyle("ItemSpacing", POPUP_STYLE.itemSpacingX, POPUP_STYLE.itemSpacingY)
+    popup:SetSizeConstraints({ POPUP_STYLE.minWidth, 0 })
     return popup
 end
 
@@ -172,7 +204,7 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
             folderId and "h24ca58cb5e534e658e3ff773c73b12c4e522" or "h3528e5d91a66432f89f8a43cf3c33feac579"
         )
     )
-    title:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
     popup:AddSeparator()
     popup:AddText(Ext.Loca.GetTranslatedString("h77a53621d61b4a3d92c841adaec0a86be116"))
     local input = popup:AddInputText("##MCM_FolderNameInput", initial)
@@ -267,7 +299,7 @@ function LeftPane:FinishModListChange(saved)
         severity = "warning",
         title = Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd"),
         message = Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),
-        options = { duration = 5, dontShowAgainButton = false },
+        options = { duration = NOTIFICATION_DURATION_S, dontShowAgainButton = false },
         modUUID = ModuleUUID,
     })
 end
@@ -279,7 +311,7 @@ end
 function LeftPane:beginMenuPopup(titleText)
     local popup = self:resetEntryMenu()
     local title = popup:AddText(titleText)
-    title:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
     holdSidebarWhileHovered(title)
     popup:AddSeparator()
     return popup
@@ -292,7 +324,7 @@ end
 ---@return ExtuiSelectable
 local function addMenuRow(popup, label, action)
     popup:AddBulletText("")
-    local row = popup:AddSelectable(label, nil, { 0, 28 })
+    local row = popup:AddSelectable(label, nil, { 0, MENU_ROW_HEIGHT })
     row.SameLine = true
     setPopupRowAction(row, action)
     return row
@@ -361,7 +393,7 @@ end
 function LeftPane:OpenModEntryMenu(modUUID, isHidden)
     self:resetEntryMenu()
     local title = self.modEntryMenu:AddText(self.mods[modUUID].blueprint:GetModName() or modUUID)
-    title:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
     holdSidebarWhileHovered(title)
     self.modEntryMenu:AddSeparator()
     local isDetached = DualPane.rightPane.detachedWindows[modUUID] ~= nil
@@ -391,11 +423,11 @@ end
 ---@param selected boolean|nil
 function LeftPane:AddModMenuAction(label, action, selected)
     self.modEntryMenu:AddBulletText("")
-    local item = self.modEntryMenu:AddSelectable(label, nil, { 0, 28 })
+    local item = self.modEntryMenu:AddSelectable(label, nil, { 0, MENU_ROW_HEIGHT })
     item.SameLine = true
     item.Selected = selected == true
     item.Disabled = selected == true
-    item:SetStyle("SelectableTextAlign", 0, 0.5)
+    item:SetStyle("SelectableTextAlign", 0, TEXT_VERTICAL_CENTER)
     setPopupRowAction(item, function()
         self:FinishModListChange(action())
     end)
@@ -469,7 +501,7 @@ function LeftPane:AddOrganizationActions(modUUID, isHidden)
     local newFolder = self.modEntryMenu:AddSelectable(
         Ext.Loca.GetTranslatedString("h2e65dd988a5e44f38060c645f30dd7c53fa1"),
         nil,
-        { 0, 28 }
+        { 0, MENU_ROW_HEIGHT }
     )
     newFolder.SameLine = true
     setPopupRowAction(newFolder, function()
@@ -550,8 +582,13 @@ function LeftPane:FlashBorder(widget, color, generation)
         local progress = math.min((Ext.Timer.MonotonicTime() - startTime) / FLASH_DURATION_MS, 1)
         if progress < 1 then
             -- Ease in and out on each half
-            local half = progress < 0.5 and progress * 2 or (1 - progress) * 2
-            widget:SetColor("Border", { color[1], color[2], color[3], color[4] * Animation.EaseOutQuad(half) })
+            local half = progress < FLASH_HALF_PROGRESS and progress * 2 or (1 - progress) * 2
+            widget:SetColor("Border", {
+                color[1],
+                color[2],
+                color[COLOR_BLUE_INDEX],
+                color[COLOR_ALPHA_INDEX] * Animation.EaseOutQuad(half),
+            })
             Ext.Timer.WaitFor(0, step)
         else
             widget:SetColor("Border", originalColor or UIStyle.UnofficialColors["TooltipBorder"])
@@ -571,7 +608,7 @@ function LeftPane:RefuseModListDrop(widget, generation, reason)
         severity = "warning",
         title = Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag007"),
         message = Ext.Loca.GetTranslatedString(DROP_REASON_HANDLES[reason]),
-        options = { duration = 5, dontShowAgainButton = false },
+        options = { duration = NOTIFICATION_DURATION_S, dontShowAgainButton = false },
         modUUID = ModuleUUID,
     })
     self:FlashBorder(widget, UIStyle.TextStyles.Error, generation)
@@ -753,18 +790,18 @@ function LeftPane:RenderModListGroup(group, label, createdUUIDs, container)
     local header = parent:AddTree(label)
     header.CollapsingHeader = true
     local expanded = self:isGroupExpanded(group)
-    if expanded then header:SetStyle("ItemSpacing", 8, 2) end
+    if expanded then header:SetStyle("ItemSpacing", HEADER_ITEM_SPACING_X, 2) end
     local box = parent:AddTable("MCM_Group_" .. group.id, 1)
     box.BordersOuter = true
     box.RowBg = true
     box:SetColor("TableBorderStrong", UIStyle.UnofficialColors["GroupBoxBorder"])
     box:SetColor("TableRowBg", UIStyle.UnofficialColors["GroupBoxBg"])
-    box:SetStyle("CellPadding", group.isHidden and 2 or 4, 6)
+    box:SetStyle("CellPadding", group.isHidden and 2 or GROUP_CELL_PADDING_X, GROUP_CELL_PADDING_Y)
     box.Visible = expanded
     header:SetOpen(expanded, "Always")
     header.OnExpand = function()
         self:setGroupExpanded(group, true)
-        header:SetStyle("ItemSpacing", 8, 2)
+        header:SetStyle("ItemSpacing", HEADER_ITEM_SPACING_X, 2)
         box.Visible = true
     end
     header.OnCollapse = function()
@@ -789,8 +826,11 @@ end
 ---@param folderId string
 function LeftPane:CreateEmptyFolderDropTarget(cell, folderId)
     -- Selectable uses zero for available width; negative widths collapse its hit area.
-    local target =
-        cell:AddSelectable(Ext.Loca.GetTranslatedString("hb54d982efdb448d18ff18a5930b68857g892"), nil, { 0, 50 })
+    local target = cell:AddSelectable(
+        Ext.Loca.GetTranslatedString("hb54d982efdb448d18ff18a5930b68857g892"),
+        nil,
+        { 0, LIST_ROW_HEIGHT }
+    )
     target.IDContext = "MCM_EmptyFolder_" .. folderId
     target:SetColor("Text", UIStyle.TextStyles.SettingDescription)
     self:ConfigureModListDropTarget(target, "group", folderId, folderId)
@@ -806,7 +846,7 @@ local function addPinnedHeader(container)
     pinnedHeader:SetColor("Separator", UIStyle.UnofficialColors.PinnedHeaderSeparator)
     pinnedHeader:SetStyle("SeparatorTextBorderSize", 1)
     pinnedHeader:SetStyle("SeparatorTextPadding", UIStyle.Styles.SeparatorTextPadding[1], 0)
-    pinnedHeader:SetStyle("ItemSpacing", 8, 3)
+    pinnedHeader:SetStyle("ItemSpacing", HEADER_ITEM_SPACING_X, PINNED_HEADER_ITEM_SPACING_Y)
     return pinnedHeader
 end
 
@@ -871,7 +911,7 @@ function LeftPane:CreateMainDropTarget(sourceGroup, container)
     local parent = assert(container or self.modEntriesGroup)
     local target = parent:AddButton(Ext.Loca.GetTranslatedString("hb06aed8109a44f689d9351a1c469d09ae769"))
     target.IDContext = "MCM_MainDrop_" .. sourceGroup
-    target.Size = { -2, 50 }
+    target.Size = { LIST_STRETCH_WIDTH, LIST_ROW_HEIGHT }
     target.Visible = false
     target:SetColor("Button", UIStyle.Colors["FrameBg"])
     target:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])

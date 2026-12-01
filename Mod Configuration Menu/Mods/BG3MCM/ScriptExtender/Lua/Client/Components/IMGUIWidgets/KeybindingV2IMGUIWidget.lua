@@ -24,6 +24,20 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 ---@field _captureButton table|nil
 KeybindingV2IMGUIWidget = _Class:Create("KeybindingV2IMGUIWidget", IMGUIWidget)
 
+-- Dark plate behind the binding label, one colour per button state.
+local BINDING_BUTTON_COLORS = {
+    idle = { 18, 18, 18, 0.8 },
+    active = { 18, 18, 18, 1 },
+    hovered = { 18, 18, 18, 0.5 },
+}
+-- Grey text and band that mark a row whose setting is disabled.
+local DISABLED_TEXT_COLOR = { 140, 140, 140, 1 }
+local DISABLED_ROW_BG_COLOR = { 50, 50, 50, 1 }
+-- Enabled, Action, Keybinding and Conflict.
+local COLUMN_COUNT = 4
+local ENABLED_COLUMN_WIDTH = 80
+local CONFLICT_COLUMN_WIDTH = 280
+
 ---@param action KeybindingUIAction
 ---@return KeybindingKeyboardBinding|KeybindingMouseBinding|nil
 local function getActiveActionBinding(action)
@@ -319,9 +333,9 @@ function KeybindingV2IMGUIWidget:RenderBindingCell(row, mod, action, isDisabled)
     local kbCell = row:AddCell()
     local bindingLabel = self:GetBindingLabel(action)
     local kbButton = kbCell:AddButton(bindingLabel)
-    kbButton:SetColor("Button", Color.NormalizedRGBA(18, 18, 18, 0.8))
-    kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(18, 18, 18, 1))
-    kbButton:SetColor("ButtonHovered", Color.NormalizedRGBA(18, 18, 18, 0.5))
+    kbButton:SetColor("Button", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLORS.idle)))
+    kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLORS.active)))
+    kbButton:SetColor("ButtonHovered", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLORS.hovered)))
 
     kbButton.IDContext = mod.ModUUID .. "_KBMouse_" .. action.ActionId
     kbButton.OnClick = function()
@@ -434,7 +448,7 @@ end
 function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData)
     -- Expects an error while rendering one keybinding table; the handler logs it and rendering continues.
     xpcall(function()
-        local columns = 4
+        local columns = COLUMN_COUNT
         local imguiTable = modGroup:AddTable("", columns)
         imguiTable.BordersOuter = true
         imguiTable.BordersInner = true
@@ -444,7 +458,7 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData
         imguiTable:AddColumn(
             Ext.Loca.GetTranslatedString("ha7d3826dfe234bf3955d5b2306057c33gbc4") or "Enabled",
             "WidthFixed",
-            80
+            ENABLED_COLUMN_WIDTH
         )
         imguiTable:AddColumn(
             Ext.Loca.GetTranslatedString("h037fe64fb38a45dfb6e3d27ad038f48028a3") or "Action",
@@ -457,7 +471,7 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData
         imguiTable:AddColumn(
             Ext.Loca.GetTranslatedString("hdf6d7d2620f041c2afc116ebf15accc1be5g") or "Conflict",
             "WidthFixed",
-            280
+            CONFLICT_COLUMN_WIDTH
         )
 
         for _, action in ipairs(mod.Actions) do
@@ -713,10 +727,10 @@ function KeybindingV2IMGUIWidget:UpdateCurrentValue(_value)
 end
 
 function KeybindingV2IMGUIWidget:ApplyDisabledStyle(element, row)
-    element:SetColor("Text", Color.NormalizedRGBA(140, 140, 140, 1))
+    element:SetColor("Text", Color.NormalizedRGBA(table.unpack(DISABLED_TEXT_COLOR)))
     if row then
-        row:SetColor("TableRowBg", Color.NormalizedRGBA(50, 50, 50, 1))
-        row:SetColor("TableRowBgAlt", Color.NormalizedRGBA(50, 50, 50, 1))
+        row:SetColor("TableRowBg", Color.NormalizedRGBA(table.unpack(DISABLED_ROW_BG_COLOR)))
+        row:SetColor("TableRowBgAlt", Color.NormalizedRGBA(table.unpack(DISABLED_ROW_BG_COLOR)))
     end
 end
 
