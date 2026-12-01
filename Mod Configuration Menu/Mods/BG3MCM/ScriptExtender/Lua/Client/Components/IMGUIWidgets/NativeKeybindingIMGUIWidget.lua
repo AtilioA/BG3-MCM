@@ -1,5 +1,23 @@
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
+---@class NativeKeybindingCategoryAction
+---@field ActionId string?
+---@field ActionName string?
+---@field Description string?
+---@field Bindings NativeKeybindingBinding[]?
+
+---@class NativeKeybindingCategory
+---@field CategoryName string?
+---@field Actions NativeKeybindingCategoryAction[]
+
+---@class SortedNativeCategory
+---@field original NativeKeybindingCategory
+---@field translatedName string
+
+---@class SortedNativeAction
+---@field action NativeKeybindingCategoryAction
+---@field displayName string
+
 ---@class NativeKeybindingDynamicElements
 ---@field ModHeaders ExtuiCollapsingHeader[]
 ---@field NoResultsText ExtuiText|nil
@@ -64,9 +82,10 @@ function NativeKeybindingIMGUIWidget:RefreshUI()
 end
 
 --- Sorts categories by their translated names
----@param categories table List of category objects
----@return table Sorted list of categories with translated names
+---@param categories NativeKeybindingCategory[] List of category objects
+---@return SortedNativeCategory[] Sorted list of categories with translated names
 function NativeKeybindingIMGUIWidget:SortCategoriesByTranslatedName(categories)
+    ---@type SortedNativeCategory[]
     local sortedCategories = {}
     for _, category in ipairs(categories) do
         local catName = Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b") or "Uncategorized"
@@ -87,9 +106,10 @@ function NativeKeybindingIMGUIWidget:SortCategoriesByTranslatedName(categories)
 end
 
 --- Sorts actions by their translated names
----@param actions table List of action objects
----@return table Sorted list of actions with display names
+---@param actions NativeKeybindingCategoryAction[] List of action objects
+---@return SortedNativeAction[] Sorted list of actions with display names
 function NativeKeybindingIMGUIWidget:SortActionsByTranslatedName(actions)
+    ---@type SortedNativeAction[]
     local sortedActions = {}
     for _, action in ipairs(actions) do
         table.insert(sortedActions, {
@@ -107,7 +127,7 @@ end
 
 --- Renders the keybinding cell for an action
 ---@param cell ExtuiTableCell The IMGUI cell to render into
----@param action table The action to render bindings for
+---@param action NativeKeybindingCategoryAction The action to render bindings for
 function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
     if not action.Bindings or #action.Bindings == 0 then
         -- Show unassigned state if no bindings at all
@@ -157,7 +177,7 @@ end
 
 --- Renders a single category with its actions
 ---@param nativeHeader ExtuiCollapsingHeader The parent header to add the category to
----@param categoryItem table The category item to render
+---@param categoryItem SortedNativeCategory The category item to render
 function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
     local category = categoryItem.original
     local catName = categoryItem.translatedName
@@ -256,7 +276,10 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
 end
 
 --- filters native categories based on search text
+---@param categories NativeKeybindingCategory[]
+---@return NativeKeybindingCategory[]
 function NativeKeybindingIMGUIWidget:FilterCategories(categories)
+    ---@type NativeKeybindingCategory[]
     local filtered = {}
     local searchText = (self.Widget.SearchText or ""):upper()
     for _, category in ipairs(categories) do

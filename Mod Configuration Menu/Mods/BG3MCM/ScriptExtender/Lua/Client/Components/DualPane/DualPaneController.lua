@@ -23,6 +23,7 @@
 ---@field lastExpandedWidth number
 ---@field animationGeneration number|nil Invalidates superseded width animations
 ---@field fadeGeneration number|nil Invalidates pending fade callbacks
+---@field sidebarHolds table<string, boolean>? Active sidebar hold keys
 ---@field windowOpacity number Base alpha of the sidebar when fully shown (window_opacity setting)
 DualPaneController = _Class:Create("DualPaneController", nil, {
     window = nil,
@@ -289,6 +290,9 @@ local function isMatchingTab(modUUID, identifier, tab)
         or DualPaneController:NormalizeTabName(storedId):find(normalizedIdentifier, 1, true) ~= nil
 end
 
+---@param modUUID string
+---@param tabName string|nil
+---@return string
 function DualPaneController:GenerateTabId(modUUID, tabName)
     return modUUID .. "_" .. self:NormalizeTabName(tabName)
 end
@@ -590,10 +594,21 @@ function DualPaneController:OpenModPage(modUUID, tabIdentifier, shouldEmitEvent,
     self:UnselectTabAfterDelay(targetTab)
 end
 
+---@param identifier string
+---@return ExtuiGroup|nil
 function DualPaneController:_getContentGroup(identifier)
+    ---@type ExtuiGroup|nil
     return self.rightPane.contentGroups[identifier]
 end
 
+---@class KeybindingsGroupNode
+---@field IDContext? string
+---@field Children? KeybindingsGroupNode[]
+---@field SetOpen? fun(self: unknown, open: boolean, cond?: string)
+---@field Selected? boolean
+
+---@param hotkeysGroup KeybindingsGroupNode|ExtuiGroup|nil
+---@return KeybindingsGroupNode|ExtuiStyledRenderable|nil
 function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
     if not hotkeysGroup or not hotkeysGroup.Children then return nil end
     for _, child in ipairs(hotkeysGroup.Children) do
@@ -616,6 +631,8 @@ function DualPaneController:_computeTargetHeaderId(modUUID)
     return modUUID and (modUUID .. "_CollapsingHeader") or nil
 end
 
+---@param group KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil
+---@param targetHeaderId string|nil
 function DualPaneController:_toggleCollapsingHeaders(group, targetHeaderId)
     if not group or not group.Children then return end
     for _, elem in ipairs(group.Children) do
@@ -701,7 +718,7 @@ end
 
 --- Create a content group for a menu section
 ---@param identifier string The unique identifier for the content group
----@return any The created content group
+---@return ExtuiGroup The created content group
 function DualPaneController:CreateContentGroup(identifier)
     local contentGroup = self.contentScrollChildWindow:AddGroup(identifier)
     self.rightPane.contentGroups[identifier] = contentGroup
@@ -712,7 +729,7 @@ end
 ---@param sectionName string The name of the section to add
 ---@param pageName string The name of the page
 ---@param identifier string The unique identifier for this section
----@return any The created content group
+---@return ExtuiGroup The created content group
 function DualPaneController:AddMenuSectionWithContent(sectionName, pageName, identifier)
     self:AddMenuSection(sectionName, pageName, identifier)
     return self:CreateContentGroup(identifier)

@@ -1,3 +1,38 @@
+---@class SetSettingValueRequest
+---@field settingId? string
+---@field value? unknown
+---@field modUUID? string
+
+---@class ResetSettingValueRequest
+---@field settingId? string
+---@field modUUID? string
+
+---@class SetEnumChoicesRequest
+---@field settingId? string
+---@field choices string[]
+---@field choicesHandles? string[]
+---@field modUUID? string
+
+---@class ProfileNameRequest
+---@field profileName? string
+
+---@class WindowSoundEventPayload
+---@field playSound? boolean
+---@field userId? integer
+
+---@class RelayToClientsRequest
+---@field channel? string
+---@field payload? unknown
+
+---@class EmitOnServerRequest
+---@field eventName? string
+---@field eventData? unknown
+
+---@class EnsureModVarRegisteredRequest
+---@field varName? string
+---@field moduleUUID? string
+---@field storageConfig? table
+
 EHandlers = {}
 
 EHandlers.SFX_OPEN_MCM_WINDOW = "7151f51c-cc6c-723c-8dbd-ec3daa634b45"
@@ -44,7 +79,7 @@ function EHandlers.OnClientRequestConfigs(_data, userID)
 end
 
 --- Handle client request to set a setting value
----@param data table Request data with settingId, value, modUUID
+---@param data SetSettingValueRequest Request data with settingId, value, modUUID
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetSettingValue(data, _userID)
@@ -70,7 +105,7 @@ function EHandlers.OnClientRequestSetSettingValue(data, _userID)
 end
 
 --- Handle client request to reset a setting value
----@param data table Request data with settingId, modUUID
+---@param data ResetSettingValueRequest Request data with settingId, modUUID
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestResetSettingValue(data, _userID)
@@ -87,7 +122,7 @@ function EHandlers.OnClientRequestResetSettingValue(data, _userID)
 end
 
 --- Handle client request to update enum choices.
----@param data table Request data with settingId, choices, modUUID, choicesHandles
+---@param data SetEnumChoicesRequest Request data with settingId, choices, modUUID, choicesHandles
 ---@param userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetEnumChoices(data, userID)
@@ -120,7 +155,7 @@ end
 -- end
 
 --- Handle client request to set active profile
----@param data table Request data with profileName
+---@param data ProfileNameRequest Request data with profileName
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetProfile(data, _userID)
@@ -136,7 +171,7 @@ function EHandlers.OnClientRequestSetProfile(data, _userID)
 end
 
 --- Handle client request to create a new profile
----@param data table Request data with profileName
+---@param data ProfileNameRequest Request data with profileName
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestCreateProfile(data, _userID)
@@ -152,7 +187,7 @@ function EHandlers.OnClientRequestCreateProfile(data, _userID)
 end
 
 --- Handle client request to delete a profile
----@param data table Request data with profileName
+---@param data ProfileNameRequest Request data with profileName
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestDeleteProfile(data, _userID)
@@ -168,7 +203,7 @@ function EHandlers.OnClientRequestDeleteProfile(data, _userID)
 end
 
 --- Handle user opened window event (via mod event, not net channel)
----@param data table Event data with playSound flag
+---@param data WindowSoundEventPayload Event data with playSound flag
 function EHandlers.OnUserOpenedWindow(data)
     if not data then
         MCMWarn(0, "Failed to parse payload data")
@@ -179,7 +214,7 @@ function EHandlers.OnUserOpenedWindow(data)
 end
 
 --- Handle user closed window event (via mod event, not net channel)
----@param data table Event data with playSound flag
+---@param data WindowSoundEventPayload Event data with playSound flag
 function EHandlers.OnUserClosedWindow(data)
     if not data then
         MCMWarn(0, "Failed to parse payload data")
@@ -193,6 +228,9 @@ local function showTroubleshootingNotification(userCharacter)
     Osi.OpenMessageBox(userCharacter, Ext.Loca.GetTranslatedString("h62488e121c3345bf81777731789205cd2154"))
 end
 
+---@param userId integer The user ID that spammed the MCM button
+---@param MCMModVars { Notifications: table<string, table<string, boolean>> } The current mod variables table
+---@return boolean shown Whether the troubleshooting notification was shown
 local function updateNotificationStatus(userId, MCMModVars)
     -- TODO: Also check mcm_params file (implement this later on)
     MCMModVars.Notifications = MCMModVars.Notifications or {}
@@ -225,7 +263,7 @@ function EHandlers.OnUserSpamMCMButton(_data, userID)
 end
 
 --- Handle relay to clients (cross-context messaging)
----@param data table Request data with channel and payload
+---@param data RelayToClientsRequest Request data with channel and payload
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnRelayToClients(data, _userID)
@@ -239,7 +277,7 @@ function EHandlers.OnRelayToClients(data, _userID)
 end
 
 --- Handle emit on server (cross-context event emission)
----@param data table Request data with eventName and eventData
+---@param data EmitOnServerRequest Request data with eventName and eventData
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnEmitOnServer(data, _userID)
@@ -247,6 +285,7 @@ function EHandlers.OnEmitOnServer(data, _userID)
         return { success = false, error = "Invalid emit data: missing eventName" }
     end
 
+    ---@type string
     local eventName = data.eventName
     local eventData = data.eventData
 
@@ -264,7 +303,7 @@ function EHandlers.OnEmitOnServer(data, _userID)
 end
 
 --- Handle synchronization of ModVar registration
----@param data table Request data with varName, moduleUUID, storageConfig
+---@param data EnsureModVarRegisteredRequest Request data with varName, moduleUUID, storageConfig
 ---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnEnsureModVarRegistered(data, _userID)

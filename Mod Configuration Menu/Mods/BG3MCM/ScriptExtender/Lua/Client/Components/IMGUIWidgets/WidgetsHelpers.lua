@@ -7,8 +7,8 @@ WidgetHelpers = {}
 ---@param tooltip string The tooltip text
 ---@param min number The minimum value for clamping
 ---@param max number The maximum value for clamping
----@param getCurrentValueCallback function Function to call to get the current widget value
----@param setMCMValueCallback function Function to call to set the MCM setting value
+---@param getCurrentValueCallback fun(): number Function to call to get the current widget value
+---@param setMCMValueCallback fun(value: number) Function to call to set the MCM setting value
 ---@return ExtuiButton|ExtuiImageButton The created button
 function WidgetHelpers.CreateSliderStepButton(
     group,
@@ -20,7 +20,9 @@ function WidgetHelpers.CreateSliderStepButton(
     getCurrentValueCallback,
     setMCMValueCallback
 )
+    ---@type string|nil
     local label
+    ---@type string|nil
     local icon
     if increment < 0 then
         label = " < "

@@ -121,7 +121,13 @@ function HeaderActions:New(parent)
     return self
 end
 
+---@param text string
+---@param icon string|nil
+---@param tooltip string|nil
+---@param multiplier number
+---@return ExtuiButton|ExtuiImageButton
 function HeaderActions:CreateActionButton(text, icon, tooltip, multiplier)
+    ---@type ExtuiButton|ExtuiImageButton|nil
     local button
     if icon and icon ~= "" then button = self.group:AddImageButton(text, icon, IMGUIWidget:GetIconSizes(multiplier)) end
 

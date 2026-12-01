@@ -137,6 +137,7 @@ local function isValidMCMParams(data)
         return false
     end
 
+    ---@cast data { Features: { Profiles: { Profiles: string[], SelectedProfile: string, DefaultProfile: string } } }
     local profiles = data.Features.Profiles
     if
         not VCString:IsStringArray(profiles.Profiles)
@@ -212,7 +213,10 @@ end
 ---@param profileName? string Profile to read when preparing a switch.
 ---@return boolean success, table<string, table> prepared
 function ModConfig:LoadSettings(prepareOnly, profileName)
-    local prepared, failed = {}, {}
+    ---@type table<string, table>
+    local prepared = {}
+    ---@type string[]
+    local failed = {}
     for modUUID, mod in pairs(self.mods) do
         -- Invalid settings belong to this mod; continue loading the other mods.
         local ok, result = pcall(self.LoadSettingsForMod, self, modUUID, mod.blueprint, prepareOnly, profileName)

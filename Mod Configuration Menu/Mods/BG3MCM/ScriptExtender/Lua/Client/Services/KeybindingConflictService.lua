@@ -28,6 +28,7 @@ end
 ---@param currentModUUID? string
 ---@return table|nil
 function KeybindingConflictService:CheckMCMForConflicts(keybinding, currentAction, currentModUUID)
+    ---@type table<string, table<string, KeybindingRegistryEntry|string>>
     local registry = KeybindingsRegistry.GetRegistry()
     for modUUID, actions in pairs(registry) do
         for actionId, action in pairs(actions) do
@@ -60,6 +61,7 @@ function KeybindingConflictService:CheckNativeForConflicts(keybinding, nativeDat
     nativeData = nativeData or NativeKeybindings.GetAll()
     for _, nativeAction in ipairs(nativeData.Public or {}) do
         for _, binding in ipairs(nativeAction.Bindings or {}) do
+            ---@type KeybindingKeyboardBinding|KeybindingMouseBinding|nil
             local transformed = nil
             if active.Key and binding.InputType == "Keyboard" then
                 transformed = {
@@ -67,6 +69,7 @@ function KeybindingConflictService:CheckNativeForConflicts(keybinding, nativeDat
                     ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
                 }
             elseif active.Button and binding.InputType == "Mouse" then
+                ---@type integer|nil
                 local button = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
                 if button then
                     transformed =

@@ -49,8 +49,10 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         }
     end
 
+    ---@type ExtuiWindow|nil
     local originalWindow
     local capturedWindow = false
+    ---@type table|nil
     local heldModifiersBefore
     local ownsCaptureState = false
 
@@ -78,7 +80,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         capturedWindow = true
         local window = { NoMouseInputs = false }
         local outcomes = {}
-        MCM_WINDOW = window
+        MCM_WINDOW = window --[[@as ExtuiWindow]]
 
         local session = KeybindingCaptureSession.Start({
             OnComplete = function(value)

@@ -4,6 +4,7 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "unit" } }, function()
+    ---@type table<string, any>
     local syncStateFixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
     local FILE_NAME = "mcm_dribblespec_sync_server.json"
 

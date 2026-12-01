@@ -3,12 +3,21 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
     local SETTING_ID = "listv2-ownership-fixture"
     local DEAD_HANDLE = "IMGUI object no longer exists"
 
+    ---@class ListV2FakeNodeState
+    ---@field alive boolean
+    ---@field kind string
+    ---@field parent ListV2FakeNodeState?
+    ---@field children ListV2FakeNodeState[]
+    ---@field fields table
+    ---@field node table?
+
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
     ---@return table tree
     ---@return table root
     local function NewTree()
         local tree = { deadAccesses = 0, destroyed = {}, failAdd = nil, states = {} }
 
+        ---@param state ListV2FakeNodeState
         local function retire(state)
             state.alive = false
             for _, child in ipairs(state.children) do
@@ -16,7 +25,13 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             end
         end
 
+        ---@param parentState ListV2FakeNodeState?
+        ---@param kind string
+        ---@param label? string
+        ---@param text? string
+        ---@return table, ListV2FakeNodeState
         local function newNode(parentState, kind, label, text)
+            ---@type ListV2FakeNodeState
             local state = {
                 alive = true,
                 kind = kind,

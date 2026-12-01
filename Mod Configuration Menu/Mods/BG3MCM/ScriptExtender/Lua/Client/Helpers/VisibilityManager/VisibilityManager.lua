@@ -7,6 +7,7 @@ VisibilityManager = {}
 VisibilityManager.__index = VisibilityManager
 
 -- Internal table mapping modUUID to a table of UI elements and their condition groups.
+---@type table<string, table<table, VisibleIfConditionGroup|string>>
 VisibilityManager.registered = {}
 
 --- Registers a UI element with its associated visibility condition group.
@@ -64,7 +65,7 @@ end
 --- @param modName string - The mod's name.
 --- @param modAuthor string - The mod author's name.
 --- @param modUUID string - The mod's unique identifier.
---- @param cond table - A condition object with 'SettingId', 'Operator', and 'ExpectedValue'.
+--- @param cond VisibleIfCondition - A condition object with 'SettingId', 'Operator', and 'ExpectedValue'.
 --- @return boolean True if the condition passes, false otherwise.
 function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond)
     local currentValue = MCMRendering:GetClientStateValue(cond.SettingId, modUUID)
@@ -153,8 +154,11 @@ end
 
 -- Subscribe to setting update events.
 ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(payload)
+    ---@type string
     local modUUID = payload.modUUID
+    ---@type string
     local settingId = payload.settingId
+    ---@type MCMSettingValue
     local newValue = payload.value
     VisibilityManager.handleSettingUpdate(modUUID, settingId, newValue)
 end)

@@ -309,6 +309,9 @@ function NotificationManager:StartButtonCountdown(button, countdown)
     if not countdown then return end
     local originalLabel = button.Label
     local localizedLabel = Ext.Loca.GetTranslatedString("h8fdf52dfb8b14895a479a2bb6bd2a4af9d4f")
+    ---@param element ExtuiButton The button being counted down
+    ---@param remaining number Seconds left
+    ---@return boolean
     local function onTick(element, remaining)
         element.Disabled = true
         element:SetColor("Button", Color.NormalizedRGBA(50, 50, 50, 0.5))
@@ -385,6 +388,7 @@ function NotificationManager:InjectNotificationManagerToModTable(modUUID)
 
     MCMPrint(2, "Injecting NotificationManager to mod table for modUUID: %s", modUUID)
 
+    ---@type string|nil
     local modTableName = ModUUIDToModTableName[modUUID]
     MCMPrint(2, "Mod table name: %s", modTableName)
     local modTable = Mods[modTableName]

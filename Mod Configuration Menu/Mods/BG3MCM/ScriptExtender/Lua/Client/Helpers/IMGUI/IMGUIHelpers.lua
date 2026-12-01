@@ -118,7 +118,7 @@ end
 
 --- Apply style variables to an IMGUI element.
 ---@param element ExtuiStyledRenderable
----@param styles table|nil
+---@param styles table<string, number|number[]>|nil
 ---@param onlyIfUnset? boolean
 function IMGUIHelpers:ApplyStyleVars(element, styles, onlyIfUnset)
     if not styles then return end

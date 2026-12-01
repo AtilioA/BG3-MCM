@@ -4,6 +4,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     local MOD_UUID = "00000000-0000-0000-0000-00000000E025"
     local DISCLAIMER_HANDLE = "h99e6c7f6eb9c43238ca27a89bb45b9690607"
 
+    ---@type DualPaneController|nil, ReplaySubject
     local savedDualPane, savedUIReady
 
     D.beforeEach(function()
@@ -72,7 +73,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
     ---@param view table
     local function BuildView(view)
-        DualPane = view
+        DualPane = view --[[@as DualPaneController]]
         MCMClientState.UIReady:OnNext(true)
     end
 
@@ -87,7 +88,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
     D.test("waits two ticks and then for readiness before creating the disclaimer", function(ctx)
         local view = FakeView("A")
-        DualPane = view
+        DualPane = view --[[@as DualPaneController]]
         local scheduled = {}
         ctx.stub(VCTimer, "OnTicks", function(_, ticks, fn)
             table.insert(scheduled, { ticks = ticks, fn = fn })
@@ -141,7 +142,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     end)
 
     D.test("clears the disclaimer before inserting with the request arguments", function(ctx)
+        ---@type { disclaimers: { Label: string }[], inserts: table[], onInsert: (fun())|nil }
         local view = FakeView("A")
+        ---@type string|nil
         local labelAtInsert
         view.onInsert = function()
             labelAtInsert = view.disclaimers[1].Label
@@ -278,7 +281,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         local enter = BeginRequest(ctx)
         enter("Running")
         local later = SubscribeLaterObserver()
-        DualPane = view
+        DualPane = view --[[@as DualPaneController]]
         view.failures = 1
 
         -- Expects the fake view's transient emission error.

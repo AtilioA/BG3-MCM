@@ -10,7 +10,7 @@ MessageBoxMode = {
 ---@field Title string The title of the message box
 ---@field Message string The message to display
 ---@field Mode MessageBoxMode The mode of the message box (determines which buttons are shown)
----@field PopupDialog any The IMGUI popup group
+---@field PopupDialog ExtuiPopup? The IMGUI popup group
 ---@field PopupGeneration integer Counts created popups, so an old button cannot close a replacement
 ---@field OkCallback function|nil Callback function for the OK button
 ---@field CancelCallback function|nil Callback function for the Cancel button
@@ -31,6 +31,7 @@ MessageBox = {}
 local function CreateResponseHandler(box, callbackField)
     local generation = box.PopupGeneration
     return function()
+        ---@type function|nil
         local callback = box[callbackField]
         if callback then callback() end
         -- The callback may have shown a replacement popup, which must stay open
@@ -191,7 +192,7 @@ function MessageBox:Show(parentGroup)
 end
 
 ---Adds an OK button to the popup
----@return any The button object
+---@return ExtuiButton The button object
 function MessageBox:AddOkButton()
     local buttonText = self.OkLabel or Ext.Loca.GetTranslatedString("hf03356ba46684764b32d26ff28d3e709af5a") or "OK"
     local button = self.PopupDialog:AddButton(buttonText)
@@ -203,7 +204,7 @@ function MessageBox:AddOkButton()
 end
 
 ---Adds a Cancel button to the popup
----@return any The button object
+---@return ExtuiButton The button object
 function MessageBox:AddCancelButton()
     local buttonText = self.CancelLabel
         or Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4")
@@ -216,7 +217,7 @@ function MessageBox:AddCancelButton()
 end
 
 ---Adds a Yes button to the popup
----@return any The button object
+---@return ExtuiButton The button object
 function MessageBox:AddYesButton()
     local buttonText = self.YesLabel or Ext.Loca.GetTranslatedString("ha639028d9ca54b76a72e88059e3d24acd9a7") or "Yes"
     local button = self.PopupDialog:AddButton(buttonText)
@@ -227,7 +228,7 @@ function MessageBox:AddYesButton()
 end
 
 ---Adds a No button to the popup
----@return any The button object
+---@return ExtuiButton The button object
 function MessageBox:AddNoButton()
     local buttonText = self.NoLabel or Ext.Loca.GetTranslatedString("h2f7a7913be50404cbbdd9878ee774cca2113") or "No"
     local button = self.PopupDialog:AddButton(buttonText)

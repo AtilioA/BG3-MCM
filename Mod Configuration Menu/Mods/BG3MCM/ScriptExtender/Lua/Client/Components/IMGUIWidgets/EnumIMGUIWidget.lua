@@ -30,6 +30,7 @@ function EnumIMGUIWidget:new(group, setting, initialValue, modUUID)
 end
 
 function EnumIMGUIWidget:createOptionLabels(setting)
+    ---@type MCMSettingValue[]
     local options = setting:GetOptions().Choices or {}
     local optionsLabels = {}
     self.Widget.UserData.OptionsLookup = {}
@@ -46,7 +47,9 @@ end
 ---@return string
 function EnumIMGUIWidget:getLocalizedValue(setting, index)
     local settingHandles = setting:GetHandles()
+    ---@type string[]|nil
     local choices = setting:GetOptions().Choices
+    ---@type string|nil
     local handle = settingHandles and settingHandles.ChoicesHandles and settingHandles.ChoicesHandles[index]
     return VCString:ResolveBlueprintText(handle, choices and choices[index]) --[[@as string]]
 end

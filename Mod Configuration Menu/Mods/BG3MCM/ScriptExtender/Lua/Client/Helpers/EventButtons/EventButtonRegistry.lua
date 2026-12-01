@@ -8,10 +8,12 @@ local RX = {
 ---@field Registry table<string, table<string, EventButtonRegistryEntry>>
 EventButtonRegistry = {
     Registry = {},
+    ---@type table<string, table<string, table>>
     Widgets = {},
 }
 
 -- BehaviorSubject to emit registry changes.
+---@type BehaviorSubject
 local subject = RX.BehaviorSubject.Create(EventButtonRegistry.Registry)
 
 --- Register a callback for an event button.

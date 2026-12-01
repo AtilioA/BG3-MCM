@@ -2,7 +2,7 @@
 D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "client", "unit" } }, function()
     local DEAD_HANDLE = "IMGUI object no longer exists"
 
-    ---@return table parent
+    ---@return { popups: { live: boolean, opened: integer, destroyAttempts: integer, failingDestroys: integer, buttons: table[] }[], Retire: fun(self: table) } parent
     local function FakeParent()
         local noop = function() end
         local parent = { popups = {} }
@@ -54,7 +54,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         return parent
     end
 
-    ---@param parent table
+    ---@param parent { popups: table[] }
     ---@return integer
     local function LiveCount(parent)
         local count = 0
@@ -191,6 +191,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         D.test(response.name .. " runs its callback before it closes its popup", function()
             local parent = FakeParent()
             local box = NewBox(MessageBoxMode[response.mode])
+            ---@type boolean|nil
             local liveDuringCallback
             box[response.setter](box, function()
                 liveDuringCallback = parent.popups[1].live
@@ -347,6 +348,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
         D.test("a callback that destroys and recreates the dialog keeps the new box open", function()
             local parent = FakeParent()
+            ---@type table|nil
             local replacement
 
             local first = Confirm(parent, function()

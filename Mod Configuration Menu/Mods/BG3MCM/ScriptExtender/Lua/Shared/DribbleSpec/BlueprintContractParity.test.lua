@@ -1,5 +1,6 @@
 D.describe("BlueprintContract parity", { tags = { "contract", "unit" } }, function()
     D.test("SettingValidators keys equal BlueprintContract.SettingTypes union LegacyCompat.Types", function()
+        ---@type table<string, boolean>
         local expected = {}
         for settingType, enabled in pairs(BlueprintContract.SettingTypes) do
             if enabled then expected[settingType] = true end

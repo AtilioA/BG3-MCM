@@ -56,6 +56,7 @@ local function CountBuilds()
 end
 
 D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" } }, function()
+    ---@type table<string, ModConfigData>
     local originalModConfigMods
     local syncStateFixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
 
@@ -262,7 +263,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
     D.test("TestSaveSettingsForModUsesWarmedBlueprintCache", function(ctx)
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprint = makeBlueprint()
+        ---@type string|nil
         local savedPath
+        ---@type table|nil
         local savedData
 
         blueprint:GetAllSettings()

@@ -31,7 +31,6 @@ local function resolveKeybindingBindings(setting, currentBinding)
 
     local keyboard =
         Fallback_Value(setting:GetDefault() and setting:GetDefault().Keyboard, { Key = "", ModifierKeys = {} })
-    ---@cast keyboard table|nil
     return keyboard, setting:GetDefault() and setting:GetDefault().Mouse
 end
 
@@ -39,7 +38,7 @@ end
 ---@param setting table The keybinding setting
 ---@param currentBinding table|nil The saved binding values
 ---@param options table|nil The setting options
----@return table The flag values
+---@return table<string, boolean> The flag values
 local function resolveKeybindingFlags(setting, currentBinding, options)
     return {
         Enabled = Fallback_Value(currentBinding and currentBinding.Enabled, true),
@@ -67,7 +66,7 @@ local function resolveTriggerOptions(options)
 end
 
 --- Builds the unified action table for one keybinding_v2 setting.
----@param setting table The keybinding setting
+---@param setting BlueprintSetting The keybinding setting
 ---@param settingIndex integer The setting position in the blueprint
 ---@param currentBinding table|nil The saved binding values
 ---@return table The unified action
@@ -143,7 +142,7 @@ function KeybindingsUI.GetAllKeybindings()
     return keybindings
 end
 
----@param kBinding table
+---@param kBinding NativeKeybinding
 ---@return table[] keyboard and mouse bindings of the native keybinding
 local function collectKeyboardMouseBindings(kBinding)
     local bindings = {}
@@ -157,8 +156,10 @@ end
 ---@return table[] unified native keybinding groups
 function KeybindingsUI.GetNativeKeybindings()
     local result = {}
+    ---@type NativeKeybindingsResult
     local native = NativeKeybindings.GetAll()
     if not native or not native.Public then return result end
+    ---@type table<string, NativeKeybinding[]>
     local byCategory = {}
     for _, kBinding in ipairs(native.Public) do
         local category = kBinding.CategoryName
@@ -199,6 +200,7 @@ function KeybindingsUI.CreateKeybindingsPage(dualPane)
     end
 
     -- Create a dedicated "Hotkeys" menu section using the new interface
+    ---@type ExtuiGroup
     local hotkeysGroup = dualPane:AddMenuSectionWithContent(
         Ext.Loca.GetTranslatedString("hb20ef6573e4b42329222dcae8e6809c9ab0c"),
         Ext.Loca.GetTranslatedString("h68e7c491c9ff4a02b2b099889c482fc323a0"),

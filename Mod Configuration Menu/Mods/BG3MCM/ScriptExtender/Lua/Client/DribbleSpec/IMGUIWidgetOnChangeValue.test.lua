@@ -33,6 +33,8 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         local fakeElement = setmetatable(element, {
             __index = function(_, key)
                 if type(key) ~= "string" or key:sub(1, 3) ~= "Add" then return nil end
+                ---@param self OnChangeTestElement
+                ---@return OnChangeTestElement child
                 return function(self)
                     local child = FakeElement({ Image = { Icon = "fake_icon" } })
                     self.added[key] = self.added[key] or {}
@@ -227,6 +229,7 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         local widget = CreateWidget("list", {}, {}, ListIMGUIWidget)
 
         D.expect(widget.Widget.OnChange).toBeNil()
+        ---@type { added: table<string, table[]> }
         local inputGroup = widget.Widget.InputGroup
         inputGroup.added.AddInputText[1].OnChange({ Text = "added" })
         inputGroup.added.AddButton[1].OnClick()

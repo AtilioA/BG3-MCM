@@ -53,6 +53,7 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
     end
 
     instance.Widget.ScanCodeWidget.OnChange = function(value)
+        ---@cast value ExtuiCombo
         self:UpdateKeybindingValue(setting, {
             ScanCode = value.Options[value.SelectedIndex + 1],
             Modifier = instance.Widget.ModifierWidget.Options[instance.Widget.ModifierWidget.SelectedIndex + 1]

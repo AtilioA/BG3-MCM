@@ -1,9 +1,10 @@
 Fallback = {}
 
 --- Return `default` if `val` is nil, otherwise return `val`.
----@param val unknown
----@param default unknown
----@return unknown
+---@generic T
+---@param val T?
+---@param default T
+---@return T
 function Fallback.Value(val, default)
     if val == nil then return default end
     return val

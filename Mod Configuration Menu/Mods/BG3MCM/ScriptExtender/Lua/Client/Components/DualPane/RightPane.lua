@@ -5,8 +5,8 @@
 
 ---@class RightPane
 ---@field parent ExtuiChildWindow
----@field contentGroups table
----@field detachedWindows table
+---@field contentGroups table<string, ExtuiGroup>
+---@field detachedWindows table<string, ExtuiWindow>
 ---@field currentMod table<string, any>
 RightPane = _Class:Create("RightPane", nil, {
     parent = nil,
@@ -61,7 +61,7 @@ function RightPane:CreateModGroup(modUUID, modName, modDescription, hasTabBar)
 end
 
 --- Get the TabBar for the specified modUUID
---- @param modUUID any
+--- @param modUUID string
 --- @return nil|ExtuiTabBar
 function RightPane:GetModTabBar(modUUID)
     if not self.contentGroups[modUUID] then return nil end
@@ -69,12 +69,17 @@ function RightPane:GetModTabBar(modUUID)
     if table.isEmpty(self.contentGroups[modUUID].Children) then return nil end
 
     for _, child in ipairs(self.contentGroups[modUUID].Children) do
-        if child.IDContext and child.IDContext:sub(-5) == "_TABS" then return child end
+        if child.IDContext and child.IDContext:sub(-5) == "_TABS" then
+            return child --[[@as ExtuiTabBar]]
+        end
     end
     return nil
 end
 
+---@param modUUID string
+---@return ExtuiGroup|nil
 function RightPane:GetModGroup(modUUID)
+    ---@type ExtuiGroup|nil
     return self.contentGroups[modUUID]
 end
 
@@ -219,6 +224,7 @@ function RightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
 end
 
 -- Set visible groups and update header detach/reattach buttons based on the current mod.
+---@param modUUID string
 function RightPane:SetVisibleGroup(modUUID)
     -- Update visibility for all content groups
     for uuid, group in pairs(self.contentGroups) do
@@ -270,6 +276,7 @@ local function createDetachedWindow(name)
     return detachedWindow
 end
 
+---@param modUUID string
 function RightPane:DetachModGroup(modUUID)
     local group = self.contentGroups[modUUID]
     if not group then
@@ -286,7 +293,8 @@ function RightPane:DetachModGroup(modUUID)
     if group.UserData and group.UserData.modNameWidget then group.UserData.modNameWidget.Visible = false end
 
     local newWindow = createDetachedWindow(getDisplayName(modUUID))
-    local parent = group.ParentElement
+    ---@type ExtuiTreeParent
+    local parent = group.ParentElement --[[@as ExtuiTreeParent]]
 
     -- Store parent reference and mod UUID in the window's UserData for proper reattachment
     newWindow.UserData = {
@@ -313,6 +321,7 @@ function RightPane:DetachModGroup(modUUID)
 end
 
 -- Reattach the mod content group from its detached window back to the parent.
+---@param modUUID string
 function RightPane:ReattachModGroup(modUUID)
     local group = self.contentGroups[modUUID]
     if not group then

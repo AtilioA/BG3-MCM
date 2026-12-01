@@ -25,10 +25,19 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         },
     }
 
+    ---@class NativeFakeNodeState
+    ---@field alive boolean
+    ---@field kind string
+    ---@field label string?
+    ---@field children NativeFakeNodeState[]
+    ---@field fields table<string, unknown>
+    ---@field parent NativeFakeNodeState?
+
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
-    ---@return table tree
+    ---@return { deadAccesses: integer, log: string[], failAdd: table|nil, failDestroyKind: string|nil, onDestroy: (fun(kind: string))|nil, Root: fun(): { AddGroup: fun(self: table, label: string): table }, Children: fun(node: table): string[], Count: fun(node: table, kind: string): integer } tree
     local function NewTree()
         local tree = { deadAccesses = 0, log = {}, failAdd = nil, failDestroyKind = nil, onDestroy = nil }
+        ---@type table<table, NativeFakeNodeState>
         local states = {}
 
         local function deadAccess()
@@ -36,6 +45,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             error("IMGUI object no longer exists", 0)
         end
 
+        ---@param state NativeFakeNodeState
         local function retire(state)
             state.alive = false
             for _, child in ipairs(state.children) do
@@ -43,7 +53,12 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             end
         end
 
+        ---@param parentState NativeFakeNodeState?
+        ---@param kind string
+        ---@param label? string
+        ---@return table, NativeFakeNodeState
         local function newNode(parentState, kind, label)
+            ---@type NativeFakeNodeState
             local state = { alive = true, kind = kind, label = label, children = {}, fields = {}, parent = parentState }
             local node = {}
             local methods = {}
@@ -110,6 +125,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
 
         --- Counts live descendants of one kind
         function tree.Count(node, kind)
+            ---@param state NativeFakeNodeState
+            ---@return integer
             local function count(state)
                 local total = 0
                 for _, child in ipairs(state.children) do
@@ -123,6 +140,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         return tree
     end
 
+    ---@type KeybindingSearchBar|nil, KeybindingV2IMGUIWidget|nil, NativeKeybindingIMGUIWidget|nil
     local searchBarBefore, mcmWidgetBefore, nativeWidgetBefore
     D.beforeEach(function()
         searchBarBefore = KeybindingsUI.SearchBar
@@ -139,7 +157,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
 
     --- Builds one isolated native page on a fake tree with a real search bar
     ---@param ctx table DribbleSpec test context
-    ---@return table page
+    ---@return { tree: table, categories: table, root: table, group: table, searchBar: KeybindingSearchBar, widget: NativeKeybindingIMGUIWidget } page
     local function NewPage(ctx)
         local tree = NewTree()
         local page = { tree = tree, categories = NATIVE_CATEGORIES }
@@ -193,6 +211,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             end,
         }
         --- Builds one page and returns its hotkeys group and search subject
+        ---@return ExtuiGroup hotkeys
+        ---@return ReplaySubject subject
         function owner.Build()
             ---@diagnostic disable-next-line: param-type-mismatch
             local hotkeys = KeybindingsUI.CreateKeybindingsPage(dualPane)
@@ -204,10 +224,12 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     D.test("retires the previous native widget when the page is rebuilt", function(ctx)
         ctx.requireClient()
         local owner = NewOwner(ctx)
+        ---@type ExtuiGroup, ReplaySubject
         local oldHotkeys, oldSubject = owner.Build()
         local oldWidget = KeybindingsUI.NativeKeybindingWidget
         D.expect(#oldSubject.observers).toBe(1)
 
+        ---@type ExtuiGroup, ReplaySubject
         local newHotkeys, newSubject = owner.Build()
 
         D.expect(#oldSubject.observers).toBe(0)
@@ -216,6 +238,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         D.expect(#owner.tree.Children(oldHotkeys)).toBe(2)
         D.expect(#owner.tree.Children(newHotkeys)).toBe(3)
 
+        ---@type integer
         local rowsBefore = owner.tree.Count(newHotkeys, "Row")
         oldSubject:OnNext("zzzz")
         D.expect(owner.tree.Count(newHotkeys, "Row")).toBe(rowsBefore)
@@ -235,6 +258,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local failedSubject = KeybindingsUI.SearchBar.SearchSubject
         D.expect(#failedSubject.observers).toBe(1)
 
+        ---@type ExtuiGroup
         local newHotkeys = owner.Build()
 
         D.expect(#failedSubject.observers).toBe(0)
@@ -244,6 +268,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     D.test("keeps the current native widget when MCM widget retirement fails", function(ctx)
         ctx.requireClient()
         local owner = NewOwner(ctx)
+        ---@type ExtuiGroup, ReplaySubject
         local _, subject = owner.Build()
         local widget = KeybindingsUI.NativeKeybindingWidget
         owner.mcmDestroyError = "mcm destroy failed"
@@ -377,6 +402,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local group = tree.Root():AddGroup("Native Keybindings")
 
         -- Subscribed first, as the MCM keybinding widget is; Rx snapshots observers before delivery.
+        ---@type NativeKeybindingIMGUIWidget|nil
         local widget
         local mcmSearches = {}
         searchBar.SearchSubject:Subscribe(function(text)
