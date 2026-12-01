@@ -54,7 +54,7 @@ function EventButtonRegistry.GetSubject()
 end
 
 --- Get current registry table.
----@return table
+---@return table<string, table<string, EventButtonRegistryEntry>>
 function EventButtonRegistry.GetRegistry()
     return EventButtonRegistry.Registry
 end

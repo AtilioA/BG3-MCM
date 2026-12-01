@@ -1,7 +1,8 @@
 ---@alias ActionFilterOptions { includeDeveloper: boolean? }
 
----@class KeybindingModActions : table<string, KeybindingRegistryEntry>
+---@class KeybindingModActions
 ---@field _keybindingSortMode string?
+---@field [string] KeybindingRegistryEntry
 
 ---@class ModKeybindingActionInput
 ---@field ActionId string
@@ -190,7 +191,9 @@ function KeybindingsRegistry.GetFilteredRegistry(options)
     local filtered = {}
     for modUUID, actions in pairs(registry) do
         local sortMode = actions._keybindingSortMode or KeybindingSortMode.DEFAULT
-        for actionId, binding in pairs(actions) do
+        for actionId, binding in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
             if actionId ~= "_keybindingSortMode" and binding.visible then
                 filtered[modUUID] = filtered[modUUID] or {}
                 filtered[modUUID]._keybindingSortMode = sortMode
@@ -433,7 +436,9 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
     local inputBinding = { Key = e.Key, ModifierKeys = KeybindingManager:GetActiveModifiers(modifiers) }
 
     for _modUUID, actions in pairs(registry) do
-        for _actionId, binding in pairs(actions) do
+        for _actionId, binding in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
             if type(binding) == "table" then
                 ---@cast binding KeybindingRegistryEntry
                 if
@@ -463,7 +468,9 @@ function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
     if e.Pressed then
         local inputBinding = { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(heldModifiers) }
         for _modUUID, actions in pairs(registry) do
-            for _actionId, binding in pairs(actions) do
+            for _actionId, binding in
+                pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+            do
                 if type(binding) == "table" then
                     ---@cast binding KeybindingRegistryEntry
                     if

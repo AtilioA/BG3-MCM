@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local function makeBlueprint()
@@ -218,6 +219,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
         local setting = blueprint:GetSettingById("dynamic-enum")
         assert(setting)
+        ---@class BlueprintEnumSetting : BlueprintSetting
+        ---@field GetOptions fun(self: BlueprintEnumSetting): { Choices?: string[] }
+        ---@cast setting BlueprintEnumSetting
         setting:GetOptions().Choices = { "option-1", "option-2" }
 
         D.expect(blueprint:GetSettingById("dynamic-enum"):GetOptions().Choices).toEqual({ "option-1", "option-2" })

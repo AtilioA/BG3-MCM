@@ -355,6 +355,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local page = NewPage(ctx)
         local subject = page.searchBar.SearchSubject
         page.widget:RefreshUI()
+        ---@type integer|nil
         local observersAtGroupDestroy
         page.tree.onDestroy = function(kind)
             if kind == "Group" then observersAtGroupDestroy = #subject.observers end

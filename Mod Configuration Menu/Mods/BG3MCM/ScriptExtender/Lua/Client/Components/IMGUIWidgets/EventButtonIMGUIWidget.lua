@@ -12,7 +12,7 @@
 ---@field Widget EventButtonWidgetState
 ---@field _actionSubject table|nil
 ---@field _actionSubscription Subscription|nil
----@field _registrySubscription Subscription|nil
+---@field _registrySubscription Subscription|Observer|nil
 ---@field _actionFeedbackLabel ExtuiText|nil
 ---@field _feedbackTooltip ExtuiStyledRenderable|nil
 ---@field _cooldownTimer unknown
@@ -43,6 +43,7 @@ EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
 })
 
 -- Rx subject for callback events; Observer lets a widget own its registry subscription before replay
+---@type { Subject: { Create: fun(): Subject }, Observer: { Create: fun(onNext?: function, onError?: function, onCompleted?: function): Observer } }
 local RX = {
     Subject = Ext.Require("Lib/reactivex/subjects/subject.lua"),
     Observer = Ext.Require("Lib/reactivex/observer.lua"),
@@ -204,6 +205,7 @@ end
 function EventButtonIMGUIWidget:HandleButtonClick()
     local setting = self.Widget.Setting
     local options = setting:GetOptions() or {}
+    ---@type { Title?: string, Message?: string, ConfirmText?: string, CancelText?: string }|nil
     local confirmOptions = options.ConfirmDialog
 
     local wrappedCallback = function()
@@ -216,9 +218,10 @@ function EventButtonIMGUIWidget:HandleButtonClick()
     if confirmOptions then
         local title, message, okLabel, cancelLabel
         local settingHandles = setting:GetHandles() or {}
+        ---@type { TitleHandle?: string, MessageHandle?: string, ConfirmTextHandle?: string, CancelTextHandle?: string }
         local cdHandles = {}
         if settingHandles.EventButtonHandles and settingHandles.EventButtonHandles.ConfirmDialogHandles then
-            cdHandles = settingHandles.EventButtonHandles.ConfirmDialogHandles
+            cdHandles = settingHandles.EventButtonHandles.ConfirmDialogHandles --[[@as { TitleHandle?: string, MessageHandle?: string, ConfirmTextHandle?: string, CancelTextHandle?: string }]]
         end
         title = resolveConfirmText(
             cdHandles.TitleHandle,

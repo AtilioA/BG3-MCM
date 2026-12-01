@@ -1,3 +1,4 @@
+---@type NativeKeybindings
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
 ---@class KeybindingsUI
@@ -34,10 +35,20 @@ local function resolveKeybindingBindings(setting, currentBinding)
     return keyboard, setting:GetDefault() and setting:GetDefault().Mouse
 end
 
+---@class KeybindingSettingOptions
+---@field AllowConflict? boolean
+---@field ShouldTriggerOnRepeat? boolean
+---@field ShouldTriggerOnKeyUp? boolean
+---@field ShouldTriggerOnKeyDown? boolean
+---@field BlockIfLevelNotStarted? boolean
+---@field PreventAction? boolean
+---@field IsDeveloperOnly? boolean
+---@field SkipCallback? boolean
+
 --- Resolves the enabled and conflict flags for one keybinding setting.
 ---@param setting table The keybinding setting
----@param currentBinding table|nil The saved binding values
----@param options table|nil The setting options
+---@param currentBinding KeybindingV2Value|nil The saved binding values
+---@param options KeybindingSettingOptions|nil The setting options
 ---@return table<string, boolean> The flag values
 local function resolveKeybindingFlags(setting, currentBinding, options)
     return {
@@ -51,7 +62,7 @@ local function resolveKeybindingFlags(setting, currentBinding, options)
     }
 end
 
----@param options table|nil
+---@param options KeybindingSettingOptions|nil
 ---@return table<string, boolean>
 local function resolveTriggerOptions(options)
     return {
@@ -68,7 +79,7 @@ end
 --- Builds the unified action table for one keybinding_v2 setting.
 ---@param setting BlueprintSetting The keybinding setting
 ---@param settingIndex integer The setting position in the blueprint
----@param currentBinding table|nil The saved binding values
+---@param currentBinding KeybindingV2Value|nil The saved binding values
 ---@return table The unified action
 local function buildKeybindingAction(setting, settingIndex, currentBinding)
     local settingId = setting:GetId()

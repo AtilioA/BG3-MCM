@@ -65,6 +65,7 @@ local MILLISECONDS_PER_SECOND = 1000
 --- @type HeaderActions|nil
 HeaderActionsInstance = nil
 
+---@type { TimerScheduler: { Create: fun(): RXTimerScheduler } }
 local RX = {
     TimerScheduler = Ext.Require("Lib/reactivex/schedulers/timerscheduler.lua"),
 }
@@ -551,7 +552,7 @@ function DualPaneController:ActivateTab(modUUID, targetTab, shouldOpenWindow)
     self.rightPane:FocusModContentChildWindow()
     ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
         modUUID = modUUID,
-        tabName = targetTab.UserData.tabName,
+        tabName = targetTab.UserData.tabName --[[@as string|nil]],
     }, true)
     if shouldOpenWindow ~= false then IMGUIAPI:OpenMCMWindow(true) end
 end

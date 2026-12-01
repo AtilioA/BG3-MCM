@@ -54,6 +54,9 @@ D.describe(
                 end,
                 __newindex = function(_, key, value)
                     if tree.dead then error(STALE_HANDLE) end
+                    ---@cast state table<string, string|boolean|number|table|function|nil>
+                    ---@cast key string
+                    ---@cast value string|boolean|number|table|function|nil
                     state[key] = value
                 end,
             })

@@ -64,6 +64,7 @@ end
 ---@return boolean
 local function validOrder(order)
     if type(order) ~= "table" then return false end
+    ---@cast order table<string|number, string|number|boolean|table>
     local count = 0
     for index, entry in pairs(order) do
         if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(entry) ~= "string" then return false end
@@ -73,7 +74,7 @@ local function validOrder(order)
 end
 
 --- Every key of an optional saved map must be a string and every entry must pass validEntry.
----@param map table|nil
+---@param map table<string|number, string|number|boolean|table>|nil
 ---@param validEntry fun(entry: unknown): boolean
 ---@return boolean
 local function validEntries(map, validEntry)
@@ -92,6 +93,7 @@ local function validSavedUI(ui)
     for _, key in ipairs({ "Mods", "Folders", "Order" }) do
         if ui[key] ~= nil and type(ui[key]) ~= "table" then return false end
     end
+    ---@cast ui { NextFolder?: string|number|boolean|table, Mods?: table<string|number, string|number|boolean|table>, Folders?: table<string|number, string|number|boolean|table>, Order?: table<string|number, string|number|boolean|table> }
     local counter = ui.NextFolder
     if counter ~= nil and (type(counter) ~= "number" or counter < 1 or counter % 1 ~= 0) then return false end
     return validEntries(ui.Mods, validModChoice)
@@ -145,6 +147,7 @@ end
 function ModListState:getChoice(modUUID)
     local ui = self.store.Get("UI")
     if not validSavedUI(ui) or not ui or not ui.Mods then return nil end
+    ---@cast ui SavedModListUI
     local choice = ui.Mods[modUUID]
     return choice and choice.HiddenFromList
 end
@@ -177,6 +180,7 @@ local function beginResolution(folders)
         [ModListState.HIDDEN_GROUP] = hiddenGroup,
     }
     local result = { main = mainGroup.items, hidden = hiddenGroup.items, groups = groups }
+    ---@type ModListResolution
     local context = { result = result, groups = groups, folders = {} }
     for id, folder in pairs(folders) do
         local item = ModListFolderEntry:New({
@@ -235,6 +239,7 @@ local function assignMod(context, mod, choice, defaults)
     end
     local folderId = choice.Folder
     if folderId == nil and defaults.ListFolder then folderId = resolveSuggestedFolder(context, defaults.ListFolder) end
+    ---@type ModListFolderEntry|nil
     local folder = context.folders[folderId]
     if folder then table.insert(folder.members, mod.id) end
     local hidden = choice.HiddenFromList
@@ -284,6 +289,7 @@ end
 ---@param view ModListView
 ---@param foldersFirst boolean
 local function sortResolvedGroup(items, order, view, foldersFirst)
+    ---@type ModListGroupRanks
     local ranks = { positions = {}, last = {}, count = {} }
     for index, id in ipairs(order) do
         ranks.positions[id] = index
@@ -402,7 +408,11 @@ end
 ---@param ui SavedModListUI
 local function markSavedReferences(used, ui)
     for _, choice in pairs(ui.Mods or {}) do
-        if choice.Folder then used[choice.Folder] = true end
+        if choice.Folder then
+            used[
+                choice.Folder --[[@as string]]
+            ] = true
+        end
     end
     for group, order in pairs(ui.Order or {}) do
         used[group] = true
@@ -417,6 +427,7 @@ end
 ---@param resolved ResolvedModList|nil
 ---@return table<string, boolean> used
 local function collectUsedIds(ui, resolved)
+    ---@type table<string, boolean>
     local used = {}
     for _, folder in ipairs(resolved and resolved.main or {}) do
         used[folder.id] = true
@@ -615,6 +626,7 @@ local function planMove(item, source, destination, target, resolved)
     end
     if source == destination and not target then return nil, "unchanged" end
     if not destGroup then return nil, "unavailable" end
+    ---@type ModListEntry|nil
     local resolvedTarget
     if target then
         resolvedTarget = destGroup:FindEntry(target.id, target.kind)
@@ -641,6 +653,7 @@ end
 local function applyMoveOrder(ui, plan)
     ui.Order = ui.Order or {}
     local order = ui.Order[plan.destination] or {}
+    ---@type table<string, boolean>
     local present = {}
     for _, id in ipairs(order) do
         present[id] = true
@@ -683,6 +696,7 @@ end
 ---@param groupId string
 ---@param entries ModListEntry[]
 local function snapshotGroupOrder(orders, groupId, entries)
+    ---@type string[], table<string, boolean>
     local order, present = {}, {}
     for _, entry in ipairs(entries) do
         table.insert(order, entry.id)
@@ -709,6 +723,7 @@ end
 ---@param order string[] Saved group order after the move
 ---@return boolean
 local function groupingHidesPlacement(plan, order)
+    ---@type ModListEntry[]
     local entries = {}
     for _, entry in ipairs(plan.destinationGroup.items) do
         local pinned = entry.pinned == true
@@ -716,6 +731,7 @@ local function groupingHidesPlacement(plan, order)
         table.insert(entries, entry:CloneWithPinned(pinned))
     end
     sortResolvedGroup(entries, order, { mode = "manual", foldersFirst = true, usage = {} }, true)
+    ---@type integer|nil, integer|nil
     local itemIndex, targetIndex
     for index, entry in ipairs(entries) do
         if entry.id == plan.item.id then itemIndex = index end

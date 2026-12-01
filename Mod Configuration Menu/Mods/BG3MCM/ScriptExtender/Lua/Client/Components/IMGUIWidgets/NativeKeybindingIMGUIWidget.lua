@@ -1,3 +1,4 @@
+---@type NativeKeybindings
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
 ---@class NativeKeybindingCategoryAction

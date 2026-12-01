@@ -1,6 +1,6 @@
 -- Command registry, used to register and execute commands
 ---@class CommandRegistry
----@field commands table
+---@field commands table<string, table|function>
 CommandRegistry = {}
 CommandRegistry.__index = CommandRegistry
 

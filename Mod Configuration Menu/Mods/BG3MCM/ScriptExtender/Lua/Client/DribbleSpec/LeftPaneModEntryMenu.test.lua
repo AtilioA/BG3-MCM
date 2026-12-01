@@ -4,12 +4,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     --- In-memory stand-in for MCM.Store, so tests never touch the player's MCM_state.json
     ---@class LeftPaneMenuFakeStore : MCMStoreAPI
-    ---@field values table
-    ---@param values? table Initial Store values, e.g. { UI = ... }
+    ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
+    ---@param values? table<string, table|false|nil> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return LeftPaneMenuFakeStore store
     local function FakeStore(values, unreadable)
         values = values or {}
+        ---@cast values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
         return {
             values = values,
             RegisterVar = function()
@@ -39,7 +40,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     local function FakePopup()
         ---Does nothing; stands in for a button callback.
         local function noop() end
-        local popup = { Children = {}, items = {} }
+        local popup = {
+            Children = {},
+            items = {} --[[@as table[] ]],
+        }
         function popup:AddText(label)
             local text = { Label = label, SetColor = noop }
             self.texts = self.texts or {}
@@ -332,6 +336,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         popup.input.OnChange()
         local created = store.values.UI.Mods[MOD_A].Folder
         D.expect(created).toBe("fld-1")
+        ---@cast created string
         D.expect(store.values.UI.Folders[created].Name).toBe("New folder")
         D.expect(pane.expandedGroups.f).toBe(false)
         D.expect(pane:isGroupExpanded(created)).toBe(true)
@@ -430,10 +435,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         popup.items[2].OnClick()
         D.expect(store.values.UI.Folders[old]).toBeNil()
         CreateThroughPopup(pane, popup, "New")
+        ---@type string|nil
         local created
         for id, folder in pairs(store.values.UI.Folders) do
             if folder.Name == "New" then created = id end
         end
+        ---@cast created string
         D.expect(pane:isGroupExpanded(created)).toBe(true)
     end)
 
@@ -535,7 +542,15 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     ---@class FakeWidget
     ---@field kind string
+    ---@field Label string|nil
+    ---@field IDContext string|nil
+    ---@field Visible boolean|nil
+    ---@field Size number[]|nil
+    ---@field CanDrag boolean|nil
+    ---@field OnClick fun()|nil
     ---@field OnCollapse fun()|nil
+    ---@field OnExpand fun()|nil
+    ---@field OnDragDrop fun(self: FakeWidget, source: table)|nil
 
     ---@class FakeContainer : ExtuiTreeParent
 
@@ -595,6 +610,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     --- as the real controller does through SetActiveItem; the right pane is out of scope.
     local function RenderedSidebar(ctx, preferences)
         local MOD_C = "00000000-0000-0000-0000-00000000C003"
+        ---@type FakeWidget[]
         local widgets = {}
         ctx.stub(IMGUIHelpers, "DestroyChildren", function()
             for i = #widgets, 1, -1 do
@@ -634,6 +650,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ctx.stub(assert(DualPane), "SwitchVisibleContent", function(_, _, uuid)
             pane:SetActiveItem(uuid)
         end)
+        ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
         local view = { pane = pane, widgets = widgets, store = store }
         function view.buttons()
@@ -760,6 +777,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return set(var, value)
         end
         local function render()
+            ---@type FakeWidget[]
             local widgets = {}
             local pane = setmetatable({
                 parent = {},
@@ -769,6 +787,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 createModEntries = function() end,
             }, LeftPane)
             pane:RebuildModEntries({})
+            ---@type table<string, FakeWidget>
             local trees = {}
             for _, widget in ipairs(widgets) do
                 if widget.kind == "tree" then trees[widget.Label:match("_(%w+)$")] = widget end
@@ -825,6 +844,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             visibility = ModListState:New(store),
             createModEntries = function() end,
         }, LeftPane)
+        ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
         D.expect(pane.resolved.main[1].id).toBe("suggested:tools")
         D.expect(pane:isGroupExpanded("suggested:tools")).toBe(true)
@@ -832,6 +852,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     end)
 
     D.test("an all-pinned list has a separator label and no trailing separator", function(ctx)
+        ---@type FakeWidget[]
         local widgets = {}
         ctx.stub(IMGUIHelpers, "DestroyChildren", function() end)
         local store = FakeStore({ UI = { Folders = { f = { Name = "Tools", Pinned = true } } } })
@@ -865,6 +886,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 rebuilt = true
             end,
         }, LeftPane)
+        ---@type FakeWidget[]
         local widgets = {}
         pane:CreateEmptyFolderDropTarget(FakeContainer(widgets), "f")
         local target = widgets[1]
@@ -887,6 +909,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             createModEntries = function() end,
             RebuildModEntries = function() end,
         }, LeftPane)
+        ---@type FakeWidget[]
         local widgets = {}
         pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
         local header = widgets[1]
@@ -904,6 +927,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local store = FakeStore({ UI = ui })
         local state = ModListState:New(store)
         local resolved = state:Resolve({ { id = MOD_A, name = "A" } })
+        ---@type table<string, table>
         local targets = {}
         local pane = setmetatable({
             visibility = state,
@@ -916,6 +940,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             targets[group.id] = {}
             return targets[group.id]
         end
+        ---@type FakeWidget[]
         local widgets = {}
         pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
         for _, widget in ipairs(widgets) do
@@ -970,6 +995,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             items = { first, second },
             canContainFolders = true,
         })
+        ---@type table|nil
         local moved
         local pane = setmetatable({
             resolved = {
@@ -1006,6 +1032,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             items = { folder, other },
             canContainFolders = true,
         })
+        ---@type string|nil
         local refusal
         local pane = setmetatable({
             resolved = {
@@ -1068,6 +1095,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     end)
 
     D.test("hidden folders render collapsed inside Hidden mods and reset when Hidden collapses", function(ctx)
+        ---@type FakeWidget[]
         local widgets = {}
         ctx.stub(IMGUIHelpers, "DestroyChildren", function() end)
         local store = FakeStore({
@@ -1089,6 +1117,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, LeftPane)
         pane:RebuildModEntries({})
 
+        ---@type FakeWidget|nil, FakeWidget|nil, FakeWidget|nil, FakeWidget|nil
         local hiddenHeader, hiddenBox, folderHeader, folderBox
         for index, widget in ipairs(widgets) do
             if widget.kind == "tree" and widget.Label:find("HiddenFolder", 1, true) then
@@ -1138,6 +1167,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             },
             ModListPreferences = { SortMode = "manual" },
         })
+        ---@type table<string, { blueprint: table }>
         local mods = {}
         for _, id in ipairs({ MOD_A, MOD_B, MOD_C }) do
             mods[id] = {
@@ -1164,6 +1194,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             visibility = ModListState:New(store),
             createModEntries = function() end,
         }, LeftPane)
+        ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
         D.expect(pane.hiddenModsHeader.Label)
             .toBe(VCString:InterpolateLocalizedMessage("h31b35bbef8544e26b213f5a93c926ecc7865", 3))
@@ -1262,6 +1293,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ctx.stub(MCMAPI, "GetSettingValue", function()
             return true
         end)
+        ---@type (fun())|nil, boolean|nil
         local leave, scheduled
         local controller = setmetatable({
             isHovered = true,
@@ -1282,6 +1314,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, { __index = DualPaneController })
         ---@cast controller DualPaneController
         controller:AttachHoverListeners()
+        ---@cast leave fun()
         leave()
         D.expect(scheduled).toBe(true)
     end)

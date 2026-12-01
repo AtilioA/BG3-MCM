@@ -1,5 +1,6 @@
 -- TODO: add another column to 'ignore conflicts'?
 
+---@type NativeKeybindings
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
 ---@class KeybindingV2DynamicElements
@@ -175,7 +176,9 @@ function KeybindingV2IMGUIWidget:FilterActions()
             modName = "MISSING_NAME"
         end
         local filteredActions = {}
-        for actionId, binding in pairs(actions) do
+        for actionId, binding in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
             if actionId ~= "_keybindingSortMode" and actionMatchesSearch(modName, binding, searchText) then
                 table.insert(filteredActions, buildFilteredAction(modUUID, actionId, binding))
             end
@@ -517,6 +520,7 @@ function KeybindingV2IMGUIWidget:StartListeningForInput(mod, action, inputType, 
                 if enabled == nil then enabled = action.Enabled end
                 local allowConflict = registryAction and registryAction.allowConflict
                 if allowConflict == nil then allowConflict = action.AllowConflict end
+                ---@type KeybindingV2Value
                 local payload
                 if binding.Button then
                     ---@cast binding KeybindingMouseBinding
@@ -619,17 +623,19 @@ function KeybindingV2IMGUIWidget:GetDefaultBindingLabel(action)
 end
 
 ---Checks if a keybinding is set to its default value.
----@param action table The action to check
+---@param action { KeyboardMouseBinding?: KeybindingKeyboardBinding, MouseBinding?: KeybindingMouseBinding, DefaultKeyboardMouseBinding?: KeybindingKeyboardBinding, DefaultMouseBinding?: KeybindingMouseBinding, Enabled?: boolean, DefaultEnabled?: boolean, AllowConflict?: boolean, DefaultAllowConflict?: boolean } The action to check
 ---@return boolean True if the binding is set to its default value, false otherwise
 function KeybindingV2IMGUIWidget:IsDefaultBinding(action)
     local currentValue = {
         Keyboard = action.KeyboardMouseBinding,
         Mouse = action.MouseBinding,
     }
+    ---@cast currentValue KeybindingV2Value
     local defaultValue = {
         Keyboard = action.DefaultKeyboardMouseBinding,
         Mouse = action.DefaultMouseBinding,
     }
+    ---@cast defaultValue KeybindingV2Value
     return KeybindingManager:AreBindingsEqual(currentValue, defaultValue)
         and action.Enabled == action.DefaultEnabled
         and action.AllowConflict == action.DefaultAllowConflict
@@ -642,6 +648,7 @@ function KeybindingV2IMGUIWidget:ResetBinding(modUUID, actionId)
     local registry = KeybindingsRegistry.GetFilteredRegistry()
     local binding = registry[modUUID] and registry[modUUID][actionId]
     if binding then
+        ---@type KeybindingV2Value
         local resetPayload
 
         if KeybindingManager:IsMouseBindingAssigned(binding.defaultMouseBinding) then
@@ -651,7 +658,7 @@ function KeybindingV2IMGUIWidget:ResetBinding(modUUID, actionId)
                 binding.defaultAllowConflict
             )
         else
-            local resetKeybinding = binding.defaultKeyboardBinding
+            local resetKeybinding = binding.defaultKeyboardBinding --[[@as KeybindingKeyboardBinding]]
             resetPayload = KeybindingsRegistry.BuildKeyboardPayload(
                 resetKeybinding,
                 binding.defaultEnabled,

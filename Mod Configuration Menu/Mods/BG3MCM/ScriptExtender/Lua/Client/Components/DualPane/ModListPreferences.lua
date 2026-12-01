@@ -50,6 +50,7 @@ local function validUsage(usage)
     if type(usage) ~= "table" then return false end
     if usage.Sequence ~= nil and not validCounter(usage.Sequence) then return false end
     if usage.Mods ~= nil and type(usage.Mods) ~= "table" then return false end
+    ---@cast usage { Sequence?: number, Mods?: table<string|number, table|string|number|boolean> }
     for id, record in pairs(usage.Mods or {}) do
         if
             type(id) ~= "string"
@@ -69,6 +70,7 @@ end
 ---@return boolean
 local function validCollapsedFolders(folders)
     if type(folders) ~= "table" then return false end
+    ---@cast folders table<string|number, string|number|boolean|table>
     for id, open in pairs(folders) do
         if type(id) ~= "string" or open ~= true then return false end
     end

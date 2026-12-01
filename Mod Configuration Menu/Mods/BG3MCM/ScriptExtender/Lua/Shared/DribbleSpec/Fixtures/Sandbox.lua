@@ -1,9 +1,18 @@
+---@class StorageSyncStateFixture
+---@field Isolate fun(self: StorageSyncStateFixture, ctx: table)
+---@field Restore fun(self: StorageSyncStateFixture)
+---@field files? table<string, string>
+---@field sentToClients? table[]
+---@field sentToServer? table[]
+---@field bootstrapSends? table[]
+---@field emittedEvents? table[]
+
 --- Create a test sandbox that isolates storage-sync state, file writes, network sends, notifications, timers, and ModVars.
 --- Writes are deny-by-default: every Ext.IO write goes to an in-memory map, whatever the path.
 ---@param storageSyncService StorageSyncService
 ---@param jsonAdapter JsonStorageManager
 ---@param settingsService SettingsService
----@return table fixture
+---@return StorageSyncStateFixture fixture
 return function(storageSyncService, jsonAdapter, settingsService)
     local previousState
     local fixture = {}

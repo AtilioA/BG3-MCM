@@ -7,12 +7,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     --- In-memory stand-in for MCM.Store; `refused` names variables whose writes fail
     ---@class ModListSortingFakeStore : MCMStoreAPI
-    ---@field values table
+    ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
     ---@param values? table<string, table|false|nil>
     ---@param refused? table<string, boolean>
     ---@return ModListSortingFakeStore store
     local function FakeStore(values, refused)
         values = values or {}
+        ---@cast values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
         return {
             values = values,
             RegisterVar = function()
@@ -550,6 +551,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("folder IDs come from a layout counter that only grows", function()
         local store = FakeStore()
         local state = ModListState:New(store)
+        ---@type string[]
         local ids = {}
         for index = 1, 3 do
             ids[index] = state:NextFolderId({ main = {}, hidden = {} })

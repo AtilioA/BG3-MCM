@@ -36,7 +36,12 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
     ---@return FakeEventButtonContainer container
     local function FakeContainer(behavior)
         behavior = behavior or {}
-        local container = { buttons = {}, groups = {}, imageCalls = {}, destroyCalls = 0 }
+        local container = {
+            buttons = {} --[[@as FakeEventButton[] ]],
+            groups = {},
+            imageCalls = {},
+            destroyCalls = 0,
+        }
 
         ---@param button FakeEventButton
         ---@return FakeEventButton

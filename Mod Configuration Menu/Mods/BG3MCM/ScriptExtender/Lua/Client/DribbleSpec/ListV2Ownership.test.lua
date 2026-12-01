@@ -3,19 +3,39 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
     local SETTING_ID = "listv2-ownership-fixture"
     local DEAD_HANDLE = "IMGUI object no longer exists"
 
+    ---@class ListV2FakeNode : ExtuiGroup
+    ---@field Text? string
+    ---@field Label? string
+    ---@field Disabled? boolean
+    ---@field ReadOnly? boolean
+    ---@field OnClick? fun(node: ListV2FakeNode)
+    ---@field OnChange? fun(node: ListV2FakeNode)
+
     ---@class ListV2FakeNodeState
     ---@field alive boolean
     ---@field kind string
     ---@field parent ListV2FakeNodeState?
     ---@field children ListV2FakeNodeState[]
-    ---@field fields table
-    ---@field node table?
+    ---@field fields table<string, unknown>
+    ---@field node ListV2FakeNode?
+
+    ---@class ListV2FakeTree
+    ---@field deadAccesses integer
+    ---@field destroyed string[]
+    ---@field failAdd { parentKind: string, kind: string, count?: integer }|nil
+    ---@field states ListV2FakeNodeState[]
+    ---@field Live fun(self: ListV2FakeTree, pattern?: string, kind?: string): ListV2FakeNode[]
 
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
-    ---@return table tree
-    ---@return table root
+    ---@return ListV2FakeTree tree
+    ---@return ListV2FakeNode root
     local function NewTree()
-        local tree = { deadAccesses = 0, destroyed = {}, failAdd = nil, states = {} }
+        local tree = {
+            deadAccesses = 0,
+            destroyed = {},
+            failAdd = nil,
+            states = {} --[[@as ListV2FakeNodeState[] ]],
+        }
 
         ---@param state ListV2FakeNodeState
         local function retire(state)
@@ -105,19 +125,25 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                         tree.deadAccesses = tree.deadAccesses + 1
                         error(DEAD_HANDLE, 0)
                     end
+                    ---@cast key string
                     state.fields[key] = value
                 end,
             })
+            ---@cast node ListV2FakeNode
             return node, state
         end
 
         local root = newNode(nil, "Root", "root")
 
         --- Live nodes of a kind, or whose IDContext contains the given text
+        ---@param pattern? string
+        ---@param kind? string
+        ---@return ListV2FakeNode[]
         function tree:Live(pattern, kind)
+            ---@type ListV2FakeNode[]
             local found = {}
             for _, state in ipairs(self.states) do
-                local id = state.alive and state.fields.IDContext
+                local id = state.alive and state.fields.IDContext --[[@as string|nil]]
                 if
                     state.alive
                     and (kind == nil or state.kind == kind)
@@ -129,15 +155,38 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             return found
         end
 
+        ---@cast tree ListV2FakeTree
         return tree, root
     end
 
+    ---@class ListV2TestElement
+    ---@field name string
+    ---@field enabled? boolean
+
+    ---@class ListV2TestValue
+    ---@field enabled? boolean
+    ---@field elements? ListV2TestElement[]
+
+    ---@class ListV2TestFixture
+    ---@field writes table[]
+    ---@field resets table[]
+    ---@field logs string[]
+    ---@field onWrite (fun())|nil
+    ---@field onReset (fun())|nil
+    ---@field order string[]
+    ---@field tree ListV2FakeTree
+    ---@field root ListV2FakeNode
+    ---@field widget ListV2IMGUIWidget
+    ---@field Names fun(elements?: ListV2TestElement[]): string[]
+    ---@field One fun(pattern?: string, kind?: string): ListV2FakeNode
+    ---@field Click fun(pattern: string)
+    ---@field Type fun(text: string)
+
     ---@param ctx table
-    ---@param value? any Initial setting value
+    ---@param value? ListV2SettingValue Initial setting value
     ---@param options? table Blueprint options
-    ---@return any fixture
+    ---@return ListV2TestFixture fixture
     local function Mount(ctx, value, options)
-        ---@type any
         local fx = { writes = {}, resets = {}, logs = {}, onWrite = nil, onReset = nil, order = {} }
         fx.tree, fx.root = NewTree()
         ---@type any
@@ -162,6 +211,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             table.insert(fx.logs, string.format(format, ...))
         end)
         ctx.stub(IMGUIAPI, "SetSettingValue", function(_, settingId, settingValue, modUUID)
+            ---@cast settingValue ListV2TestValue
             table.insert(fx.order, "write")
             table.insert(fx.writes, {
                 settingId = settingId,
@@ -178,9 +228,11 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             if fx.onReset then fx.onReset() end
         end)
 
+        ---@param elements? ListV2TestElement[]
+        ---@return string[]
         function fx.Names(elements)
             local names = {}
-            ---@type any
+            ---@type { Elements: ListV2TestElement[] }
             local widgetState = fx.widget.Widget
             for _, element in ipairs(elements or widgetState.Elements) do
                 table.insert(names, element.name)
@@ -208,10 +260,11 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             input.OnChange(input)
         end
 
+        ---@cast fx ListV2TestFixture
         return fx
     end
 
-    ---@param fx table
+    ---@param fx ListV2TestFixture
     ---@return string[] shown Names of live table rows
     local function ShownNames(fx)
         local shown = {}
@@ -601,6 +654,8 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             function(ctx)
                 local fx = Mount(ctx, { enabled = true, elements = { { name = "old", enabled = true } } })
                 local update = fx.widget.UpdateCurrentValue
+                ---@param self ListV2IMGUIWidget
+                ---@param value ListV2SettingValue
                 fx.widget.UpdateCurrentValue = function(self, value)
                     update(self, value)
                     fx.tree.failAdd = { parentKind = "Group", kind = "Table" }
@@ -619,6 +674,8 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         D.test("reset asks for the reset first, then shows defaults through the instance update", function(ctx)
             local fx = Mount(ctx, { enabled = false, elements = { { name = "old", enabled = true } } })
             local update = fx.widget.UpdateCurrentValue
+            ---@param self ListV2IMGUIWidget
+            ---@param value ListV2SettingValue
             fx.widget.UpdateCurrentValue = function(self, value)
                 table.insert(fx.order, "update:" .. fx.Names(value.elements)[1])
                 update(self, value)
@@ -638,6 +695,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             fx.Click("ResetButton_")
             fx.Click("_ConfirmReset_")
             fx.Click("ResetButton_")
+            ---@type ExtuiPopup|nil
             local reopened = fx.widget.Widget.ResetConfirmationPopup
 
             fx.widget:UpdateCurrentValue({ enabled = true, elements = { { name = "server", enabled = true } } })

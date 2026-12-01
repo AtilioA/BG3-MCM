@@ -11,8 +11,6 @@ local DEVICE_TYPE = {
 
 ---@alias NativeKeybindingsResult {Public: NativeKeybinding[], Internal: NativeKeybinding[]}
 
----@class NativeKeybindings
-
 ---@class InputManager
 ---@field InputScheme InputScheme
 ---@field InputDefinitions InputDefinition[]
@@ -31,6 +29,7 @@ local DEVICE_TYPE = {
 ---@field EventDesc {Get: fun(): string}
 ---@field Type table
 
+---@class NativeKeybindings
 local NativeKeybindings = {}
 local VERIFIED_MOUSE_INPUTS = {
     middle = 2,

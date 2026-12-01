@@ -4,7 +4,7 @@ local RX = {
 }
 
 ---@class MCMAPI: MetaClass
----@field private mods table<string, table> A table of modUUIDs that has a table of blueprints and settings for each mod
+---@field private mods table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field private profiles table<string, table> A table of profile data
 ---@field private ConfigsLoaded ReplaySubject
 ---@field private _debouncedWarnings table<string, function>?

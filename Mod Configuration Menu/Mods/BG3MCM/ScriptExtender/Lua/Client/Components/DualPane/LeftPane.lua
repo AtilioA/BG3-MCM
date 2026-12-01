@@ -11,6 +11,7 @@
 ---@class LeftPane
 ---@field parent ExtuiTreeParent
 ---@field expandedGroups table<string, boolean>
+---@field entryButtons table<string, ExtuiButton>
 ---@field modEntriesGroup ExtuiGroup|nil Holds only mod entries, so they can be rebuilt without touching other entries
 ---@field hiddenModsHeader ExtuiTree|nil Hidden mods header inside modEntriesGroup
 ---@field modEntryMenu ExtuiPopup|nil Right-click menu shared by all mod entries
@@ -158,6 +159,7 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
     local popup = addStyledPopup(self.parent, "MCM_FolderName")
     self.namePopup = popup
     local initial = ""
+    ---@type ResolvedModListEntry|nil
     local selectedFolder
     for _, folder in ipairs(resolvedFolders(self.resolved)) do
         if folder.id == folderId then
@@ -228,6 +230,7 @@ function LeftPane:SaveFolderName(text, folderId, modUUID, selectedFolder)
             return false, Ext.Loca.GetTranslatedString("h2c86290fc915472a86f8bc681f6b485d253b")
         end
     end
+    ---@type boolean
     local saved
     if folderId then
         saved = self.visibility:RenameFolder(folderId, name, selectedFolder)
@@ -485,6 +488,7 @@ function LeftPane:ConfigureModListDrag(widget, kind, id, groupId, entry)
     local dragEntry = entry or ModListEntry.FromKind(kind, { id = id, name = id })
     widget.CanDrag = dragEntry ~= nil and dragEntry:CanDrag()
     local generation = self.listGeneration
+    ---@type ExtuiButton|nil
     local dropTarget
     if widget.CanDrag and dragEntry then
         widget.OnDragStart = function(_, preview)
@@ -663,6 +667,7 @@ end
 ---@param mods table<string, ModSettings>
 ---@return ResolvedModList result
 function LeftPane:ResolveModEntries(mods)
+    ---@type table<string, ModListAuthorDefaults>
     local authorDefaults = {}
     for modUUID, modSettings in pairs(mods) do
         authorDefaults[modUUID] = {

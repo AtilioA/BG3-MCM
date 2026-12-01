@@ -1,3 +1,4 @@
+---@type { Subject: { Create: fun(): Subject }, ReplaySubject: { Create: fun(bufferSize?: integer): ReplaySubject } }
 local RX = {
     Subject = Ext.Require("Lib/reactivex/subjects/subject.lua"),
     ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
@@ -624,6 +625,7 @@ end
 --- Creates the keybindings page in the MCM UI
 ---@return ExtuiGroup The created hotkeys group
 function MCMRendering:CreateKeybindingsPage()
+    ---@type ExtuiGroup
     local hotkeysGroup
     -- KeybindingsRegistry:GetSubject() replays synchronously into FilterActions()/RefreshUI().
     local success, err = xpcall(function()

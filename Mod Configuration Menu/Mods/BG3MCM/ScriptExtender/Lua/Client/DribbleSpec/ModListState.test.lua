@@ -919,6 +919,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(#hiddenResult.main).toBe(1)
         D.expect(hiddenResult.main[1].id).toBe(MOD_C)
         D.expect(#hiddenResult.hidden).toBe(2)
+        ---@type ResolvedModListEntry|nil
         local hiddenFolder
         for _, entry in ipairs(hiddenResult.hidden) do
             if entry.kind == "folder" then hiddenFolder = entry end

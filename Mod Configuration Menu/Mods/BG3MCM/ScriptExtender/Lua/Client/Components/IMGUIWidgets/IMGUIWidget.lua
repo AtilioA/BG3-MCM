@@ -233,6 +233,8 @@ function IMGUIWidget:IsValueEqualToDefault(currentValue, defaultValue)
     if valueType == "table" then
         -- For tables, compare all values
         if type(defaultValue) ~= "table" then return false end
+        ---@cast currentValue table<string|number, string|number|boolean|table>
+        ---@cast defaultValue table<string|number, string|number|boolean|table>
 
         -- Check if all table keys/values match
         for k, v in pairs(currentValue) do

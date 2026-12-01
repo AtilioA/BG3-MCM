@@ -1,7 +1,10 @@
 local TableInjector = Ext.Require("Shared/Helpers/MCM/GlobalTable/TableInjector.lua")
 
+---@class ListLifecycleModData : ModConfigData
+---@field settingsValues { list?: { enabled: boolean, elements: { name: string, enabled: boolean }[] } }
+
 D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, function()
-    ---@type string, { enabled: boolean, elements: { name: string, enabled: boolean }[] }, Blueprint, ModConfigData
+    ---@type string, { enabled: boolean, elements: { name: string, enabled: boolean }[] }, Blueprint, ListLifecycleModData
     local uuid, authorDefault, blueprint, mod
 
     D.beforeEach(function(ctx)

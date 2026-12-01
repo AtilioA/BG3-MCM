@@ -32,6 +32,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     local inputCallbackState
     ---@type table|nil
     local heldModifiersBefore
+    ---@type table<string, KeybindingModActions>|nil
     local registryBefore
     local ownsInputState = false
 
@@ -129,10 +130,11 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         if not ownsInputState then return end
         ownsInputState = false
         local registry = KeybindingsRegistry.GetRegistry()
-        ---@cast registry table<string, table[]>
+        ---@cast registry table<string, KeybindingModActions>
         for modUUID in pairs(registry) do
             registry[modUUID] = nil
         end
+        ---@cast registryBefore table<string, KeybindingModActions>
         for modUUID, actions in pairs(registryBefore) do
             registry[modUUID] = actions
         end
@@ -159,7 +161,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         heldModifiersBefore = InputCallbackManager._HeldModifiers
         InputCallbackManager._HeldModifiers = {}
         local registry = KeybindingsRegistry.GetRegistry()
-        ---@cast registry table<string, table[]>
+        ---@cast registry table<string, KeybindingModActions>
         registryBefore = {}
         for modUUID, actions in pairs(registry) do
             registryBefore[modUUID] = actions

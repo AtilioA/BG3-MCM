@@ -2,10 +2,19 @@
 D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "client", "unit" } }, function()
     local DEAD_HANDLE = "IMGUI object no longer exists"
 
-    ---@return { popups: { live: boolean, opened: integer, destroyAttempts: integer, failingDestroys: integer, buttons: table[] }[], Retire: fun(self: table) } parent
+    ---@class FakeMessageBoxPopup
+    ---@field live boolean
+    ---@field opened integer
+    ---@field destroyAttempts integer
+    ---@field failingDestroys integer
+    ---@field buttons table[]
+
+    ---@return { popups: FakeMessageBoxPopup[], Retire: fun(self: table) } parent
     local function FakeParent()
         local noop = function() end
-        local parent = { popups = {} }
+        local parent = {
+            popups = {} --[[@as FakeMessageBoxPopup[] ]],
+        }
 
         function parent:AddPopup()
             if self.retired then error(DEAD_HANDLE) end

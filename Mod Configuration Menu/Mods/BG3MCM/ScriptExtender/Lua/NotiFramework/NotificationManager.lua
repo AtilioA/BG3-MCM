@@ -391,6 +391,7 @@ function NotificationManager:InjectNotificationManagerToModTable(modUUID)
     ---@type string|nil
     local modTableName = ModUUIDToModTableName[modUUID]
     MCMPrint(2, "Mod table name: %s", modTableName)
+    ---@type table|nil
     local modTable = Mods[modTableName]
     if not modTable then
         MCMWarn(2, "Mod table not found for modUUID: %s", modUUID)

@@ -242,7 +242,7 @@ end
 
 --- Load the blueprint for each mod and try to load the settings from the settings file.
 --- If the settings file does not exist, the default values from the blueprint are used and the settings file is created.
----@return table<string, table> self.mods The settings for each mod
+---@return table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> self.mods The settings for each mod
 function ModConfig:GetSettings()
     -- Load the base MCM configuration file, which contains the profiles
     local profileManager = ProfileManager:Create(self:LoadMCMParams())

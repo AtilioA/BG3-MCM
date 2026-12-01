@@ -11,7 +11,7 @@ end
 
 --- Get the settings table for a mod
 ---@param modUUID GUIDSTRING The UUID of the mod to retrieve settings from
----@return table<string, table> - The settings table for the mod
+---@return table<string, boolean|string|number|table|nil> - The settings table for the mod
 function MCMServer:GetAllModSettings(modUUID)
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get mod settings.")
