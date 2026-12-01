@@ -280,7 +280,7 @@ function ListV2IMGUIWidget:CreateTable(tableGroup)
 end
 
 ---Adds the header row to the IMGUI table
----@param imguiTable any The IMGUI table to which the header is added (replace `any` with the actual table type if known)
+---@param imguiTable ExtuiTable The IMGUI table to which the header is added
 ---@return nil
 function ListV2IMGUIWidget:AddTableHeader(imguiTable)
     local headerRow = imguiTable:AddRow()
@@ -296,7 +296,7 @@ function ListV2IMGUIWidget:AddTableHeader(imguiTable)
 end
 
 ---Renders a single table row for an element
----@param imguiTable any The IMGUI table to which the row is added (replace `any` with the actual table type if known)
+---@param imguiTable ExtuiTable The IMGUI table to which the row is added
 ---@param entry { element: ElementTable, indexInElements: integer } The entry containing the element and its index
 ---@return nil
 function ListV2IMGUIWidget:RenderTableRow(imguiTable, entry)
@@ -314,7 +314,7 @@ function ListV2IMGUIWidget:RenderTableRow(imguiTable, entry)
 end
 
 ---Adds the checkbox cell to a table row
----@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
+---@param tableRow ExtuiTableRow The IMGUI table row
 ---@param element ElementTable The element to which the checkbox corresponds
 ---@return nil
 function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
@@ -349,7 +349,7 @@ function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
 end
 
 ---Adds the move up and move down buttons to a table row
----@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
+---@param tableRow ExtuiTableRow The IMGUI table row
 ---@param indexInElements integer The current index of the element in the list
 ---@param element ElementTable The element to move
 ---@return nil
@@ -357,6 +357,7 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
     local moveCell = tableRow:AddCell()
 
     -- Move up button
+    ---@type ExtuiButton|ExtuiImageButton
     local moveUpButton = moveCell:AddImageButton("^", "panner_up_h", IMGUIWidget:GetIconSizes())
     moveUpButton.IDContext = self.Widget.ModUUID .. "_MoveUp_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     if not moveUpButton.Image or moveUpButton.Image.Icon == "" then
@@ -378,6 +379,7 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
     )
 
     -- Move down button
+    ---@type ExtuiButton|ExtuiImageButton
     local moveDownButton = moveCell:AddImageButton("v", "panner_down_h", IMGUIWidget:GetIconSizes())
     moveDownButton.IDContext = self.Widget.ModUUID .. "_MoveDown_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     moveDownButton.SameLine = true
@@ -408,7 +410,7 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
 end
 
 ---Adds the name cell to a table row
----@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
+---@param tableRow ExtuiTableRow The IMGUI table row
 ---@param element ElementTable The element whose name is being displayed
 ---@return nil
 function ListV2IMGUIWidget:AddNameCell(tableRow, element)
@@ -419,12 +421,13 @@ function ListV2IMGUIWidget:AddNameCell(tableRow, element)
 end
 
 ---Adds the remove button to a table row
----@param tableRow any The IMGUI table row (replace `any` with the actual table type if known)
+---@param tableRow ExtuiTableRow The IMGUI table row
 ---@param indexInElements integer The current index of the element in the list
 ---@param element ElementTable The element to remove
 ---@return nil
 function ListV2IMGUIWidget:AddRemoveButton(tableRow, indexInElements, element)
     local removeCell = tableRow:AddCell()
+    ---@type ExtuiButton|ExtuiImageButton
     local removeButton = removeCell:AddImageButton("X", "popin_closeIco_d", IMGUIWidget:GetIconSizes())
     removeButton.IDContext = self.Widget.ModUUID .. "_Remove_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     if not removeButton.Image or removeButton.Image.Icon == "" then
@@ -702,7 +705,7 @@ function ListV2IMGUIWidget:CreateSearchResultsTable(parentGroup)
 end
 
 ---Adds the header row to the search results table
----@param imguiTable any The IMGUI table to which the header is added
+---@param imguiTable ExtuiTable The IMGUI table to which the header is added
 ---@return nil
 function ListV2IMGUIWidget:AddSearchResultsTableHeader(imguiTable)
     local headerRow = imguiTable:AddRow()
@@ -712,8 +715,8 @@ function ListV2IMGUIWidget:AddSearchResultsTableHeader(imguiTable)
 end
 
 ---Renders a single row in the search results table
----@param imguiTable any The IMGUI table to which the row is added
----@param result any The search result item
+---@param imguiTable ExtuiTable The IMGUI table to which the row is added
+---@param result string The search result item
 ---@return nil
 function ListV2IMGUIWidget:RenderSearchResultRow(imguiTable, result)
     local tableRow = imguiTable:AddRow()
@@ -725,6 +728,7 @@ function ListV2IMGUIWidget:RenderSearchResultRow(imguiTable, result)
 
     -- Add button cell
     local addCell = tableRow:AddCell()
+    ---@type ExtuiButton|ExtuiImageButton
     local addButton = addCell:AddImageButton("+", "ico_plus_d", IMGUIWidget:GetIconSizes())
     addButton.IDContext = self.Widget.ModUUID .. "_AddSearchResult_" .. self.Widget.Setting:GetId() .. "_" .. result
     if not addButton.Image or addButton.Image.Icon == "" then

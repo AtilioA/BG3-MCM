@@ -72,10 +72,12 @@ function ListIMGUIWidget:AddInputAndAddButton()
         }
     end
 
+    ---@type string
     local newText = ""
     local textInput = self.Widget.InputGroup:AddInputText("", newText)
     local addButton
     textInput.OnChange = function(newValue)
+        ---@cast newValue ExtuiInputText
         newText = newValue.Text
         if newText and newText ~= "" and addButton then
             addButton.Label = Ext.Loca.GetTranslatedString("hf19a6659055c484797ca4f7e0b60706eff45") or "Add to the list"

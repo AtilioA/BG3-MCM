@@ -142,6 +142,7 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
     local popup = addStyledPopup(self.parent, "MCM_FolderName")
     self.namePopup = popup
     local initial = ""
+    ---@type ResolvedModListEntry|nil
     local selectedFolder
     for _, folder in ipairs((self.resolved or {}).main or {}) do
         if folder.id == folderId then
@@ -212,6 +213,7 @@ function LeftPane:SaveFolderName(text, folderId, modUUID, selectedFolder)
             return false, Ext.Loca.GetTranslatedString("h2c86290fc915472a86f8bc681f6b485d253b")
         end
     end
+    ---@type boolean
     local saved
     if folderId then
         saved = self.visibility:RenameFolder(folderId, name, selectedFolder)
@@ -437,6 +439,7 @@ function LeftPane:ConfigureModListDrag(widget, kind, id, groupId)
     self:ConfigureModListDropTarget(widget, kind, id, groupId)
     widget.CanDrag = kind ~= "group" and not (kind == "mod" and id == ModuleUUID)
     local generation = self.listGeneration
+    ---@type ExtuiButton|nil
     local dropTarget
     if widget.CanDrag then
         widget.OnDragStart = function(_, preview)
@@ -528,6 +531,7 @@ end
 ---@param data ModListDragPayload
 ---@return ResolvedModListEntry|nil entry
 function LeftPane:FindDropEntry(data)
+    ---@type ResolvedModListEntry[]|nil
     local items
     if data.group == "Main" then
         items = self.resolved.main
@@ -552,6 +556,7 @@ end
 ---@param generation integer
 function LeftPane:ApplyModListDrop(widget, source, generation)
     -- Resolve payload IDs again: the navigation may have rebuilt since dragging started.
+    ---@type ModListDragPayload
     local destinationData = widget.UserData
     local dragged = self:FindDropEntry(source)
     local target = self:FindDropEntry(destinationData)
@@ -608,6 +613,7 @@ end
 ---@param mods table<string, ModSettings>
 ---@return ResolvedModList result
 function LeftPane:ResolveModEntries(mods)
+    ---@type table<string, ModListAuthorDefaults>
     local authorDefaults = {}
     for modUUID, modSettings in pairs(mods) do
         authorDefaults[modUUID] = {

@@ -31,6 +31,7 @@ end
 ---@return ExtuiRadioButton[]
 function RadioIMGUIWidget:CreateRadioButtons(group, setting, initialValue)
     local buttons = {}
+    ---@type MCMSettingValue[]
     local options = { table.unpack(setting:GetOptions().Choices) }
     for i, option in ipairs(options) do
         local isActive = option == initialValue
@@ -50,12 +51,14 @@ end
 ---@return string|nil
 function RadioIMGUIWidget:getLocalizedValue(setting, index)
     local settingHandles = setting:GetHandles()
+    ---@type string[]|nil
     local choices = setting:GetOptions().Choices
+    ---@type string|nil
     local handle = settingHandles and settingHandles.ChoicesHandles and settingHandles.ChoicesHandles[index]
     return VCString:ResolveBlueprintText(handle, choices and choices[index])
 end
 
----@param buttons table The radio buttons to set callbacks for
+---@param buttons ExtuiRadioButton[] The radio buttons to set callbacks for
 ---@param setting BlueprintSetting The setting containing the radio button options
 ---@param modUUID string The UUID of the mod
 function RadioIMGUIWidget:SetRadioButtonCallbacks(buttons, setting, modUUID)
@@ -70,7 +73,7 @@ function RadioIMGUIWidget:SetRadioButtonCallbacks(buttons, setting, modUUID)
     end
 end
 
----@param buttons table The radio buttons to uncheck
+---@param buttons ExtuiRadioButton[] The radio buttons to uncheck
 ---@param activeButton any The currently active radio button
 function RadioIMGUIWidget:UncheckOtherRadioButtons(buttons, activeButton)
     activeButton.Active = true
@@ -91,8 +94,11 @@ function RadioIMGUIWidget:GetOnChangeValue(value)
     return value.UserData and value.UserData.OriginalValue or value.Label
 end
 
+---@param widget ExtuiRadioButton[]
+---@param setting BlueprintSetting
 function RadioIMGUIWidget:SetupTooltip(widget, setting)
     local radioOptions = widget
+    ---@type string|nil
     local tooltipText = setting:GetTooltip()
     if not tooltipText or tooltipText == "" then return end
     local tooltipId = IMGUIHelpers.GetModScopedSettingId(setting)

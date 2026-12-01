@@ -289,6 +289,9 @@ local function isMatchingTab(modUUID, identifier, tab)
         or DualPaneController:NormalizeTabName(storedId):find(normalizedIdentifier, 1, true) ~= nil
 end
 
+---@param modUUID string
+---@param tabName string|nil
+---@return string
 function DualPaneController:GenerateTabId(modUUID, tabName)
     return modUUID .. "_" .. self:NormalizeTabName(tabName)
 end
@@ -590,7 +593,10 @@ function DualPaneController:OpenModPage(modUUID, tabIdentifier, shouldEmitEvent,
     self:UnselectTabAfterDelay(targetTab)
 end
 
+---@param identifier string
+---@return ExtuiGroup|nil
 function DualPaneController:_getContentGroup(identifier)
+    ---@type ExtuiGroup|nil
     return self.rightPane.contentGroups[identifier]
 end
 
@@ -701,7 +707,7 @@ end
 
 --- Create a content group for a menu section
 ---@param identifier string The unique identifier for the content group
----@return any The created content group
+---@return ExtuiGroup The created content group
 function DualPaneController:CreateContentGroup(identifier)
     local contentGroup = self.contentScrollChildWindow:AddGroup(identifier)
     self.rightPane.contentGroups[identifier] = contentGroup
@@ -712,7 +718,7 @@ end
 ---@param sectionName string The name of the section to add
 ---@param pageName string The name of the page
 ---@param identifier string The unique identifier for this section
----@return any The created content group
+---@return ExtuiGroup The created content group
 function DualPaneController:AddMenuSectionWithContent(sectionName, pageName, identifier)
     self:AddMenuSection(sectionName, pageName, identifier)
     return self:CreateContentGroup(identifier)
