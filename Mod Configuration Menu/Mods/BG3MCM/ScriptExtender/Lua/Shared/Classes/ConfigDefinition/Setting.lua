@@ -23,7 +23,7 @@ BlueprintSetting = _Class:Create("BlueprintSetting", nil, {
     Section = "General",
     Options = {},
     Handles = {},
-    ModUUID = nil
+    ModUUID = nil,
 })
 
 --- Constructor for the BlueprintSetting class.
@@ -33,9 +33,7 @@ function BlueprintSetting:New(options)
     local self = setmetatable({}, BlueprintSetting)
     ---@cast self BlueprintSetting
 
-    if options.Id ~= nil then
-        self.Id = options.Id
-    end
+    if options.Id ~= nil then self.Id = options.Id end
 
     if options.OldId ~= nil then
         self.OldId = options.OldId
@@ -83,9 +81,7 @@ function BlueprintSetting:GetName()
 end
 
 function BlueprintSetting:GetLocaName()
-    if not self.Name then
-        return self:GetId()
-    end
+    if not self.Name then return self:GetId() end
 
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.NameHandle, self.Name)
 end
@@ -206,9 +202,7 @@ end
 
 --- Set the value of the setting
 ---@param value MCMSettingValue
-function BlueprintSetting:SetValue(value)
-end
+function BlueprintSetting:SetValue(value) end
 
 --- Reset the setting to its default value
-function BlueprintSetting:ResetToDefault()
-end
+function BlueprintSetting:ResetToDefault() end

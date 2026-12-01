@@ -1,12 +1,28 @@
 D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownership", "client", "unit" } }, function()
     local NATIVE_CATEGORIES = {
-        { CategoryName = "General", Actions = {
-            { ActionId = "Jump", ActionName = "Jump", Description = "", Bindings = { { InputType = "Keyboard", InputId = "Q" } } },
-            { ActionId = "Crouch", ActionName = "Crouch", Description = "", Bindings = {} },
-        } },
-        { CategoryName = "Camera", Actions = {
-            { ActionId = "Pan", ActionName = "Pan", Description = "", Bindings = { { InputType = "Keyboard", InputId = "W" } } },
-        } },
+        {
+            CategoryName = "General",
+            Actions = {
+                {
+                    ActionId = "Jump",
+                    ActionName = "Jump",
+                    Description = "",
+                    Bindings = { { InputType = "Keyboard", InputId = "Q" } },
+                },
+                { ActionId = "Crouch", ActionName = "Crouch", Description = "", Bindings = {} },
+            },
+        },
+        {
+            CategoryName = "Camera",
+            Actions = {
+                {
+                    ActionId = "Pan",
+                    ActionName = "Pan",
+                    Description = "",
+                    Bindings = { { InputType = "Keyboard", InputId = "W" } },
+                },
+            },
+        },
     }
 
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
@@ -22,7 +38,9 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
 
         local function retire(state)
             state.alive = false
-            for _, child in ipairs(state.children) do retire(child) end
+            for _, child in ipairs(state.children) do
+                retire(child)
+            end
         end
 
         local function newNode(parentState, kind, label)
@@ -125,10 +143,18 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     local function NewPage(ctx)
         local tree = NewTree()
         local page = { tree = tree, categories = NATIVE_CATEGORIES }
-        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function() return page.categories end)
-        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name) return name end)
-        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name) return name end)
-        ctx.stub(VCString, "InterpolateLocalizedMessage", function(_, _, text) return "No match: " .. text end)
+        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function()
+            return page.categories
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name)
+            return name
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name)
+            return name
+        end)
+        ctx.stub(VCString, "InterpolateLocalizedMessage", function(_, _, text)
+            return "No match: " .. text
+        end)
         page.root = tree.Root()
         page.group = page.root:AddGroup("Native Keybindings")
         page.searchBar = KeybindingSearchBar:new()
@@ -144,16 +170,28 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local tree = NewTree()
         local root = tree.Root()
         local owner = { tree = tree, mcmDestroyError = nil }
-        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function() return NATIVE_CATEGORIES end)
-        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name) return name end)
-        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name) return name end)
+        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function()
+            return NATIVE_CATEGORIES
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name)
+            return name
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name)
+            return name
+        end)
         ctx.stub(KeybindingSearchBar, "Render", function() end)
         ctx.stub(KeybindingV2IMGUIWidget, "new", function()
-            return { Destroy = function()
-                if owner.mcmDestroyError then error(owner.mcmDestroyError, 0) end
-            end }
+            return {
+                Destroy = function()
+                    if owner.mcmDestroyError then error(owner.mcmDestroyError, 0) end
+                end,
+            }
         end)
-        local dualPane = { AddMenuSectionWithContent = function() return root:AddGroup("Hotkeys") end }
+        local dualPane = {
+            AddMenuSectionWithContent = function()
+                return root:AddGroup("Hotkeys")
+            end,
+        }
         --- Builds one page and returns its hotkeys group and search subject
         function owner.Build()
             ---@diagnostic disable-next-line: param-type-mismatch
@@ -225,7 +263,9 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     D.test("replaces one root header per refresh without touching retired descendants", function(ctx)
         ctx.requireClient()
         local page = NewPage(ctx)
-        for _ = 1, 3 do page.widget:RefreshUI() end
+        for _ = 1, 3 do
+            page.widget:RefreshUI()
+        end
 
         D.expect(page.tree.Children(page.group)).toEqual({ "CollapsingHeader" })
         D.expect(page.tree.Count(page.group, "CollapsingHeader")).toBe(3)
@@ -275,7 +315,9 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local page = NewPage(ctx)
         page.tree.failAdd = { parentKind = "CollapsingHeader", kind = "Text" }
         -- Expects the injected "add failed" error to reach the caller.
-        local ok, err = pcall(function() page.widget:RefreshUI() end)
+        local ok, err = pcall(function()
+            page.widget:RefreshUI()
+        end)
         D.expect(ok).toBe(false)
         D.expect(err).toBe("add failed")
 
@@ -306,7 +348,9 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         page.widget:RefreshUI()
         -- Model delivery after retirement without replacing the engine scheduler.
         local subject = page.searchBar.SearchSubject
-        local deliverSearch = function() subject:OnNext("Jump") end
+        local deliverSearch = function()
+            subject:OnNext("Jump")
+        end
 
         page.widget:Destroy()
         page.root:Destroy()
@@ -319,9 +363,15 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     D.test("ignores an emission already in flight when retired", function(ctx)
         ctx.requireClient()
         local tree = NewTree()
-        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function() return NATIVE_CATEGORIES end)
-        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name) return name end)
-        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name) return name end)
+        ctx.stub(KeybindingsUI, "GetNativeKeybindings", function()
+            return NATIVE_CATEGORIES
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetCategoryString", function(name)
+            return name
+        end)
+        ctx.stub(NativeKeybindingsTranslator, "GetEventString", function(name)
+            return name
+        end)
         local searchBar = KeybindingSearchBar:new()
         KeybindingsUI.SearchBar = searchBar
         local group = tree.Root():AddGroup("Native Keybindings")
@@ -372,7 +422,9 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         page.root:Destroy()
 
         -- Expects the dead-handle error to reach the caller.
-        local ok, err = pcall(function() page.searchBar.SearchSubject:OnNext("Jump") end)
+        local ok, err = pcall(function()
+            page.searchBar.SearchSubject:OnNext("Jump")
+        end)
 
         D.expect(ok).toBe(false)
         D.expect(err).toBe("IMGUI object no longer exists")

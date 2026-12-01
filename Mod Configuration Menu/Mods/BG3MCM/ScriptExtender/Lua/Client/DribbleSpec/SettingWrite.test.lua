@@ -9,7 +9,9 @@ D.describe("setting write outcome", { tags = { "settings", "client", "unit" } },
     D.test("reports local saved and rejected outcomes", function(ctx)
         local shouldAccept = true
         local reconciled = {}
-        ctx.stub(MCMProxy, "IsMainMenu", function() return true end)
+        ctx.stub(MCMProxy, "IsMainMenu", function()
+            return true
+        end)
         ctx.stub(MCMAPI, "SetSettingValue", function(_, settingId, value, modUUID, shouldEmitEvent)
             D.expect(settingId).toBe("local-setting")
             D.expect(value).toBe(42)
@@ -37,14 +39,15 @@ D.describe("setting write outcome", { tags = { "settings", "client", "unit" } },
         local reply = nil
         local reconciled = {}
         local emitted = {}
-        ctx.stub(MCMProxy, "IsMainMenu", function() return false end)
-        ctx.stub(NetChannels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE, "RequestToServer",
-            function(_, payload, callback)
-                D.expect(payload.settingId).toBe("remote-setting")
-                D.expect(payload.value).toBe("second")
-                D.expect(payload.modUUID).toBe("test-mod")
-                reply = callback
-            end)
+        ctx.stub(MCMProxy, "IsMainMenu", function()
+            return false
+        end)
+        ctx.stub(NetChannels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE, "RequestToServer", function(_, payload, callback)
+            D.expect(payload.settingId).toBe("remote-setting")
+            D.expect(payload.value).toBe("second")
+            D.expect(payload.modUUID).toBe("test-mod")
+            reply = callback
+        end)
         ctx.stub(ModEventManager, "Emit", function(_, eventName, payload, bothContexts)
             table.insert(emitted, { eventName = eventName, payload = payload, bothContexts = bothContexts })
         end)

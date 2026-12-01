@@ -8,15 +8,13 @@
 ---@field manager StateRestorationManager Reference to the state restoration manager
 PageRestorationService = {
     isInitialized = false,
-    manager = nil ---@type StateRestorationManager
+    manager = nil, ---@type StateRestorationManager
 }
 
 -- Initialize the PageRestorationService
 ---@param manager StateRestorationManager The state restoration manager
 function PageRestorationService:Initialize(manager)
-    if self.isInitialized then
-        return
-    end
+    if self.isInitialized then return end
 
     MCMDebug(2, "PageRestorationService: Initializing...")
 
@@ -37,9 +35,7 @@ end
 function PageRestorationService:RegisterEventListeners()
     -- Listen for mod tab activation to update the stored mod page
     ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ACTIVATED, function(payload)
-        if payload and payload.modUUID then
-            self:UpdateLastModPage(payload.modUUID)
-        end
+        if payload and payload.modUUID then self:UpdateLastModPage(payload.modUUID) end
     end)
 end
 
@@ -65,20 +61,25 @@ function PageRestorationService:RestoreLastModPage()
     -- Check if the mod still exists using the manager's helper
     local modExists = self.manager:CheckModExists(lastModUUID)
     if not modExists then
-        MCMWarn(1, "PageRestorationService: Stored mod page no longer exists or is invalid (UUID: %s). Falling back to main page.",
-            lastModUUID)
+        MCMWarn(
+            1,
+            "PageRestorationService: Stored mod page no longer exists or is invalid (UUID: %s). Falling back to main page.",
+            lastModUUID
+        )
         return
     end
 
     -- Only defer to subtab restoration if it's enabled AND we have a valid subtab saved for this mod
     local restoreLastSubtabEnabled = MCMAPI:GetSettingValue("restore_last_subtab", ModuleUUID)
-    local hasValidSubtab = config.lastUsedModSubTabs and
-        config.lastUsedModSubTabs[lastModUUID] and
-        config.lastUsedModSubTabs[lastModUUID] ~= ""
+    local hasValidSubtab = config.lastUsedModSubTabs
+        and config.lastUsedModSubTabs[lastModUUID]
+        and config.lastUsedModSubTabs[lastModUUID] ~= ""
 
     if restoreLastSubtabEnabled == true and hasValidSubtab then
-        MCMDebug(1,
-            "PageRestorationService: Subtab restoration enabled and valid subtab found - deferring to subtab restoration")
+        MCMDebug(
+            1,
+            "PageRestorationService: Subtab restoration enabled and valid subtab found - deferring to subtab restoration"
+        )
         return
     end
 
@@ -93,14 +94,10 @@ end
 -- Update the last used mod page in the config
 function PageRestorationService:UpdateLastModPage(modUUID)
     -- Skip if modUUID is nil or empty
-    if not modUUID or modUUID == "" then
-        return
-    end
+    if not modUUID or modUUID == "" then return end
 
     -- Skip updates during initialization to avoid capturing the initial page load
-    if not self.isInitialized then
-        return
-    end
+    if not self.isInitialized then return end
 
     -- Update the config with the new mod UUID
     local config = Config:getCfg()

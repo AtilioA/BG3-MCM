@@ -10,15 +10,11 @@ EventButtonValidator = {}
 function EventButtonValidator.Validate(setting, value)
     -- Event buttons don't store state so their value should typically be nil
     -- Accept nil as the default value
-    if value == nil then
-        return true
-    end
-    
+    if value == nil then return true end
+
     -- For future extensibility, accept a table structure with potential properties
-    if type(value) == "table" then
-        return true
-    end
-    
+    if type(value) == "table" then return true end
+
     return false
 end
 

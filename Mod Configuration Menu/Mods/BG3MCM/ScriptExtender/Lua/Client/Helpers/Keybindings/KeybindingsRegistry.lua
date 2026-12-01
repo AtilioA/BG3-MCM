@@ -1,7 +1,7 @@
 ---@alias ActionFilterOptions { includeDeveloper: boolean? }
 
 local RX = {
-    BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua")
+    BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua"),
 }
 
 KeybindingsRegistry = {}
@@ -23,7 +23,7 @@ local activeMouseBindings = {}
 function KeybindingsRegistry.CanonicalizeValue(value, fallbackEnabled, fallbackAllowConflict)
     return KeybindingManager:CanonicalizeV2Value(value, {
         Enabled = fallbackEnabled,
-        AllowConflict = fallbackAllowConflict
+        AllowConflict = fallbackAllowConflict,
     })
 end
 
@@ -44,10 +44,10 @@ function KeybindingsRegistry.BuildKeyboardPayload(binding, currentEnabled, curre
     return KeybindingsRegistry.CanonicalizeValue({
         Keyboard = {
             Key = key,
-            ModifierKeys = modifierKeys
+            ModifierKeys = modifierKeys,
         },
         Enabled = currentEnabled,
-        AllowConflict = currentAllowConflict
+        AllowConflict = currentAllowConflict,
     }, currentEnabled, currentAllowConflict)
 end
 
@@ -59,10 +59,10 @@ function KeybindingsRegistry.BuildMousePayload(binding, currentEnabled, currentA
     return KeybindingsRegistry.CanonicalizeValue({
         Mouse = {
             Button = binding.Button or 0,
-            ModifierKeys = binding.ModifierKeys or {}
+            ModifierKeys = binding.ModifierKeys or {},
         },
         Enabled = currentEnabled,
-        AllowConflict = currentAllowConflict
+        AllowConflict = currentAllowConflict,
     }, currentEnabled, currentAllowConflict)
 end
 
@@ -80,9 +80,7 @@ end
 --- @param options ActionFilterOptions|nil The options that may affect inclusion.
 --- @return boolean True if the action should be included (visible in the UI), false otherwise.
 function KeybindingsRegistry:ShouldIncludeAction(action, options)
-    if not self:ShouldIncludeDeveloperAction(action, options) then
-        return false
-    end
+    if not self:ShouldIncludeDeveloperAction(action, options) then return false end
     return true
 end
 
@@ -103,13 +101,13 @@ function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
                 Keyboard = action.KeyboardMouseBinding,
                 Mouse = action.MouseBinding,
                 Enabled = action.Enabled,
-                AllowConflict = action.AllowConflict
+                AllowConflict = action.AllowConflict,
             })
             local defaultValue = KeybindingsRegistry.CanonicalizeValue({
                 Keyboard = action.DefaultKeyboardMouseBinding,
                 Mouse = action.DefaultMouseBinding,
                 Enabled = action.DefaultEnabled,
-                AllowConflict = action.DefaultAllowConflict
+                AllowConflict = action.DefaultAllowConflict,
             })
             registry[mod.ModUUID][action.ActionId] = {
                 modUUID = mod.ModUUID,
@@ -136,7 +134,7 @@ function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
                 visible = KeybindingsRegistry:ShouldIncludeAction(action, options),
                 keyboardCallback = existing.keyboardCallback,
                 keyDownCallback = existing.keyDownCallback,
-                keyUpCallback = existing.keyUpCallback
+                keyUpCallback = existing.keyUpCallback,
             }
         end
     end
@@ -236,13 +234,9 @@ end
 ---@param binding KeybindingRegistryEntry
 ---@return boolean
 local function canTriggerBinding(binding)
-    if binding.isDeveloperOnly and not Ext.Debug.IsDeveloperMode() then
-        return false
-    end
+    if binding.isDeveloperOnly and not Ext.Debug.IsDeveloperMode() then return false end
 
-    if binding.enabled == false then
-        return false
-    end
+    if binding.enabled == false then return false end
 
     -- Check if we should block the keybinding when level is not started
     if binding.blockIfLevelNotStarted and MCMProxy.IsMainMenu() then
@@ -268,9 +262,7 @@ end
 ---@param eventType "KeyDown"|"KeyUp"
 ---@return function|nil
 local function getCallback(binding, eventType)
-    if eventType == "KeyDown" then
-        return binding.keyDownCallback or binding.keyboardCallback
-    end
+    if eventType == "KeyDown" then return binding.keyDownCallback or binding.keyboardCallback end
     return binding.keyUpCallback or binding.keyboardCallback
 end
 
@@ -281,24 +273,27 @@ local function invokeCallback(binding, e, eventType)
     local callback = getCallback(binding, eventType)
     if not callback then
         if not binding.skipCallback then
-            MCMWarn(0, "No keybinding callback found for mod '%s', action '%s'.", binding.modUUID,
-                binding.actionName)
+            MCMWarn(0, "No keybinding callback found for mod '%s', action '%s'.", binding.modUUID, binding.actionName)
         end
         return
     end
 
-    MCMPrint(1, "Dispatching keybinding callback for mod '%s', action '%s'.",
-        binding.modUUID, binding.actionName)
+    MCMPrint(1, "Dispatching keybinding callback for mod '%s', action '%s'.", binding.modUUID, binding.actionName)
     xpcall(function()
         callback(e)
     end, function(err)
         local traceback = debug.traceback("", 2)
         local mod = Ext.Mod.GetMod(binding.modUUID)
         local modName = (mod and mod.Info and mod.Info.Name) or tostring(binding.modUUID)
-        MCMError(0,
+        MCMError(
+            0,
             "Keybinding callback failed for mod '%s', action '%s': %s%s\nPlease contact %s about this issue.",
-            modName, tostring(binding.actionName), tostring(err), traceback,
-            mod and mod.Info and mod.Info.Author or modName)
+            modName,
+            tostring(binding.actionName),
+            tostring(err),
+            traceback,
+            mod and mod.Info and mod.Info.Author or modName
+        )
     end)
 end
 
@@ -316,7 +311,7 @@ local function shouldBlockConflictingCallbacks(triggered)
     local binding = triggered[1]
     local activeBinding = KeybindingManager:GetActiveV2Binding({
         Mouse = binding.mouseBinding,
-        Keyboard = binding.keyboardBinding
+        Keyboard = binding.keyboardBinding,
     })
     local keybindingStr = activeBinding and KeyPresentationMapping:GetKBViewKey(activeBinding) or ""
     local actionNames = {}
@@ -325,10 +320,10 @@ local function shouldBlockConflictingCallbacks(triggered)
     end
     local actionNamesStr = table.concat(actionNames, ", ")
     MCMWarn(0, "Keybinding conflict detected for: %s. Conflicting actions: %s", keybindingStr, actionNamesStr)
-    local conflictTitle = VCString:InterpolateLocalizedMessage("hac5a1fd7d223410b8a5fab04951eb428adde",
-        binding.actionName)
-    local conflictStr = VCString:InterpolateLocalizedMessage("h8509840fdfe4453b800fd84957a50800gacb",
-        keybindingStr, actionNamesStr)
+    local conflictTitle =
+        VCString:InterpolateLocalizedMessage("hac5a1fd7d223410b8a5fab04951eb428adde", binding.actionName)
+    local conflictStr =
+        VCString:InterpolateLocalizedMessage("h8509840fdfe4453b800fd84957a50800gacb", keybindingStr, actionNamesStr)
     KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
     return true
 end
@@ -344,13 +339,11 @@ local function dispatchCallbacks(e, triggered, eventType)
 end
 
 function KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
-    if not conflictTitle or conflictTitle == "" or not conflictStr or conflictStr == "" then
-        return
-    end
+    if not conflictTitle or conflictTitle == "" or not conflictStr or conflictStr == "" then return end
 
     NotificationManager:CreateIMGUINotification(
         "Keybinding_Conflict" .. Ext.Math.Random(),
-        'warning',
+        "warning",
         conflictTitle,
         conflictStr,
         { duration = 10, dontShowAgainButton = false },
@@ -364,23 +357,17 @@ end
 --- @param isKeyboard? boolean Whether keyboard-only event fields may be read
 --- @return boolean True if the action should be prevented, false otherwise
 function KeybindingsRegistry.ShouldPreventAction(e, triggeredBindings, isKeyboard)
-    if e.PreventAction == nil then
-        return false
-    end
+    if e.PreventAction == nil then return false end
 
     if isKeyboard then
         ---@cast e EclLuaKeyInputEventParams
-        if tostring(e.Key) == "ESCAPE" then
-            return false
-        end
+        if tostring(e.Key) == "ESCAPE" then return false end
     end
 
     -- Only check bindings if they were provided
     if triggeredBindings then
         -- If no bindings were triggered, don't prevent the action
-        if #triggeredBindings == 0 then
-            return false
-        end
+        if #triggeredBindings == 0 then return false end
 
         -- Any matching binding may require suppression
         for _, binding in ipairs(triggeredBindings) do
@@ -406,19 +393,19 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
         for _actionId, binding in pairs(actions) do
             if type(binding) == "table" then
                 ---@cast binding KeybindingRegistryEntry
-                if KeybindingManager:IsKeyboardBindingAssigned(binding.keyboardBinding)
+                if
+                    KeybindingManager:IsKeyboardBindingAssigned(binding.keyboardBinding)
                     and canTriggerBinding(binding)
                     and shouldTriggerEvent(binding, e.Event, e.Repeat)
-                    and KeybindingManager:AreBindingsEqual(inputBinding, binding.keyboardBinding) then
+                    and KeybindingManager:AreBindingsEqual(inputBinding, binding.keyboardBinding)
+                then
                     table.insert(triggered, binding)
                 end
             end
         end
     end
 
-    if #triggered > 0 and KeybindingsRegistry.ShouldPreventAction(e, triggered, true) then
-        e:PreventAction()
-    end
+    if #triggered > 0 and KeybindingsRegistry.ShouldPreventAction(e, triggered, true) then e:PreventAction() end
 
     dispatchCallbacks(e, triggered, e.Event)
 end
@@ -436,9 +423,11 @@ function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
             for _actionId, binding in pairs(actions) do
                 if type(binding) == "table" then
                     ---@cast binding KeybindingRegistryEntry
-                    if KeybindingManager:IsMouseBindingAssigned(binding.mouseBinding)
+                    if
+                        KeybindingManager:IsMouseBindingAssigned(binding.mouseBinding)
                         and KeybindingManager:AreBindingsEqual(inputBinding, binding.mouseBinding)
-                        and canTriggerBinding(binding) then
+                        and canTriggerBinding(binding)
+                    then
                         table.insert(matched, binding)
                     end
                 end
@@ -450,16 +439,12 @@ function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
         activeMouseBindings[button] = nil
     end
 
-    if #matched > 0 and KeybindingsRegistry.ShouldPreventAction(e, matched, false) then
-        e:PreventAction()
-    end
+    if #matched > 0 and KeybindingsRegistry.ShouldPreventAction(e, matched, false) then e:PreventAction() end
 
     local eventType = e.Pressed and "KeyDown" or "KeyUp"
     local triggered = {}
     for _, binding in ipairs(matched) do
-        if shouldTriggerEvent(binding, eventType, false) then
-            table.insert(triggered, binding)
-        end
+        if shouldTriggerEvent(binding, eventType, false) then table.insert(triggered, binding) end
     end
     dispatchCallbacks(e, triggered, eventType)
 end
@@ -491,8 +476,6 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return string The sort mode ("alphabetical" or "blueprint")
 function KeybindingsRegistry.GetKeybindingSortMode(modUUID)
-    if not modUUID or not registry[modUUID] then
-        return KeybindingSortMode.DEFAULT
-    end
+    if not modUUID or not registry[modUUID] then return KeybindingSortMode.DEFAULT end
     return registry[modUUID]._keybindingSortMode or KeybindingSortMode.DEFAULT or "alphabetical"
 end

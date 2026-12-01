@@ -11,9 +11,7 @@ function MCMPrecedenceCheck.GetPrecedenceViolations()
             break
         end
     end
-    if not mcmIndex then
-        return {}
-    end
+    if not mcmIndex then return {} end
 
     -- Get all loaded mods with an MCM blueprint
     local modsWithBlueprint = {}
@@ -27,9 +25,7 @@ function MCMPrecedenceCheck.GetPrecedenceViolations()
     -- Check mods loaded before MCM
     for i = 1, mcmIndex - 1 do
         local uuid = loadOrder[i]
-        if table.contains(modsWithBlueprint, uuid) then
-            table.insert(violations, uuid)
-        end
+        if table.contains(modsWithBlueprint, uuid) then table.insert(violations, uuid) end
     end
 
     return violations

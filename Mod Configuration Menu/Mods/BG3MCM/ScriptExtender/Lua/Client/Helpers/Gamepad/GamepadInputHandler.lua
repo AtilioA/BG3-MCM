@@ -13,13 +13,9 @@ end
 
 function GamepadInputHandler:RegisterGamepadHandlers()
     Ext.Events.ControllerButtonInput:Subscribe(function(e)
-        if not IMGUIAPI:IsMCMWindowOpen() then
-            return
-        end
+        if not IMGUIAPI:IsMCMWindowOpen() then return end
 
-        if e.Event == "KeyDown" and e.Pressed then
-            self:HandleGamepadInput(e)
-        end
+        if e.Event == "KeyDown" and e.Pressed then self:HandleGamepadInput(e) end
     end)
 end
 
@@ -51,9 +47,7 @@ end
 
 function GamepadInputHandler:GetCurrentModTabBar()
     local currentMod = DualPane.rightPane.currentMod
-    if not currentMod.modUUID then
-        return nil
-    end
+    if not currentMod.modUUID then return nil end
 
     return DualPane.rightPane:GetModTabBar(currentMod.modUUID)
 end
@@ -61,28 +55,20 @@ end
 function GamepadInputHandler:GetActiveTabIndex(tabBar)
     -- FIXME: not working with subtab restoration
 
-    if not tabBar or not tabBar.Children then
-        return nil, nil
-    end
+    if not tabBar or not tabBar.Children then return nil, nil end
 
     for index, tab in ipairs(tabBar.Children) do
-        if tab.SetSelected == true then
-            return index, tab
-        end
+        if tab.SetSelected == true then return index, tab end
     end
 
     return nil, nil
 end
 
 function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
-    if not tabBar or not tabBar.Children or newIndex < 1 or newIndex > #tabBar.Children then
-        return false
-    end
+    if not tabBar or not tabBar.Children or newIndex < 1 or newIndex > #tabBar.Children then return false end
 
     local targetTab = tabBar.Children[newIndex]
-    if not targetTab then
-        return false
-    end
+    if not targetTab then return false end
 
     -- Deselect all tabs first
     for _, tab in ipairs(tabBar.Children) do
@@ -95,14 +81,10 @@ function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
     -- Set focus on the tab (IMGUI object doesn't have that method)
     -- if targetTab.SetFocus then
     -- targetTab:SetFocus()
-    if targetTab.StatusFlags then
-        targetTab.StatusFlags = { "Focused" }
-    end
+    if targetTab.StatusFlags then targetTab.StatusFlags = { "Focused" } end
 
     -- Trigger the tab's OnActivate callback if it exists
-    if targetTab.OnActivate then
-        targetTab.OnActivate()
-    end
+    if targetTab.OnActivate then targetTab.OnActivate() end
 
     MCMDebug(2, "Gamepad: Navigated to tab index %s", newIndex)
     return true
@@ -126,9 +108,7 @@ function GamepadInputHandler:HandleLeftShoulder(e)
 
     -- Navigate to previous tab (wrap around to end if at first tab)
     local newIndex = currentIndex - 1
-    if newIndex < 1 then
-        newIndex = #tabBar.Children
-    end
+    if newIndex < 1 then newIndex = #tabBar.Children end
 
     self:NavigateToTab(tabBar, newIndex)
 end
@@ -151,9 +131,7 @@ function GamepadInputHandler:HandleRightShoulder(e)
 
     -- Navigate to next tab (wrap around to start if at last tab)
     local newIndex = currentIndex + 1
-    if newIndex > #tabBar.Children then
-        newIndex = 1
-    end
+    if newIndex > #tabBar.Children then newIndex = 1 end
 
     self:NavigateToTab(tabBar, newIndex)
 end

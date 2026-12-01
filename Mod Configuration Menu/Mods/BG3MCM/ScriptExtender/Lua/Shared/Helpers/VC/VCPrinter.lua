@@ -95,9 +95,7 @@ function Printer:Print(debugLevel, ...)
             s = string.format("[%s][%s]: ", self.Prefix, self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -119,9 +117,7 @@ function Printer:PrintTest(debugLevel, ...)
             s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -143,9 +139,7 @@ function Printer:PrintWarning(debugLevel, ...)
             s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -167,9 +161,7 @@ function Printer:PrintError(debugLevel, ...)
             s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -191,9 +183,7 @@ function Printer:PrintDeprecation(debugLevel, ...)
             s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -215,9 +205,7 @@ function Printer:PrintDebug(debugLevel, ...)
             s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
         end
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
         local f
         if #{ ... } <= 1 then
@@ -234,13 +222,9 @@ function Printer:Dump(info, useOptions, includeTime)
     if self.DebugLevel > 0 then
         local s = string.format("[%s][%s][%s]: ", self.Prefix, "DUMP", self.Machine)
 
-        if self.ApplyColor then
-            s = self:Colorize(s)
-        end
+        if self.ApplyColor then s = self:Colorize(s) end
 
-        if includeTime == true then
-            s = string.format("%s: ", s)
-        end
+        if includeTime == true then s = string.format("%s: ", s) end
 
         s = s .. " "
 
@@ -253,7 +237,7 @@ function Printer:Dump(info, useOptions, includeTime)
                 AvoidRecursion = self.AvoidRecursion,
                 LimitArrayElements = self.LimitArrayElements,
                 LimitDepth = self.LimitDepth,
-                MaxDepth = 64
+                MaxDepth = 64,
             })
         else
             infoString = Ext.DumpExport(info)
@@ -275,7 +259,7 @@ end
 
 --- VC printers
 
-VCPrinter = Printer:New { Prefix = "VolitionCabinet", ApplyColor = true }
+VCPrinter = Printer:New({ Prefix = "VolitionCabinet", ApplyColor = true })
 function VCPrint(...)
     VCPrinter:SetFontColor(0, 255, 255)
     VCPrinter:Print(...)
@@ -306,4 +290,6 @@ function VCDump(...)
     VCPrinter:Dump(...)
 end
 
-function VCDumpArray(...) VCPrinter:DumpArray(...) end
+function VCDumpArray(...)
+    VCPrinter:DumpArray(...)
+end

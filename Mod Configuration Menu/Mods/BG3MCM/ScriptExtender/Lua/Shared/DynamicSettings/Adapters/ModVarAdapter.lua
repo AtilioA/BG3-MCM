@@ -24,30 +24,32 @@ ModVarAdapter._pendingOperations = {}
 -- These match SE defaults but with MCM-specific overrides for Client and SyncToClient
 ModVarAdapter.DEFAULTS = {
     Server = true,
-    Client = true,            -- MCM override: need client visibility for UI
+    Client = true, -- MCM override: need client visibility for UI
     WriteableOnServer = true,
     WriteableOnClient = true, -- MCM override: need client writeability for UI
-    Persistent = true,        -- Save-aware by default
-    SyncToClient = true,      -- MCM override: sync settings to client UI
+    Persistent = true, -- Save-aware by default
+    SyncToClient = true, -- MCM override: sync settings to client UI
     SyncToServer = false,
     SyncOnTick = true,
     SyncOnWrite = false,
-    DontCache = false
+    DontCache = false,
 }
 
 -- Subscribe to SessionLoaded to process pending operations
 Ext.Events.SessionLoaded:Subscribe(function()
     ModVarAdapter._sessionLoaded = true
-    MCMDebug(2, "ModVarAdapter: SessionLoaded fired, processing %d pending operations", #ModVarAdapter._pendingOperations)
+    MCMDebug(
+        2,
+        "ModVarAdapter: SessionLoaded fired, processing %d pending operations",
+        #ModVarAdapter._pendingOperations
+    )
 
     -- Process all pending operations.
     -- REVIEW? maybe use ReactiveX for this?
     for _, op in ipairs(ModVarAdapter._pendingOperations) do
         if op.type == "get" then
             local value = ModVarAdapter:_doGetValue(op.key, op.moduleUUID, op.storageConfig)
-            if op.callback then
-                op.callback(value)
-            end
+            if op.callback then op.callback(value) end
         elseif op.type == "set" then
             ModVarAdapter:_doSetValue(op.key, op.value, op.moduleUUID, op.storageConfig)
         elseif op.type == "ready" then
@@ -86,14 +88,10 @@ end
 ---@return boolean success
 function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skipBroadcast)
     -- Initialize tracking for this module if needed
-    if not self._registered[moduleUUID] then
-        self._registered[moduleUUID] = {}
-    end
+    if not self._registered[moduleUUID] then self._registered[moduleUUID] = {} end
 
     -- Skip if already registered
-    if self._registered[moduleUUID][varName] then
-        return true
-    end
+    if self._registered[moduleUUID][varName] then return true end
 
     -- Merge user config with defaults using IStorageAdapter logic
     local config = self:ResolveConfig(storageConfig)
@@ -101,10 +99,13 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
     -- Persistent ModVars MUST be registered during bootstrap: SE restores their saved values BEFORE SessionLoaded. Registering after SessionLoaded means this session's  saved value can no longer be restored.
     if self._sessionLoaded and config.Persistent ~= false then
         -- Warn so authors move registration to bootstrap.
-        MCMWarn(0,
-            "ModVarAdapter: persistent ModVar '%s' (module %s) registered AFTER SessionLoaded; " ..
-            "its saved value cannot be restored this session. Register ModVars Store vars during your mod's bootstrap.",
-            varName, moduleUUID)
+        MCMWarn(
+            0,
+            "ModVarAdapter: persistent ModVar '%s' (module %s) registered AFTER SessionLoaded; "
+                .. "its saved value cannot be restored this session. Register ModVars Store vars during your mod's bootstrap.",
+            varName,
+            moduleUUID
+        )
     end
 
     -- Register with SE
@@ -114,21 +115,25 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
     Ext.Vars.RegisterModVariable(moduleUUID, varName, modVarConfig)
     self._registered[moduleUUID][varName] = true
 
-    MCMDebug(2, "ModVarAdapter: Registered '%s' for module %s with config: %s",
-        varName, moduleUUID, Ext.Json.Stringify(config))
+    MCMDebug(
+        2,
+        "ModVarAdapter: Registered '%s' for module %s with config: %s",
+        varName,
+        moduleUUID,
+        Ext.Json.Stringify(config)
+    )
 
     -- Broadcast registration to other contexts.
     if not skipBroadcast and self._sessionLoaded and NetChannels and NetChannels.MCM_ENSURE_MODVAR_REGISTERED then
         local payload = {
             varName = varName,
             moduleUUID = moduleUUID,
-            storageConfig = storageConfig
+            storageConfig = storageConfig,
         }
         if Ext.IsServer() then
             NetChannels.MCM_ENSURE_MODVAR_REGISTERED:Broadcast(payload)
         elseif MCMUtils.IsClientMainMenu() then
-            MCMDebug(3,
-                "ModVarAdapter: Skipping server registration relay for '%s' while in main menu", varName)
+            MCMDebug(3, "ModVarAdapter: Skipping server registration relay for '%s' while in main menu", varName)
         else
             NetChannels.MCM_ENSURE_MODVAR_REGISTERED:SendToServer(payload)
         end
@@ -147,9 +152,7 @@ function ModVarAdapter:_doGetValue(key, moduleUUID, storageConfig)
     self:EnsureRegistered(key, moduleUUID, storageConfig)
 
     local vars = Ext.Vars.GetModVariables(moduleUUID)
-    if not vars then
-        return nil
-    end
+    if not vars then return nil end
     local v = vars[key]
     -- SE returns nil if unset, or the stored Lua value (boolean/number/string/table)
     return v
@@ -171,7 +174,7 @@ function ModVarAdapter:GetValue(key, moduleUUID, storageConfig, callback)
             key = key,
             moduleUUID = moduleUUID,
             storageConfig = storageConfig,
-            callback = callback
+            callback = callback,
         })
         return nil
     end
@@ -205,16 +208,18 @@ function ModVarAdapter:_doSetValue(key, value, moduleUUID, storageConfig)
 
         -- Immediate sync if configured
         local syncOnWrite = storageConfig and storageConfig.SyncOnWrite
-        if syncOnWrite then
-            Ext.Vars.SyncModVariables()
-        end
+        if syncOnWrite then Ext.Vars.SyncModVariables() end
         -- Otherwise sync happens on next tick (SyncOnTick = true by default)
-        MCMDebug(1, "ModVarAdapter:SetValue() - Set value for '%s' to '%s' for module %s", key, tostring(value), moduleUUID)
+        MCMDebug(
+            1,
+            "ModVarAdapter:SetValue() - Set value for '%s' to '%s' for module %s",
+            key,
+            tostring(value),
+            moduleUUID
+        )
     end)
 
-    if not ok then
-        MCMWarn(0, "ModVarAdapter:SetValue() failed: %s", err)
-    end
+    if not ok then MCMWarn(0, "ModVarAdapter:SetValue() failed: %s", err) end
 end
 
 --- Write a ModVar for (key, value, moduleUUID). If value==nil, remove that variable.
@@ -233,7 +238,7 @@ function ModVarAdapter:SetValue(key, value, moduleUUID, storageConfig)
             key = key,
             value = value,
             moduleUUID = moduleUUID,
-            storageConfig = storageConfig
+            storageConfig = storageConfig,
         })
         return
     end

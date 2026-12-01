@@ -13,10 +13,12 @@ function LoadedSettingsRepair:ShouldPreserveSettingGroup(_key, value)
         return type(tbl) == "table" and (tbl.Keyboard ~= nil or tbl.Mouse ~= nil)
     end
 
-    if isKeybindingV2SettingGroup(value)
+    if
+        isKeybindingV2SettingGroup(value)
         or isListV2SettingGroup(value)
         or table.isArray(value)
-        or KeybindingManager:IsKeybindingTable(value) then
+        or KeybindingManager:IsKeybindingTable(value)
+    then
         return true
     end
 end
@@ -69,9 +71,7 @@ end
 ---@param setting BlueprintSetting
 ---@param settings table<string, any>
 function LoadedSettingsRepair:HandleListV2SettingMigration(blueprint, setting, settings)
-    if setting:GetType() ~= "list_v2" then
-        return
-    end
+    if setting:GetType() ~= "list_v2" then return end
 
     local oldSetting = settings[setting:GetId()]
     if type(oldSetting) ~= "table" or not table.isArray(oldSetting) then return end
@@ -82,13 +82,17 @@ function LoadedSettingsRepair:HandleListV2SettingMigration(blueprint, setting, s
     end
     settings[setting:GetId()] = migrated
 
-    NotificationManager:CreateIMGUINotification('Migrated_listV2_setting_' ..
-        setting:GetId() .. 'for_mod_' .. blueprint:GetModUUID(), 'success',
+    NotificationManager:CreateIMGUINotification(
+        "Migrated_listV2_setting_" .. setting:GetId() .. "for_mod_" .. blueprint:GetModUUID(),
+        "success",
         string.format("Migrated ListV2 setting %s", setting:GetLocaName()),
-        string.format("The ListV2 setting for mod %s has been migrated to the new format.", blueprint:GetModUUID()), {
+        string.format("The ListV2 setting for mod %s has been migrated to the new format.", blueprint:GetModUUID()),
+        {
             duration = 10,
             displayOnceOnly = true,
-        }, ModuleUUID)
+        },
+        ModuleUUID
+    )
 
     MCMSuccess(0, "Successfully migrated ListV2 setting: %s", setting:GetId())
 end

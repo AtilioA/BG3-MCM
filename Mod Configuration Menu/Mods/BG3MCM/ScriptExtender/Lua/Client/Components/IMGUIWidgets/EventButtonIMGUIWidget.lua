@@ -23,16 +23,15 @@ EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
         SUCCESS = "success",
         ERROR = "error",
         INFO = "info",
-        WARNING = "warning"
+        WARNING = "warning",
     },
 
     FEEDBACK_COLORS = {
         ["success"] = Color.NormalizedRGBA(0, 200, 0, 1),
         ["error"] = Color.NormalizedRGBA(220, 0, 0, 1),
         ["info"] = Color.NormalizedRGBA(0, 120, 215, 1),
-        ["warning"] = Color.NormalizedRGBA(255, 165, 0, 1)
+        ["warning"] = Color.NormalizedRGBA(255, 165, 0, 1),
     },
-
 
     _actionSubject = nil,
     _actionSubscription = nil,
@@ -40,65 +39,51 @@ EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
     _actionFeedbackLabel = nil,
     _cooldownTimer = nil,
     _cooldownEndTime = 0,
-    _isCooldownActive = false
+    _isCooldownActive = false,
 })
 
 -- Rx subject for callback events; Observer lets a widget own its registry subscription before replay
 local RX = {
     Subject = Ext.Require("Lib/reactivex/subjects/subject.lua"),
-    Observer = Ext.Require("Lib/reactivex/observer.lua")
+    Observer = Ext.Require("Lib/reactivex/observer.lua"),
 }
 
 local function resolveConfirmText(handle, fallback, defaultHandle, defaultText)
     local resolved = VCString:ResolveBlueprintText(handle, fallback)
-    if resolved ~= nil and resolved ~= "" then
-        return resolved
-    end
+    if resolved ~= nil and resolved ~= "" then return resolved end
     local translated = Ext.Loca.GetTranslatedString(defaultHandle)
-    if translated ~= nil and translated ~= "" then
-        return translated
-    end
+    if translated ~= nil and translated ~= "" then return translated end
     return defaultText
 end
 
 ---@param setting? BlueprintSetting
 function EventButtonIMGUIWidget:HasLabel(setting)
-    if not setting then
-        setting = self.Widget.Setting
-    end
+    if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}
     return type(options.Label) == "string" and options.Label ~= ""
 end
 
 ---@param setting? BlueprintSetting
 function EventButtonIMGUIWidget:HasIcon(setting)
-    if not setting then
-        setting = self.Widget.Setting
-    end
+    if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}
     return options.Icon and type(options.Icon.Name) == "string" and options.Icon.Name ~= ""
 end
 
 ---@param setting? BlueprintSetting
 function EventButtonIMGUIWidget:GetButtonLabel(setting)
-    if not setting then
-        setting = self.Widget.Setting
-    end
+    if not setting then setting = self.Widget.Setting end
     local options = setting:GetOptions() or {}
     local handles = setting:GetHandles() or {}
 
     local hasLabel = self:HasLabel(setting)
     local labelHandle = handles.EventButtonHandles and handles.EventButtonHandles.LabelHandle
     local label = VCString:ResolveBlueprintText(labelHandle, hasLabel and options.Label or nil)
-    if label ~= nil and label ~= "" then
-        return label
-    end
+    if label ~= nil and label ~= "" then return label end
 
     -- Fallback label is the localized name or the setting ID if localization is missing
     local fallbackLabel = setting:GetLocaName()
-    if fallbackLabel == nil or fallbackLabel == "" then
-        fallbackLabel = setting:GetId()
-    end
+    if fallbackLabel == nil or fallbackLabel == "" then fallbackLabel = setting:GetId() end
 
     return fallbackLabel
 end
@@ -115,16 +100,12 @@ local function createImageButton(container, label, icon, settingId)
     -- AddImageButton throws on an invalid size, before it creates a child.
     local success, err = pcall(function()
         local iconSize = IMGUIWidget:GetIconSizes(2)
-        if icon.Size then
-            iconSize = { icon.Size.Width, icon.Size.Height }
-        end
+        if icon.Size then iconSize = { icon.Size.Width, icon.Size.Height } end
 
         button = container:AddImageButton(label, icon.Name, iconSize)
         isUsable = button.Image and button.Image.Icon ~= ""
     end)
-    if not success then
-        MCMWarn(0, "Failed to load icon for event_button '%s': %s", settingId, err)
-    end
+    if not success then MCMWarn(0, "Failed to load icon for event_button '%s': %s", settingId, err) end
 
     if isUsable then return button end
     if not button then return nil end
@@ -216,9 +197,7 @@ function EventButtonIMGUIWidget:HandleButtonClick()
     local wrappedCallback = function()
         local callbackSuccess = self:TriggerCallback()
         local cooldown = self:GetCooldown()
-        if self._actionSubject then
-            self._actionSubject:OnNext({ success = callbackSuccess, cooldown = cooldown })
-        end
+        if self._actionSubject then self._actionSubject:OnNext({ success = callbackSuccess, cooldown = cooldown }) end
     end
 
     -- If confirmation dialog is configured, show it before triggering the event
@@ -229,14 +208,30 @@ function EventButtonIMGUIWidget:HandleButtonClick()
         if settingHandles.EventButtonHandles and settingHandles.EventButtonHandles.ConfirmDialogHandles then
             cdHandles = settingHandles.EventButtonHandles.ConfirmDialogHandles
         end
-        title = resolveConfirmText(cdHandles.TitleHandle, confirmOptions.Title,
-            "h652b98e111884533a0ec00fd94ecc386f717", "Confirm action")
-        message = resolveConfirmText(cdHandles.MessageHandle, confirmOptions.Message,
-            "h6cea07ecefe545ddaf13f4259fa75a6b2400", "Are you sure you want to proceed?")
-        okLabel = resolveConfirmText(cdHandles.ConfirmTextHandle, confirmOptions.ConfirmText,
-            "hf03356ba46684764b32d26ff28d3e709af5a", "OK")
-        cancelLabel = resolveConfirmText(cdHandles.CancelTextHandle, confirmOptions.CancelText,
-            "he43ef9b250584bc2840b8b291c73e4b53cb4", "Cancel")
+        title = resolveConfirmText(
+            cdHandles.TitleHandle,
+            confirmOptions.Title,
+            "h652b98e111884533a0ec00fd94ecc386f717",
+            "Confirm action"
+        )
+        message = resolveConfirmText(
+            cdHandles.MessageHandle,
+            confirmOptions.Message,
+            "h6cea07ecefe545ddaf13f4259fa75a6b2400",
+            "Are you sure you want to proceed?"
+        )
+        okLabel = resolveConfirmText(
+            cdHandles.ConfirmTextHandle,
+            confirmOptions.ConfirmText,
+            "hf03356ba46684764b32d26ff28d3e709af5a",
+            "OK"
+        )
+        cancelLabel = resolveConfirmText(
+            cdHandles.CancelTextHandle,
+            confirmOptions.CancelText,
+            "he43ef9b250584bc2840b8b291c73e4b53cb4",
+            "Cancel"
+        )
 
         -- Show confirmation dialog via service
         local dialog = DialogService:Confirm(
@@ -245,7 +240,9 @@ function EventButtonIMGUIWidget:HandleButtonClick()
             self.Widget.Group,
             title,
             message,
-            function() wrappedCallback() end,
+            function()
+                wrappedCallback()
+            end,
             function() end
         )
 
@@ -283,9 +280,11 @@ function EventButtonIMGUIWidget:TriggerCallback()
         -- Permanent disable when Cooldown == -1 (disable until reload/reset)
         local cooldown = self:GetCooldown()
         if cooldown == -1 then
-            self:DisableButton(self.Widget.Button,
-                Ext.Loca.GetTranslatedString("h7e3aa28155fe43919d388881ea27a45d0a6b") or
-                "Action disabled until reload/reset")
+            self:DisableButton(
+                self.Widget.Button,
+                Ext.Loca.GetTranslatedString("h7e3aa28155fe43919d388881ea27a45d0a6b")
+                    or "Action disabled until reload/reset"
+            )
         end
     else
         if callbackEntry then
@@ -339,9 +338,7 @@ end
 ---@param button ExtuiButton|ExtuiImageButton The button to enable
 function EventButtonIMGUIWidget:EnableButton(button)
     button.Disabled = false
-    if button.SetColor then
-        button:SetColor("Text", UIStyle.Colors.Text)
-    end
+    if button.SetColor then button:SetColor("Text", UIStyle.Colors.Text) end
     if self._feedbackTooltip then
         self._feedbackTooltip:Destroy()
         self._feedbackTooltip = nil
@@ -386,9 +383,7 @@ function EventButtonIMGUIWidget:Destroy()
         EventButtonRegistry.RemoveWidget(self.Widget.ModUUID, self.Widget.Setting:GetId(), self)
     end
 
-    if self.Widget and self.Widget.Group then
-        self.Widget.Group:Destroy()
-    end
+    if self.Widget and self.Widget.Group then self.Widget.Group:Destroy() end
 end
 
 function EventButtonIMGUIWidget:InitActionStream()
@@ -410,8 +405,9 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
     -- Show success or error feedback
     if event.success then
         -- Needs translation: Action executed feedback
-        local label = self.Widget.CooldownGroup:AddText(VCString:ResolveBlueprintText(
-            "hbaeea4f4db8b46ed98f47a36a38cbe72c463", "Action executed!") --[[@as string]])
+        local label = self.Widget.CooldownGroup:AddText(
+            VCString:ResolveBlueprintText("hbaeea4f4db8b46ed98f47a36a38cbe72c463", "Action executed!") --[[@as string]]
+        )
         label.SameLine = false
         label:SetColor("Text", Color.NormalizedRGBA(0, 255, 0, 1))
         self._actionFeedbackLabel = label
@@ -423,9 +419,9 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
         end)
     else
         local author = Ext.Mod.GetMod(self.Widget.ModUUID).Info.Author
-        local label = self.Widget.CooldownGroup:AddText(VCString:InterpolateLocalizedMessage(
-            "h56d95a2dbb034ce6a8145626d3abf55fg274",
-            author))
+        local label = self.Widget.CooldownGroup:AddText(
+            VCString:InterpolateLocalizedMessage("h56d95a2dbb034ce6a8145626d3abf55fg274", author)
+        )
         label.SameLine = false
         label:SetColor("Text", Color.NormalizedRGBA(255, 0, 0, 1))
         self._actionFeedbackLabel = label
@@ -445,7 +441,8 @@ function EventButtonIMGUIWidget:_HandleActionCooldown(event)
             if countdownText then
                 countdownText.Label = VCString:InterpolateLocalizedMessage(
                     "hb31fa6f91735475eb72da548b26a3516af31",
-                    remaining) .. Ext.Loca.GetTranslatedString("hcd9314b58f0946be8df07686c2cb9518b95g")
+                    remaining
+                ) .. Ext.Loca.GetTranslatedString("hcd9314b58f0946be8df07686c2cb9518b95g")
             end
             return false
         end
@@ -500,9 +497,7 @@ end
 
 function EventButtonIMGUIWidget:SetupTooltip()
     local tt = IMGUIWidget:SetupTooltip(self.Widget.Button, self.Widget.Setting)
-    if not tt then
-        return
-    end
+    if not tt then return end
 end
 
 return EventButtonIMGUIWidget

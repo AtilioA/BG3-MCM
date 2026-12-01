@@ -31,16 +31,17 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
             instance:UpdateCurrentValue(newValue)
             IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
         end
-        if tooltip then
-            IMGUIHelpers.AddTooltip(button, tooltip, modUUID .. "WidgetTooltip_" .. settingId)
-        end
+        if tooltip then IMGUIHelpers.AddTooltip(button, tooltip, modUUID .. "WidgetTooltip_" .. settingId) end
         return button
     end
 
     -- Decrement button
-    instance.PreviousButton = createIncrementButton(" - ", "ico_min_d", -1,
-        VCString:InterpolateLocalizedMessage("h9d240caa7bbe4ef482d21f1e691b0597a38g",
-            setting:GetLocaName()))
+    instance.PreviousButton = createIncrementButton(
+        " - ",
+        "ico_min_d",
+        -1,
+        VCString:InterpolateLocalizedMessage("h9d240caa7bbe4ef482d21f1e691b0597a38g", setting:GetLocaName())
+    )
 
     -- Actual int input widget
     instance.Widget = group:AddInputInt("", initialValue)
@@ -50,9 +51,12 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
     instance.Widget.SameLine = true
 
     -- Increment button
-    instance.NextButton = createIncrementButton(" + ", "ico_plus_d", 1,
-        VCString:InterpolateLocalizedMessage("h9cc3f92986d24e3e8c1b86eb80023a2b015c",
-            setting:GetLocaName()))
+    instance.NextButton = createIncrementButton(
+        " + ",
+        "ico_plus_d",
+        1,
+        VCString:InterpolateLocalizedMessage("h9cc3f92986d24e3e8c1b86eb80023a2b015c", setting:GetLocaName())
+    )
     instance.NextButton.SameLine = true
 
     return instance

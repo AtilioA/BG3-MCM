@@ -8,9 +8,7 @@ local MetatableInjection = nil
 ---@param originalModUUID GUIDSTRING The UUID of the mod
 ---@return table MCMInstance The injected MCM table
 local function injectSharedMCMTable(modTable, originalModUUID)
-    if not modTable.MCM or table.isEmpty(modTable.MCM) then
-        modTable.MCM = {}
-    end
+    if not modTable.MCM or table.isEmpty(modTable.MCM) then modTable.MCM = {} end
 
     local MCMInstance = MCMAPIMethods.createMCMAPIMethods(originalModUUID)
 
@@ -22,7 +20,6 @@ local function injectSharedMCMTable(modTable, originalModUUID)
     return modTable.MCM
 end
 
-
 -- Expose MCM API methods in the BG3MCM global table
 ---@param mcmTable table The MCM table with API methods to expose
 local function exposeMCMInGlobals(mcmTable)
@@ -30,9 +27,7 @@ local function exposeMCMInGlobals(mcmTable)
 
     -- Copy all MCM API methods to Mods.BG3MCM
     for key, value in pairs(mcmTable) do
-        if type(value) == "function" then
-            _G.Mods.BG3MCM[key] = value
-        end
+        if type(value) == "function" then _G.Mods.BG3MCM[key] = value end
     end
 
     -- Handle nested tables like MCM.List, MCM.EventButton, etc.
@@ -58,8 +53,12 @@ local function injectMCMToModTable(originalModUUID)
         MetatableInjection = Ext.Require("Shared/Helpers/MCM/GlobalTable/MetatableInjection.lua")
     end
 
-    MCMPrint(2,
-        "Injecting MCM to mod table for modUUID: %s (%s)", originalModUUID, Ext.Mod.GetMod(originalModUUID).Info.Name)
+    MCMPrint(
+        2,
+        "Injecting MCM to mod table for modUUID: %s (%s)",
+        originalModUUID,
+        Ext.Mod.GetMod(originalModUUID).Info.Name
+    )
 
     local modTable, modTableName = MetatableInjection.getModTableForUUID(originalModUUID)
     if not modTable then return end
@@ -97,7 +96,7 @@ end
 local TableInjector = {
     injectSharedMCMTable = injectSharedMCMTable,
     injectMCMToModTable = injectMCMToModTable,
-    Initialize = Initialize
+    Initialize = Initialize,
 }
 
 return TableInjector

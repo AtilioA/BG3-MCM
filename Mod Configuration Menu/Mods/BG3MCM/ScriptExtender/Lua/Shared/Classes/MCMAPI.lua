@@ -1,5 +1,5 @@
 local RX = {
-    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
+    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
 
 ---@class MCMAPI: MetaClass
@@ -21,7 +21,7 @@ local RX = {
 MCMAPI = _Class:Create("MCMAPI", nil, {
     mods = {},
     profiles = {},
-    ConfigsLoaded = RX.ReplaySubject.Create(1)
+    ConfigsLoaded = RX.ReplaySubject.Create(1),
 })
 
 --- Loads the profile manager and the configurations for all mods.
@@ -43,7 +43,7 @@ function MCMAPI:CreateProfile(profileName)
             -- Notify other servers about the new profile creation
             ModEventManager:Emit(EventChannels.MCM_PROFILE_CREATED, {
                 profileName = profileName,
-                newSettings = ModConfig.mods
+                newSettings = ModConfig.mods,
             })
         end
     end
@@ -78,7 +78,7 @@ function MCMAPI:SetProfile(profileName)
             -- Notify other servers about the profile change
             ModEventManager:Emit(EventChannels.MCM_PROFILE_ACTIVATED, {
                 fromProfile = currentProfile,
-                toProfile = profileName
+                toProfile = profileName,
             })
         end
     end
@@ -106,10 +106,12 @@ function MCMAPI:GetAllModSettings(modUUID)
 
     local mod = self.mods[modUUID]
     if not mod then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Mod %s was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact %s about this issue.",
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author)
+            Ext.Mod.GetMod(modUUID).Info.Author
+        )
         return {}
     end
 
@@ -140,11 +142,13 @@ function MCMAPI:GetBlueprintSetting(settingId, modUUID)
 
     local setting = blueprint:GetSettingById(settingId)
     if not setting then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author)
+            Ext.Mod.GetMod(modUUID).Info.Author
+        )
         return nil
     end
 
@@ -159,13 +163,10 @@ end
 ---@return BlueprintSetting|nil
 function MCMAPI:ApplyEnumChoices(settingId, choices, choicesHandles, modUUID)
     local setting = self:GetBlueprintSetting(settingId, modUUID)
-    if not setting then
-        return nil
-    end
+    if not setting then return nil end
 
     if setting:GetType() ~= "enum" then
-        MCMWarn(0,
-            "Setting '%s' in mod '%s' is not an enum. Choices will not be updated.", settingId, modUUID)
+        MCMWarn(0, "Setting '%s' in mod '%s' is not an enum. Choices will not be updated.", settingId, modUUID)
         return nil
     end
 
@@ -191,18 +192,14 @@ function MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, shou
     end
 
     local setting = self:ApplyEnumChoices(settingId, choices, choicesHandles, modUUID)
-    if not setting then
-        return false
-    end
+    if not setting then return false end
 
     local currentValue = self:GetSettingValue(settingId, modUUID)
     local resolvedValue = EnumChoicesHelper.ResolveValue(setting, currentValue)
 
     if currentValue ~= resolvedValue then
         local success = self:SetSettingValue(settingId, resolvedValue, modUUID, shouldEmitEvent)
-        if not success then
-            return false
-        end
+        if not success then return false end
     end
 
     if shouldEmitEvent ~= false then
@@ -211,7 +208,7 @@ function MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, shou
             settingId = settingId,
             choices = EnumChoicesHelper.CopyChoices(choices),
             choicesHandles = choicesHandles and EnumChoicesHelper.CopyChoices(choicesHandles) or nil,
-            value = resolvedValue
+            value = resolvedValue,
         }, true)
     end
 
@@ -229,15 +226,10 @@ function MCMAPI:IsSettingValueValid(settingId, value, modUUID)
     end
 
     local setting = self:GetBlueprintSetting(settingId, modUUID)
-    if not setting then
-        return false
-    end
+    if not setting then return false end
 
     local isValid = DataPreprocessing:ValidateSetting(setting, value)
-    if not isValid then
-        MCMWarn(0,
-            "Value %s is invalid for setting '%s' in mod '%s'.", value, settingId, modUUID)
-    end
+    if not isValid then MCMWarn(0, "Value %s is invalid for setting '%s' in mod '%s'.", value, settingId, modUUID) end
     return isValid
 end
 
@@ -257,9 +249,7 @@ function MCMAPI:GetSettingValue(settingId, modUUID)
         return nil
     end
 
-    if modSettingsTable[settingId] ~= nil then
-        return modSettingsTable[settingId]
-    end
+    if modSettingsTable[settingId] ~= nil then return modSettingsTable[settingId] end
 
     -- No settingId
     self:HandleMissingSetting(settingId, modSettingsTable, modUUID)
@@ -285,29 +275,31 @@ end
 ---@param modUUID string The UUID of the mod
 function MCMAPI:HandleMissingSetting(settingId, modSettingsTable, modUUID)
     -- Create a debounced warning function (500ms delay)
-    if not self._debouncedWarnings then
-        self._debouncedWarnings = {}
-    end
+    if not self._debouncedWarnings then self._debouncedWarnings = {} end
 
     local warningKey = modUUID .. "_" .. settingId
     if not self._debouncedWarnings[warningKey] then
         self._debouncedWarnings[warningKey] = VCTimer:Debounce(500, function()
             local modInfo = Ext.Mod.GetMod(modUUID).Info
-            local closestMatch, distance = VCString:FindClosestMatch(settingId, self:GetSettingsIDs(modSettingsTable),
-                false)
+            local closestMatch, distance =
+                VCString:FindClosestMatch(settingId, self:GetSettingsIDs(modSettingsTable), false)
             if closestMatch and distance < 9 then
-                MCMWarn(0,
+                MCMWarn(
+                    0,
                     "Setting '%s' not found for mod '%s'. Did you mean '%s'? Please contact %s about this issue.",
                     settingId,
                     modInfo.Name,
                     closestMatch,
-                    modInfo.Author)
+                    modInfo.Author
+                )
             else
-                MCMWarn(0,
+                MCMWarn(
+                    0,
                     "Setting '%s' not found for mod '%s'. Please contact %s about this issue.",
                     settingId,
                     modInfo.Name,
-                    modInfo.Author)
+                    modInfo.Author
+                )
             end
         end)
     end
@@ -354,7 +346,7 @@ function MCMAPI:SetSettingValue(settingId, value, modUUID, shouldEmitEvent)
     ModEventManager:Emit(EventChannels.MCM_INTERNAL_SETTING_SAVED, {
         modUUID = modUUID,
         settingId = settingId,
-        value = value
+        value = value,
     }, true)
 
     if shouldEmitEvent then
@@ -362,7 +354,7 @@ function MCMAPI:SetSettingValue(settingId, value, modUUID, shouldEmitEvent)
             modUUID = modUUID,
             settingId = settingId,
             value = value,
-            oldValue = oldValue
+            oldValue = oldValue,
         }, true)
     end
 
@@ -375,9 +367,7 @@ end
 function MCMAPI:ResetSettingValue(settingId, modUUID, clientRequest)
     modUUID = modUUID or ModuleUUID
     local shouldEmitEvent = true
-    if clientRequest == true then
-        shouldEmitEvent = false
-    end
+    if clientRequest == true then shouldEmitEvent = false end
 
     local blueprint = self:GetModBlueprint(modUUID)
     if not blueprint then
@@ -387,11 +377,13 @@ function MCMAPI:ResetSettingValue(settingId, modUUID, clientRequest)
 
     local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingId)
     if defaultValue == nil then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author)
+            Ext.Mod.GetMod(modUUID).Info.Author
+        )
     else
         self:SetSettingValue(settingId, defaultValue, modUUID, not shouldEmitEvent)
         -- NetChannels.MCM_SETTING_RESET:Broadcast({
@@ -443,8 +435,7 @@ function MCMAPI:RegisterEventButtonCallback(modUUID, settingId, callback)
     if success then
         MCMDebug(1, "Registered event button callback for mod '%s', setting '%s'", modUUID, settingId)
     else
-        MCMWarn(0,
-            "Failed to register event button callback for mod '%s', setting '%s'", modUUID, settingId)
+        MCMWarn(0, "Failed to register event button callback for mod '%s', setting '%s'", modUUID, settingId)
     end
     return success
 end
@@ -468,8 +459,7 @@ function MCMAPI:UnregisterEventButtonCallback(modUUID, settingId)
     if success then
         MCMDebug(1, "Unregistered event button callback for mod '%s', setting '%s'", modUUID, settingId)
     else
-        MCMWarn(0,
-            "Failed to unregister event button callback for mod '%s', setting '%s'", modUUID, settingId)
+        MCMWarn(0, "Failed to unregister event button callback for mod '%s', setting '%s'", modUUID, settingId)
     end
     return success
 end
@@ -577,8 +567,14 @@ function MCMAPI:ShowEventButtonFeedback(modUUID, settingId, message, feedbackTyp
     if not success then
         MCMDebug(1, "Failed to show feedback for button: mod='%s', setting='%s'", modUUID, settingId)
     else
-        MCMDebug(3, "Showing %s feedback for mod '%s', setting '%s': %s", feedbackType or "info", modUUID, settingId,
-            message)
+        MCMDebug(
+            3,
+            "Showing %s feedback for mod '%s', setting '%s': %s",
+            feedbackType or "info",
+            modUUID,
+            settingId,
+            message
+        )
     end
 
     return success

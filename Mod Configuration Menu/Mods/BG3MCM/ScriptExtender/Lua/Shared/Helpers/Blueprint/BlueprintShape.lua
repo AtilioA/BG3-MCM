@@ -21,22 +21,16 @@ end
 ---@return BlueprintSettingPath
 local function appendPath(path, id)
     local nextPath = copyPath(path)
-    if id and id ~= "" then
-        table.insert(nextPath, id)
-    end
+    if id and id ~= "" then table.insert(nextPath, id) end
     return nextPath
 end
 
 ---@param element any
 ---@return string|nil
 local function getElementId(element)
-    if not element then
-        return nil
-    end
+    if not element then return nil end
 
-    if element.GetId then
-        return element:GetId()
-    end
+    if element.GetId then return element:GetId() end
 
     return element.Id or element.TabId or element.SectionId
 end
@@ -44,13 +38,9 @@ end
 ---@param element any
 ---@return BlueprintTab[]
 function BlueprintShape:GetTabs(element)
-    if not element then
-        return {}
-    end
+    if not element then return {} end
 
-    if element.GetTabs then
-        return element:GetTabs() or {}
-    end
+    if element.GetTabs then return element:GetTabs() or {} end
 
     return element.Tabs or {}
 end
@@ -58,13 +48,9 @@ end
 ---@param element any
 ---@return BlueprintSection[]
 function BlueprintShape:GetSections(element)
-    if not element then
-        return {}
-    end
+    if not element then return {} end
 
-    if element.GetSections then
-        return element:GetSections() or {}
-    end
+    if element.GetSections then return element:GetSections() or {} end
 
     return element.Sections or {}
 end
@@ -72,13 +58,9 @@ end
 ---@param element any
 ---@return BlueprintSetting[]
 function BlueprintShape:GetSettings(element)
-    if not element then
-        return {}
-    end
+    if not element then return {} end
 
-    if element.GetSettings then
-        return element:GetSettings() or {}
-    end
+    if element.GetSettings then return element:GetSettings() or {} end
 
     return element.Settings or {}
 end
@@ -253,9 +235,7 @@ end
 ---@return BlueprintSettingPath|nil
 function BlueprintShape:GetPathForSetting(blueprint, settingId)
     local path = self:GetIndex(blueprint).containerPathById[settingId]
-    if not path then
-        return nil
-    end
+    if not path then return nil end
 
     return copyPath(path)
 end
@@ -286,9 +266,7 @@ function BlueprintShape:SetNestedSettingValue(output, path, key, value)
     local target = output
 
     for _, pathKey in ipairs(path or {}) do
-        if type(target[pathKey]) ~= "table" then
-            target[pathKey] = {}
-        end
+        if type(target[pathKey]) ~= "table" then target[pathKey] = {} end
         target = target[pathKey]
     end
 

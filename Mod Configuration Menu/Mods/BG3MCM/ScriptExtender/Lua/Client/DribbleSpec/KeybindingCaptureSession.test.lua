@@ -19,11 +19,13 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             Stopped = false,
             prevented = false,
             stopped = false,
-            PreventAction = function(self) self.prevented = true end,
+            PreventAction = function(self)
+                self.prevented = true
+            end,
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
-            end
+            end,
         }
     end
 
@@ -37,11 +39,13 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             Stopped = false,
             prevented = false,
             stopped = false,
-            PreventAction = function(self) self.prevented = true end,
+            PreventAction = function(self)
+                self.prevented = true
+            end,
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
-            end
+            end,
         }
     end
 
@@ -51,9 +55,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
     local ownsCaptureState = false
 
     D.beforeEach(function(ctx)
-        if KeybindingCaptureSession.IsActive() then
-            ctx.skip("A player capture session is already active")
-        end
+        if KeybindingCaptureSession.IsActive() then ctx.skip("A player capture session is already active") end
         ownsCaptureState = true
         heldModifiersBefore = InputCallbackManager._HeldModifiers
         InputCallbackManager._HeldModifiers = {}
@@ -79,7 +81,9 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         MCM_WINDOW = window
 
         local session = KeybindingCaptureSession.Start({
-            OnComplete = function(value) table.insert(outcomes, value) end,
+            OnComplete = function(value)
+                table.insert(outcomes, value)
+            end,
         })
         D.expect(session).Not.toBeNil()
         D.expect(window.NoMouseInputs).toBe(true)
@@ -94,7 +98,9 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         D.expect(outcomes).toEqual({ { kind = "cancelled", reason = "cancelled" } })
 
         local nextSession = KeybindingCaptureSession.Start({
-            OnComplete = function(value) table.insert(outcomes, value) end,
+            OnComplete = function(value)
+                table.insert(outcomes, value)
+            end,
         })
         D.expect(window.NoMouseInputs).toBe(true)
         assert(nextSession)
@@ -118,7 +124,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             OnComplete = function(value)
                 completions = completions + 1
                 outcome = value
-            end
+            end,
         })
 
         assert(session)
@@ -133,7 +139,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         D.expect(outcome).toEqual({
             kind = "binding",
             binding = { Key = "K", ModifierKeys = { "LCTRL" } },
-            reason = "released"
+            reason = "released",
         })
         D.expect(release.prevented).toBeTruthy()
         D.expect(release.stopped).toBeTruthy()
@@ -151,7 +157,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             OnComplete = function(value)
                 completions = completions + 1
                 outcome = value
-            end
+            end,
         })
 
         assert(session)
@@ -162,7 +168,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         D.expect(outcome).toEqual({
             kind = "binding",
             binding = { Button = 8, ModifierKeys = {} },
-            reason = "timeout"
+            reason = "timeout",
         })
         D.expect(KeybindingCaptureSession.IsActive()).toBeFalsy()
         D.expect(KeybindingCaptureSession.ConsumeClaimedRelease("Mouse", 8, true)).toBeTruthy()
@@ -176,7 +182,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             OnComplete = function(value)
                 completions = completions + 1
                 outcome = value
-            end
+            end,
         })
 
         assert(session)

@@ -23,7 +23,9 @@ D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "uni
 
     local function clientSet(varName, value, userID)
         return StorageSyncService:HandleClientSet(
-            { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value }, userID)
+            { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value },
+            userID
+        )
     end
 
     local function fileValue(varName)
@@ -35,7 +37,8 @@ D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "uni
     D.test("TestClientSetAcceptsJsonStringPayload", function()
         register("from_string", false, true)
 
-        local payload = Ext.Json.Stringify({ storageType = "json", moduleUUID = ModuleUUID, varName = "from_string", value = 4 })
+        local payload =
+            Ext.Json.Stringify({ storageType = "json", moduleUUID = ModuleUUID, varName = "from_string", value = 4 })
 
         D.expect(StorageSyncService:HandleClientSet(payload, 1)).toEqual({ success = true })
         D.expect(fileValue("from_string")).toBe(4)

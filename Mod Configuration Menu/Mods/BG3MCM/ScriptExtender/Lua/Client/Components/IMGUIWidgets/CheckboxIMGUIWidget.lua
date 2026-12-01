@@ -14,7 +14,7 @@ function CheckboxIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     instance.UserData = {
         ModUUID = modUUID,
-        LabelWidget = nil
+        LabelWidget = nil,
     }
 
     instance.Widget = group:AddCheckbox("", initialValue)
@@ -24,9 +24,7 @@ function CheckboxIMGUIWidget:new(group, setting, initialValue, modUUID)
     instance.Widget.SameLine = false
 
     local opts = setting:GetOptions() or {}
-    if opts["InlineTitle"] ~= false then
-        instance:_addLabelWidget(group, setting, modUUID)
-    end
+    if opts["InlineTitle"] ~= false then instance:_addLabelWidget(group, setting, modUUID) end
 
     return instance
 end

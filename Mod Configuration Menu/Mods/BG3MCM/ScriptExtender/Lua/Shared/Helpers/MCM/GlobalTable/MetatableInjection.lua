@@ -14,9 +14,7 @@ local function initializeReverseLookupTable(lookupTable)
         local config = Ext.IO.LoadFile(scriptExtenderConfigPath, "data")
         if config then
             local modConfig = Ext.Json.Parse(config)
-            if modConfig then
-                lookupTable[mod.Info.ModuleUUID] = modConfig.ModTable
-            end
+            if modConfig then lookupTable[mod.Info.ModuleUUID] = modConfig.ModTable end
         else
             MCMWarn(3, "No config for %s at %s", mod.Info.Name, scriptExtenderConfigPath)
         end
@@ -62,8 +60,13 @@ local function setupModsMetatable()
             if value.ModuleUUID then
                 -- Update the reverse lookup table
                 ModUUIDToModTableName[value.ModuleUUID] = key
-                MCMPrint(2,
-                    "Added to reverse lookup: %s -> %s (%s)", value.ModuleUUID, key, Ext.Mod.GetMod(value.ModuleUUID).Info.Name)
+                MCMPrint(
+                    2,
+                    "Added to reverse lookup: %s -> %s (%s)",
+                    value.ModuleUUID,
+                    key,
+                    Ext.Mod.GetMod(value.ModuleUUID).Info.Name
+                )
 
                 -- Inject MCM for all mods and always inject the NotificationManager.
                 TableInjector.injectMCMToModTable(value.ModuleUUID)
@@ -71,7 +74,7 @@ local function setupModsMetatable()
             else
                 MCMWarn(0, "Unexpected: mod '%s' does not have a ModuleUUID.", key)
             end
-        end
+        end,
     }
 
     TableInjector.injectMCMToModTable(ModuleUUID)
@@ -89,7 +92,7 @@ local MetatableInjection = {
     initializeReverseLookupTable = initializeReverseLookupTable,
     getModTableNameByUUID = getModTableNameByUUID,
     getModTableForUUID = getModTableForUUID,
-    setupModsMetatable = setupModsMetatable
+    setupModsMetatable = setupModsMetatable,
 }
 
 return MetatableInjection

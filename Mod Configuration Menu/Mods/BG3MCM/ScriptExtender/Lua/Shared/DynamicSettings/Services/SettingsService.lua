@@ -20,16 +20,14 @@ Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
 ---@field varToStorageType table<string, table<string, string>> Map UUID -> varName -> storageType for quick lookup
 SettingsService = {
     schema = {},
-    varToStorageType = {}
+    varToStorageType = {},
 }
 
 --- Get or create the schema for a module
 ---@param moduleUUID string
 ---@return ModuleSchema
 local function getModSchema(moduleUUID)
-    if not SettingsService.schema[moduleUUID] then
-        SettingsService.schema[moduleUUID] = {}
-    end
+    if not SettingsService.schema[moduleUUID] then SettingsService.schema[moduleUUID] = {} end
     return SettingsService.schema[moduleUUID]
 end
 
@@ -39,9 +37,7 @@ end
 ---@return StorageBucket
 local function getStorageBucket(moduleUUID, storageType)
     local modSchema = getModSchema(moduleUUID)
-    if not modSchema[storageType] then
-        modSchema[storageType] = {}
-    end
+    if not modSchema[storageType] then modSchema[storageType] = {} end
     return modSchema[storageType]
 end
 
@@ -59,9 +55,7 @@ local function coerceAndValidate(entry, rawValue)
 
     if entry.validate and rawValue ~= nil then
         local ok, errMsg = entry.validate(rawValue)
-        if not ok then
-            error("Validation failed: " .. (errMsg or "unknown error"))
-        end
+        if not ok then error("Validation failed: " .. (errMsg or "unknown error")) end
     end
 
     return rawValue
@@ -76,15 +70,11 @@ end
 ---@return boolean success True if registered successfully
 function SettingsService.Register(moduleUUID, varName, storageType, definition)
     local adapter = AdapterFactory.GetAdapter(storageType)
-    if not adapter then
-        return false
-    end
+    if not adapter then return false end
 
     -- Register the underlying storage prototype eagerly. This MUST happen now (i.e. when the mod calls MCM.Store.RegisterVar at bootstrap) so SE can restore a ModVar's persisted value BEFORE SessionLoaded.
     -- A rejected registration (e.g. a conflicting JSON fileName) keeps the first entry; the adapter reports why.
-    if not adapter:EnsureRegistered(varName, moduleUUID, definition.storageConfig) then
-        return false
-    end
+    if not adapter:EnsureRegistered(varName, moduleUUID, definition.storageConfig) then return false end
 
     local bucket = getStorageBucket(moduleUUID, storageType)
 
@@ -94,7 +84,7 @@ function SettingsService.Register(moduleUUID, varName, storageType, definition)
         default = definition.default,
         validate = definition.validate,
         storageType = storageType,
-        storageConfig = definition.storageConfig
+        storageConfig = definition.storageConfig,
     }
 
     -- Track storage type for quick lookup
@@ -110,8 +100,7 @@ function SettingsService.Register(moduleUUID, varName, storageType, definition)
         end)
     end
 
-    MCMDebug(2,
-        "SettingsService: Registered '%s' for mod %s (storage: %s)", varName, moduleUUID, storageType)
+    MCMDebug(2, "SettingsService: Registered '%s' for mod %s (storage: %s)", varName, moduleUUID, storageType)
     return true
 end
 
@@ -158,11 +147,11 @@ function SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, storage
     end
 
     bucket[varName] = {
-        type          = nil,
-        default       = nil,
-        validate      = nil,
-        storageType   = storageType,
-        storageConfig = nil
+        type = nil,
+        default = nil,
+        validate = nil,
+        storageType = storageType,
+        storageConfig = nil,
     }
 
     -- Track storage type for quick lookup
@@ -176,27 +165,27 @@ end
 ---@return StorageValue value The value of the variable
 function SettingsService.Get(moduleUUID, varName)
     local storageType = SettingsService.ResolveStorageType(moduleUUID, varName, "Get")
-    if not storageType then
-        return nil
-    end
+    if not storageType then return nil end
 
     local entry = getStorageBucket(moduleUUID, storageType)[varName]
     local adapter = AdapterFactory.GetAdapter(storageType)
-    if not adapter then
-        return entry.default
-    end
+    if not adapter then return entry.default end
     local raw = adapter:GetValue(varName, moduleUUID, entry.storageConfig)
 
     -- If nil, return registered default
-    if raw == nil then
-        return entry.default
-    end
+    if raw == nil then return entry.default end
 
     local ok, val = pcall(coerceAndValidate, entry, raw)
     if not ok then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Get: Validation/Coercion failed for %s (%s) for type %s: %s. Reverting setting value to default: %s.",
-            moduleUUID, varName, storageType, val, entry.default)
+            moduleUUID,
+            varName,
+            storageType,
+            val,
+            entry.default
+        )
 
         -- REVIEW: if default is not defined, should we return nil?
         -- If it's defined as nil, we should return nil...
@@ -214,22 +203,16 @@ end
 function SettingsService.GetAllForStorageType(moduleUUID, storageType)
     local modSchema = SettingsService.schema[moduleUUID]
     local bucket = modSchema and modSchema[storageType]
-    if not bucket then
-        return {}
-    end
+    if not bucket then return {} end
 
     local result = {}
     local adapter = AdapterFactory.GetAdapter(storageType)
-    if not adapter then
-        return result
-    end
+    if not adapter then return result end
     for varName, entry in pairs(bucket) do
         local raw = adapter:GetValue(varName, moduleUUID, entry.storageConfig)
         if raw ~= nil then
             local ok, val = pcall(coerceAndValidate, entry, raw)
-            if ok then
-                result[varName] = val
-            end
+            if ok then result[varName] = val end
         else
             result[varName] = entry.default
         end
@@ -245,64 +228,55 @@ end
 ---@return boolean success True if value was set
 function SettingsService.Set(moduleUUID, varName, newValue)
     local storageType = SettingsService.ResolveStorageType(moduleUUID, varName, "Set")
-    if not storageType then
-        return false
-    end
+    if not storageType then return false end
 
     local entry = getStorageBucket(moduleUUID, storageType)[varName]
     local adapter = AdapterFactory.GetAdapter(storageType)
-    if not adapter then
-        return false
-    end
+    if not adapter then return false end
 
     -- Validate and coerce. If fails, revert to default.
     local ok, result = pcall(coerceAndValidate, entry, newValue)
     if not ok then
-        MCMWarn(0, "Set: Validation/Coercion failed for %s (%s) in %s: %s. Reverting to default: %s.",
-            moduleUUID, varName, storageType, result, entry.default)
+        MCMWarn(
+            0,
+            "Set: Validation/Coercion failed for %s (%s) in %s: %s. Reverting to default: %s.",
+            moduleUUID,
+            varName,
+            storageType,
+            result,
+            entry.default
+        )
 
         -- REVIEW: if default is not defined, should we return nil?
         -- If it's defined as nil, we should return nil...
         if entry.default ~= nil then
             -- A refused write keeps the old value, so there is no save to report
-            if adapter:SetValue(varName, entry.default, moduleUUID, entry.storageConfig) == false then
-                return false
-            end
+            if adapter:SetValue(varName, entry.default, moduleUUID, entry.storageConfig) == false then return false end
 
             -- Emit a setting saved event for the correction
-            ModEventManager:Emit(
-                EventChannels.MCM_DYNAMIC_SETTING_SAVED,
-                {
-                    modUUID     = moduleUUID,
-                    key         = varName,
-                    storageType = storageType,
-                    oldValue    = newValue,     -- The bad value that was attempted
-                    value       = entry.default -- The default value it was reverted to
-                },
-                true
-            )
+            ModEventManager:Emit(EventChannels.MCM_DYNAMIC_SETTING_SAVED, {
+                modUUID = moduleUUID,
+                key = varName,
+                storageType = storageType,
+                oldValue = newValue, -- The bad value that was attempted
+                value = entry.default, -- The default value it was reverted to
+            }, true)
         end
         return false
     end
 
     local oldValue = table.deepcopy(adapter:GetValue(varName, moduleUUID, entry.storageConfig))
     -- A refused write (e.g. an unreadable JSON file) keeps the old value; the adapter logs why
-    if adapter:SetValue(varName, result, moduleUUID, entry.storageConfig) == false then
-        return false
-    end
+    if adapter:SetValue(varName, result, moduleUUID, entry.storageConfig) == false then return false end
 
     -- Emit a setting saved event for any listeners
-    ModEventManager:Emit(
-        EventChannels.MCM_DYNAMIC_SETTING_SAVED,
-        {
-            modUUID     = moduleUUID,
-            key         = varName,
-            storageType = storageType,
-            oldValue    = oldValue,
-            value       = result
-        },
-        true
-    )
+    ModEventManager:Emit(EventChannels.MCM_DYNAMIC_SETTING_SAVED, {
+        modUUID = moduleUUID,
+        key = varName,
+        storageType = storageType,
+        oldValue = oldValue,
+        value = result,
+    }, true)
 
     MCMDebug(3, "SettingsService: Set '%s' = %s for mod %s", varName, tostring(result), moduleUUID)
     return true

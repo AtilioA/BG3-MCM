@@ -5,15 +5,25 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
     local function FakePopupParent()
         local noop = function() end
         local popup = { buttons = {}, SetSizeConstraints = noop, AddSeparator = noop, AddDummy = noop, Open = noop }
-        function popup:Destroy() self.destroyed = true end
-        function popup:SetStyle(key, x, y) if key == "ItemSpacing" then self.spacing = { x, y } end end
-        function popup:AddText(label) return { Label = label, SetColor = noop } end
+        function popup:Destroy()
+            self.destroyed = true
+        end
+        function popup:SetStyle(key, x, y)
+            if key == "ItemSpacing" then self.spacing = { x, y } end
+        end
+        function popup:AddText(label)
+            return { Label = label, SetColor = noop }
+        end
         function popup:AddButton(label)
             local button = { Label = label, SetColor = noop }
             table.insert(self.buttons, button)
             return button
         end
-        return { AddPopup = function() return popup end }, popup
+        return {
+            AddPopup = function()
+                return popup
+            end,
+        }, popup
     end
 
     ---@param popup table
@@ -32,7 +42,9 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         local calls = {}
         local box = MessageBox:Create("T", "M", MessageBoxMode.YesNoCancel, "mod", "ctx")
         box:SetYesLabel("Y"):SetNoLabel("N"):SetCancelLabel("C")
-        box:SetNoCallback(function() table.insert(calls, "no") end)
+        box:SetNoCallback(function()
+            table.insert(calls, "no")
+        end)
         box:Show(parent)
         ExpectStack(popup, 3)
         D.expect(popup.buttons[1].Label).toBe("Y")
@@ -48,7 +60,11 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         local ok, cancelled = false, false
         local box = MessageBox:Create("T", "M", MessageBoxMode.OkCancel, "mod", "ctx")
         box:SetOkLabel("O"):SetCancelLabel("C")
-        box:SetOkCallback(function() ok = true end):SetCancelCallback(function() cancelled = true end)
+        box:SetOkCallback(function()
+            ok = true
+        end):SetCancelCallback(function()
+            cancelled = true
+        end)
         box:Show(parent)
         ExpectStack(popup, 2)
         D.expect(popup.buttons[1].Label).toBe("O")
@@ -64,8 +80,20 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         ctx.stub(IMGUIHelpers, "AddTooltip", function() end)
         local parent, popup = FakePopupParent()
         return setmetatable({
-            Widget = { Group = parent, ModUUID = "mod", Setting = { Id = "list", GetId = function() return "list" end }, Enabled = true, Elements = { {} } },
-        }, ListV2IMGUIWidget), popup
+            Widget = {
+                Group = parent,
+                ModUUID = "mod",
+                Setting = {
+                    Id = "list",
+                    GetId = function()
+                        return "list"
+                    end,
+                },
+                Enabled = true,
+                Elements = { {} },
+            },
+        }, ListV2IMGUIWidget),
+            popup
     end
 
     D.test("list delete-all cancel leaves elements unchanged", function(ctx)
@@ -80,7 +108,9 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
     D.test("list reset cancel does not reset", function(ctx)
         local widget, popup = FakeListWidget(ctx)
         local reset = false
-        ctx.stub(IMGUIAPI, "ResetSettingValue", function() reset = true end)
+        ctx.stub(IMGUIAPI, "ResetSettingValue", function()
+            reset = true
+        end)
         widget:ShowResetConfirmationPopup({}, "mod")
         ExpectStack(popup, 2)
         popup.buttons[2].OnClick()

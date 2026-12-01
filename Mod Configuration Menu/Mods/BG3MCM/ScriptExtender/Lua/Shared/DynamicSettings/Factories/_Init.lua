@@ -1,3 +1,3 @@
 RequireFiles("Shared/DynamicSettings/Factories/", {
-  "AdapterFactory"
+    "AdapterFactory",
 })

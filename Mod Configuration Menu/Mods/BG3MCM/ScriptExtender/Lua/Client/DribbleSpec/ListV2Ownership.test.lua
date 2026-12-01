@@ -11,7 +11,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
 
         local function retire(state)
             state.alive = false
-            for _, child in ipairs(state.children) do retire(child) end
+            for _, child in ipairs(state.children) do
+                retire(child)
+            end
         end
 
         local function newNode(parentState, kind, label, text)
@@ -32,9 +34,13 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                 SetStyle = function() end,
                 GetStyle = function() end,
                 Open = function() end,
-                Tooltip = function() return node end,
+                Tooltip = function()
+                    return node
+                end,
                 RemoveAllChildren = function()
-                    for _, child in ipairs(state.children) do retire(child) end
+                    for _, child in ipairs(state.children) do
+                        retire(child)
+                    end
                     state.children = {}
                 end,
                 Destroy = function()
@@ -59,7 +65,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                     end
                     if key == "Children" then
                         local children = {}
-                        for _, child in ipairs(state.children) do table.insert(children, child.node) end
+                        for _, child in ipairs(state.children) do
+                            table.insert(children, child.node)
+                        end
                         return children
                     end
                     if methods[key] then return methods[key] end
@@ -95,8 +103,11 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             local found = {}
             for _, state in ipairs(self.states) do
                 local id = state.alive and state.fields.IDContext
-                if state.alive and (kind == nil or state.kind == kind)
-                    and (pattern == nil or (id and id:find(pattern, 1, true))) then
+                if
+                    state.alive
+                    and (kind == nil or state.kind == kind)
+                    and (pattern == nil or (id and id:find(pattern, 1, true)))
+                then
                     table.insert(found, state.node)
                 end
             end
@@ -117,13 +128,21 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         ---@type any
         local setting = {
             Id = SETTING_ID,
-            GetId = function() return SETTING_ID end,
-            GetOptions = function() return options or { Suggestions = { "abc", "abd" } } end,
-            GetDefault = function() return { enabled = true, elements = { { name = "default", enabled = true } } } end,
+            GetId = function()
+                return SETTING_ID
+            end,
+            GetOptions = function()
+                return options or { Suggestions = { "abc", "abd" } }
+            end,
+            GetDefault = function()
+                return { enabled = true, elements = { { name = "default", enabled = true } } }
+            end,
         }
 
         ctx.stub(IMGUIHelpers, "AddTooltip", function() end)
-        ctx.stub(IMGUIWidget, "GetIconSizes", function() return { 32, 32 } end)
+        ctx.stub(IMGUIWidget, "GetIconSizes", function()
+            return { 32, 32 }
+        end)
         ctx.stub(Mods.BG3MCM, "MCMDebug", function(_, format, ...)
             table.insert(fx.logs, string.format(format, ...))
         end)
@@ -148,7 +167,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             local names = {}
             ---@type any
             local widgetState = fx.widget.Widget
-            for _, element in ipairs(elements or widgetState.Elements) do table.insert(names, element.name) end
+            for _, element in ipairs(elements or widgetState.Elements) do
+                table.insert(names, element.name)
+            end
             return names
         end
 
@@ -178,7 +199,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
     ---@return string[] shown Names of live table rows
     local function ShownNames(fx)
         local shown = {}
-        for _, node in ipairs(fx.tree:Live("_ElementName_")) do table.insert(shown, node.Label) end
+        for _, node in ipairs(fx.tree:Live("_ElementName_")) do
+            table.insert(shown, node.Label)
+        end
         return shown
     end
 
@@ -276,8 +299,11 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         end)
 
         D.test("does not render the input for a read-only list", function(ctx)
-            local fx = Mount(ctx, { enabled = true, elements = { { name = "old", enabled = true } } },
-            { ReadOnly = true })
+            local fx = Mount(
+                ctx,
+                { enabled = true, elements = { { name = "old", enabled = true } } },
+                { ReadOnly = true }
+            )
             fx.widget:Refresh()
 
             D.expect(#fx.tree:Live("_AddElementInput_")).toBe(0)
@@ -288,7 +314,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
     D.describe("add failure recovery", function()
         D.test("contains and logs a failed save, keeping the mutation and the typed text", function(ctx)
             local fx = Mount(ctx)
-            fx.onWrite = function() error("save failed", 0) end
+            fx.onWrite = function()
+                error("save failed", 0)
+            end
             fx.Type("ab")
             local input = fx.One("_AddElementInput_")
             fx.Click("_AddElementButton_")
@@ -414,7 +442,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             open = "DeleteAllButton_",
             confirm = "_ConfirmDeleteAll_",
             cancel = "_CancelDeleteAll_",
-            commits = function(fx) return #fx.writes end,
+            commits = function(fx)
+                return #fx.writes
+            end,
         },
         {
             name = "reset",
@@ -422,7 +452,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             open = "ResetButton_",
             confirm = "_ConfirmReset_",
             cancel = "_CancelReset_",
-            commits = function(fx) return #fx.resets end,
+            commits = function(fx)
+                return #fx.resets
+            end,
         },
     }
 
@@ -477,7 +509,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                 local fx = Mount(ctx, INITIAL)
                 fx.tree.failAdd = { parentKind = "Popup", kind = "Button" }
                 -- Expects the injected "add failed"
-                D.expect(pcall(function() fx.Click(popup.open) end)).toBe(false)
+                D.expect(pcall(function()
+                    fx.Click(popup.open)
+                end)).toBe(false)
 
                 fx.Click(popup.open)
                 D.expect(#fx.tree:Live(nil, "Popup")).toBe(1)
@@ -493,7 +527,9 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                 fx.onWrite, fx.onReset = fail, fail
                 fx.Click(popup.open)
                 -- Expects the injected "commit failed"
-                local ok, err = pcall(function() fx.Click(popup.confirm) end)
+                local ok, err = pcall(function()
+                    fx.Click(popup.confirm)
+                end)
 
                 D.expect(ok).toBe(false)
                 D.expect(err).toBe("commit failed")
@@ -535,26 +571,33 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             fx.Click("DeleteAllButton_")
             fx.tree.failAdd = { parentKind = "Group", kind = "Table" }
             -- Expects the injected "add failed"
-            D.expect(pcall(function() fx.Click("_ConfirmDeleteAll_") end)).toBe(false)
+            D.expect(pcall(function()
+                fx.Click("_ConfirmDeleteAll_")
+            end)).toBe(false)
 
             D.expect(#fx.writes).toBe(1)
             D.expect(#fx.tree:Live(nil, "Popup")).toBe(1)
         end)
 
-        D.test("a failed reset rebuild after the update closes the popup, as it closes before the rebuild", function(ctx)
-            local fx = Mount(ctx, { enabled = true, elements = { { name = "old", enabled = true } } })
-            local update = fx.widget.UpdateCurrentValue
-            fx.widget.UpdateCurrentValue = function(self, value)
-                update(self, value)
-                fx.tree.failAdd = { parentKind = "Group", kind = "Table" }
-            end
-            fx.Click("ResetButton_")
-            -- Expects the injected "add failed"
-            D.expect(pcall(function() fx.Click("_ConfirmReset_") end)).toBe(false)
+        D.test(
+            "a failed reset rebuild after the update closes the popup, as it closes before the rebuild",
+            function(ctx)
+                local fx = Mount(ctx, { enabled = true, elements = { { name = "old", enabled = true } } })
+                local update = fx.widget.UpdateCurrentValue
+                fx.widget.UpdateCurrentValue = function(self, value)
+                    update(self, value)
+                    fx.tree.failAdd = { parentKind = "Group", kind = "Table" }
+                end
+                fx.Click("ResetButton_")
+                -- Expects the injected "add failed"
+                D.expect(pcall(function()
+                    fx.Click("_ConfirmReset_")
+                end)).toBe(false)
 
-            D.expect(#fx.resets).toBe(1)
-            D.expect(#fx.tree:Live(nil, "Popup")).toBe(0)
-        end)
+                D.expect(#fx.resets).toBe(1)
+                D.expect(#fx.tree:Live(nil, "Popup")).toBe(0)
+            end
+        )
 
         D.test("reset asks for the reset first, then shows defaults through the instance update", function(ctx)
             local fx = Mount(ctx, { enabled = false, elements = { { name = "old", enabled = true } } })

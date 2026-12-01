@@ -19,7 +19,14 @@ function ListV2Validator.Validate(config, value)
     end
 
     for _key, element in ipairs(value.elements) do
-        if type(element) ~= "table" or element.enabled == nil or type(element.enabled) ~= "boolean" or element.name == nil or type(element.name) ~= "string" or element.name == "" then
+        if
+            type(element) ~= "table"
+            or element.enabled == nil
+            or type(element.enabled) ~= "boolean"
+            or element.name == nil
+            or type(element.name) ~= "string"
+            or element.name == ""
+        then
             MCMWarn(0, "Each list_v2 element must be a table with a non-empty 'name' string and an 'enabled' boolean")
             return false
         end

@@ -19,11 +19,15 @@ D.describe("Radio reset visibility", { tags = { "radio_reset_visibility", "clien
             result.SetColor = function() end
             result.SetStyle = function() end
             result.Destroy = function() end
-            function result:Tooltip() return element() end
+            function result:Tooltip()
+                return element()
+            end
             local fakeElement = setmetatable(result, {
                 __index = function(_, key)
                     if type(key) ~= "string" or key:sub(1, 3) ~= "Add" then return nil end
-                    return function() return element({ Image = { Icon = "fake_icon" } }) end
+                    return function()
+                        return element({ Image = { Icon = "fake_icon" } })
+                    end
                 end,
             })
             ---@cast fakeElement RadioResetFakeElement
@@ -36,16 +40,31 @@ D.describe("Radio reset visibility", { tags = { "radio_reset_visibility", "clien
             Default = "first",
             Options = { Choices = { "first", "second" } },
         })
-        setting.GetId = function() return "radio-test" end
-        setting.GetLocaName = function() return "Radio test" end
-        setting.GetType = function() return "radio" end
-        setting.GetOptions = function() return { Choices = { "first", "second" } } end
-        setting.GetDefault = function() return "first" end
-        setting.GetDescription = function() return nil end
-        setting.GetTooltip = function() return nil end
-        setting.GetHandles = function() return {} end
-        local widget = IMGUIWidget:Create(element({ IDContext = "group" }), setting, "first", modUUID,
-            RadioIMGUIWidget)
+        setting.GetId = function()
+            return "radio-test"
+        end
+        setting.GetLocaName = function()
+            return "Radio test"
+        end
+        setting.GetType = function()
+            return "radio"
+        end
+        setting.GetOptions = function()
+            return { Choices = { "first", "second" } }
+        end
+        setting.GetDefault = function()
+            return "first"
+        end
+        setting.GetDescription = function()
+            return nil
+        end
+        setting.GetTooltip = function()
+            return nil
+        end
+        setting.GetHandles = function()
+            return {}
+        end
+        local widget = IMGUIWidget:Create(element({ IDContext = "group" }), setting, "first", modUUID, RadioIMGUIWidget)
         assert(widget)
         ---@cast widget RadioIMGUIWidget
 

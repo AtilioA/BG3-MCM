@@ -14,11 +14,7 @@ FloatUtils.EPSILON = 1e-6
 ---@return boolean
 function FloatUtils.isWithinEpsilon(value, min, max, epsilon)
     epsilon = epsilon or FloatUtils.EPSILON
-    if min ~= nil and value < min - epsilon then
-        return false
-    end
-    if max ~= nil and value > max + epsilon then
-        return false
-    end
+    if min ~= nil and value < min - epsilon then return false end
+    if max ~= nil and value > max + epsilon then return false end
     return true
 end

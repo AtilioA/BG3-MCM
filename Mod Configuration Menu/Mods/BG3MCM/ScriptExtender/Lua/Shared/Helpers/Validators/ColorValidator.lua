@@ -6,14 +6,10 @@ local function validateColorValue(value)
 end
 
 local function validateColorTable(value)
-    if type(value) ~= "table" or #value ~= 4 then
-        return false
-    end
+    if type(value) ~= "table" or #value ~= 4 then return false end
 
     for i = 1, 4 do
-        if not validateColorValue(value[i]) then
-            return false
-        end
+        if not validateColorValue(value[i]) then return false end
     end
 
     return true

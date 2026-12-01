@@ -24,7 +24,7 @@ local ICON_SIZE = 64
 ---@field modUUID string
 NotificationManager = _Class:Create("NotificationManager", nil, {
     IMGUIwindow = nil,
-    notificationSeverity = 'info',
+    notificationSeverity = "info",
     message = "",
     title = "Info",
     options = {
@@ -67,9 +67,7 @@ function NotificationManager:new(id, severity, title, message, options, modUUID)
     -- Preprocess options for validity
     options = NotificationOptions:PreprocessOptions(options)
     local dontShowAgainButton = options.dontShowAgainButton
-    if dontShowAgainButton == nil then
-        dontShowAgainButton = DEFAULT_DONT_SHOW_AGAIN_BUTTON
-    end
+    if dontShowAgainButton == nil then dontShowAgainButton = DEFAULT_DONT_SHOW_AGAIN_BUTTON end
 
     local instance = _MetaClass.New(NotificationManager, {
         id = id,
@@ -81,11 +79,11 @@ function NotificationManager:new(id, severity, title, message, options, modUUID)
             duration = options.duration,
             -- This shouldn't even be needed, but this is Lua after all
             dontShowAgainButton = dontShowAgainButton,
-            dontShowAgainButtonCountdownInSec = options.dontShowAgainButtonCountdownInSec or
-                DEFAULT_DONT_SHOW_AGAIN_BUTTON_COUNTDOWN,
+            dontShowAgainButtonCountdownInSec = options.dontShowAgainButtonCountdownInSec
+                or DEFAULT_DONT_SHOW_AGAIN_BUTTON_COUNTDOWN,
             displayOnceOnly = options.displayOnceOnly,
-            buttons = options.buttons
-        }
+            buttons = options.buttons,
+        },
     })
     instance:InitializeNotificationWindow()
     return instance
@@ -207,9 +205,7 @@ function NotificationManager:StartFadeOutTimer()
         if timePassed >= fadeStartTime then
             local fadeRatio = (notificationDuration - timePassed) / FADE_OUT_DURATION
             self._alpha = fadeRatio > 0 and fadeRatio or 0
-            if self.IMGUIwindow then
-                self.IMGUIwindow:SetStyle("Alpha", self._alpha)
-            end
+            if self.IMGUIwindow then self.IMGUIwindow:SetStyle("Alpha", self._alpha) end
         end
 
         if timePassed >= notificationDuration then
@@ -235,7 +231,6 @@ function NotificationManager:ConfigureWindowStyle()
     self.IMGUIwindow.Visible = true
     self.IMGUIwindow.Open = true
     self.IMGUIwindow.NoCollapse = true
-
 
     self.IMGUIwindow:SetColor("TitleBg", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
     self.IMGUIwindow:SetColor("TitleBgActive", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
@@ -266,9 +261,7 @@ end
 ---@param countdownTimeInSec number? Optional countdown time for the button
 ---@return nil
 function NotificationManager:CreateDontShowAgainButton(countdownTimeInSec)
-    if self.options.dontShowAgainButton ~= true then
-        return
-    end
+    if self.options.dontShowAgainButton ~= true then return end
 
     self.IMGUIwindow:AddDummy(0, 10)
 
@@ -286,9 +279,7 @@ end
 ---@return ExtuiButton button The created button
 function NotificationManager:CreateIMGUIDontShowAgainButton(countdown, label)
     local buttonLabel = label
-    if countdown then
-        buttonLabel = buttonLabel .. " (" .. countdown .. ")"
-    end
+    if countdown then buttonLabel = buttonLabel .. " (" .. countdown .. ")" end
 
     local button = self.IMGUIwindow:AddButton(buttonLabel)
     button.UserData = button.UserData or {}
@@ -349,9 +340,7 @@ function NotificationManager:CreateIMGUINotification(id, severity, title, messag
     end
 
     -- Check if we should show this notification based on preferences
-    if not NotificationPreferences:ShouldShowNotification(id, modUUID) then
-        return nil
-    end
+    if not NotificationPreferences:ShouldShowNotification(id, modUUID) then return nil end
 
     -- Check for existing notification with same title but different message
     local existingNotification = notificationRegistry:FindByTitle(title)
@@ -362,8 +351,13 @@ function NotificationManager:CreateIMGUINotification(id, severity, title, messag
             MCMDebug(2, "Notification with same title but different message found. Using modified title: %s", title)
         else
             -- Exact duplicate found, return the existing one
-            MCMDebug(2, "Notification suppressed - exact duplicate found (ID: %s, Title: %s, Message: %s)", id, title,
-                message)
+            MCMDebug(
+                2,
+                "Notification suppressed - exact duplicate found (ID: %s, Title: %s, Message: %s)",
+                id,
+                title,
+                message
+            )
             return existingNotification
         end
     end
@@ -372,8 +366,13 @@ function NotificationManager:CreateIMGUINotification(id, severity, title, messag
     local newNotification = NotificationManager:new(id, severity, title, message, options, modUUID)
     if newNotification then
         notificationRegistry:Add(newNotification)
-        MCMDebug(3, "Created new notification (ID: %s, Title: %s, Active notifications: %d)", id, title,
-            notificationRegistry:Count())
+        MCMDebug(
+            3,
+            "Created new notification (ID: %s, Title: %s, Active notifications: %d)",
+            id,
+            title,
+            notificationRegistry:Count()
+        )
     end
 
     return newNotification
@@ -395,8 +394,11 @@ function NotificationManager:InjectNotificationManagerToModTable(modUUID)
     end
 
     if modTable.NotificationManager then
-        MCMPrint(1, "NotificationManager already exists in mod table for modUUID: %s. Skipping metatable injection.",
-            modUUID)
+        MCMPrint(
+            1,
+            "NotificationManager already exists in mod table for modUUID: %s. Skipping metatable injection.",
+            modUUID
+        )
         return
     end
 
@@ -415,7 +417,7 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowInfo = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, 'info', title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification(id, "info", title, message, options, modUUID)
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -423,7 +425,7 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowSuccess = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, 'success', title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification(id, "success", title, message, options, modUUID)
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -431,7 +433,7 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowWarning = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, 'warning', title, message, options, modUUID)
+            NotificationManager:CreateIMGUINotification(id, "warning", title, message, options, modUUID)
         end,
         ---@param id string The unique identifier for the notification
         ---@param title string The title of the warning IMGUIwindow
@@ -439,7 +441,7 @@ function NotificationManager:CreateNotificationFunctions(modUUID)
         ---@param options NotificationOptions The options for the warning
         ---@return nil
         ShowError = function(id, title, message, options)
-            NotificationManager:CreateIMGUINotification(id, 'error', title, message, options, modUUID)
-        end
+            NotificationManager:CreateIMGUINotification(id, "error", title, message, options, modUUID)
+        end,
     }
 end

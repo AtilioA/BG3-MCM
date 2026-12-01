@@ -36,11 +36,13 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     ---@param actions KeybindingTestAction[]
     local function RegisterActions(actions)
         KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID] = nil
-        KeybindingsRegistry.RegisterModKeybindings({ {
-            ModUUID = TEST_MOD_UUID,
-            KeybindingSortMode = KeybindingSortMode.DEFAULT,
-            Actions = actions
-        } }, { includeDeveloper = true })
+        KeybindingsRegistry.RegisterModKeybindings({
+            {
+                ModUUID = TEST_MOD_UUID,
+                KeybindingSortMode = KeybindingSortMode.DEFAULT,
+                Actions = actions,
+            },
+        }, { includeDeveloper = true })
     end
 
     ---@param id string
@@ -62,7 +64,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             ShouldTriggerOnKeyUp = true,
             PreventAction = preventAction ~= false,
             Tooltip = "",
-            Description = ""
+            Description = "",
         }
     end
 
@@ -86,12 +88,14 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             Stopped = false,
             prevented = false,
             stopped = false,
-            PreventAction = function(self) self.prevented = true end,
+            PreventAction = function(self)
+                self.prevented = true
+            end,
             ---@param self KeyInputEventStub
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
-            end
+            end,
         }
     end
 
@@ -123,8 +127,12 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         if not ownsInputState then return end
         ownsInputState = false
         local registry = KeybindingsRegistry.GetRegistry()
-        for modUUID in pairs(registry) do registry[modUUID] = nil end
-        for modUUID, actions in pairs(registryBefore) do registry[modUUID] = actions end
+        for modUUID in pairs(registry) do
+            registry[modUUID] = nil
+        end
+        for modUUID, actions in pairs(registryBefore) do
+            registry[modUUID] = actions
+        end
         registryBefore = nil
         KeybindingsRegistry.ResetInputState()
         KeybindingCaptureSession.Reset("reset")
@@ -143,16 +151,18 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     end
 
     D.beforeEach(function(ctx)
-        if KeybindingCaptureSession.IsActive() then
-            ctx.skip("A player capture session is already active")
-        end
+        if KeybindingCaptureSession.IsActive() then ctx.skip("A player capture session is already active") end
         ownsInputState = true
         heldModifiersBefore = InputCallbackManager._HeldModifiers
         InputCallbackManager._HeldModifiers = {}
         local registry = KeybindingsRegistry.GetRegistry()
         registryBefore = {}
-        for modUUID, actions in pairs(registry) do registryBefore[modUUID] = actions end
-        for modUUID in pairs(registry) do registry[modUUID] = nil end
+        for modUUID, actions in pairs(registry) do
+            registryBefore[modUUID] = actions
+        end
+        for modUUID in pairs(registry) do
+            registry[modUUID] = nil
+        end
     end)
 
     D.afterEach(Cleanup)
@@ -161,28 +171,31 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local value = KeybindingsRegistry.CanonicalizeValue({
             Mouse = { Button = 8, ModifierKeys = { "RSHIFT", "LCTRL", "RSHIFT", "NONE" } },
             Enabled = false,
-            AllowConflict = true
+            AllowConflict = true,
         })
 
         D.expect(value).toEqual({
             Mouse = { Button = 8, ModifierKeys = { "LCTRL", "RSHIFT" } },
             Enabled = false,
-            AllowConflict = true
+            AllowConflict = true,
         })
         local emptyInput = {}
         ---@cast emptyInput KeybindingV2Value
         D.expect(KeybindingsRegistry.CanonicalizeValue(emptyInput)).toEqual({
             Keyboard = { Key = "", ModifierKeys = {} },
             Enabled = true,
-            AllowConflict = false
+            AllowConflict = false,
         })
     end)
 
     D.test("does not treat unsupported modifiers as unmodified", function()
-        D.expect(KeybindingManager:AreBindingsEqual(
-            { Key = "A", ModifierKeys = {} },
-            { Key = "A", ModifierKeys = { "LGUI" } }
-        )).toBeFalsy()
+        D.expect(
+            KeybindingManager:AreBindingsEqual(
+                { Key = "A", ModifierKeys = {} },
+                { Key = "A", ModifierKeys = { "LGUI" } }
+            )
+        )
+            .toBeFalsy()
     end)
 
     D.test("adapts no-modifier forms to one empty list", function()
@@ -197,7 +210,6 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         D.expect(rejected).toBeNil()
         D.expect(invalidModifier).toBe("LCTRL_BAD")
     end)
-
 
     D.test("sends complete replacement values to the setting-write boundary", function(ctx)
         RegisterActions({ MouseAction("replace-device", { Button = 8, ModifierKeys = { "LCTRL" } }) })
@@ -215,7 +227,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local mouseValue = {
             Mouse = { Button = 8, ModifierKeys = { "LCTRL" } },
             Enabled = false,
-            AllowConflict = false
+            AllowConflict = false,
         }
         D.expect(KeybindingsRegistry.UpdateBinding(TEST_MOD_UUID, "replace-device", mouseValue, true)).toBe(true)
         D.expect(writes[1].settingId).toBe("replace-device")
@@ -227,7 +239,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local keyboardValue = {
             Keyboard = { Key = "K", ModifierKeys = { "LALT" } },
             Enabled = false,
-            AllowConflict = false
+            AllowConflict = false,
         }
         D.expect(KeybindingsRegistry.UpdateBinding(TEST_MOD_UUID, "replace-device", keyboardValue, true)).toBe(true)
         D.expect(#writes).toBe(2)
@@ -241,7 +253,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "authoritative", {
             Keyboard = { Key = "J", ModifierKeys = { "LSHIFT" } },
             Enabled = true,
-            AllowConflict = false
+            AllowConflict = false,
         })
         D.expect(entry.keyboardBinding).toEqual({ Key = "J", ModifierKeys = { "LSHIFT" } })
         D.expect(entry.mouseBinding).toBeNil()
@@ -251,7 +263,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "authoritative", {
             Mouse = { Button = 6, ModifierKeys = { "LALT" } },
             Enabled = true,
-            AllowConflict = true
+            AllowConflict = true,
         })
         D.expect(entry.keyboardBinding).toBeNil()
         D.expect(entry.mouseBinding).toEqual({ Button = 6, ModifierKeys = { "LALT" } })
@@ -261,7 +273,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "authoritative", {
             Keyboard = { Key = "", ModifierKeys = {} },
             Enabled = true,
-            AllowConflict = false
+            AllowConflict = false,
         })
         D.expect(entry.keyboardBinding).toEqual({ Key = "", ModifierKeys = {} })
         D.expect(entry.mouseBinding).toBeNil()
@@ -287,7 +299,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             modUUID = TEST_MOD_UUID,
             settingId = "rejected-save",
             value = { Mouse = { Button = KeybindingManager.MOUSE_BUTTON_MAX + 1, ModifierKeys = {} } },
-            error = "rejected"
+            error = "rejected",
         })
 
         D.expect(entry.mouseBinding).toEqual({ Button = 7, ModifierKeys = {} })
@@ -305,7 +317,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             settingId = "authoritative-rejection",
             value = { Mouse = { Button = KeybindingManager.MOUSE_BUTTON_MAX + 1, ModifierKeys = {} } },
             oldValue = { Mouse = { Button = 6, ModifierKeys = {} }, Enabled = true, AllowConflict = false },
-            error = "rejected"
+            error = "rejected",
         })
 
         D.expect(entry.mouseBinding).toEqual({ Button = 6, ModifierKeys = {} })
@@ -315,15 +327,27 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     end)
 
     D.test("dispatches raw mouse press and release and prevents both edges", function()
-        RegisterActions({ MouseAction("mouse-dispatch", {
-            Button = 10,
-            ModifierKeys = { "RALT", "RCTRL", "RSHIFT" }
-        }) })
+        RegisterActions({
+            MouseAction("mouse-dispatch", {
+                Button = 10,
+                ModifierKeys = { "RALT", "RCTRL", "RSHIFT" },
+            }),
+        })
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-dispatch", "KeyboardMouse",
-            RecordCallback(calls, "mouse-dispatch", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-dispatch", "KeyboardMouse",
-            RecordCallback(calls, "mouse-dispatch", "KeyUp"), "KeyUp")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-dispatch",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-dispatch", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-dispatch",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-dispatch", "KeyUp"),
+            "KeyUp"
+        )
 
         local press = MouseEvent(true, 10)
         local release = MouseEvent(false, 10)
@@ -345,8 +369,13 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         RegisterActions({ action })
 
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "keyboard-dispatch", "KeyboardMouse",
-            RecordCallback(calls, "keyboard-dispatch", "KeyDown"), "KeyDown")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "keyboard-dispatch",
+            "KeyboardMouse",
+            RecordCallback(calls, "keyboard-dispatch", "KeyDown"),
+            "KeyDown"
+        )
         ---@type KeyInputEventStub
         local event = {
             Key = "k",
@@ -360,12 +389,14 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             Stopped = false,
             prevented = false,
             stopped = false,
-            PreventAction = function(self) self.prevented = true end,
+            PreventAction = function(self)
+                self.prevented = true
+            end,
             ---@param self KeyInputEventStub
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
-            end
+            end,
         }
         KeybindingsRegistry.DispatchKeyboardEvent(event)
 
@@ -393,12 +424,14 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             Stopped = false,
             prevented = false,
             stopped = false,
-            PreventAction = function(self) self.prevented = true end,
+            PreventAction = function(self)
+                self.prevented = true
+            end,
             ---@param self KeyInputEventStub
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
-            end
+            end,
         }
     end
 
@@ -414,8 +447,13 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         RegisterActions({ action })
 
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, id, "KeyboardMouse",
-            RecordCallback(calls, id, "KeyDown"), "KeyDown")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            id,
+            "KeyboardMouse",
+            RecordCallback(calls, id, "KeyDown"),
+            "KeyDown"
+        )
         for _, input in ipairs(events) do
             KeybindingsRegistry.DispatchKeyboardEvent(input)
         end
@@ -487,14 +525,34 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             MouseAction("mouse-mod-noise", { Button = 6, ModifierKeys = { "LCTRL" } }),
         })
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-noise", "KeyboardMouse",
-            RecordCallback(calls, "mouse-noise", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-noise", "KeyboardMouse",
-            RecordCallback(calls, "mouse-noise", "KeyUp"), "KeyUp")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-mod-noise", "KeyboardMouse",
-            RecordCallback(calls, "mouse-mod-noise", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "mouse-mod-noise", "KeyboardMouse",
-            RecordCallback(calls, "mouse-mod-noise", "KeyUp"), "KeyUp")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-noise",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-noise", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-noise",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-noise", "KeyUp"),
+            "KeyUp"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-mod-noise",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-mod-noise", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "mouse-mod-noise",
+            "KeyboardMouse",
+            RecordCallback(calls, "mouse-mod-noise", "KeyUp"),
+            "KeyUp"
+        )
 
         local expected = {}
         local inputs = {
@@ -522,10 +580,20 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     D.test("does not prevent mouse edges when PreventAction is false", function()
         RegisterActions({ MouseAction("observe-mouse", { Button = 9, ModifierKeys = {} }, false, false) })
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "observe-mouse", "KeyboardMouse",
-            RecordCallback(calls, "observe-mouse", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "observe-mouse", "KeyboardMouse",
-            RecordCallback(calls, "observe-mouse", "KeyUp"), "KeyUp")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "observe-mouse",
+            "KeyboardMouse",
+            RecordCallback(calls, "observe-mouse", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "observe-mouse",
+            "KeyboardMouse",
+            RecordCallback(calls, "observe-mouse", "KeyUp"),
+            "KeyUp"
+        )
         local press = MouseEvent(true, 9)
         local release = MouseEvent(false, 9)
 
@@ -545,8 +613,9 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         action.Enabled = false
         RegisterActions({ action })
         local calls = 0
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "disabled-mouse", "KeyboardMouse",
-            function() calls = calls + 1 end)
+        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "disabled-mouse", "KeyboardMouse", function()
+            calls = calls + 1
+        end)
         local press = MouseEvent(true, 9)
         local release = MouseEvent(false, 9)
 
@@ -561,13 +630,23 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     D.test("reports blocked conflicts without calling either action", function(ctx)
         RegisterActions({
             MouseAction("runtime-conflict-one", { Button = 3, ModifierKeys = {} }),
-            MouseAction("runtime-conflict-two", { Button = 3, ModifierKeys = {} })
+            MouseAction("runtime-conflict-two", { Button = 3, ModifierKeys = {} }),
         })
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "runtime-conflict-one", "KeyboardMouse",
-            RecordCallback(calls, "runtime-conflict-one", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "runtime-conflict-two", "KeyboardMouse",
-            RecordCallback(calls, "runtime-conflict-two", "KeyDown"), "KeyDown")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "runtime-conflict-one",
+            "KeyboardMouse",
+            RecordCallback(calls, "runtime-conflict-one", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "runtime-conflict-two",
+            "KeyboardMouse",
+            RecordCallback(calls, "runtime-conflict-two", "KeyDown"),
+            "KeyDown"
+        )
 
         local warnings = {}
         ctx.stub(_G, "MCMWarn", function(_, format, ...)
@@ -584,30 +663,35 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     end)
 
     D.test("compares exact keyboard and mouse identities", function()
-        D.expect(KeybindingManager:AreBindingsEqual(
-            { Button = 5, ModifierKeys = { "LCTRL", "LALT" } },
-            { Button = 5, ModifierKeys = { "LALT", "LCTRL" } }
-        )).toBeTruthy()
-        D.expect(KeybindingManager:AreBindingsEqual(
-            { Button = 5, ModifierKeys = { "LCTRL" } },
-            { Button = 6, ModifierKeys = { "LCTRL" } }
-        )).toBeFalsy()
-        D.expect(KeybindingManager:AreBindingsEqual(
-            { Key = "K", ModifierKeys = {} },
-            { Button = 5, ModifierKeys = {} }
-        )).toBeFalsy()
-        D.expect(KeybindingManager:AreBindingsEqual(
-            { Button = 5, ModifierKeys = { "LCTRL" } },
-            { Button = 5, ModifierKeys = { "LALT" } }
-        )).toBeFalsy()
-        D.expect(KeybindingManager:AreBindingsEqual(nil, { Keyboard = { Key = "", ModifierKeys = {} } }))
-            .toBeTruthy()
+        D.expect(
+            KeybindingManager:AreBindingsEqual(
+                { Button = 5, ModifierKeys = { "LCTRL", "LALT" } },
+                { Button = 5, ModifierKeys = { "LALT", "LCTRL" } }
+            )
+        ).toBeTruthy()
+        D.expect(
+            KeybindingManager:AreBindingsEqual(
+                { Button = 5, ModifierKeys = { "LCTRL" } },
+                { Button = 6, ModifierKeys = { "LCTRL" } }
+            )
+        ).toBeFalsy()
+        D.expect(
+            KeybindingManager:AreBindingsEqual({ Key = "K", ModifierKeys = {} }, { Button = 5, ModifierKeys = {} })
+        )
+            .toBeFalsy()
+        D.expect(
+            KeybindingManager:AreBindingsEqual(
+                { Button = 5, ModifierKeys = { "LCTRL" } },
+                { Button = 5, ModifierKeys = { "LALT" } }
+            )
+        ).toBeFalsy()
+        D.expect(KeybindingManager:AreBindingsEqual(nil, { Keyboard = { Key = "", ModifierKeys = {} } })).toBeTruthy()
     end)
 
     D.test("checks invisible registry bindings for MCM conflicts", function()
         RegisterActions({
             MouseAction("visible-conflict", { Button = 5, ModifierKeys = {} }),
-            MouseAction("hidden-conflict", { Button = 5, ModifierKeys = {} })
+            MouseAction("hidden-conflict", { Button = 5, ModifierKeys = {} }),
         })
         KeybindingsRegistry.GetRegistry()[TEST_MOD_UUID]["hidden-conflict"].visible = false
 
@@ -627,7 +711,9 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     D.test("suppresses unsupported mouse buttons during capture", function()
         local outcome = nil
         local session = KeybindingCaptureSession.Start({
-            OnComplete = function(value) outcome = value end
+            OnComplete = function(value)
+                outcome = value
+            end,
         })
 
         assert(session)
@@ -648,7 +734,9 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         ---@type KeybindingCaptureOutcome?
         local outcome = nil
         local session = KeybindingCaptureSession.Start({
-            OnComplete = function(value) outcome = value end
+            OnComplete = function(value)
+                outcome = value
+            end,
         })
 
         assert(session)
@@ -669,7 +757,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
     D.test("retains the claimed release after selection", function()
         local session = KeybindingCaptureSession.Start({
-            OnComplete = function() end
+            OnComplete = function() end,
         })
 
         assert(session)
@@ -686,7 +774,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         KeybindingsRegistry.ApplyBindingValue(TEST_MOD_UUID, "capture-race", {
             Mouse = { Button = 8, ModifierKeys = {} },
             Enabled = false,
-            AllowConflict = true
+            AllowConflict = true,
         })
 
         local widget = setmetatable({}, { __index = KeybindingV2IMGUIWidget })
@@ -724,12 +812,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             Actions = {},
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
-        widget:StartListeningForInput(
-            captureMod,
-            action,
-            "KeyboardMouse",
-            button
-        )
+        widget:StartListeningForInput(captureMod, action, "KeyboardMouse", button)
         D.expect(KeybindingCaptureSession.IsActive()).toBeTruthy()
         D.expect(capturedSession).Not.toBeNil()
         assert(capturedSession)
@@ -750,15 +833,18 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     end)
 
     D.test("uses shared identity for conflict and default UI comparisons", function()
-        RegisterActions({ MouseAction("identity-conflict", {
-            Button = 5,
-            ModifierKeys = { "LCTRL", "LALT" }
-        }) })
+        RegisterActions({
+            MouseAction("identity-conflict", {
+                Button = 5,
+                ModifierKeys = { "LCTRL", "LALT" },
+            }),
+        })
         local otherAction = { ActionId = "other-action" }
         ---@cast otherAction KeybindingUIAction
         local conflict = KeybindingConflictService:CheckMCMForConflicts(
             { Button = 5, ModifierKeys = { "LALT", "LCTRL" } },
-            otherAction, "other-mod"
+            otherAction,
+            "other-mod"
         )
         D.expect(conflict).toBeTruthy()
         assert(conflict)
@@ -772,7 +858,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             Enabled = true,
             DefaultEnabled = true,
             AllowConflict = false,
-            DefaultAllowConflict = false
+            DefaultAllowConflict = false,
         }
         D.expect(KeybindingV2IMGUIWidget:IsDefaultBinding(action)).toBeTruthy()
         action.DefaultMouseBinding.Button = 6
@@ -782,21 +868,25 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     D.test("normalizes a verified native middle mouse binding", function(ctx)
         ctx.stub(NativeKeybindings, "GetAll", function()
             return {
-                Public = { {
-                    EventName = "NativeMiddleMouse",
-                    Bindings = { {
-                        InputType = "Mouse",
-                        InputId = "middle",
-                        Modifiers = { "LCTRL" }
-                    } }
-                } },
-                Internal = {}
+                Public = {
+                    {
+                        EventName = "NativeMiddleMouse",
+                        Bindings = {
+                            {
+                                InputType = "Mouse",
+                                InputId = "middle",
+                                Modifiers = { "LCTRL" },
+                            },
+                        },
+                    },
+                },
+                Internal = {},
             }
         end)
 
         local conflict = KeybindingConflictService:CheckNativeForConflicts({
             Button = 2,
-            ModifierKeys = { "LCTRL" }
+            ModifierKeys = { "LCTRL" },
         })
 
         D.expect(conflict).toBeTruthy()
@@ -804,15 +894,13 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         D.expect(conflict.ActionName).toBe("NativeMiddleMouse")
         D.expect(KeybindingConflictService:CheckNativeForConflicts({
             Button = 1,
-            ModifierKeys = {}
+            ModifierKeys = {},
         })).toBeNil()
     end)
 
     D.test("uses one lifecycle predicate for input cleanup", function()
-        D.expect(InputCallbackManager.IsInputCleanupGameState(
-            Ext.Enums.ClientGameState.UnloadSession)).toBeTruthy()
-        D.expect(InputCallbackManager.IsInputCleanupGameState(
-            Ext.Enums.ClientGameState.Running)).toBeFalsy()
+        D.expect(InputCallbackManager.IsInputCleanupGameState(Ext.Enums.ClientGameState.UnloadSession)).toBeTruthy()
+        D.expect(InputCallbackManager.IsInputCleanupGameState(Ext.Enums.ClientGameState.Running)).toBeFalsy()
     end)
 
     D.test("resetting input clears held modifiers, capture claims, and pressed callbacks", function()
@@ -820,10 +908,12 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
 
         local downEvents = {}
         local upEvents = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "lifecycle-reset", "KeyboardMouse",
-            function(event) table.insert(downEvents, event) end, "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "lifecycle-reset", "KeyboardMouse",
-            function(event) table.insert(upEvents, event) end, "KeyUp")
+        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "lifecycle-reset", "KeyboardMouse", function(event)
+            table.insert(downEvents, event)
+        end, "KeyDown")
+        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "lifecycle-reset", "KeyboardMouse", function(event)
+            table.insert(upEvents, event)
+        end, "KeyUp")
         KeybindingsRegistry.DispatchMouseEvent(MouseEvent(true, 8), {})
         D.expect(#downEvents).toBe(1)
 
@@ -834,7 +924,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             OnComplete = function(value)
                 completionCount = completionCount + 1
                 outcome = value
-            end
+            end,
         })
         assert(session)
         session:HandleMouseInput(MouseEvent(true, 9))
@@ -859,17 +949,14 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         ctx.stub(MCMAPI, "GetSettingValue", function()
             return {
                 Keyboard = { Key = "K", ModifierKeys = { "LCTRL" } },
-                Mouse = { Button = 0, ModifierKeys = {} }
+                Mouse = { Button = 0, ModifierKeys = {} },
             }
         end)
         local result = KeyPresentationMapping:GetViewKeyForSetting("legacy", TEST_MOD_UUID)
         D.expect(result).toBe("[Left Ctrl] + [K]")
-        D.expect(KeyPresentationMapping:GetKBViewKey({ Key = "K", ModifierKeys = { "NONE", "" } }))
-            .toBe("[K]")
-        D.expect(KeyPresentationMapping:GetMouseViewKey({ Button = 1, ModifierKeys = {} }))
-            .toBe("[Left Mouse Button]")
-        D.expect(KeyPresentationMapping:GetMouseViewKey({ Button = 10, ModifierKeys = {} }))
-            .toBe("[Mouse 10]")
+        D.expect(KeyPresentationMapping:GetKBViewKey({ Key = "K", ModifierKeys = { "NONE", "" } })).toBe("[K]")
+        D.expect(KeyPresentationMapping:GetMouseViewKey({ Button = 1, ModifierKeys = {} })).toBe("[Left Mouse Button]")
+        D.expect(KeyPresentationMapping:GetMouseViewKey({ Button = 10, ModifierKeys = {} })).toBe("[Mouse 10]")
     end)
 
     D.test("registers queued and post-load callbacks on their own input", function(ctx)
@@ -893,15 +980,27 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local subscriptionCalls = ctx.spyOn(subject, "Subscribe")
         local calls = {}
 
-        InputCallbackManager.SetKeybindingCallback(TEST_MOD_UUID, "queued-one",
-            RecordCallback(calls, "queued-one", "KeyDown"), "KeyDown")
-        InputCallbackManager.SetKeybindingCallback(TEST_MOD_UUID, "queued-two",
-            RecordCallback(calls, "queued-two", "KeyDown"), "KeyDown")
+        InputCallbackManager.SetKeybindingCallback(
+            TEST_MOD_UUID,
+            "queued-one",
+            RecordCallback(calls, "queued-one", "KeyDown"),
+            "KeyDown"
+        )
+        InputCallbackManager.SetKeybindingCallback(
+            TEST_MOD_UUID,
+            "queued-two",
+            RecordCallback(calls, "queued-two", "KeyDown"),
+            "KeyDown"
+        )
         D.expect(subscriptionCalls).toHaveBeenCalledTimes(1)
 
         subject:OnNext(true)
-        InputCallbackManager.SetKeybindingCallback(TEST_MOD_UUID, "added-after-load",
-            RecordCallback(calls, "added-after-load", "KeyDown"), "KeyDown")
+        InputCallbackManager.SetKeybindingCallback(
+            TEST_MOD_UUID,
+            "added-after-load",
+            RecordCallback(calls, "added-after-load", "KeyDown"),
+            "KeyDown"
+        )
         D.expect(#InputCallbackManager._PendingKeybindingCallbacks).toBe(0)
         D.expect(InputCallbackManager._KeybindingsLoadedSubscribed).toBeTruthy()
 
@@ -923,17 +1022,37 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local modifiers = { "RALT", "RCTRL", "RSHIFT" }
         RegisterActions({
             MouseAction("first", { Button = 10, ModifierKeys = modifiers }, true),
-            MouseAction("second", { Button = 10, ModifierKeys = modifiers }, false)
+            MouseAction("second", { Button = 10, ModifierKeys = modifiers }, false),
         })
         local calls = {}
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "first", "KeyboardMouse",
-            RecordCallback(calls, "first", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "second", "KeyboardMouse",
-            RecordCallback(calls, "second", "KeyDown"), "KeyDown")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "first", "KeyboardMouse",
-            RecordCallback(calls, "first", "KeyUp"), "KeyUp")
-        KeybindingsRegistry.RegisterCallback(TEST_MOD_UUID, "second", "KeyboardMouse",
-            RecordCallback(calls, "second", "KeyUp"), "KeyUp")
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "first",
+            "KeyboardMouse",
+            RecordCallback(calls, "first", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "second",
+            "KeyboardMouse",
+            RecordCallback(calls, "second", "KeyDown"),
+            "KeyDown"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "first",
+            "KeyboardMouse",
+            RecordCallback(calls, "first", "KeyUp"),
+            "KeyUp"
+        )
+        KeybindingsRegistry.RegisterCallback(
+            TEST_MOD_UUID,
+            "second",
+            "KeyboardMouse",
+            RecordCallback(calls, "second", "KeyUp"),
+            "KeyUp"
+        )
 
         local press = MouseEvent(true, 10)
         local release = MouseEvent(false, 10)

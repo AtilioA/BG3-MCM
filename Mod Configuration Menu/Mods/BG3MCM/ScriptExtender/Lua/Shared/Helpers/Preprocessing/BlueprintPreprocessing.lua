@@ -20,9 +20,7 @@ end
 ---@return boolean True if all elements have valid IDs, false otherwise
 function BlueprintPreprocessing:CheckValidIDs(blueprint)
     local function hasValidID(element)
-        if not element.GetId then
-            return true
-        end
+        if not element.GetId then return true end
 
         local id = element:GetId()
         return type(id) == "string" and id ~= ""
@@ -33,8 +31,10 @@ function BlueprintPreprocessing:CheckValidIDs(blueprint)
     BlueprintShape:ForEachElement(blueprint, function(element)
         if not hasValidID(element) then
             isValid = false
-            MCMWarn(0,
-                "Missing ID in element: " .. (element and element.GetLocaName and element:GetLocaName() or "Unknown"))
+            MCMWarn(
+                0,
+                "Missing ID in element: " .. (element and element.GetLocaName and element:GetLocaName() or "Unknown")
+            )
         end
     end)
 
@@ -53,30 +53,33 @@ function BlueprintPreprocessing:HasIncorrectStructure(blueprint)
 
     --- Check if blueprint does NOT have both tabs and settings
     if hasTabs and hasSettings then
-        MCMWarn(0,
-            "Blueprint for mod '" ..
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Name ..
-            "' has both tabs and settings. Please contact " ..
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            "Blueprint for mod '"
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                .. "' has both tabs and settings. Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return true
     end
 
     if not self:CheckValidIDs(blueprint) then
-        MCMWarn(0,
-            "Missing IDs in blueprint for mod '" ..
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Name ..
-            "'. Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            "Missing IDs in blueprint for mod '"
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                .. "'. Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return true
     end
 
-    if not self:ValidateTabStructure(blueprint:GetTabs()) then
-        return true
-    end
+    if not self:ValidateTabStructure(blueprint:GetTabs()) then return true end
 
     for _, section in ipairs(BlueprintShape:GetSections(blueprint)) do
-        if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then
-            return true
-        end
+        if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then return true end
     end
 
     return false
@@ -85,30 +88,30 @@ end
 ---@param tabs BlueprintTab[]|nil
 ---@return boolean
 function BlueprintPreprocessing:ValidateTabStructure(tabs)
-    if tabs == nil then
-        return true
-    end
+    if tabs == nil then return true end
 
     for _, tab in ipairs(tabs) do
         if tab:GetTabName() == nil or tab:GetTabName() == "" then
-            MCMWarn(0,
-                "Tab '" .. tostring(tab:GetId()) .. "' in mod '" ..
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Name ..
-                "' is missing a tab name. " ..
-                "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+            MCMWarn(
+                0,
+                "Tab '"
+                    .. tostring(tab:GetId())
+                    .. "' in mod '"
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. "' is missing a tab name. "
+                    .. "Please contact "
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. " about this issue."
+            )
             return false
         end
 
         local nestedTabs = BlueprintShape:GetTabs(tab)
 
-        if not self:ValidateTabStructure(nestedTabs) then
-            return false
-        end
+        if not self:ValidateTabStructure(nestedTabs) then return false end
 
         for _, section in ipairs(BlueprintShape:GetSections(tab)) do
-            if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then
-                return false
-            end
+            if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then return false end
         end
     end
 
@@ -123,10 +126,14 @@ function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
     local isValid = true
     BlueprintShape:ForEachTab(blueprint, function(tab)
         if tabIDs[tab:GetId()] then
-            MCMWarn(0,
-                "Duplicate tab ID found in blueprint for mod '" ..
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Name ..
-                "'. Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+            MCMWarn(
+                0,
+                "Duplicate tab ID found in blueprint for mod '"
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. "'. Please contact "
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. " about this issue."
+            )
             isValid = false
             return
         end
@@ -144,10 +151,14 @@ function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
 
     BlueprintShape:ForEachSection(blueprint, function(section)
         if sectionIDs[section:GetId()] then
-            MCMWarn(0,
-                "Duplicate section ID found in blueprint for mod '" ..
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Name ..
-                "'. Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+            MCMWarn(
+                0,
+                "Duplicate section ID found in blueprint for mod '"
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. "'. Please contact "
+                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. " about this issue."
+            )
             isValid = false
             return
         end
@@ -164,16 +175,16 @@ function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
     local isValid = true
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)
-        if setting == nil then
-            return
-        end
+        if setting == nil then return end
 
         if settingIDs[setting:GetId()] then
-            MCMWarn(0,
+            MCMWarn(
+                0,
                 "Duplicate setting ID '%s' found in blueprint for mod '%s'. Please contact %s about this issue.",
                 setting:GetId(),
                 Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Author)
+                Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+            )
             isValid = false
             return
         end
@@ -189,9 +200,7 @@ function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
     local isValid = true
 
     BlueprintShape:ForEachElement(blueprint, function(element, elementType)
-        if elementType == "setting" then
-            return
-        end
+        if elementType == "setting" then return end
 
         local containerIDs = {}
         for _, section in ipairs(BlueprintShape:GetSections(element)) do
@@ -203,11 +212,13 @@ function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
 
         for _, setting in ipairs(BlueprintShape:GetSettings(element)) do
             if containerIDs[setting:GetId()] then
-                MCMWarn(0,
+                MCMWarn(
+                    0,
                     "Setting ID '%s' matches a sibling section or tab ID in blueprint for mod '%s'. Please contact %s about this issue.",
                     setting:GetId(),
                     Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-                    Ext.Mod.GetMod(self.currentmodUUID).Info.Author)
+                    Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                )
                 isValid = false
             end
         end
@@ -219,10 +230,10 @@ end
 --- Verify all IDs in the blueprint are unique
 ---@param blueprint table The blueprint data to verify
 function BlueprintPreprocessing:VerifyIDUniqueness(blueprint)
-    return self:VerifyTabIDUniqueness(blueprint) and
-        self:VerifySectionIDUniqueness(blueprint) and
-        self:VerifySettingIDUniqueness(blueprint) and
-        self:VerifySettingKeyUniqueness(blueprint)
+    return self:VerifyTabIDUniqueness(blueprint)
+        and self:VerifySectionIDUniqueness(blueprint)
+        and self:VerifySettingIDUniqueness(blueprint)
+        and self:VerifySettingKeyUniqueness(blueprint)
 end
 
 --- Validate the setting data in the blueprint (e.g.: ensure that all IDs are unique, default values are valid, etc.)
@@ -232,22 +243,31 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
 
     if BlueprintShape:HasAnySettings(blueprint) then
         BlueprintShape:ForEachSetting(blueprint, function(setting)
-            if not isValid then
-                return
-            end
+            if not isValid then return end
 
             local settingType = setting:GetType()
             if LegacyCompat.CanonicalTypeAliases[settingType] then
                 local canonicalType = LegacyCompat.CanonicalTypeAliases[settingType]
-                MCMWarn(1, "Setting '%s' uses deprecated type '%s'; treating it as '%s'. %s",
-                    setting:GetId(), settingType, canonicalType, contactAuthor(self))
+                MCMWarn(
+                    1,
+                    "Setting '%s' uses deprecated type '%s'; treating it as '%s'. %s",
+                    setting:GetId(),
+                    settingType,
+                    canonicalType,
+                    contactAuthor(self)
+                )
                 setting.Type = canonicalType
                 settingType = canonicalType
             end
 
             if not BlueprintContract.SettingTypes[settingType] and not LegacyCompat.Types[settingType] then
-                MCMWarn(0, "Setting '%s' has unsupported type '%s'; skipping setting validation. %s",
-                    setting:GetId(), tostring(settingType), contactAuthor(self))
+                MCMWarn(
+                    0,
+                    "Setting '%s' has unsupported type '%s'; skipping setting validation. %s",
+                    setting:GetId(),
+                    tostring(settingType),
+                    contactAuthor(self)
+                )
                 return
             end
 
@@ -300,14 +320,10 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
         end)
     end
 
-    if not isValid then
-        return false
-    end
+    if not isValid then return false end
 
     -- Validate VisibleIf for tabs
-    if not self:ValidateTabsVisibleIf(blueprint) then
-        return false
-    end
+    if not self:ValidateTabsVisibleIf(blueprint) then return false end
 
     return isValid
 end
@@ -316,20 +332,21 @@ function BlueprintPreprocessing:ValidateCheckboxSetting(setting)
     local rawOpts = setting:GetOptions()
     local opts = type(rawOpts) == "table" and rawOpts or {}
     if opts["InlineTitle"] ~= nil and type(opts["InlineTitle"]) ~= "boolean" then
-        MCMWarn(0,
-            "Checkbox setting '" ..
-            setting:GetId() ..
-            "' has Options.InlineTitle of type '" ..
-            type(opts["InlineTitle"]) .. "'. It must be a boolean (true/false) if present.")
+        MCMWarn(
+            0,
+            "Checkbox setting '"
+                .. setting:GetId()
+                .. "' has Options.InlineTitle of type '"
+                .. type(opts["InlineTitle"])
+                .. "'. It must be a boolean (true/false) if present."
+        )
     end
     return true
 end
 
 function BlueprintPreprocessing:ValidateListV2Setting(setting)
     local opts = setting:GetOptions()
-    if opts == nil then
-        return true
-    end
+    if opts == nil then return true end
     if type(opts) ~= "table" then
         MCMWarn(0, "Options for list_v2 setting '%s' must be a table.", setting:GetId())
         return false
@@ -346,54 +363,38 @@ function BlueprintPreprocessing:ValidateListV2Setting(setting)
 end
 
 function BlueprintPreprocessing:ValidateEnumSetting(setting)
-    if not self:BlueprintShouldHaveOptionsForEnum(setting) then
-        return false
-    end
+    if not self:BlueprintShouldHaveOptionsForEnum(setting) then return false end
 
-    if not self:BlueprintDynamicFlagForEnumShouldBeBoolean(setting) then
-        return false
-    end
+    if not self:BlueprintDynamicFlagForEnumShouldBeBoolean(setting) then return false end
 
-    if not self:BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting) then
-        return false
-    end
+    if not self:BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting) then return false end
 
     return true
 end
 
 function BlueprintPreprocessing:ValidateRadioSetting(setting)
-    if not self:BlueprintShouldHaveOptionsForRadio(setting) then
-        return false
-    end
+    if not self:BlueprintShouldHaveOptionsForRadio(setting) then return false end
 
-    if not self:BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings(setting) then
-        return false
-    end
+    if not self:BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings(setting) then return false end
 
     return true
 end
 
 function BlueprintPreprocessing:IsSliderSetting(settingType)
-    return settingType == "slider_int" or settingType == "slider_float" or settingType == "drag_float" or
-        settingType == "drag_int"
+    return settingType == "slider_int"
+        or settingType == "slider_float"
+        or settingType == "drag_float"
+        or settingType == "drag_int"
 end
 
 function BlueprintPreprocessing:ValidateSliderSetting(setting)
-    if not self:BlueprintShouldHaveMinAndMaxForSlider(setting) then
-        return false
-    end
+    if not self:BlueprintShouldHaveMinAndMaxForSlider(setting) then return false end
 
-    if not self:BlueprintMinAndMaxForSliderShouldBeNumbers(setting) then
-        return false
-    end
+    if not self:BlueprintMinAndMaxForSliderShouldBeNumbers(setting) then return false end
 
-    if not self:BlueprintMinIsLessThanMaxForSlider(setting) then
-        return false
-    end
+    if not self:BlueprintMinIsLessThanMaxForSlider(setting) then return false end
 
-    if not self:BlueprintStepShouldBeNonZeroNumber(setting) then
-        return false
-    end
+    if not self:BlueprintStepShouldBeNonZeroNumber(setting) then return false end
 
     -- Set default Step values if not provided
     self:SetDefaultStepForSlider(setting)
@@ -405,9 +406,7 @@ end
 ---@param setting BlueprintSetting The setting to set default Step for
 function BlueprintPreprocessing:SetDefaultStepForSlider(setting)
     local opts = setting:GetOptions()
-    if type(opts) ~= "table" then
-        return
-    end
+    if type(opts) ~= "table" then return end
 
     -- Only set default if Step is not already defined
     if opts.Step == nil then
@@ -426,8 +425,10 @@ end
 function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
     local rawOptions = setting:GetOptions()
     if rawOptions ~= nil and type(rawOptions) ~= "table" then
-        MCMWarn(0, "Options for event_button setting '" .. setting:GetId() ..
-            "' must be a table. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Options for event_button setting '" .. setting:GetId() .. "' must be a table. " .. contactAuthor(self)
+        )
         return false
     end
     local options = rawOptions or {}
@@ -435,28 +436,47 @@ function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
     local settingId = setting:GetId()
 
     if options.Cooldown ~= nil and type(options.Cooldown) ~= "number" then
-        MCMWarn(0, "Options.Cooldown for event_button setting '" .. settingId ..
-            "' must be a number. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Options.Cooldown for event_button setting '" .. settingId .. "' must be a number. " .. contactAuthor(self)
+        )
         isValid = false
     end
 
     if options.Icon ~= nil then
         if type(options.Icon) ~= "table" then
-            MCMWarn(0, "Options.Icon for event_button setting '" .. settingId ..
-                "' must be an object with a Name field. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Options.Icon for event_button setting '"
+                    .. settingId
+                    .. "' must be an object with a Name field. "
+                    .. contactAuthor(self)
+            )
             isValid = false
         else
             if type(options.Icon.Name) ~= "string" or options.Icon.Name == "" then
-                MCMWarn(0, "Options.Icon.Name for event_button setting '" .. settingId ..
-                    "' must be a non-empty string. " .. contactAuthor(self))
+                MCMWarn(
+                    0,
+                    "Options.Icon.Name for event_button setting '"
+                        .. settingId
+                        .. "' must be a non-empty string. "
+                        .. contactAuthor(self)
+                )
                 isValid = false
             end
             if options.Icon.Size ~= nil then
-                if type(options.Icon.Size) ~= "table"
+                if
+                    type(options.Icon.Size) ~= "table"
                     or type(options.Icon.Size.Width) ~= "number"
-                    or type(options.Icon.Size.Height) ~= "number" then
-                    MCMWarn(0, "Options.Icon.Size for event_button setting '" .. settingId ..
-                        "' must be a table with numeric Width and Height fields. " .. contactAuthor(self))
+                    or type(options.Icon.Size.Height) ~= "number"
+                then
+                    MCMWarn(
+                        0,
+                        "Options.Icon.Size for event_button setting '"
+                            .. settingId
+                            .. "' must be a table with numeric Width and Height fields. "
+                            .. contactAuthor(self)
+                    )
                     isValid = false
                 end
             end
@@ -465,24 +485,39 @@ function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
 
     if options.Label ~= nil then
         if type(options.Label) ~= "string" or options.Label == "" then
-            MCMWarn(0, "Options.Label for event_button setting '" .. settingId ..
-                "' must be a non-empty string. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Options.Label for event_button setting '"
+                    .. settingId
+                    .. "' must be a non-empty string. "
+                    .. contactAuthor(self)
+            )
             isValid = false
         end
     end
 
     if options.ConfirmDialog ~= nil then
         if type(options.ConfirmDialog) ~= "table" then
-            MCMWarn(0, "Options.ConfirmDialog for event_button setting '" .. settingId ..
-                "' must be a table. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Options.ConfirmDialog for event_button setting '"
+                    .. settingId
+                    .. "' must be a table. "
+                    .. contactAuthor(self)
+            )
             isValid = false
         else
             local dialog = options.ConfirmDialog
             for _, field in ipairs({ "Title", "Message", "ConfirmText", "CancelText" }) do
                 if dialog[field] == nil then
-                    MCMWarn(0, string.format(
-                        "Missing required field 'Options.ConfirmDialog.%s' for event_button setting '%s'. ",
-                        field, settingId) .. contactAuthor(self))
+                    MCMWarn(
+                        0,
+                        string.format(
+                            "Missing required field 'Options.ConfirmDialog.%s' for event_button setting '%s'. ",
+                            field,
+                            settingId
+                        ) .. contactAuthor(self)
+                    )
                     return false
                 end
             end
@@ -491,13 +526,19 @@ function BlueprintPreprocessing:ValidateEventButtonSetting(setting)
                 Title = "string",
                 Message = "string",
                 ConfirmText = "string",
-                CancelText = "string"
+                CancelText = "string",
             }
             for field, expectedType in pairs(validFieldTypes) do
                 if dialog[field] ~= nil and type(dialog[field]) ~= expectedType then
-                    MCMWarn(0, string.format(
-                        "Options.ConfirmDialog.%s for event_button setting '%s' must be a %s. ",
-                        field, settingId, expectedType) .. contactAuthor(self))
+                    MCMWarn(
+                        0,
+                        string.format(
+                            "Options.ConfirmDialog.%s for event_button setting '%s' must be a %s. ",
+                            field,
+                            settingId,
+                            expectedType
+                        ) .. contactAuthor(self)
+                    )
                     isValid = false
                 end
             end
@@ -514,8 +555,15 @@ end
 ---@return boolean True if the option is absent or a boolean
 local function validateKeybindingBooleanOption(self, setting, options, optionKey)
     if options[optionKey] ~= nil and type(options[optionKey]) ~= "boolean" then
-        MCMWarn(0, "Options." .. optionKey .. " for keybinding_v2 setting '" .. setting:GetId() ..
-            "' must be a boolean. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Options."
+                .. optionKey
+                .. " for keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be a boolean. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
@@ -527,57 +575,97 @@ end
 ---@return boolean True if the setting default is valid
 local function validateKeybindingV2Default(self, setting)
     local default = setting.Default
-    if not default or type(default) ~= "table" then
-        return true
-    end
+    if not default or type(default) ~= "table" then return true end
 
-    local hasKeyboard = default.Keyboard and type(default.Keyboard) == "table" and
-        default.Keyboard.Key and default.Keyboard.Key ~= ""
+    local hasKeyboard = default.Keyboard
+        and type(default.Keyboard) == "table"
+        and default.Keyboard.Key
+        and default.Keyboard.Key ~= ""
     if hasKeyboard and KeybindingManager:IsMouseBindingAssigned(default.Mouse) then
-        MCMWarn(0, "Keybinding_v2 setting '" .. setting:GetId() ..
-            "' cannot have both Keyboard and Mouse defaults. Use one or the other. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' cannot have both Keyboard and Mouse defaults. Use one or the other. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     if default.Mouse then
         if type(default.Mouse) ~= "table" then
-            MCMWarn(0, "Default.Mouse for keybinding_v2 setting '" .. setting:GetId() ..
-                "' must be a table. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default.Mouse for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "' must be a table. "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
         if default.Mouse.Button == nil or type(default.Mouse.Button) ~= "number" then
-            MCMWarn(0, "Default.Mouse.Button for keybinding_v2 setting '" .. setting:GetId() ..
-                "' must be a number. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default.Mouse.Button for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "' must be a number. "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
         if default.Mouse.Button ~= math.floor(default.Mouse.Button) then
-            MCMWarn(0, "Default.Mouse.Button for keybinding_v2 setting '" .. setting:GetId() ..
-                "' must be an integer. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default.Mouse.Button for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "' must be an integer. "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
-        if default.Mouse.Button < KeybindingManager.MOUSE_BUTTON_MIN
-            or default.Mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX then
-            MCMWarn(0, "Default.Mouse.Button for keybinding_v2 setting '" .. setting:GetId() ..
-                "' must be between 1 and " .. KeybindingManager.MOUSE_BUTTON_MAX .. ". " .. contactAuthor(self))
+        if
+            default.Mouse.Button < KeybindingManager.MOUSE_BUTTON_MIN
+            or default.Mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX
+        then
+            MCMWarn(
+                0,
+                "Default.Mouse.Button for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "' must be between 1 and "
+                    .. KeybindingManager.MOUSE_BUTTON_MAX
+                    .. ". "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
         if default.Mouse.ModifierKeys ~= nil and type(default.Mouse.ModifierKeys) ~= "table" then
-            MCMWarn(0, "Default.Mouse.ModifierKeys for keybinding_v2 setting '" .. setting:GetId() ..
-                "' must be a table. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default.Mouse.ModifierKeys for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "' must be a table. "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
-        local normalizedModifiers, invalidModifier =
-            KeybindingManager:AdaptModifierKeys(default.Mouse.ModifierKeys)
+        local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(default.Mouse.ModifierKeys)
         if not normalizedModifiers then
-            MCMWarn(0, "Invalid modifier '" .. tostring(invalidModifier) ..
-                "' in Default.Mouse.ModifierKeys for keybinding_v2 setting '" .. setting:GetId() ..
-                "'. Valid modifiers are: " .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ") ..
-                ". " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                "Invalid modifier '"
+                    .. tostring(invalidModifier)
+                    .. "' in Default.Mouse.ModifierKeys for keybinding_v2 setting '"
+                    .. setting:GetId()
+                    .. "'. Valid modifiers are: "
+                    .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
+                    .. ". "
+                    .. contactAuthor(self)
+            )
             return false
         end
         default.Mouse.ModifierKeys = normalizedModifiers
@@ -609,9 +697,7 @@ function BlueprintPreprocessing:ValidateTabsVisibleIf(blueprint)
     local isValid = true
 
     BlueprintShape:ForEachTab(blueprint, function(tab)
-        if not self:ValidateVisibleIf(tab:GetVisibleIf(), blueprint, "Tab", tab:GetId()) then
-            isValid = false
-        end
+        if not self:ValidateVisibleIf(tab:GetVisibleIf(), blueprint, "Tab", tab:GetId()) then isValid = false end
     end)
 
     BlueprintShape:ForEachSection(blueprint, function(section)
@@ -629,9 +715,7 @@ end
 local function collectUnknownKeys(value, allowed)
     local unknown = {}
     for key, _ in pairs(value) do
-        if type(key) ~= "string" or not allowed[key] then
-            table.insert(unknown, tostring(key))
-        end
+        if type(key) ~= "string" or not allowed[key] then table.insert(unknown, tostring(key)) end
     end
     return unknown
 end
@@ -653,49 +737,77 @@ end
 ---@return boolean True if the Conditions array is valid
 local function validateVisibleIfConditions(self, visibleIf, blueprint, elementType, elementId)
     if not visibleIf.Conditions then
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has VisibleIf without Conditions array. " ..
-            contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType .. " '" .. elementId .. "' has VisibleIf without Conditions array. " .. contactAuthor(self)
+        )
         return false
     end
 
     if type(visibleIf.Conditions) ~= "table" then
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has invalid VisibleIf.Conditions (not an array). " ..
-            contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has invalid VisibleIf.Conditions (not an array). "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     if #visibleIf.Conditions == 0 then
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has empty VisibleIf.Conditions array. " ..
-            contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType .. " '" .. elementId .. "' has empty VisibleIf.Conditions array. " .. contactAuthor(self)
+        )
         return false
     end
 
     local conditionCount = 0
     for key, _ in pairs(visibleIf.Conditions) do
         if type(key) ~= "number" or key < 1 or math.floor(key) ~= key then
-            MCMWarn(0, elementType .. " '" .. elementId ..
-                "' has invalid VisibleIf.Conditions (not an array). " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                elementType
+                    .. " '"
+                    .. elementId
+                    .. "' has invalid VisibleIf.Conditions (not an array). "
+                    .. contactAuthor(self)
+            )
             return false
         end
         conditionCount = conditionCount + 1
     end
 
     if conditionCount ~= #visibleIf.Conditions then
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has invalid VisibleIf.Conditions (sparse array). " ..
-            contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has invalid VisibleIf.Conditions (sparse array). "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     local conditionSignatures = {}
     for i, condition in ipairs(visibleIf.Conditions) do
-        if not self:ValidateVisibilityCondition(condition, blueprint, elementType, elementId, i) then
-            return false
-        end
+        if not self:ValidateVisibilityCondition(condition, blueprint, elementType, elementId, i) then return false end
 
         local conditionSignature = buildVisibleIfConditionSignature(condition)
         if conditionSignatures[conditionSignature] then
-            MCMWarn(0, elementType .. " '" .. elementId .. "' has duplicate condition #" .. i ..
-                " in VisibleIf.Conditions. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                elementType
+                    .. " '"
+                    .. elementId
+                    .. "' has duplicate condition #"
+                    .. i
+                    .. " in VisibleIf.Conditions. "
+                    .. contactAuthor(self)
+            )
             return false
         end
 
@@ -713,30 +825,49 @@ end
 ---@return boolean True if the VisibleIf is valid or nil, false otherwise
 function BlueprintPreprocessing:ValidateVisibleIf(visibleIf, blueprint, elementType, elementId)
     -- VisibleIf is optional; empty string is used as the internal "not set" default
-    if visibleIf == nil or visibleIf == "" then
-        return true
-    end
+    if visibleIf == nil or visibleIf == "" then return true end
 
     if type(visibleIf) ~= "table" then
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has invalid VisibleIf (not a table). " ..
-            contactAuthor(self))
+        MCMWarn(0, elementType .. " '" .. elementId .. "' has invalid VisibleIf (not a table). " .. contactAuthor(self))
         return false
     end
 
     for _, invalidGroupKey in ipairs(collectUnknownKeys(visibleIf, BlueprintContract.AllowedKeys.VisibleIf)) do
-        MCMWarn(0, elementType .. " '" .. elementId .. "' has unknown VisibleIf field '" .. invalidGroupKey ..
-            "'. Only 'LogicalOperator' and 'Conditions' are defined in the schema. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has unknown VisibleIf field '"
+                .. invalidGroupKey
+                .. "'. Only 'LogicalOperator' and 'Conditions' are defined in the schema. "
+                .. contactAuthor(self)
+        )
     end
 
     if visibleIf.LogicalOperator ~= nil then
         if type(visibleIf.LogicalOperator) ~= "string" then
-            MCMWarn(0, elementType .. " '" .. elementId ..
-                "' has invalid VisibleIf.LogicalOperator (not a string). " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                elementType
+                    .. " '"
+                    .. elementId
+                    .. "' has invalid VisibleIf.LogicalOperator (not a string). "
+                    .. contactAuthor(self)
+            )
             return false
         end
         if visibleIf.LogicalOperator ~= "and" and visibleIf.LogicalOperator ~= "or" then
-            MCMWarn(0, elementType .. " '" .. elementId .. "' has invalid VisibleIf.LogicalOperator ('" ..
-                visibleIf.LogicalOperator .. "'). Must be 'and' or 'or'. " .. contactAuthor(self))
+            MCMWarn(
+                0,
+                elementType
+                    .. " '"
+                    .. elementId
+                    .. "' has invalid VisibleIf.LogicalOperator ('"
+                    .. visibleIf.LogicalOperator
+                    .. "'). Must be 'and' or 'or'. "
+                    .. contactAuthor(self)
+            )
             return false
         end
     end
@@ -751,36 +882,75 @@ end
 ---@param elementId string The ID of the element being validated
 ---@param conditionIndex number The index of the condition in the array
 ---@return boolean True if the condition is valid, false otherwise
-function BlueprintPreprocessing:ValidateVisibilityCondition(condition, blueprint, elementType, elementId, conditionIndex)
+function BlueprintPreprocessing:ValidateVisibilityCondition(
+    condition,
+    blueprint,
+    elementType,
+    elementId,
+    conditionIndex
+)
     if type(condition) ~= "table" then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has invalid condition #" .. conditionIndex ..
-            " in VisibleIf.Conditions (not a table). " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has invalid condition #"
+                .. conditionIndex
+                .. " in VisibleIf.Conditions (not a table). "
+                .. contactAuthor(self)
+        )
         return false
     end
 
-    for _, invalidConditionKey in ipairs(collectUnknownKeys(condition, BlueprintContract.AllowedKeys.VisibleIfCondition)) do
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " with unknown field '" .. invalidConditionKey .. "'. " ..
-            "Only 'SettingId', 'Operator', and 'ExpectedValue' are defined in the schema. " ..
-            contactAuthor(self))
+    for _, invalidConditionKey in
+        ipairs(collectUnknownKeys(condition, BlueprintContract.AllowedKeys.VisibleIfCondition))
+    do
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " with unknown field '"
+                .. invalidConditionKey
+                .. "'. "
+                .. "Only 'SettingId', 'Operator', and 'ExpectedValue' are defined in the schema. "
+                .. contactAuthor(self)
+        )
     end
 
     -- Validate SettingId
     if not condition.SettingId then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " missing SettingId. " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " missing SettingId. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
     if type(condition.SettingId) ~= "string" or condition.SettingId == "" then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " with invalid SettingId (not a non-empty string). " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " with invalid SettingId (not a non-empty string). "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
@@ -788,55 +958,108 @@ function BlueprintPreprocessing:ValidateVisibilityCondition(condition, blueprint
     local settingExists = BlueprintShape:IsSettingId(blueprint, condition.SettingId)
 
     if not settingExists then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " referencing non-existent SettingId '" .. condition.SettingId .. "'. " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " referencing non-existent SettingId '"
+                .. condition.SettingId
+                .. "'. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
     -- Validate Operator
     if not condition.Operator then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " missing Operator. " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " missing Operator. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
     if type(condition.Operator) ~= "string" then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " with invalid Operator (not a string). " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " with invalid Operator (not a string). "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
     if not BlueprintContract.VisibleIfOperators[condition.Operator] then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " with invalid Operator '" .. condition.Operator .. "'. " ..
-            "Must be one of: ==, !=, >, <, >=, <=. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " with invalid Operator '"
+                .. condition.Operator
+                .. "'. "
+                .. "Must be one of: ==, !=, >, <, >=, <=. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     -- Validate ExpectedValue
     if condition.ExpectedValue == nil then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " missing ExpectedValue. " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " missing ExpectedValue. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
     -- According to schema, ExpectedValue must be string, boolean, or number
     local expectedValueType = type(condition.ExpectedValue)
     if expectedValueType ~= "string" and expectedValueType ~= "boolean" and expectedValueType ~= "number" then
-        MCMWarn(0,
-            elementType .. " '" .. elementId .. "' has VisibleIf condition #" .. conditionIndex ..
-            " with invalid ExpectedValue type ('" .. expectedValueType .. "'). " ..
-            "Must be string, boolean, or number. " ..
-            "Please contact " .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            elementType
+                .. " '"
+                .. elementId
+                .. "' has VisibleIf condition #"
+                .. conditionIndex
+                .. " with invalid ExpectedValue type ('"
+                .. expectedValueType
+                .. "'). "
+                .. "Must be string, boolean, or number. "
+                .. "Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
 
@@ -849,17 +1072,22 @@ end
 ---@param expected string The expected type phrase, such as "a boolean"
 ---@return boolean Always false
 local function warnDefaultType(self, setting, expected)
-    MCMWarn(0, "Default value for setting '" .. setting:GetId() .. "' must be " .. expected .. ". " ..
-        contactAuthor(self))
+    MCMWarn(
+        0,
+        "Default value for setting '" .. setting:GetId() .. "' must be " .. expected .. ". " .. contactAuthor(self)
+    )
     return false
 end
 
 ---@param value unknown
 ---@return boolean
 local function isColorArray(value)
-    return type(value) == "table" and #value == 4
-        and type(value[1]) == "number" and type(value[2]) == "number"
-        and type(value[3]) == "number" and type(value[4]) == "number"
+    return type(value) == "table"
+        and #value == 4
+        and type(value[1]) == "number"
+        and type(value[2]) == "number"
+        and type(value[3]) == "number"
+        and type(value[4]) == "number"
 end
 
 --- Validates the default of a keybinding_v2 setting.
@@ -868,9 +1096,7 @@ end
 ---@return boolean True if the default is valid
 local function validateKeybindingV2DefaultValue(self, setting)
     local default = setting.Default
-    if type(default) ~= "table" then
-        return warnDefaultType(self, setting, "a table")
-    end
+    if type(default) ~= "table" then return warnDefaultType(self, setting, "a table") end
     for _, device in ipairs({ "Keyboard", "Mouse" }) do
         if default[device] ~= nil and type(default[device]) ~= "table" then
             return warnDefaultType(self, setting, "a table with table '" .. device .. "'")
@@ -878,28 +1104,43 @@ local function validateKeybindingV2DefaultValue(self, setting)
     end
 
     if default.Enabled ~= nil and type(default.Enabled) ~= "boolean" then
-        MCMWarn(0, "Default value for 'enabled' in keybinding_v2 setting '" .. setting:GetId() ..
-            "' must be a boolean. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Default value for 'enabled' in keybinding_v2 setting '"
+                .. setting:GetId()
+                .. "' must be a boolean. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     local hasKeyboard = default.Keyboard ~= nil and type(default.Keyboard) == "table"
     local hasMouse = default.Mouse ~= nil and type(default.Mouse) == "table"
     if not hasKeyboard and not hasMouse then
-        MCMWarn(0, "Default value for setting '" .. setting:GetId() ..
-            "' must contain either a 'Keyboard' or 'Mouse' table. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Default value for setting '"
+                .. setting:GetId()
+                .. "' must contain either a 'Keyboard' or 'Mouse' table. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
-    if not hasKeyboard then
-        return true
-    end
+    if not hasKeyboard then return true end
 
     local keyboard = default.Keyboard
     local key = keyboard.Key
     if type(key) ~= "string" or (key ~= "" and not table.contains(SDLKeys.ScanCodes, key)) then
-        MCMWarn(0, "Invalid key '" .. tostring(key) .. "' in Keyboard.Key for setting '" .. setting:GetId() ..
-            "'. Valid keys are: " .. table.concat(SDLKeys.ScanCodes, ", "))
+        MCMWarn(
+            0,
+            "Invalid key '"
+                .. tostring(key)
+                .. "' in Keyboard.Key for setting '"
+                .. setting:GetId()
+                .. "'. Valid keys are: "
+                .. table.concat(SDLKeys.ScanCodes, ", ")
+        )
         return false
     end
 
@@ -910,9 +1151,15 @@ local function validateKeybindingV2DefaultValue(self, setting)
 
     local normalizedModifiers, invalidModifier = KeybindingManager:AdaptModifierKeys(keyboard.ModifierKeys)
     if not normalizedModifiers then
-        MCMWarn(0, "Invalid modifier '" .. tostring(invalidModifier) ..
-            "' in Keyboard.ModifierKeys for setting '" .. setting:GetId() ..
-            "'. Valid modifiers are: " .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", "))
+        MCMWarn(
+            0,
+            "Invalid modifier '"
+                .. tostring(invalidModifier)
+                .. "' in Keyboard.ModifierKeys for setting '"
+                .. setting:GetId()
+                .. "'. Valid modifiers are: "
+                .. table.concat(KeybindingManager.SUPPORTED_MODIFIERS, ", ")
+        )
         return false
     end
     keyboard.ModifierKeys = normalizedModifiers
@@ -938,35 +1185,48 @@ end
 local function validateListV2DefaultValue(self, setting)
     local default = setting.Default
     if type(default) == "table" then
-        if default.elements == nil then
-            default.elements = default.Elements
-        end
-        if default.enabled == nil then
-            default.enabled = default.Enabled
-        end
+        if default.elements == nil then default.elements = default.Elements end
+        if default.enabled == nil then default.enabled = default.Enabled end
         default.Elements = nil
         default.Enabled = nil
         default.enabled = coerceBooleanString(default.enabled)
     end
 
     if type(default) ~= "table" or type(default.elements) ~= "table" or type(default.enabled) ~= "boolean" then
-        MCMWarn(0, "Default value for setting '" .. setting:GetId() ..
-            "' must be a table with boolean 'Enabled' and table 'Elements'. " .. contactAuthor(self))
+        MCMWarn(
+            0,
+            "Default value for setting '"
+                .. setting:GetId()
+                .. "' must be a table with boolean 'Enabled' and table 'Elements'. "
+                .. contactAuthor(self)
+        )
         return false
     end
 
     for _, element in ipairs(default.elements) do
         if type(element) ~= "table" or not element.name or type(element.name) ~= "string" or element.name == "" then
-            MCMWarn(0, "Element " .. Ext.DumpExport(element) .. " for setting '" .. setting:GetId() ..
-                "' must be a table with 'name' as a non-empty string and 'enabled' as a boolean.")
+            MCMWarn(
+                0,
+                "Element "
+                    .. Ext.DumpExport(element)
+                    .. " for setting '"
+                    .. setting:GetId()
+                    .. "' must be a table with 'name' as a non-empty string and 'enabled' as a boolean."
+            )
             return false
         end
         element.enabled = coerceBooleanString(element.enabled)
         if element.enabled == nil then
             element.enabled = true
         elseif type(element.enabled) ~= "boolean" then
-            MCMWarn(0, "Element " .. Ext.DumpExport(element) .. " for setting '" .. setting:GetId() ..
-                "' must be a table with 'name' as a non-empty string and 'enabled' as a boolean.")
+            MCMWarn(
+                0,
+                "Element "
+                    .. Ext.DumpExport(element)
+                    .. " for setting '"
+                    .. setting:GetId()
+                    .. "' must be a table with 'name' as a non-empty string and 'enabled' as a boolean."
+            )
             return false
         end
     end
@@ -991,9 +1251,7 @@ local DelegatedValidators = {
 ---@return boolean True if the default is valid
 function BlueprintPreprocessing:ValidateSettingDefault(setting)
     local settingType = setting.Type
-    if settingType == "event_button" then
-        return true
-    end
+    if settingType == "event_button" then return true end
 
     if setting.Default == nil then
         MCMWarn(0, "Setting '" .. setting:GetId() .. "' is missing a 'Default' value. " .. contactAuthor(self))
@@ -1003,21 +1261,25 @@ function BlueprintPreprocessing:ValidateSettingDefault(setting)
     local default = setting.Default
 
     if settingType == "float" then
-        if type(default) ~= "number" then
-            return warnDefaultType(self, setting, "a number")
-        end
+        if type(default) ~= "number" then return warnDefaultType(self, setting, "a number") end
         if not SettingValidators.float(setting, default) then
-            MCMWarn(0, "Default value for float setting '%s' is outside its optional Min/Max bounds. %s",
-                setting:GetId(), contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default value for float setting '%s' is outside its optional Min/Max bounds. %s",
+                setting:GetId(),
+                contactAuthor(self)
+            )
         end
         return true
     elseif settingType == "color_picker" or settingType == "color_edit" then
-        if not isColorArray(default) then
-            return warnDefaultType(self, setting, "a table of 4 numbers")
-        end
+        if not isColorArray(default) then return warnDefaultType(self, setting, "a table of 4 numbers") end
         if not SettingValidators[settingType](setting, default) then
-            MCMWarn(0, "Default color for setting '%s' has channel(s) outside [0, 1]. %s",
-                setting:GetId(), contactAuthor(self))
+            MCMWarn(
+                0,
+                "Default color for setting '%s' has channel(s) outside [0, 1]. %s",
+                setting:GetId(),
+                contactAuthor(self)
+            )
         end
         return true
     elseif settingType == "list_v2" then
@@ -1026,16 +1288,25 @@ function BlueprintPreprocessing:ValidateSettingDefault(setting)
         return true
     elseif settingType == "keybinding" then
         if not SettingValidators.keybinding(setting, default) then
-            MCMWarn(1, "Legacy keybinding setting '%s' has an invalid default value. %s",
-                setting:GetId(), contactAuthor(self))
+            MCMWarn(
+                1,
+                "Legacy keybinding setting '%s' has an invalid default value. %s",
+                setting:GetId(),
+                contactAuthor(self)
+            )
         end
         return true
     elseif settingType == "keybinding_v2" then
         return validateKeybindingV2DefaultValue(self, setting) and validateKeybindingV2Default(self, setting)
     elseif DelegatedValidators[settingType] then
         if not SettingValidators[settingType](setting, default) then
-            MCMWarn(0, "Invalid default value for %s setting '%s'. %s",
-                settingType, setting:GetId(), contactAuthor(self))
+            MCMWarn(
+                0,
+                "Invalid default value for %s setting '%s'. %s",
+                settingType,
+                setting:GetId(),
+                contactAuthor(self)
+            )
             return false
         end
         return true
@@ -1045,12 +1316,19 @@ function BlueprintPreprocessing:ValidateSettingDefault(setting)
 end
 
 function BlueprintPreprocessing:BlueprintStepShouldBeNonZeroNumber(setting)
-    if type(setting.Options) == "table" and setting.Options.Step ~= nil and (type(setting.Options.Step) ~= "number" or setting.Options.Step == 0) then
-        MCMWarn(0,
-            "Step value for setting '" ..
-            setting:GetId() ..
-            "' must be a non-zero number. Please contact " ..
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author .. " about this issue.")
+    if
+        type(setting.Options) == "table"
+        and setting.Options.Step ~= nil
+        and (type(setting.Options.Step) ~= "number" or setting.Options.Step == 0)
+    then
+        MCMWarn(
+            0,
+            "Step value for setting '"
+                .. setting:GetId()
+                .. "' must be a non-zero number. Please contact "
+                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. " about this issue."
+        )
         return false
     end
     return true
@@ -1062,21 +1340,31 @@ end
 ---@return boolean
 local function checkRequiredOptions(self, setting, label)
     local requiredKeys = BlueprintContract.RequiredOptionsByType[setting:GetType()]
-    if not requiredKeys then
-        return true
-    end
+    if not requiredKeys then return true end
 
     local opts = setting:GetOptions()
     if type(opts) ~= "table" then
-        MCMWarn(0, "%s setting '%s' must have Options (%s) defined. %s",
-            label, setting:GetId(), table.concat(requiredKeys, ", "), contactAuthor(self))
+        MCMWarn(
+            0,
+            "%s setting '%s' must have Options (%s) defined. %s",
+            label,
+            setting:GetId(),
+            table.concat(requiredKeys, ", "),
+            contactAuthor(self)
+        )
         return false
     end
 
     for _, key in ipairs(requiredKeys) do
         if opts[key] == nil then
-            MCMWarn(0, "%s setting '%s' must have 'Options.%s' defined. %s",
-                label, setting:GetId(), key, contactAuthor(self))
+            MCMWarn(
+                0,
+                "%s setting '%s' must have 'Options.%s' defined. %s",
+                label,
+                setting:GetId(),
+                key,
+                contactAuthor(self)
+            )
             return false
         end
     end
@@ -1085,44 +1373,46 @@ local function checkRequiredOptions(self, setting, label)
 end
 
 function BlueprintPreprocessing:BlueprintShouldHaveOptionsForEnum(setting)
-    if not checkRequiredOptions(self, setting, "Enum") then
-        return false
-    end
+    if not checkRequiredOptions(self, setting, "Enum") then return false end
     if type(setting.Options.Choices) ~= "table" then
-        MCMWarn(0,
-            "Enum setting '%s' must have 'Options.Choices' defined. %s",
-            setting:GetId(), contactAuthor(self))
+        MCMWarn(0, "Enum setting '%s' must have 'Options.Choices' defined. %s", setting:GetId(), contactAuthor(self))
         return false
     end
 
     if #setting.Options.Choices == 0 then
         if setting.Options.Dynamic ~= true then
-            MCMWarn(0,
-                "Enum setting '" ..
-                setting:GetId() ..
-                "' has an empty Choices array but Options.Dynamic is not set to true. " ..
-                "If choices will be injected at runtime via MCM.Enum.SetChoices, set Options.Dynamic = true.")
+            MCMWarn(
+                0,
+                "Enum setting '"
+                    .. setting:GetId()
+                    .. "' has an empty Choices array but Options.Dynamic is not set to true. "
+                    .. "If choices will be injected at runtime via MCM.Enum.SetChoices, set Options.Dynamic = true."
+            )
         end
         return true
     end
 
-    if setting.Options.Dynamic == true then
-        return true
-    end
+    if setting.Options.Dynamic == true then return true end
 
     if not table.contains(setting.Options.Choices, setting.Default) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Enum setting '%s' must have a 'Default' value that is one of the 'Options.Choices'. %s",
-            setting:GetId(), contactAuthor(self))
+            setting:GetId(),
+            contactAuthor(self)
+        )
         return false
     end
     return true
 end
 
 function BlueprintPreprocessing:BlueprintDynamicFlagForEnumShouldBeBoolean(setting)
-    if type(setting.Options) == "table" and setting.Options.Dynamic ~= nil and type(setting.Options.Dynamic) ~= "boolean" then
-        MCMWarn(0,
-            "Options.Dynamic for enum setting '" .. setting:GetId() .. "' must be a boolean.")
+    if
+        type(setting.Options) == "table"
+        and setting.Options.Dynamic ~= nil
+        and type(setting.Options.Dynamic) ~= "boolean"
+    then
+        MCMWarn(0, "Options.Dynamic for enum setting '" .. setting:GetId() .. "' must be a boolean.")
         return false
     end
 
@@ -1130,20 +1420,20 @@ function BlueprintPreprocessing:BlueprintDynamicFlagForEnumShouldBeBoolean(setti
 end
 
 function BlueprintPreprocessing:BlueprintShouldHaveOptionsForRadio(setting)
-    if not checkRequiredOptions(self, setting, "Radio") then
-        return false
-    end
+    if not checkRequiredOptions(self, setting, "Radio") then return false end
     if type(setting.Options.Choices) ~= "table" or #setting.Options.Choices == 0 then
-        MCMWarn(0,
-            "Radio setting '" .. setting:GetId() .. "' must have 'Options.Choices' defined.")
+        MCMWarn(0, "Radio setting '" .. setting:GetId() .. "' must have 'Options.Choices' defined.")
         return false
     end
 
     -- Radio choices are static, so the default must be one of them, as with enum settings.
     if not table.contains(setting.Options.Choices, setting.Default) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Radio setting '%s' must have a 'Default' value that is one of the 'Options.Choices'. %s",
-            setting:GetId(), contactAuthor(self))
+            setting:GetId(),
+            contactAuthor(self)
+        )
         return false
     end
 
@@ -1154,8 +1444,7 @@ function BlueprintPreprocessing:BlueprintOptionsForEnumShouldHaveAChoicesArrayOf
     if type(setting.Options) == "table" and type(setting.Options.Choices) == "table" then
         for _, choice in ipairs(setting.Options.Choices) do
             if type(choice) ~= "string" then
-                MCMWarn(0,
-                    "Options.Choices for enum setting '%s' must be an array of strings.", setting:GetId())
+                MCMWarn(0, "Options.Choices for enum setting '%s' must be an array of strings.", setting:GetId())
                 return false
             end
         end
@@ -1165,17 +1454,18 @@ end
 
 function BlueprintPreprocessing:BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings(setting)
     if type(setting.Options) ~= "table" or type(setting.Options.Choices) ~= "table" then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Radio setting '%s' must have 'Options.Choices' defined. Please contact %s about this issue.",
             setting:GetId(),
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author)
+            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+        )
         return false
     end
 
     for _, choice in pairs(setting.Options.Choices) do
         if type(choice) ~= "string" then
-            MCMWarn(0,
-                "Options.Choices for radio setting '%s' must be an array of strings.", setting:GetId())
+            MCMWarn(0, "Options.Choices for radio setting '%s' must be an array of strings.", setting:GetId())
             return false
         end
     end
@@ -1188,9 +1478,11 @@ function BlueprintPreprocessing:BlueprintShouldHaveMinAndMaxForSlider(setting)
 end
 
 function BlueprintPreprocessing:BlueprintMinAndMaxForSliderShouldBeNumbers(setting)
-    if type(setting.Options) == "table" and (type(setting.Options.Min) ~= "number" or type(setting.Options.Max) ~= "number") then
-        MCMWarn(0,
-            "Slider setting '%s' must have 'Options.Min' and 'Options.Max' defined as numbers.", setting:GetId())
+    if
+        type(setting.Options) == "table"
+        and (type(setting.Options.Min) ~= "number" or type(setting.Options.Max) ~= "number")
+    then
+        MCMWarn(0, "Slider setting '%s' must have 'Options.Min' and 'Options.Max' defined as numbers.", setting:GetId())
         return false
     end
     return true
@@ -1225,31 +1517,35 @@ end
 ---@param modUUID string The mod's unique identifier
 function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     self.currentmodUUID = modUUID
-    if not self:HasSchemaVersionsEntry(blueprint) then
-        return
-    end
+    if not self:HasSchemaVersionsEntry(blueprint) then return end
 
     if self:HasIncorrectStructure(blueprint) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Blueprint for mod '%s' has incorrect structure and can't be used. %s",
             Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self))
+            contactAuthor(self)
+        )
         return
     end
 
     if not self:VerifyIDUniqueness(blueprint) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Blueprint for mod '%s' has duplicate IDs and can't be used. %s",
             Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self))
+            contactAuthor(self)
+        )
         return
     end
 
     if not self:ValidateBlueprintSettings(blueprint) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Blueprint for mod '%s' has invalid settings and can't be used. %s",
             Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self))
+            contactAuthor(self)
+        )
         return
     end
 
@@ -1268,16 +1564,20 @@ function BlueprintPreprocessing:SanitizeBlueprints(mods)
             local modName = mod and mod.Info and mod.Info.Name or tostring(modUUID)
             local modAuthor = mod and mod.Info and mod.Info.Author or "the mod author"
             if not ok then
-                MCMWarn(0,
+                MCMWarn(
+                    0,
                     "Blueprint sanitization threw an error for mod %s (%s). Please contact %s about this issue.",
                     modName,
                     tostring(sanitized),
-                    modAuthor)
+                    modAuthor
+                )
             else
-                MCMWarn(0,
+                MCMWarn(
+                    0,
                     "Blueprint validation failed for mod: %s. Please contact %s about this issue.",
                     modName,
-                    modAuthor)
+                    modAuthor
+                )
             end
         end
     end
@@ -1288,16 +1588,20 @@ end
 ---@return boolean True if the data table has a SchemaVersions table and it is valid, false otherwise
 function BlueprintPreprocessing:HasSchemaVersionsEntry(data)
     if not data.SchemaVersion then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "No 'SchemaVersion' section found in data for mod: %s. Please contact %s about this issue.",
             Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author)
+            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+        )
         return false
     elseif type(data.SchemaVersion) ~= "number" then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Invalid 'SchemaVersion' section (not a number) found in data for mod: %s. Please contact %s about this issue.",
             Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author)
+            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+        )
         return false
     end
     return true

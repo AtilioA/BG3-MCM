@@ -20,11 +20,14 @@ function MCMServer:GetAllModSettings(modUUID)
 
     local mod = MCMAPI.mods[modUUID]
     if not mod then
-        MCMWarn(0,
-            "Mod " ..
-            modUUID ..
-            " was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact " ..
-            Ext.Mod.GetMod(modUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            "Mod "
+                .. modUUID
+                .. " was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact "
+                .. Ext.Mod.GetMod(modUUID).Info.Author
+                .. " about this issue."
+        )
         return {}
     end
 
@@ -52,7 +55,7 @@ function MCMServer:SetSettingValue(settingId, value, modUUID)
             settingId = settingId,
             value = oldValue,
             oldValue = oldValue,
-            error = errorMessage
+            error = errorMessage,
         }, true)
         return false
     end
@@ -64,7 +67,7 @@ function MCMServer:SetSettingValue(settingId, value, modUUID)
         modUUID = modUUID,
         settingId = settingId,
         value = value,
-        oldValue = oldValue
+        oldValue = oldValue,
     }, true)
 
     -- Notify other mods
@@ -72,7 +75,7 @@ function MCMServer:SetSettingValue(settingId, value, modUUID)
         modUUID = modUUID,
         settingId = settingId,
         value = value,
-        oldValue = oldValue
+        oldValue = oldValue,
     }, true)
     return true
 end
@@ -84,23 +87,35 @@ function MCMServer:ResetSettingValue(settingId, modUUID)
 
     local blueprint = MCMAPI:GetModBlueprint(modUUID)
     if not blueprint then
-        MCMWarn(0, "Blueprint not found for mod '" .. modUUID .. "'. Please contact " ..
-            Ext.Mod.GetMod(modUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            "Blueprint not found for mod '"
+                .. modUUID
+                .. "'. Please contact "
+                .. Ext.Mod.GetMod(modUUID).Info.Author
+                .. " about this issue."
+        )
         return
     end
 
     local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingId)
     if defaultValue == nil then
-        MCMWarn(0,
-            "Default value for setting '" ..
-            settingId .. "' not found in the blueprint for mod '" .. modUUID .. "'. Please contact " ..
-            Ext.Mod.GetMod(modUUID).Info.Author .. " about this issue.")
+        MCMWarn(
+            0,
+            "Default value for setting '"
+                .. settingId
+                .. "' not found in the blueprint for mod '"
+                .. modUUID
+                .. "'. Please contact "
+                .. Ext.Mod.GetMod(modUUID).Info.Author
+                .. " about this issue."
+        )
     else
         self:SetSettingValue(settingId, defaultValue, modUUID)
         ModEventManager:Emit(EventChannels.MCM_SETTING_RESET, {
             modUUID = modUUID,
             settingId = settingId,
-            defaultValue = defaultValue
+            defaultValue = defaultValue,
         }, true)
     end
 end
@@ -114,11 +129,11 @@ function MCMServer:CreateProfile(profileName)
     if success then
         ModEventManager:Emit(EventChannels.MCM_PROFILE_CREATED, {
             profileName = profileName,
-            newSettings = ModConfig.mods
+            newSettings = ModConfig.mods,
         })
 
         ModEventManager:Emit(EventChannels.MCM_PROFILE_CREATED, {
-            profileName = profileName
+            profileName = profileName,
         })
     end
 
@@ -137,13 +152,13 @@ function MCMServer:SetProfile(profileName)
     if success then
         ModEventManager:Emit(EventChannels.MCM_PROFILE_ACTIVATED, {
             profileName = profileName,
-            newSettings = ModConfig.mods
+            newSettings = ModConfig.mods,
         })
 
         -- Notify other servers about the profile change
         ModEventManager:Emit(EventChannels.MCM_PROFILE_ACTIVATED, {
             fromProfile = ModConfig.profileManager:GetCurrentProfile(),
-            toProfile = profileName
+            toProfile = profileName,
         })
     end
 
@@ -160,12 +175,12 @@ function MCMServer:DeleteProfile(profileName)
     if success then
         ModEventManager:Emit(EventChannels.MCM_PROFILE_DELETED, {
             profileName = profileName,
-            newSettings = ModConfig.mods
+            newSettings = ModConfig.mods,
         })
 
         -- Notify other servers about the profile deletion
         ModEventManager:Emit(EventChannels.MCM_PROFILE_DELETED, {
-            profileName = profileName
+            profileName = profileName,
         })
     end
 
@@ -177,7 +192,7 @@ function MCMServer:LoadAndSendSettings()
     MCMAPI:LoadConfigs()
     local payloadTable = {
         mods = MCMAPI.mods,
-        profiles = MCMAPI.profiles
+        profiles = MCMAPI.profiles,
     }
 
     ChunkedNet.SendJSONToAll(NetChannels.MCM_SERVER_SEND_CONFIGS_TO_CLIENT, payloadTable)
@@ -278,9 +293,7 @@ function MCMServer:GetSettingValue(settingId, modUUID)
         return nil
     end
 
-    if modSettingsTable[settingId] ~= nil then
-        return modSettingsTable[settingId]
-    end
+    if modSettingsTable[settingId] ~= nil then return modSettingsTable[settingId] end
 
     -- No settingId
     MCMAPI:HandleMissingSetting(settingId, modSettingsTable, modUUID)

@@ -20,32 +20,51 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
     D.test("Profile switching preserves cross-branch settings across repeated loads", function(ctx)
         local modUUID = ModuleUUID
         local blueprint = Blueprint:New({
-            ModUUID = modUUID, SchemaVersion = 1,
+            ModUUID = modUUID,
+            SchemaVersion = 1,
             Tabs = {
-                { TabId = "A", TabName = "A", Settings = {
-                    { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } },
-                    { Id = "count", Type = "int", Default = 1 },
-                } },
-                { TabId = "list", TabName = "List", Settings = {
-                    { Id = "enabled", Type = "checkbox", Default = true },
-                } },
+                {
+                    TabId = "A",
+                    TabName = "A",
+                    Settings = {
+                        { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } },
+                        { Id = "count", Type = "int", Default = 1 },
+                    },
+                },
+                {
+                    TabId = "list",
+                    TabName = "List",
+                    Settings = {
+                        { Id = "enabled", Type = "checkbox", Default = true },
+                    },
+                },
             },
         })
         local originalProfile = ModConfig.profileManager
-        ctx.sandbox:TrackRestore(function() ModConfig.profileManager = originalProfile end)
-        local manager = setmetatable({ SelectedProfile = "Home", Profiles = { "Home", "Away" } },
-            { __index = ProfileManager })
+        ctx.sandbox:TrackRestore(function()
+            ModConfig.profileManager = originalProfile
+        end)
+        local manager = setmetatable(
+            { SelectedProfile = "Home", Profiles = { "Home", "Away" } },
+            { __index = ProfileManager }
+        )
         ModConfig.profileManager = manager
         ModConfig.mods = { [modUUID] = { blueprint = blueprint, settingsValues = { enabled = true } } }
-        local files = { ["Away/" .. modUUID] = {
-            A = { list = { enabled = true, elements = { { name = "kept", enabled = false } } }, count = 0 },
-            list = { enabled = false },
-        } }
+        local files = {
+            ["Away/" .. modUUID] = {
+                A = { list = { enabled = true, elements = { { name = "kept", enabled = false } } }, count = 0 },
+                list = { enabled = false },
+            },
+        }
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_, id, profile)
             return (profile or manager.SelectedProfile) .. "/" .. id
         end)
-        ctx.stub(JsonLayer, "LoadJSONFile", function(_, path) return files[path] end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path, value) files[path] = value end)
+        ctx.stub(JsonLayer, "LoadJSONFile", function(_, path)
+            return files[path]
+        end)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path, value)
+            files[path] = value
+        end)
         manager.SaveProfileValuesToConfig = function() end
 
         ---@cast manager ProfileManager
@@ -70,13 +89,20 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
     D.test("Invalid mod is isolated on startup and rejects profile switching", function(ctx)
         local good, bad = "fixture-good", "fixture-bad"
         local function blueprint(id)
-            return Blueprint:New({ ModUUID = id, SchemaVersion = 1,
-                Settings = { { Id = "enabled", Type = "checkbox", Default = true } } })
+            return Blueprint:New({
+                ModUUID = id,
+                SchemaVersion = 1,
+                Settings = { { Id = "enabled", Type = "checkbox", Default = true } },
+            })
         end
         local oldProfile = ModConfig.profileManager
-        ctx.sandbox:TrackRestore(function() ModConfig.profileManager = oldProfile end)
-        local manager = setmetatable({ SelectedProfile = "Home", Profiles = { "Home", "Away" } },
-            { __index = ProfileManager })
+        ctx.sandbox:TrackRestore(function()
+            ModConfig.profileManager = oldProfile
+        end)
+        local manager = setmetatable(
+            { SelectedProfile = "Home", Profiles = { "Home", "Away" } },
+            { __index = ProfileManager }
+        )
         ModConfig.profileManager = manager
         ModConfig.mods = {
             [good] = { blueprint = blueprint(good), settingsValues = { enabled = true } },
@@ -84,7 +110,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         }
         local writes, profileWrites = {}, 0
         local warnings = {}
-        ctx.stub(Mods.BG3MCM, "MCMWarn", function(_, message, ...) warnings[#warnings + 1] = string.format(message, ...) end)
+        ctx.stub(Mods.BG3MCM, "MCMWarn", function(_, message, ...)
+            warnings[#warnings + 1] = string.format(message, ...)
+        end)
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_, id, profile)
             return (profile or manager.SelectedProfile) .. "/" .. id
         end)
@@ -92,8 +120,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             if path:find(bad, 1, true) then return "not a settings table" end
             return { enabled = false }
         end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path) writes[path] = true end)
-        manager.SaveProfileValuesToConfig = function() profileWrites = profileWrites + 1 end
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path)
+            writes[path] = true
+        end)
+        manager.SaveProfileValuesToConfig = function()
+            profileWrites = profileWrites + 1
+        end
 
         ---@cast manager ProfileManager
         D.expect(manager:SetCurrentProfile("Away")).toBe(false)
@@ -120,8 +152,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         })
         ModConfig.mods = { [ModuleUUID] = { blueprint = blueprint } }
         local writes = 0
-        ctx.stub(JsonLayer, "SaveJSONFile", function() writes = writes + 1 end)
-        ctx.stub(LoadedSettingsRepair, "Repair", function() return nil end)
+        ctx.stub(JsonLayer, "SaveJSONFile", function()
+            writes = writes + 1
+        end)
+        ctx.stub(LoadedSettingsRepair, "Repair", function()
+            return nil
+        end)
 
         -- A nil repair result is an error, not a request for defaults.
         local ok, repairError = pcall(function()
@@ -142,8 +178,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                     Name = "Root Setting",
                     Type = "checkbox",
                     Default = true,
-                }
-            }
+                },
+            },
         }
 
         local preprocessedData = DataPreprocessing:PreprocessData(rawData, modUUID)
@@ -156,8 +192,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 blueprint = blueprint,
                 settingsValues = {
                     ["root-setting"] = false,
-                }
-            }
+                },
+            },
         }
 
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_self, _modUUID)
@@ -183,8 +219,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                     Name = "Root Setting",
                     Type = "checkbox",
                     Default = true,
-                }
-            }
+                },
+            },
         }
 
         local preprocessedData = DataPreprocessing:PreprocessData(rawData, modUUID)
@@ -195,8 +231,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         ModConfig.mods = {
             [modUUID] = {
                 blueprint = blueprint,
-                settingsValues = {}
-            }
+                settingsValues = {},
+            },
         }
 
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_self, _modUUID)
@@ -231,12 +267,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                                     Name = "Nested Setting",
                                     Type = "checkbox",
                                     Default = true,
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+                                },
+                            },
+                        },
+                    },
+                },
+            },
         }
 
         local blueprint = Blueprint:New(DataPreprocessing:PreprocessData(rawData, modUUID))
@@ -247,8 +283,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 blueprint = blueprint,
                 settingsValues = {
                     ["nested-setting"] = false,
-                }
-            }
+                },
+            },
         }
 
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_self, _modUUID)
@@ -399,9 +435,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             }
             local realGetMod = Ext.Mod.GetMod
             ctx.stub(Ext.Mod, "GetMod", function(uuid)
-                if uuid == modUUID then
-                    return fixtureMod
-                end
+                if uuid == modUUID then return fixtureMod end
                 return realGetMod(uuid)
             end)
             ctx.stub(Ext.Mod, "GetLoadOrder", function()
@@ -411,9 +445,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 return "DribbleSpec/mcm_params.json"
             end)
             ctx.stub(Mods.BG3MCM, "MCMWarn", function(level, message, ...)
-                if select("#", ...) > 0 then
-                    message = string.format(message, ...)
-                end
+                if select("#", ...) > 0 then message = string.format(message, ...) end
                 table.insert(warnings, { level = level, message = message })
             end)
         end)
@@ -456,12 +488,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             D.expect(ModConfig:GetSettings()[modUUID]).toBeNil()
             local levelZeroMessages = {}
             for _, warning in ipairs(warnings) do
-                if warning.level == 0 then
-                    table.insert(levelZeroMessages, warning.message)
-                end
+                if warning.level == 0 then table.insert(levelZeroMessages, warning.message) end
             end
-            D.expect(levelZeroMessages).toContain("Blueprint validation failed for mod: DribbleSpec Fixture Mod. " ..
-                "Please contact DribbleSpec Fixture Author about this issue.")
+            D.expect(levelZeroMessages).toContain(
+                "Blueprint validation failed for mod: DribbleSpec Fixture Mod. "
+                    .. "Please contact DribbleSpec Fixture Author about this issue."
+            )
         end)
 
         D.test("UpdateAllSettingsForMod stores and saves the new settings", function()
@@ -501,8 +533,8 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             D.expect(warnings).toEqual({
                 {
                     level = 0,
-                    message = "Failed to load MCM blueprint JSON file for mod: DribbleSpec Fixture Mod. " ..
-                        "Blueprint is present but malformed. Please contact DribbleSpec Fixture Author about this issue.",
+                    message = "Failed to load MCM blueprint JSON file for mod: DribbleSpec Fixture Mod. "
+                        .. "Blueprint is present but malformed. Please contact DribbleSpec Fixture Author about this issue.",
                 },
             })
         end)
@@ -517,8 +549,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             D.expect(warnings).toEqual({
                 {
                     level = 0,
-                    message = "An unexpected blueprint error occurred for mod: DribbleSpec Fixture Mod. Please contact " ..
-                        Ext.Mod.GetMod(ModuleUUID).Info.Author .. " about this issue:\nboom",
+                    message = "An unexpected blueprint error occurred for mod: DribbleSpec Fixture Mod. Please contact "
+                        .. Ext.Mod.GetMod(ModuleUUID).Info.Author
+                        .. " about this issue:\nboom",
                 },
             })
         end)
@@ -533,8 +566,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             D.expect(warnings).toEqual({
                 {
                     level = 0,
-                    message = "An unexpected blueprint error occurred for mod: DribbleSpec Fixture Mod. Please contact " ..
-                        Ext.Mod.GetMod(ModuleUUID).Info.Author .. " about this issue.",
+                    message = "An unexpected blueprint error occurred for mod: DribbleSpec Fixture Mod. Please contact "
+                        .. Ext.Mod.GetMod(ModuleUUID).Info.Author
+                        .. " about this issue.",
                 },
             })
         end)
@@ -548,9 +582,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         end)
 
         -- The check logs only on the client.
-        if Ext.IsServer() then
-            return
-        end
+        if Ext.IsServer() then return end
 
         D.describe("MCM dependency check", function()
             local function check(blueprintData)
@@ -571,8 +603,14 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 D.expect(ModConfig.mods[modUUID]).Not.toBeNil()
                 D.expect(#warnings).toBe(1)
                 D.expect(warnings[1].level).toBe(0)
-                D.expect(warnings[1].message:find("Mod 'DribbleSpec Fixture Mod' 1.2.3.4 does not have any dependencies", 1, true))
-                    .Not.toBeNil()
+                D.expect(
+                    warnings[1].message:find(
+                        "Mod 'DribbleSpec Fixture Mod' 1.2.3.4 does not have any dependencies",
+                        1,
+                        true
+                    )
+                ).Not
+                    .toBeNil()
             end)
 
             D.test("warns when the mod has no dependencies", function()
@@ -581,8 +619,14 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 check({})
 
                 D.expect(#warnings).toBe(1)
-                D.expect(warnings[1].message:find("Mod 'DribbleSpec Fixture Mod' 1.2.3.4 does not have any dependencies", 1, true))
-                    .Not.toBeNil()
+                D.expect(
+                    warnings[1].message:find(
+                        "Mod 'DribbleSpec Fixture Mod' 1.2.3.4 does not have any dependencies",
+                        1,
+                        true
+                    )
+                ).Not
+                    .toBeNil()
             end)
 
             D.test("warns when MCM is not a dependency", function()
@@ -591,8 +635,10 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 check({})
 
                 D.expect(#warnings).toBe(1)
-                D.expect(warnings[1].message:find("1.2.3.4 requires MCM but does not have MCM as a dependency", 1, true))
-                    .Not.toBeNil()
+                D.expect(
+                    warnings[1].message:find("1.2.3.4 requires MCM but does not have MCM as a dependency", 1, true)
+                ).Not
+                    .toBeNil()
             end)
 
             D.test("stays quiet when MCM is a dependency", function()

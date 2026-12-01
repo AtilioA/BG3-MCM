@@ -21,9 +21,7 @@ function KeybindingSearchBar:new(onSearchChanged)
 
     -- Setup debounced search
     instance._debounceTimer = VCTimer:Debounce(50, function()
-        if onSearchChanged then
-            onSearchChanged(instance._searchText)
-        end
+        if onSearchChanged then onSearchChanged(instance._searchText) end
         instance.SearchSubject:OnNext(instance._searchText)
     end)
 

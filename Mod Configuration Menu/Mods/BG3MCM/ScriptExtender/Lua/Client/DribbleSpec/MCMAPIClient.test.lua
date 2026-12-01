@@ -48,7 +48,9 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = { [modUUID] = mod }
         ModConfig.mods = { [modUUID] = mod }
         MCMClientState.mods = {}
-        ctx.stub(MCMProxy, "IsMainMenu", function() return true end)
+        ctx.stub(MCMProxy, "IsMainMenu", function()
+            return true
+        end)
         ctx.stub(ModConfig, "SaveSettingsForMod", function() end)
         subscriptionIndex = ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(eventData)
             table.insert(receivedEvents, eventData)
@@ -79,12 +81,22 @@ end)
 D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } }, function()
     D.test("returns receipt and leaves current value for server authority", function(ctx)
         local uuid = TestConstants.ModuleUUIDs[1]
-        local blueprint = Blueprint:New({ ModUUID = uuid, SchemaVersion = 1, Settings = {
-            BlueprintSetting:New({ Id = "list", Type = "list_v2", Default = { enabled = true, elements = { { name = "one", enabled = true } } } }),
-        } })
+        local blueprint = Blueprint:New({
+            ModUUID = uuid,
+            SchemaVersion = 1,
+            Settings = {
+                BlueprintSetting:New({
+                    Id = "list",
+                    Type = "list_v2",
+                    Default = { enabled = true, elements = { { name = "one", enabled = true } } },
+                }),
+            },
+        })
         local current = blueprint:RetrieveDefaultValueForSetting("list")
         local original = MCMAPI.mods
-        ctx.sandbox:TrackRestore(function() MCMAPI.mods = original end)
+        ctx.sandbox:TrackRestore(function()
+            MCMAPI.mods = original
+        end)
         MCMAPI.mods = { [uuid] = { blueprint = blueprint, settingsValues = { list = current } } }
         local sent
         ctx.stub(MCMProxy, "SetSettingValue", function(_, id, value, modUUID, _, emit)
@@ -92,7 +104,10 @@ D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } },
             return { accepted = true }
         end)
         local facade = TableInjector.injectSharedMCMTable({}, uuid)
-        D.expect(facade.List.SetEnabled({ listSettingId = "list", itemName = "one", enabled = false, shouldEmitEvent = true })).toBe(true)
+        D.expect(
+            facade.List.SetEnabled({ listSettingId = "list", itemName = "one", enabled = false, shouldEmitEvent = true })
+        )
+            .toBe(true)
         D.expect(sent.id).toBe("list")
         D.expect(sent.modUUID).toBe(uuid)
         D.expect(sent.emit).toBe(true)

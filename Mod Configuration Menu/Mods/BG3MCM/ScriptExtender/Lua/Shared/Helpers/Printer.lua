@@ -1,8 +1,8 @@
-MCMPrinter = Printer:New { Prefix = "Mod Configuration Menu", ApplyColor = true }
+MCMPrinter = Printer:New({ Prefix = "Mod Configuration Menu", ApplyColor = true })
 
 ---@class MCMPrinter: Printer
 ---@field LogLevels table<string, boolean>
-MCMPrinter = Printer:New {
+MCMPrinter = Printer:New({
     Prefix = "Mod Configuration Menu",
     ApplyColor = true,
     DebugLevel = Config:GetCurrentDebugLevel(),
@@ -10,21 +10,19 @@ MCMPrinter = Printer:New {
         print = true,
         debug = false,
         info = false,
-        warn = true
-    }
-}
+        warn = true,
+    },
+})
 
 -- Update the Printer debug level when the setting is changed
 function Printer:UpdateLogLevels()
-    if not MCMAPI then
-        return
-    end
+    if not MCMAPI then return end
     MCMPrinter.LogLevels = {
         print = MCMAPI:GetSettingValue("log_level_print", ModuleUUID) ~= false, -- Enabled by default (opt-out)
         debug = MCMAPI:GetSettingValue("log_level_debug", ModuleUUID) == true, -- Disabled by default (opt-in)
         info = MCMAPI:GetSettingValue("log_level_info", ModuleUUID) == true,
         warn = MCMAPI:GetSettingValue("log_level_warn", ModuleUUID) ~= false,
-        success = MCMAPI:GetSettingValue("log_level_success", ModuleUUID) ~= false
+        success = MCMAPI:GetSettingValue("log_level_success", ModuleUUID) ~= false,
     }
 end
 
@@ -36,10 +34,8 @@ local function shouldLog(logType)
 end
 
 -- Update the Printer debug level when the setting is changed, since the value is only used during the object's creation
-Ext.ModEvents['BG3MCM'][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Subscribe(function(payload)
-    if not payload or payload.modUUID ~= ModuleUUID or not payload.settingId then
-        return
-    end
+Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Subscribe(function(payload)
+    if not payload or payload.modUUID ~= ModuleUUID or not payload.settingId then return end
 
     if payload.settingId == "debug_level" then
         MCMPrint(0, "Setting debug level to %s", payload.value)

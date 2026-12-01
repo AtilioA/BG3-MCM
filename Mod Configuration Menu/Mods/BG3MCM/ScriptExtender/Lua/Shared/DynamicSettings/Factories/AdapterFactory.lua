@@ -10,14 +10,14 @@ AdapterFactory = {
     StorageType = {
         ModVar = "modvar",
         ModConfig = "modconfig",
-        Json = "json"
+        Json = "json",
     },
     ---@type table<string, IStorageAdapter>
     adapters = {
         ["modvar"] = ModVarAdapter,
         ["modconfig"] = ModConfigAdapter,
-        ["json"] = JsonAdapter
-    }
+        ["json"] = JsonAdapter,
+    },
 }
 
 --- Returns the adapter class (module) for this storage. Errors if none exists.
@@ -27,9 +27,7 @@ function AdapterFactory.GetAdapter(storage)
     if not storage then return nil end
     local typeLower = string.lower(storage)
     local adapter = AdapterFactory.adapters[typeLower]
-    if not adapter then
-        MCMError(0, "AdapterFactory: No adapter registered for storage '%s'", storage)
-    end
+    if not adapter then MCMError(0, "AdapterFactory: No adapter registered for storage '%s'", storage) end
     return adapter
 end
 

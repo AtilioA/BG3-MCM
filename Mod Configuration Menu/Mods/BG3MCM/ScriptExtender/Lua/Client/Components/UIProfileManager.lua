@@ -1,7 +1,6 @@
 -- Profile management UI component that works directly with ProfileService.
 -- "Give someone state and they'll have a bug one day, but teach them how to represent state in two separate locations that have to be kept in sync and they'll have bugs for a lifetime."
 
-
 ---@class UIProfileManager
 UIProfileManager = {}
 
@@ -16,9 +15,7 @@ function UIProfileManager:FindProfileIndex(profile)
     if not profiles then return nil end
 
     for i, name in ipairs(profiles.Profiles) do
-        if name == profile then
-            return i
-        end
+        if name == profile then return i end
     end
     return nil
 end
@@ -30,8 +27,11 @@ local function getDeleteProfileButtonLabel(profile)
     if profile == "Default" then
         return Ext.Loca.GetTranslatedString("hfdf59b69495c4aeca03f38977a00a69d431c")
     else
-        local newString = VCString:InterpolateLocalizedMessage("h75b86690333d4937a1737fe8daddde41ga10", profile,
-            { updateHandle = true })
+        local newString = VCString:InterpolateLocalizedMessage(
+            "h75b86690333d4937a1737fe8daddde41ga10",
+            profile,
+            { updateHandle = true }
+        )
         return newString
     end
 end
@@ -66,9 +66,7 @@ function UIProfileManager:CreateProfileContent()
 
     -- Profile creation section
     local separatorText = Ext.Loca.GetTranslatedString("h5788159872f84825b184d42c1fbd6a216541")
-    if separatorText then
-        profilesGroup:AddSeparatorText(separatorText)
-    end
+    if separatorText then profilesGroup:AddSeparatorText(separatorText) end
 
     local newProfileName = profilesGroup:AddInputText("")
     IMGUIHelpers:ApplyInputStyle(newProfileName, "default")
@@ -135,9 +133,12 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
     profileButton.Disabled = newProfileName.Text == ""
 
     -- Add tooltip to the input field
-    IMGUIHelpers.AddTooltip(profileButton,
-        Ext.Loca.GetTranslatedString("h99661797e4a24133adbec51c43d5af9fbfea") or
-        "Profile names cannot contain: < > : \" / \\ | ? *", ModuleUUID)
+    IMGUIHelpers.AddTooltip(
+        profileButton,
+        Ext.Loca.GetTranslatedString("h99661797e4a24133adbec51c43d5af9fbfea")
+            or 'Profile names cannot contain: < > : " / \\ | ? *',
+        ModuleUUID
+    )
 
     -- Store the original button text for later restoration
     local originalButtonText = profileButton.Label
@@ -185,7 +186,8 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
                 end
 
                 -- Show success feedback
-                profileButton.Label = Ext.Loca.GetTranslatedString("hb7ab5c14941a4ad2937bd55a042659951217") or "Created!"
+                profileButton.Label = Ext.Loca.GetTranslatedString("hb7ab5c14941a4ad2937bd55a042659951217")
+                    or "Created!"
                 profileButton.Disabled = true
                 profileButton:SetColor("Text", Color.NormalizedRGBA(0, 255, 0, 1))
 
@@ -197,8 +199,11 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
             end
         else
             -- Show the error message from the ProfileService
-            showError(errorMessage or Ext.Loca.GetTranslatedString("he60a94339e6f4b75849f0f12b58e1b88d907") or
-                "Creation failed")
+            showError(
+                errorMessage
+                    or Ext.Loca.GetTranslatedString("he60a94339e6f4b75849f0f12b58e1b88d907")
+                    or "Creation failed"
+            )
         end
     end
 

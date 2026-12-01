@@ -1,7 +1,7 @@
 RequireFiles("Client/Helpers/Restoration/", {
     "StateRestorationManager",
     "PageRestorationService",
-    "SubtabRestorationService"
+    "SubtabRestorationService",
 })
 
 -- Initialize the manager with the services

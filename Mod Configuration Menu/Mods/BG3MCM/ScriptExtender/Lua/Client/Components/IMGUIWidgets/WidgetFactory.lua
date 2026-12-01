@@ -9,13 +9,21 @@ local function warnDeprecation(deprecatedSettingType, modUUID, newType)
         if not mod then return MCMWarn(0, "Mod UUID '%s' not found", modUUID) end
         local modInfo = mod.Info
         if not modInfo then return MCMWarn(0, "Mod Info not found for mod UUID '%s'", modUUID) end
-        MCMDeprecation(0,
+        MCMDeprecation(
+            0,
             "Mod '%s' is using deprecated '%s' setting type. Please contact %s to upgrade it to '%s'.",
-            modInfo.Name, deprecatedSettingType, modInfo.Author, newType)
+            modInfo.Name,
+            deprecatedSettingType,
+            modInfo.Author,
+            newType
+        )
     else
-        MCMDeprecation(0,
+        MCMDeprecation(
+            0,
             "Mod is using deprecated '%s' setting type. Please upgrade usage to '%s'.",
-            deprecatedSettingType, newType)
+            deprecatedSettingType,
+            newType
+        )
     end
 
     warnedDeprecation[key] = true
@@ -77,7 +85,7 @@ InputWidgetFactory = {
     event_button = function(group, setting, settingValue, modUUID)
         return IMGUIWidget:Create(group, setting, settingValue, modUUID, EventButtonIMGUIWidget)
     end,
-    default = nil
+    default = nil,
 }
 
 return InputWidgetFactory

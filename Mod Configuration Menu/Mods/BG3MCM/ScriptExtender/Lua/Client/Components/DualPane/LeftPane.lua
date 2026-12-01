@@ -58,7 +58,9 @@ function LeftPane:CreateMenuButton(text, description, uuid, parent)
     button:SetStyle("ButtonTextAlign", 0, 0.5)
     button.IDContext = "MenuButton_" .. text .. "_" .. uuid
     button:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
-    button.OnClick = function() self:OpenFromList(button, uuid) end
+    button.OnClick = function()
+        self:OpenFromList(button, uuid)
+    end
     if description and description ~= "" then
         IMGUIHelpers.AddTooltip(button, description, "MenuButton_" .. text .. "_" .. uuid .. "_TOOLTIP")
     end
@@ -72,26 +74,18 @@ end
 function LeftPane:OpenFromList(button, uuid)
     local changesPage = self.activeUUID ~= uuid
     -- Auto-reattach if mod is currently detached
-    if DualPane.rightPane.detachedWindows[uuid] then
-        DualPane.rightPane:ReattachModGroup(uuid)
-    end
+    if DualPane.rightPane.detachedWindows[uuid] then DualPane.rightPane:ReattachModGroup(uuid) end
     DualPane:SwitchVisibleContent(button, uuid)
     -- Tools such as Hotkeys and Profiles have no entry in self.mods.
-    if not changesPage or uuid == ModuleUUID or not (self.mods and self.mods[uuid]) then
-        return
-    end
+    if not changesPage or uuid == ModuleUUID or not (self.mods and self.mods[uuid]) then return end
     local preferences = self.visibility.preferences
     -- Usage modes reorder at once; RefreshRanks is false for Alphabetical and Manual.
-    if preferences:RecordOpen(uuid) and preferences:RefreshRanks() then
-        self:RebuildModEntries(self.mods)
-    end
+    if preferences:RecordOpen(uuid) and preferences:RefreshRanks() then self:RebuildModEntries(self.mods) end
 end
 
 --- Re-rank when MCM closes or the visibility hotkey hides it.
 function LeftPane:StartRankingSession()
-    if self.visibility.preferences:RefreshRanks() and self.mods then
-        self:RebuildModEntries(self.mods)
-    end
+    if self.visibility.preferences:RefreshRanks() and self.mods then self:RebuildModEntries(self.mods) end
 end
 
 -- Width of the folder name input
@@ -106,8 +100,12 @@ end
 --- Keep the sidebar open while the pointer is on a popup widget; a popup can extend outside the sidebar.
 ---@param widget ExtuiStyledRenderable
 local function holdSidebarWhileHovered(widget)
-    widget.OnHoverEnter = function() holdSidebar("menuRow", true) end
-    widget.OnHoverLeave = function() holdSidebar("menuRow", false) end
+    widget.OnHoverEnter = function()
+        holdSidebar("menuRow", true)
+    end
+    widget.OnHoverLeave = function()
+        holdSidebar("menuRow", false)
+    end
 end
 
 --- A click can close the popup without a hover leave, so the hold also ends with the click.
@@ -151,8 +149,11 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
             selectedFolder = folder
         end
     end
-    local title = popup:AddText(Ext.Loca.GetTranslatedString(folderId and "h24ca58cb5e534e658e3ff773c73b12c4e522" or
-        "h3528e5d91a66432f89f8a43cf3c33feac579"))
+    local title = popup:AddText(
+        Ext.Loca.GetTranslatedString(
+            folderId and "h24ca58cb5e534e658e3ff773c73b12c4e522" or "h3528e5d91a66432f89f8a43cf3c33feac579"
+        )
+    )
     title:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
     popup:AddSeparator()
     popup:AddText(Ext.Loca.GetTranslatedString("h77a53621d61b4a3d92c841adaec0a86be116"))
@@ -160,8 +161,12 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
     input.ItemWidth = FOLDER_NAME_INPUT_WIDTH
     input.EnterReturnsTrue = true
     -- Keep the sidebar open while the player types; the popup can close without an event, so the hold ends with the input focus
-    input.OnActivate = function() holdSidebar("folderName", true) end
-    input.OnDeactivate = function() holdSidebar("folderName", false) end
+    input.OnActivate = function()
+        holdSidebar("folderName", true)
+    end
+    input.OnDeactivate = function()
+        holdSidebar("folderName", false)
+    end
     local errorText = popup:AddText("")
     errorText:SetColor("Text", UIStyle.TextStyles.Error)
     errorText.Visible = false
@@ -201,9 +206,7 @@ end
 ---@return string|nil message
 function LeftPane:SaveFolderName(text, folderId, modUUID, selectedFolder)
     local name = text:gsub("#", ""):match("^%s*(.-)%s*$")
-    if name == "" then
-        return false, Ext.Loca.GetTranslatedString("hc2051a2144174d438a0acb3adf71ff909a10")
-    end
+    if name == "" then return false, Ext.Loca.GetTranslatedString("hc2051a2144174d438a0acb3adf71ff909a10") end
     for _, folder in ipairs((self.resolved or {}).main or {}) do
         if folder.kind == "folder" and folder.id ~= folderId and folder.name:lower() == name:lower() then
             return false, Ext.Loca.GetTranslatedString("h2c86290fc915472a86f8bc681f6b485d253b")
@@ -214,9 +217,7 @@ function LeftPane:SaveFolderName(text, folderId, modUUID, selectedFolder)
         saved = self.visibility:RenameFolder(folderId, name, selectedFolder)
     else
         local id = self.visibility:NextFolderId(self.resolved)
-        if not id then
-            return false, Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd")
-        end
+        if not id then return false, Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd") end
         saved = self.visibility:CreateFolder(id, name, nil, modUUID)
         if saved then
             -- This window may still remember a failed close for a deleted folder that had this ID.
@@ -230,9 +231,7 @@ end
 --- Return the shared right-click menu, emptied
 ---@return ExtuiPopup
 function LeftPane:resetEntryMenu()
-    if not self.modEntryMenu then
-        self.modEntryMenu = addStyledPopup(self.parent, "MCM_ModEntryMenu")
-    end
+    if not self.modEntryMenu then self.modEntryMenu = addStyledPopup(self.parent, "MCM_ModEntryMenu") end
     IMGUIHelpers.DestroyChildren(self.modEntryMenu)
     return self.modEntryMenu
 end
@@ -244,10 +243,14 @@ function LeftPane:FinishModListChange(saved)
         self:RebuildModEntries(self.mods)
         return
     end
-    NotificationManager:CreateIMGUINotification("MCM_ModListSave", "warning",
+    NotificationManager:CreateIMGUINotification(
+        "MCM_ModListSave",
+        "warning",
         Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd"),
         Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),
-        { duration = 5, dontShowAgainButton = false }, ModuleUUID)
+        { duration = 5, dontShowAgainButton = false },
+        ModuleUUID
+    )
 end
 
 ---@param folder ResolvedModListEntry
@@ -272,27 +275,34 @@ function LeftPane:OpenFolderMenu(folder)
         self:FinishModListChange(action())
     end
     if folder.id == "Main" then
-        item(Ext.Loca.GetTranslatedString("h2e65dd988a5e44f38060c645f30dd7c53fa1"),
-            function() self:OpenFolderNamePopup(nil, nil) end)
+        item(Ext.Loca.GetTranslatedString("h2e65dd988a5e44f38060c645f30dd7c53fa1"), function()
+            self:OpenFolderNamePopup(nil, nil)
+        end)
     else
-        item(Ext.Loca.GetTranslatedString("h5387de4db5e84639ba0b992e7358f5de9bb1"),
-            function() self:OpenFolderNamePopup(folder.id, nil) end)
+        item(Ext.Loca.GetTranslatedString("h5387de4db5e84639ba0b992e7358f5de9bb1"), function()
+            self:OpenFolderNamePopup(folder.id, nil)
+        end)
         item(Ext.Loca.GetTranslatedString("hd504cdce3ff34f55a7fc0718b6788648a37e"), function()
             change(function()
                 local ids = {}
-                for _, id in ipairs(folder.members or {}) do table.insert(ids, id) end
+                for _, id in ipairs(folder.members or {}) do
+                    table.insert(ids, id)
+                end
                 local deleted = self.visibility:DeleteFolder(folder.id, ids)
                 if deleted then self.expandedGroups[folder.id] = nil end
                 return deleted
             end)
         end)
         item(
-            Ext.Loca.GetTranslatedString(folder.pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or
-                "h9a9e01f5b3e7445da14639b5f43a0416bf07"), function()
+            Ext.Loca.GetTranslatedString(
+                folder.pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or "h9a9e01f5b3e7445da14639b5f43a0416bf07"
+            ),
+            function()
                 change(function()
                     return self.visibility:SetPinned(folder.id, not folder.pinned, "folder", folder)
                 end)
-            end)
+            end
+        )
     end
     popup:Open()
 end
@@ -308,14 +318,17 @@ function LeftPane:OpenModEntryMenu(modUUID, isHidden)
     self.modEntryMenu:AddSeparator()
     local isDetached = DualPane.rightPane.detachedWindows[modUUID] ~= nil
     self:AddModMenuAction(
-        Ext.Loca.GetTranslatedString(isDetached and "h70c2cfe1a408491b8190b0bdfe7be9eb7116" or
-            "hee272f8489fe4bc7a5591935c5710013efc0"), function()
+        Ext.Loca.GetTranslatedString(
+            isDetached and "h70c2cfe1a408491b8190b0bdfe7be9eb7116" or "hee272f8489fe4bc7a5591935c5710013efc0"
+        ),
+        function()
             if isDetached then
                 DualPane.rightPane:ReattachModGroup(modUUID)
             else
                 DualPane.rightPane:DetachModGroup(modUUID)
             end
-        end)
+        end
+    )
     if modUUID ~= ModuleUUID then
         self.modEntryMenu:AddSeparator()
         self:AddVisibilityAction(modUUID, isHidden)
@@ -347,11 +360,10 @@ function LeftPane:AddVisibilityAction(modUUID, isHidden)
     local targetHidden = not isHidden
     local authorHidden = self.mods[modUUID].blueprint:GetHiddenFromList() == true
     local matchesDefault = targetHidden == authorHidden
-    local label = Ext.Loca.GetTranslatedString(targetHidden and "h31655a10d04449dfb90946ebe22da383f8a2" or
-        "h541de1bd8d8d4be8a188742c9011da27b110")
-    if matchesDefault then
-        label = VCString:InterpolateLocalizedMessage(DEFAULT_SUFFIX_HANDLE, label)
-    end
+    local label = Ext.Loca.GetTranslatedString(
+        targetHidden and "h31655a10d04449dfb90946ebe22da383f8a2" or "h541de1bd8d8d4be8a188742c9011da27b110"
+    )
+    if matchesDefault then label = VCString:InterpolateLocalizedMessage(DEFAULT_SUFFIX_HANDLE, label) end
     self:AddModMenuAction(label, function()
         if matchesDefault then
             return self.visibility:UseDefault(modUUID)
@@ -367,19 +379,13 @@ end
 ---@return string groupId
 function LeftPane:FindModGroup(modUUID)
     for _, entry in ipairs((self.resolved or {}).main or {}) do
-        if entry.id == modUUID then
-            return entry, "Main"
-        end
+        if entry.id == modUUID then return entry, "Main" end
         for _, child in ipairs(entry.items or {}) do
-            if child.id == modUUID then
-                return child, entry.id
-            end
+            if child.id == modUUID then return child, entry.id end
         end
     end
     for _, entry in ipairs((self.resolved or {}).hidden or {}) do
-        if entry.id == modUUID then
-            return entry, "Hidden"
-        end
+        if entry.id == modUUID then return entry, "Hidden" end
     end
     return nil, "Main"
 end
@@ -389,30 +395,37 @@ end
 ---@param isHidden boolean
 function LeftPane:AddOrganizationActions(modUUID, isHidden)
     local current, currentGroup = self:FindModGroup(modUUID)
-    if not current and isHidden then
-        currentGroup = "Hidden"
-    end
+    if not current and isHidden then currentGroup = "Hidden" end
     local pinned = current and current.pinned == true
     self:AddModMenuAction(
-        Ext.Loca.GetTranslatedString(pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or
-            "h9a9e01f5b3e7445da14639b5f43a0416bf07"), function()
+        Ext.Loca.GetTranslatedString(
+            pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or "h9a9e01f5b3e7445da14639b5f43a0416bf07"
+        ),
+        function()
             return self.visibility:SetPinned(modUUID, not pinned)
-        end)
+        end
+    )
     self.modEntryMenu:AddText(Ext.Loca.GetTranslatedString("ha573c62e2a4a4da1889f6c01adcb3d18e044"))
     self:AddModMenuAction(Ext.Loca.GetTranslatedString("hb06aed8109a44f689d9351a1c469d09ae769"), function()
         return self.visibility:SetFolder(modUUID, false)
     end, currentGroup == "Main")
     for _, folder in ipairs((self.resolved or {}).main or {}) do
         if folder.kind == "folder" then
-            self:AddModMenuAction(folder.name .. "##folder_" .. folder.id,
-                function() return self.visibility:SetFolder(modUUID, folder.id, folder) end, currentGroup == folder.id)
+            self:AddModMenuAction(folder.name .. "##folder_" .. folder.id, function()
+                return self.visibility:SetFolder(modUUID, folder.id, folder)
+            end, currentGroup == folder.id)
         end
     end
     self.modEntryMenu:AddBulletText("")
     local newFolder = self.modEntryMenu:AddSelectable(
-        Ext.Loca.GetTranslatedString("h2e65dd988a5e44f38060c645f30dd7c53fa1"), nil, { 0, 28 })
+        Ext.Loca.GetTranslatedString("h2e65dd988a5e44f38060c645f30dd7c53fa1"),
+        nil,
+        { 0, 28 }
+    )
     newFolder.SameLine = true
-    setPopupRowAction(newFolder, function() self:OpenFolderNamePopup(nil, modUUID) end)
+    setPopupRowAction(newFolder, function()
+        self:OpenFolderNamePopup(nil, modUUID)
+    end)
 end
 
 --- Connect a sidebar item to the resolved state at the time of the drop.
@@ -437,9 +450,7 @@ function LeftPane:ConfigureModListDrag(widget, kind, id, groupId)
         end
         widget.OnDragEnd = function()
             holdSidebar("drag", false)
-            if dropTarget and self.listGeneration == generation then
-                dropTarget.Visible = false
-            end
+            if dropTarget and self.listGeneration == generation then dropTarget.Visible = false end
         end
     end
 end
@@ -456,9 +467,7 @@ function LeftPane:ConfigureModListDropTarget(widget, kind, id, groupId, section)
     widget.CanDrag = false
     local generation = self.listGeneration
     widget.OnDragDrop = function(_, source)
-        if source.UserData then
-            self:ApplyModListDrop(widget, source.UserData, generation)
-        end
+        if source.UserData then self:ApplyModListDrop(widget, source.UserData, generation) end
     end
 end
 
@@ -470,7 +479,6 @@ local DROP_REASON_HANDLES = {
     unavailable = "h07852b32f9c54a09a559289344164f8ag006",
     partial = "h07852b32f9c54a09a559289344164f8ag008",
 }
-
 
 --- Fade a border in and out once, unless the list rebuilds first.
 ---@param widget ExtuiStyledRenderable
@@ -505,10 +513,14 @@ end
 ---@param generation integer
 ---@param reason ModListMoveFailure
 function LeftPane:RefuseModListDrop(widget, generation, reason)
-    NotificationManager:CreateIMGUINotification("MCM_ModListDrop", "warning",
+    NotificationManager:CreateIMGUINotification(
+        "MCM_ModListDrop",
+        "warning",
         Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag007"),
         Ext.Loca.GetTranslatedString(DROP_REASON_HANDLES[reason]),
-        { duration = 5, dontShowAgainButton = false }, ModuleUUID)
+        { duration = 5, dontShowAgainButton = false },
+        ModuleUUID
+    )
     self:FlashBorder(widget, UIStyle.TextStyles.Error, generation)
 end
 
@@ -530,9 +542,7 @@ function LeftPane:FindDropEntry(data)
         end
     end
     for _, entry in ipairs(items or {}) do
-        if entry.id == data.id and entry.kind == data.kind then
-            return entry
-        end
+        if entry.id == data.id and entry.kind == data.kind then return entry end
     end
 end
 
@@ -545,9 +555,7 @@ function LeftPane:ApplyModListDrop(widget, source, generation)
     local destinationData = widget.UserData
     local dragged = self:FindDropEntry(source)
     local target = self:FindDropEntry(destinationData)
-    if not dragged or (destinationData.kind ~= "group" and not target) then
-        return
-    end
+    if not dragged or (destinationData.kind ~= "group" and not target) then return end
     local destination = destinationData.group
     -- A mod can enter a folder through its header; a section divider or folder drop reorders in the current group.
     local entersFolder = destinationData.kind == "folder" and dragged.kind == "mod" and not destinationData.section
@@ -560,9 +568,7 @@ function LeftPane:ApplyModListDrop(widget, source, generation)
         return
     end
     local _, reason = self.visibility:Move(dragged, source.group, destination, target, self.resolved)
-    if reason then
-        self:RefuseModListDrop(widget, generation, reason)
-    end
+    if reason then self:RefuseModListDrop(widget, generation, reason) end
     -- Rebuild only for saved layouts, including a partial save; the current settings page stays intact.
     if not reason or reason == "partial" then
         self:RebuildModEntries(self.mods)
@@ -605,8 +611,7 @@ function LeftPane:ResolveModEntries(mods)
     for modUUID, modSettings in pairs(mods) do
         authorDefaults[modUUID] = {
             HiddenFromList = modSettings.blueprint and modSettings.blueprint:GetHiddenFromList(),
-            ListFolder =
-                modSettings.blueprint and modSettings.blueprint:GetListFolder()
+            ListFolder = modSettings.blueprint and modSettings.blueprint:GetListFolder(),
         }
     end
     local entries = {}
@@ -620,9 +625,7 @@ end
 ---@param mods table<string, ModSettings>
 ---@return table<string, boolean> createdUUIDs
 function LeftPane:RebuildModEntries(mods)
-    if not self.modEntriesGroup then
-        self.modEntriesGroup = self.parent:AddGroup("MCM_ModEntries")
-    end
+    if not self.modEntriesGroup then self.modEntriesGroup = self.parent:AddGroup("MCM_ModEntries") end
     local result = self:ResolveModEntries(mods)
     self.listGeneration = (self.listGeneration or 0) + 1
     IMGUIHelpers.DestroyChildren(self.modEntriesGroup)
@@ -639,9 +642,7 @@ function LeftPane:RebuildModEntries(mods)
     self:RenderModListItems(self.modEntriesGroup, result.main, "Main", false, createdUUIDs)
     self:RenderHiddenGroup(result.hidden, createdUUIDs)
     self:CreateBlankSpaceMenuTarget()
-    if self.activeUUID then
-        self:SetActiveItem(self.activeUUID)
-    end
+    if self.activeUUID then self:SetActiveItem(self.activeUUID) end
     return createdUUIDs
 end
 
@@ -651,9 +652,7 @@ end
 ---@return boolean
 function LeftPane:isGroupExpanded(id)
     local current = self.expandedGroups[id]
-    if current ~= nil or id == "Hidden" then
-        return current == true
-    end
+    if current ~= nil or id == "Hidden" then return current == true end
     return self.visibility.preferences:IsFolderExpanded(id)
 end
 
@@ -678,9 +677,7 @@ function LeftPane:RenderModListGroup(id, label, items, hidden, createdUUIDs)
     local header = self.modEntriesGroup:AddTree(label)
     header.CollapsingHeader = true
     local expanded = self:isGroupExpanded(id)
-    if expanded then
-        header:SetStyle("ItemSpacing", 8, 2)
-    end
+    if expanded then header:SetStyle("ItemSpacing", 8, 2) end
     local box = self.modEntriesGroup:AddTable("MCM_Group_" .. id, 1)
     box.BordersOuter = true
     box.RowBg = true
@@ -701,9 +698,7 @@ function LeftPane:RenderModListGroup(id, label, items, hidden, createdUUIDs)
         self:RebuildModEntries(self.mods)
     end
     local cell = box:AddRow():AddCell()
-    if not hidden and #items == 0 then
-        self:CreateEmptyFolderDropTarget(cell, id)
-    end
+    if not hidden and #items == 0 then self:CreateEmptyFolderDropTarget(cell, id) end
     self:RenderModListItems(cell, items, id, hidden, createdUUIDs)
     self:CreateMainDropTarget(id)
     if id == self.newFolderId then
@@ -718,8 +713,8 @@ end
 ---@param folderId string
 function LeftPane:CreateEmptyFolderDropTarget(cell, folderId)
     -- Selectable uses zero for available width; negative widths collapse its hit area.
-    local target = cell:AddSelectable(Ext.Loca.GetTranslatedString("hb54d982efdb448d18ff18a5930b68857g892"), nil,
-        { 0, 50 })
+    local target =
+        cell:AddSelectable(Ext.Loca.GetTranslatedString("hb54d982efdb448d18ff18a5930b68857g892"), nil, { 0, 50 })
     target.IDContext = "MCM_EmptyFolder_" .. folderId
     target:SetColor("Text", UIStyle.TextStyles.SettingDescription)
     self:ConfigureModListDropTarget(target, "group", folderId, folderId)
@@ -729,8 +724,8 @@ end
 ---@param container ExtuiTreeParent
 ---@return ExtuiSeparatorText pinnedHeader
 local function addPinnedHeader(container)
-    local pinnedHeader = container:AddSeparatorText(Ext.Loca.GetTranslatedString(
-        "h3cccb7751f1e4b80955f55634c6a55fc524c"))
+    local pinnedHeader =
+        container:AddSeparatorText(Ext.Loca.GetTranslatedString("h3cccb7751f1e4b80955f55634c6a55fc524c"))
     pinnedHeader.PositionOffset = { 0, -1 }
     pinnedHeader:SetColor("Separator", UIStyle.UnofficialColors.PinnedHeaderSeparator)
     pinnedHeader:SetStyle("SeparatorTextBorderSize", 1)
@@ -751,10 +746,17 @@ function LeftPane:RenderModListItems(container, items, groupId, hidden, createdU
             self:ConfigureModListDropTarget(addPinnedHeader(container), item.kind, item.id, groupId, true)
         end
         if item.kind == "folder" then
-            local header = self:RenderModListGroup(item.id, item.name:gsub("#", "") .. "##folder_" .. item.id,
-                item.items, false, createdUUIDs)
+            local header = self:RenderModListGroup(
+                item.id,
+                item.name:gsub("#", "") .. "##folder_" .. item.id,
+                item.items,
+                false,
+                createdUUIDs
+            )
             self:ConfigureModListDrag(header, "folder", item.id, groupId)
-            header.OnRightClick = function() self:OpenFolderMenu(item) end
+            header.OnRightClick = function()
+                self:OpenFolderMenu(item)
+            end
         else
             self:createModEntries({ item.id }, container, hidden, createdUUIDs, groupId)
         end
@@ -786,8 +788,13 @@ end
 function LeftPane:RenderHiddenGroup(items, createdUUIDs)
     if #items > 0 then
         self.modEntriesGroup:AddSeparator()
-        self.hiddenModsHeader = self:RenderModListGroup("Hidden", VCString:InterpolateLocalizedMessage(
-            "h31b35bbef8544e26b213f5a93c926ecc7865", #items), items, true, createdUUIDs)
+        self.hiddenModsHeader = self:RenderModListGroup(
+            "Hidden",
+            VCString:InterpolateLocalizedMessage("h31b35bbef8544e26b213f5a93c926ecc7865", #items),
+            items,
+            true,
+            createdUUIDs
+        )
         self:ConfigureModListDrag(self.hiddenModsHeader, "group", "Hidden", "Hidden")
     else
         self.expandedGroups.Hidden = false
@@ -802,8 +809,11 @@ function LeftPane:CreateBlankSpaceMenuTarget()
     blank:SetColor("ButtonHovered", { 0, 0, 0, 0 })
     blank:SetColor("ButtonActive", { 0, 0, 0, 0 })
     blank.OnRightClick = function()
-        self:OpenFolderMenu(
-            { kind = "folder", id = "Main", name = Ext.Loca.GetTranslatedString("hb06aed8109a44f689d9351a1c469d09ae769") })
+        self:OpenFolderMenu({
+            kind = "folder",
+            id = "Main",
+            name = Ext.Loca.GetTranslatedString("hb06aed8109a44f689d9351a1c469d09ae769"),
+        })
     end
 end
 
@@ -812,19 +822,13 @@ end
 ---@param uuid string
 ---@return nil
 local function applyActiveState(entry, uuid)
-    if not entry.UserData then
-        entry.UserData = {}
-    end
-    if entry.IDContext and entry.IDContext:sub(- #uuid) == uuid then
-        if not entry.UserData.originalText then
-            entry.UserData.originalText = entry.Label
-        end
+    if not entry.UserData then entry.UserData = {} end
+    if entry.IDContext and entry.IDContext:sub(-#uuid) == uuid then
+        if not entry.UserData.originalText then entry.UserData.originalText = entry.Label end
         entry.Label = "> " .. entry.UserData.originalText
         entry:SetColor("Button", UIStyle.Colors["ButtonActive"])
     else
-        if entry.UserData.originalText then
-            entry.Label = entry.UserData.originalText
-        end
+        if entry.UserData.originalText then entry.Label = entry.UserData.originalText end
         entry:SetColor("Button", UIStyle.Colors["Button"])
     end
 end
@@ -833,9 +837,7 @@ end
 function LeftPane:SetActiveItem(uuid)
     self.activeUUID = uuid
     for _, child in ipairs(self.parent.Children or {}) do
-        if child ~= self.modEntriesGroup and child ~= self.modEntryMenu then
-            applyActiveState(child, uuid)
-        end
+        if child ~= self.modEntriesGroup and child ~= self.modEntryMenu then applyActiveState(child, uuid) end
     end
     for _, button in pairs(self.entryButtons or {}) do
         applyActiveState(button, uuid)

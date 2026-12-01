@@ -11,8 +11,11 @@ KeybindingConflictService = _Class:Create("KeybindingConflictService", nil)
 ---@param nativeData? NativeKeybindingsResult Shared catalog for one table refresh; fetched when nil
 ---@return table|nil
 function KeybindingConflictService:CheckForConflicts(keybinding, currentMod, currentAction, inputType, nativeData)
-    if inputType ~= "KeyboardMouse" or currentAction.AllowConflict
-        or not KeybindingManager:GetActiveV2Binding(keybinding) then
+    if
+        inputType ~= "KeyboardMouse"
+        or currentAction.AllowConflict
+        or not KeybindingManager:GetActiveV2Binding(keybinding)
+    then
         return nil
     end
     return self:CheckMCMForConflicts(keybinding, currentAction, currentMod and currentMod.ModUUID)
@@ -31,11 +34,13 @@ function KeybindingConflictService:CheckMCMForConflicts(keybinding, currentActio
             if actionId ~= "_keybindingSortMode" then
                 local actionBinding = KeybindingManager:GetActiveV2Binding({
                     Mouse = action.mouseBinding,
-                    Keyboard = action.keyboardBinding
+                    Keyboard = action.keyboardBinding,
                 })
-                if not (modUUID == currentModUUID and actionId == currentAction.ActionId)
+                if
+                    not (modUUID == currentModUUID and actionId == currentAction.ActionId)
                     and action.allowConflict ~= true
-                    and KeybindingManager:AreBindingsEqual(keybinding, actionBinding) then
+                    and KeybindingManager:AreBindingsEqual(keybinding, actionBinding)
+                then
                     return { ActionName = action.actionName, Keybinding = actionBinding }
                 end
             end
@@ -57,11 +62,15 @@ function KeybindingConflictService:CheckNativeForConflicts(keybinding, nativeDat
         for _, binding in ipairs(nativeAction.Bindings or {}) do
             local transformed = nil
             if active.Key and binding.InputType == "Keyboard" then
-                transformed = { Key = tostring(binding.InputId), ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
+                transformed = {
+                    Key = tostring(binding.InputId),
+                    ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
+                }
             elseif active.Button and binding.InputType == "Mouse" then
                 local button = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
                 if button then
-                    transformed = { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
+                    transformed =
+                        { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
                 end
             end
 

@@ -46,16 +46,12 @@ function VisibilityManager.evaluateGroup(modUUID, conditionGroup)
 
     if logicalOp == "and" then
         for _, cond in ipairs(conditions) do
-            if not VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond) then
-                return false
-            end
+            if not VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond) then return false end
         end
         return true
     elseif logicalOp == "or" then
         for _, cond in ipairs(conditions) do
-            if VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond) then
-                return true
-            end
+            if VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond) then return true end
         end
         return false
     else
@@ -73,7 +69,13 @@ end
 function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond)
     local currentValue = MCMRendering:GetClientStateValue(cond.SettingId, modUUID)
     if currentValue == nil then
-        MCMWarn(0, "Missing value for setting '%s' required for visibility condition in mod '%s'. Please contact %s.", cond.SettingId, modName, modAuthor)
+        MCMWarn(
+            0,
+            "Missing value for setting '%s' required for visibility condition in mod '%s'. Please contact %s.",
+            cond.SettingId,
+            modName,
+            modAuthor
+        )
         return false
     end
 
@@ -86,7 +88,13 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
         local numCurrent = tonumber(currentValue)
         local numExpected = tonumber(cond.ExpectedValue)
         if numCurrent == nil or numExpected == nil then
-            MCMWarn(0, "Non-numeric value encountered for numeric comparison in setting '%s' in mod '%s'. Please contact %s.", cond.SettingId, modName, modAuthor)
+            MCMWarn(
+                0,
+                "Non-numeric value encountered for numeric comparison in setting '%s' in mod '%s'. Please contact %s.",
+                cond.SettingId,
+                modName,
+                modAuthor
+            )
             return false
         end
         if op == ">" then
@@ -100,9 +108,18 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
         end
         return false
     else
-        MCMWarn(0, "Invalid comparison operator: '" .. op ..
-            "' for mod '" .. modName .. "' in setting '" .. cond.SettingId ..
-            "'. Please contact " .. modAuthor .. ".")
+        MCMWarn(
+            0,
+            "Invalid comparison operator: '"
+                .. op
+                .. "' for mod '"
+                .. modName
+                .. "' in setting '"
+                .. cond.SettingId
+                .. "'. Please contact "
+                .. modAuthor
+                .. "."
+        )
         return false
     end
 end
@@ -128,9 +145,7 @@ function VisibilityManager.handleSettingUpdate(modUUID, settingId, value)
 
             if shouldReevaluate then
                 local newVisibility = VisibilityManager.evaluateGroup(modUUID, conditionGroup)
-                if uiElement.Visible ~= newVisibility then
-                    uiElement.Visible = newVisibility
-                end
+                if uiElement.Visible ~= newVisibility then uiElement.Visible = newVisibility end
             end
         end
     end)

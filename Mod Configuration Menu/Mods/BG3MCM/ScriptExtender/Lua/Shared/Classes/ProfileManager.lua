@@ -22,11 +22,11 @@ ProfileManager = _Class:Create("ProfileManager", nil, {
                 DefaultProfile = "Default",
                 SelectedProfile = "Default",
                 Profiles = {
-                    "Default"
-                }
-            }
-        }
-    }
+                    "Default",
+                },
+            },
+        },
+    },
 })
 
 ---@param mcmParams table|nil
@@ -55,13 +55,9 @@ end
 ---@return string The name of the currently selected profile, or the default profile if no profile data is found.
 function ProfileManager:GetCurrentProfile()
     -- Fallback to default if no profile data is found
-    if not self.Profiles or type(self.Profiles) ~= "table" then
-        return self.DefaultProfile or "Default"
-    end
+    if not self.Profiles or type(self.Profiles) ~= "table" then return self.DefaultProfile or "Default" end
 
-    if self.SelectedProfile then
-        return self.SelectedProfile
-    end
+    if self.SelectedProfile then return self.SelectedProfile end
 
     return self.DefaultProfile
 end
@@ -74,7 +70,7 @@ function ProfileManager:SaveProfileValuesToConfig()
     data.Features.Profiles = {
         SelectedProfile = self.SelectedProfile,
         Profiles = self.Profiles,
-        DefaultProfile = self.DefaultProfile
+        DefaultProfile = self.DefaultProfile,
     }
     JsonLayer:SaveJSONFile(configFilePath, data)
 end
@@ -94,8 +90,7 @@ function ProfileManager:SetCurrentProfile(profileName)
     end
 
     if not table.contains(self.Profiles, profileName) then
-        MCMWarn(1,
-            "Profile %s does not exist. Available profiles: %s", profileName, table.concat(self.Profiles, ", "))
+        MCMWarn(1, "Profile %s does not exist. Available profiles: %s", profileName, table.concat(self.Profiles, ", "))
         return false
     end
 
@@ -120,7 +115,7 @@ function ProfileManager:SetCurrentProfile(profileName)
     end
     ModEventManager:Emit(EventChannels.MCM_PROFILE_ACTIVATED, {
         profileName = profileName,
-        newSettings = profileSettings
+        newSettings = profileSettings,
     }, Ext.IsServer())
 
     return true
@@ -192,9 +187,7 @@ function ProfileManager:DeleteProfile(profileName)
 
     table.remove(self.Profiles, table.indexOf(self.Profiles, profileName))
 
-    if self.SelectedProfile == profileName then
-        self.SelectedProfile = self.DefaultProfile
-    end
+    if self.SelectedProfile == profileName then self.SelectedProfile = self.DefaultProfile end
     self:SaveProfileValuesToConfig()
 
     return true
@@ -207,8 +200,8 @@ end
 function ProfileManager:GetModProfileSettingsPath(modUUID, profileName)
     local MCMPath = Ext.Mod.GetMod(ModuleUUID).Info.Directory
     profileName = profileName or self:GetCurrentProfile()
-    local profilePath = MCMPath .. '/' .. "Profiles" .. '/' .. profileName
+    local profilePath = MCMPath .. "/" .. "Profiles" .. "/" .. profileName
 
     local modFolderName = Ext.Mod.GetMod(modUUID).Info.Directory
-    return profilePath .. '/' .. modFolderName
+    return profilePath .. "/" .. modFolderName
 end

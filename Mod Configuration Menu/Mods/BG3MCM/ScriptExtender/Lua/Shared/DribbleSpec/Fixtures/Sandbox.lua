@@ -47,9 +47,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
             return true
         end)
         ctx.stub(Ext.IO, "LoadFile", function(path, ...)
-            if files[path] ~= nil then
-                return files[path]
-            end
+            if files[path] ~= nil then return files[path] end
             return realLoadFile(path, ...)
         end)
         -- Sends are deny-by-default too: every channel's low-level sends and every raw Ext.Net post drop the message.
@@ -79,9 +77,16 @@ return function(storageSyncService, jsonAdapter, settingsService)
         end)
 
         self.notifications = {}
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_manager, id, severity, title, message, options)
-            table.insert(self.notifications, { id = id, severity = severity, title = title, message = message, options = options })
-        end)
+        ctx.stub(
+            NotificationManager,
+            "CreateIMGUINotification",
+            function(_manager, id, severity, title, message, options)
+                table.insert(
+                    self.notifications,
+                    { id = id, severity = severity, title = title, message = message, options = options }
+                )
+            end
+        )
         -- Timers are dropped so no callback outlives the test.
         -- Ext.OnNextTick sits on each mod's Ext proxy, which drops writes, so it cannot be stubbed.
         ctx.stub(Ext.Timer, "WaitFor", drop)
@@ -130,9 +135,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
     --- Restore live state.
     ---@return nil
     function fixture:Restore()
-        if not previousState then
-            return
-        end
+        if not previousState then return end
 
         storageSyncService._cache = previousState.cache
         storageSyncService._applyingRemote = previousState.applyingRemote

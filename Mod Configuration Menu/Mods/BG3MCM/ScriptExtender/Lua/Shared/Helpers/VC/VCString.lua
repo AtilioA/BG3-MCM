@@ -102,15 +102,11 @@ end
 ---@param value unknown
 ---@return boolean
 function VCString:IsStringArray(value)
-    if type(value) ~= "table" then
-        return false
-    end
+    if type(value) ~= "table" then return false end
 
     local count = 0
     for k, item in pairs(value) do
-        if type(k) ~= "number" or k < 1 or k % 1 ~= 0 or type(item) ~= "string" then
-            return false
-        end
+        if type(k) ~= "number" or k < 1 or k % 1 ~= 0 or type(item) ~= "string" then return false end
         count = count + 1
     end
 
@@ -122,17 +118,13 @@ end
 ---@param fallback string|nil
 ---@return string|nil
 function VCString:ResolveBlueprintText(handle, fallback)
-    if self:IsNonEmptyString(fallback)
-        and MCMAPI:GetSettingValue("ignore_localization", ModuleUUID) == true
-    then
+    if self:IsNonEmptyString(fallback) and MCMAPI:GetSettingValue("ignore_localization", ModuleUUID) == true then
         return fallback
     end
 
     if self:IsNonEmptyString(handle) then
         local translated = Ext.Loca.GetTranslatedString(handle)
-        if self:IsNonEmptyString(translated) then
-            return translated
-        end
+        if self:IsNonEmptyString(translated) then return translated end
     end
 
     return fallback
@@ -143,14 +135,10 @@ end
 ---@param dynamicContent string The dynamic content to replace the placeholder with
 function VCString:UpdateLocalizedMessage(handle, dynamicContent)
     -- Store original message in a cache if not already stored
-    if not self._originalMessages then
-        self._originalMessages = {}
-    end
+    if not self._originalMessages then self._originalMessages = {} end
 
     -- Get or cache the original message
-    if not self._originalMessages[handle] then
-        self._originalMessages[handle] = Ext.Loca.GetTranslatedString(handle)
-    end
+    if not self._originalMessages[handle] then self._originalMessages[handle] = Ext.Loca.GetTranslatedString(handle) end
 
     -- Use the original message as base
     local originalMessage = self._originalMessages[handle]
@@ -177,25 +165,17 @@ end
 
 -- Adds full stop to the end of the string if it doesn't already have one
 function VCString:AddFullStop(str)
-    if str == nil then
-        return ""
-    end
+    if str == nil then return "" end
 
-    if str == "" then
-        return str
-    end
+    if str == "" then return str end
 
-    if string.sub(str, -1) ~= "." then
-        return str .. "."
-    end
+    if string.sub(str, -1) ~= "." then return str .. "." end
     return str
 end
 
 function VCString:Wrap(text, width)
     -- Ensure width is a positive integer
-    if type(width) ~= "number" or width <= 0 then
-        error("Width must be a positive integer")
-    end
+    if type(width) ~= "number" or width <= 0 then error("Width must be a positive integer") end
 
     -- Function to split a string into words
     local function splitIntoWords(str)
@@ -221,12 +201,9 @@ function VCString:Wrap(text, width)
                 end
             end
         end
-        if #currentLine > 0 then
-            table.insert(lines, currentLine)
-        end
+        if #currentLine > 0 then table.insert(lines, currentLine) end
         return lines
     end
-
 
     -- Split the text into words
     local words = splitIntoWords(text)
@@ -246,9 +223,7 @@ function VCString:FuzzyMatch(target, pattern)
     local patternLen = #pattern
     local targetLen = #target
 
-    if patternLen == 0 then
-        return true
-    end
+    if patternLen == 0 then return true end
 
     local patternIndex = 1
     for i = 1, targetLen do
@@ -258,9 +233,7 @@ function VCString:FuzzyMatch(target, pattern)
         if targetChar == patternChar then
             patternIndex = patternIndex + 1
 
-            if patternIndex > patternLen then
-                return true
-            end
+            if patternIndex > patternLen then return true end
         end
     end
 
@@ -303,9 +276,7 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
         updatedMessage = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
     end
 
-    if settings.updateHandle then
-        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
-    end
+    if settings.updateHandle then Ext.Loca.UpdateTranslatedString(handle, updatedMessage) end
 
     return self:ReplaceBrWithNewlines(updatedMessage)
 end
@@ -332,12 +303,12 @@ function VCString.NaturalOrderCompare(strA, strB)
         local parts = {}
         local index = 1
         while index <= #inputString do
-            local startNum, endNum, numberPart = string_find(inputString, '^(%d+)', index)
+            local startNum, endNum, numberPart = string_find(inputString, "^(%d+)", index)
             if startNum then
                 table_insert(parts, tonumber_func(numberPart))
                 index = endNum + 1
             else
-                local startTxt, endTxt, textPart = string_find(inputString, '^([^%d]+)', index)
+                local startTxt, endTxt, textPart = string_find(inputString, "^([^%d]+)", index)
                 if startTxt then
                     table_insert(parts, textPart)
                     index = endTxt + 1
@@ -354,7 +325,7 @@ function VCString.NaturalOrderCompare(strA, strB)
         local valueA, valueB = partsA[partIndex], partsB[partIndex]
         if valueA == nil then return true end
         if valueB == nil then return false end
-        if type(valueA) == 'number' and type(valueB) == 'number' then
+        if type(valueA) == "number" and type(valueB) == "number" then
             if valueA ~= valueB then return valueA < valueB end
         else
             local stringA, stringB = tostring_func(valueA), tostring_func(valueB)
@@ -378,9 +349,7 @@ function VCString:GenerateAcronym(name)
     local clean_name = name:gsub("[>']", ""):match("^%s*(.-)%s*$") or ""
 
     -- If the name is already short or fully uppercase (e.g. "CCEE", "REL_SE"), return as-is
-    if #clean_name <= 5 or clean_name == clean_name:upper() then
-        return clean_name
-    end
+    if #clean_name <= 5 or clean_name == clean_name:upper() then return clean_name end
 
     -- Normalize separators
     clean_name = clean_name:gsub("[-_]", " ")
@@ -394,9 +363,7 @@ function VCString:GenerateAcronym(name)
     end
 
     -- If only one word remains after splitting, return it as-is (e.g. "Scribe")
-    if #words == 1 then
-        return words[1]
-    end
+    if #words == 1 then return words[1] end
 
     -- Build the acronym by taking the first letter of each word
     local acronym = ""

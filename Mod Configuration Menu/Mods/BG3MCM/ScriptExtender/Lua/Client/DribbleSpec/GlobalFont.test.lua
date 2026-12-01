@@ -1,5 +1,4 @@
 D.describe("global IMGUI font", { tags = { "font", "client" } }, function()
-
     D.test("rejects an unknown typeface", function()
         local success, errorMessage = Font.ApplyGlobalFont("NotARealTypeface", "Default")
         D.expect(success).toBe(false)

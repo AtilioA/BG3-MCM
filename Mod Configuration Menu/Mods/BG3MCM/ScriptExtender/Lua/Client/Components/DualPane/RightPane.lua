@@ -60,18 +60,12 @@ end
 --- @param modUUID any
 --- @return nil|ExtuiTabBar
 function RightPane:GetModTabBar(modUUID)
-    if not self.contentGroups[modUUID] then
-        return nil
-    end
+    if not self.contentGroups[modUUID] then return nil end
 
-    if table.isEmpty(self.contentGroups[modUUID].Children) then
-        return nil
-    end
+    if table.isEmpty(self.contentGroups[modUUID].Children) then return nil end
 
     for _, child in ipairs(self.contentGroups[modUUID].Children) do
-        if child.IDContext and child.IDContext:sub(-5) == "_TABS" then
-            return child
-        end
+        if child.IDContext and child.IDContext:sub(-5) == "_TABS" then return child end
     end
     return nil
 end
@@ -92,38 +86,26 @@ local function doesTabMatchCriteria(tab, targetId, targetName)
     local hasTargetId = normalizedTargetId ~= ""
     local hasTargetName = normalizedTargetName ~= ""
 
-    if not hasTargetId and not hasTargetName then
-        return false
-    end
+    if not hasTargetId and not hasTargetName then return false end
 
     local candidateId = DualPaneController:NormalizeTabName(tab.IDContext)
-    if hasTargetId and candidateId == normalizedTargetId then
-        return true
-    end
+    if hasTargetId and candidateId == normalizedTargetId then return true end
 
     local userData = tab.UserData
     if type(userData) == "table" then
         -- Compare stored tab ID and name with target ID and name
         local storedId = DualPaneController:NormalizeTabName(userData.tabId)
         if storedId ~= "" then
-            if hasTargetId and storedId == normalizedTargetId then
-                return true
-            end
+            if hasTargetId and storedId == normalizedTargetId then return true end
 
-            if hasTargetName and storedId == normalizedTargetName then
-                return true
-            end
+            if hasTargetName and storedId == normalizedTargetName then return true end
         end
 
         local storedName = DualPaneController:NormalizeTabName(userData.tabName)
         if storedName ~= "" then
-            if hasTargetName and storedName == normalizedTargetName then
-                return true
-            end
+            if hasTargetName and storedName == normalizedTargetName then return true end
 
-            if hasTargetId and storedName == normalizedTargetId then
-                return true
-            end
+            if hasTargetId and storedName == normalizedTargetId then return true end
         end
     end
 
@@ -137,9 +119,7 @@ local function doesTabMatchCriteria(tab, targetId, targetName)
         end
 
         local normalizedLabel = DualPaneController:NormalizeTabName(labelValue)
-        if normalizedLabel ~= "" and normalizedLabel == normalizedTargetName then
-            return true
-        end
+        if normalizedLabel ~= "" and normalizedLabel == normalizedTargetName then return true end
     end
 
     return false
@@ -152,7 +132,10 @@ local function findTabById(modTabBar, tabId)
     local normalizedTabId = DualPaneController:NormalizeTabName(tabId)
     for _, existingTab in ipairs(modTabBar.Children) do
         ---@cast existingTab ExtuiTabItem
-        if existingTab.UserData and DualPaneController:NormalizeTabName(existingTab.UserData.tabId) == normalizedTabId then
+        if
+            existingTab.UserData
+            and DualPaneController:NormalizeTabName(existingTab.UserData.tabId) == normalizedTabId
+        then
             return existingTab
         end
     end
@@ -186,9 +169,7 @@ function RightPane:CreateTab(modUUID, tabName, tabId)
     local generatedTabId = DualPaneController:GenerateTabId(modUUID, tabName)
     for _, existingTab in ipairs(modTabBar.Children) do
         ---@cast existingTab ExtuiTabItem
-        if doesTabMatchCriteria(existingTab, generatedTabId, tabName) then
-            return existingTab
-        end
+        if doesTabMatchCriteria(existingTab, generatedTabId, tabName) then return existingTab end
     end
 
     local tab = modTabBar:AddTabItem(tabName)
@@ -204,7 +185,7 @@ function RightPane:CreateTab(modUUID, tabName, tabId)
 
         ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
             modUUID = modUUID,
-            tabName = tabName
+            tabName = tabName,
         }, true)
     end
 
@@ -229,17 +210,19 @@ function RightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
             callback(tab)
         end, function(err)
             local traceback = debug.traceback("", 2)
-            MCMError(0,
+            MCMError(
+                0,
                 "Callback failed for mod %s: %s\nPlease contact %s about this issue.",
                 Ext.Mod.GetMod(modUUID).Info.Name,
                 err .. traceback,
-                Ext.Mod.GetMod(modUUID).Info.Author)
+                Ext.Mod.GetMod(modUUID).Info.Author
+            )
         end)
         IMGUIHelpers:ApplyCustomTabStyles(tab)
         ModEventManager:Emit(EventChannels.MCM_MOD_TAB_ADDED, {
             modUUID = modUUID,
             tabName = resolvedTabName,
-            skipDisclaimer = skipDisclaimer
+            skipDisclaimer = skipDisclaimer,
         })
     end
     return tab
@@ -265,7 +248,7 @@ function RightPane:SetVisibleGroup(modUUID)
     if self.contentGroups[modUUID] then
         self.currentMod = {
             group = self.contentGroups[modUUID],
-            modUUID = modUUID
+            modUUID = modUUID,
         }
 
         -- Use HeaderActions to update detach/reattach buttons based on current mod
@@ -278,18 +261,12 @@ end
 -- Get the display name for a mod or special page
 local function getDisplayName(identifier)
     -- Handle special cases
-    if identifier == ClientGlobals.MCM_HOTKEYS then
-        return "Hotkeys"
-    end
+    if identifier == ClientGlobals.MCM_HOTKEYS then return "Hotkeys" end
 
-    if identifier == ClientGlobals.MCM_PROFILES then
-        return "Profiles"
-    end
+    if identifier == ClientGlobals.MCM_PROFILES then return "Profiles" end
     -- For regular mods, get the mod name
     local mod = Ext.Mod.GetMod(identifier)
-    if mod then
-        return mod.Info.Name
-    end
+    if mod then return mod.Info.Name end
     -- Fallback
     return identifier
 end
@@ -316,9 +293,7 @@ function RightPane:DetachModGroup(modUUID)
     end
 
     -- Hide modNameWidget when detached
-    if group.UserData and group.UserData.modNameWidget then
-        group.UserData.modNameWidget.Visible = false
-    end
+    if group.UserData and group.UserData.modNameWidget then group.UserData.modNameWidget.Visible = false end
 
     local newWindow = createDetachedWindow(getDisplayName(modUUID))
     local parent = group.ParentElement
@@ -327,7 +302,7 @@ function RightPane:DetachModGroup(modUUID)
     newWindow.UserData = {
         originalParent = parent,
         modUUID = modUUID,
-        originalHandle = group.Handle -- Store the original handle for verification
+        originalHandle = group.Handle, -- Store the original handle for verification
     }
 
     MCMDebug(1, "Detaching mod group %s with handle %s", modUUID, group.Handle)
@@ -337,7 +312,9 @@ function RightPane:DetachModGroup(modUUID)
     group.Visible = true
     self.detachedWindows[modUUID] = newWindow
     newWindow.Closeable = true
-    newWindow.OnClose = function() self:ReattachModGroup(modUUID) end
+    newWindow.OnClose = function()
+        self:ReattachModGroup(modUUID)
+    end
 
     -- Update button visibility through HeaderActions
     HeaderActionsInstance:UpdateDetachButtons(modUUID)
@@ -359,9 +336,7 @@ function RightPane:ReattachModGroup(modUUID)
     end
 
     -- Show modNameWidget when reattached
-    if group.UserData and group.UserData.modNameWidget then
-        group.UserData.modNameWidget.Visible = true
-    end
+    if group.UserData and group.UserData.modNameWidget then group.UserData.modNameWidget.Visible = true end
 
     local detachedWin = self.detachedWindows[modUUID]
     local tabBar = nil
@@ -407,16 +382,12 @@ end
 --- Checks if the currently active mod's content is detached.
 --- @return boolean true if the current mod is detached, false otherwise.
 function RightPane:IsCurrentModDetached()
-    if self.currentMod.modUUID then
-        return self.detachedWindows[self.currentMod.modUUID] ~= nil
-    end
+    if self.currentMod.modUUID then return self.detachedWindows[self.currentMod.modUUID] ~= nil end
     return false
 end
 
 -- Update header buttons visibility based on detachment state
 -- Legacy function, use HeaderActions:UpdateDetachButtons instead
 function RightPane:UpdateDetachButtons()
-    if self.currentMod.modUUID then
-        HeaderActionsInstance:UpdateDetachButtons(self.currentMod.modUUID)
-    end
+    if self.currentMod.modUUID then HeaderActionsInstance:UpdateDetachButtons(self.currentMod.modUUID) end
 end

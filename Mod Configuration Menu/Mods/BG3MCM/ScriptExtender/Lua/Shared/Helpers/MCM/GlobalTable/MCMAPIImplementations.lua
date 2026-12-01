@@ -8,17 +8,17 @@ local MCMAPIImplementations = {}
 -- Table to track which methods are client-only (used by the factory)
 MCMAPIImplementations.CLIENT_ONLY_METHODS = {
     -- Client-only methods
-    ['Keybinding.SetCallback'] = true,
-    ['EventButton.IsEnabled'] = true,
-    ['EventButton.ShowFeedback'] = true,
-    ['EventButton.RegisterCallback'] = true,
-    ['EventButton.UnregisterCallback'] = true,
-    ['EventButton.SetDisabled'] = true,
-    ['OpenMCMWindow'] = true,
-    ['CloseMCMWindow'] = true,
-    ['OpenModPage'] = true,
-    ['InsertModMenuTab'] = true,
-    ['SetKeybindingCallback'] = true
+    ["Keybinding.SetCallback"] = true,
+    ["EventButton.IsEnabled"] = true,
+    ["EventButton.ShowFeedback"] = true,
+    ["EventButton.RegisterCallback"] = true,
+    ["EventButton.UnregisterCallback"] = true,
+    ["EventButton.SetDisabled"] = true,
+    ["OpenMCMWindow"] = true,
+    ["CloseMCMWindow"] = true,
+    ["OpenModPage"] = true,
+    ["InsertModMenuTab"] = true,
+    ["SetKeybindingCallback"] = true,
 }
 
 ---@class MCMGetArgs
@@ -152,11 +152,7 @@ function MCMAPIImplementations.createCoreMethods(originalModUUID)
     ---@param settingId string|MCMGetArgs The ID of the setting to retrieve, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return MCMSettingValue The value of the setting, or nil if not found
-    MCMInstance.Get = MCMAPIUtils.WithFlexibleArgs(
-        Get_Impl,
-        { "settingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    MCMInstance.Get = MCMAPIUtils.WithFlexibleArgs(Get_Impl, { "settingId", "modUUID" }, { modUUID = originalModUUID })
 
     --- Set the value of a setting
     ---@param settingId string|MCMSetArgs The ID of the setting to set, or an argument table
@@ -284,9 +280,7 @@ local function ListGetEnabledNames_Impl(args)
     local enabledNames = {}
     if setting and setting.enabled and setting.elements then
         for _, element in ipairs(setting.elements) do
-            if element.enabled then
-                table.insert(enabledNames, element.name)
-            end
+            if element.enabled then table.insert(enabledNames, element.name) end
         end
     end
     return enabledNames
@@ -317,9 +311,7 @@ local function ListIsEnabled_Impl(args)
     local setting = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
     if setting and setting.enabled and setting.elements then
         for _, element in ipairs(setting.elements) do
-            if element.name == args.itemName then
-                return element.enabled == true
-            end
+            if element.name == args.itemName then return element.enabled == true end
         end
     end
     return false
@@ -329,9 +321,7 @@ end
 ---@param args MCMListSetEnabledArgs
 ---@return boolean success
 local function ListSetEnabled_Impl(args)
-    if type(args.itemName) ~= "string" or args.itemName == "" or type(args.enabled) ~= "boolean" then
-        return false
-    end
+    if type(args.itemName) ~= "string" or args.itemName == "" or type(args.enabled) ~= "boolean" then return false end
 
     local definition = MCMAPI:GetBlueprintSetting(args.listSettingId, args.modUUID)
     if not definition or definition:GetType() ~= "list_v2" then return false end
@@ -354,7 +344,7 @@ local function ListSetEnabled_Impl(args)
     if not elementFound then
         table.insert(setting.elements, {
             name = args.itemName,
-            enabled = args.enabled
+            enabled = args.enabled,
         })
     end
 
@@ -363,7 +353,7 @@ local function ListSetEnabled_Impl(args)
         settingId = args.listSettingId,
         value = setting,
         modUUID = args.modUUID,
-        shouldEmitEvent = args.shouldEmitEvent
+        shouldEmitEvent = args.shouldEmitEvent,
     })
 end
 
@@ -496,9 +486,7 @@ end
 ---@return boolean|nil isEnabled
 local function EventButtonIsEnabled_Impl(args)
     local isDisabled = MCMAPI:IsEventButtonDisabled(tostring(args.modUUID), args.buttonId)
-    if isDisabled == nil then
-        MCMDebug(1, "Button '%s' not found in mod '%s'", args.buttonId, args.modUUID)
-    end
+    if isDisabled == nil then MCMDebug(1, "Button '%s' not found in mod '%s'", args.buttonId, args.modUUID) end
     return not isDisabled
 end
 
@@ -506,8 +494,13 @@ end
 ---@param args MCMEventButtonFeedbackArgs
 ---@return boolean success
 local function EventButtonShowFeedback_Impl(args)
-    return MCMAPI:ShowEventButtonFeedback(tostring(args.modUUID), args.buttonId, args.message, args.feedbackType,
-        args.durationInMs)
+    return MCMAPI:ShowEventButtonFeedback(
+        tostring(args.modUUID),
+        args.buttonId,
+        args.message,
+        args.feedbackType,
+        args.durationInMs
+    )
 end
 
 --- Implementation: Register a callback function for an event button
@@ -518,13 +511,14 @@ local function EventButtonRegisterCallback_Impl(args)
     if Ext.IsServer() then return false end
     local success = MCMAPI:RegisterEventButtonCallback(args.modUUID, args.buttonId, args.callback)
     if not success then
-        MCMWarn(0,
-            "Failed to register event button callback for button '%s' in mod '%s'", args.buttonId,
-            args.modUUID)
+        MCMWarn(0, "Failed to register event button callback for button '%s' in mod '%s'", args.buttonId, args.modUUID)
     else
-        MCMDebug(1,
-            "Successfully registered event button callback for button '%s' in mod '%s'", args.buttonId,
-            args.modUUID)
+        MCMDebug(
+            1,
+            "Successfully registered event button callback for button '%s' in mod '%s'",
+            args.buttonId,
+            args.modUUID
+        )
     end
     return success
 end
@@ -537,13 +531,19 @@ local function EventButtonUnregisterCallback_Impl(args)
     if Ext.IsServer() then return false end
     local success = MCMAPI:UnregisterEventButtonCallback(args.modUUID, args.buttonId)
     if not success then
-        MCMWarn(0,
-            "Failed to unregister event button callback for button '%s' in mod '%s'", args.buttonId,
-            args.modUUID)
+        MCMWarn(
+            0,
+            "Failed to unregister event button callback for button '%s' in mod '%s'",
+            args.buttonId,
+            args.modUUID
+        )
     else
-        MCMDebug(1,
-            "Successfully unregistered event button callback for button '%s' in mod '%s'", args.buttonId,
-            args.modUUID)
+        MCMDebug(
+            1,
+            "Successfully unregistered event button callback for button '%s' in mod '%s'",
+            args.buttonId,
+            args.modUUID
+        )
     end
     return success
 end
@@ -555,15 +555,17 @@ end
 local function EventButtonSetDisabled_Impl(args)
     if Ext.IsServer() then return false end
 
-
     local success = MCMAPI:SetEventButtonDisabled(args.modUUID, args.buttonId, args.disabled, args.tooltipText)
     if not success then
-        MCMWarn(0,
-            "Failed to set disabled state for button '%s' in mod '%s'", args.buttonId, args.modUUID)
+        MCMWarn(0, "Failed to set disabled state for button '%s' in mod '%s'", args.buttonId, args.modUUID)
     else
-        MCMDebug(1,
+        MCMDebug(
+            1,
             "Successfully set disabled state for button '%s' in mod '%s' to %s",
-            args.buttonId, args.modUUID, args.disabled)
+            args.buttonId,
+            args.modUUID,
+            args.disabled
+        )
     end
     return success
 end
@@ -577,8 +579,8 @@ function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
             SUCCESS = "success",
             ERROR = "error",
             INFO = "info",
-            WARNING = "warning"
-        }
+            WARNING = "warning",
+        },
     }
 
     --- Check if an event button is enabled (client only)
@@ -643,8 +645,11 @@ end
 function MCMAPIImplementations.addDeprecatedMethods(MCMInstance, modUUID)
     local function deprecated(oldName, newPath, impl)
         MCMInstance[oldName] = function(...)
-            MCMAPIUtils.WarnOnce(modUUID, oldName,
-                string.format("MCM.%s is deprecated. Use MCM.%s instead.", oldName, newPath))
+            MCMAPIUtils.WarnOnce(
+                modUUID,
+                oldName,
+                string.format("MCM.%s is deprecated. Use MCM.%s instead.", oldName, newPath)
+            )
             return impl(...)
         end
     end
@@ -696,19 +701,11 @@ end
 function MCMAPIImplementations.addClientOnlyMethods(MCMInstance, originalModUUID)
     --- Open the MCM window
     ---@return nil
-    MCMInstance.OpenMCMWindow = MCMAPIUtils.WithFlexibleArgs(
-        OpenMCMWindow_Impl,
-        {},
-        {}
-    )
+    MCMInstance.OpenMCMWindow = MCMAPIUtils.WithFlexibleArgs(OpenMCMWindow_Impl, {}, {})
 
     --- Close the MCM window
     ---@return nil
-    MCMInstance.CloseMCMWindow = MCMAPIUtils.WithFlexibleArgs(
-        CloseMCMWindow_Impl,
-        {},
-        {}
-    )
+    MCMInstance.CloseMCMWindow = MCMAPIUtils.WithFlexibleArgs(CloseMCMWindow_Impl, {}, {})
 
     --- Open a mod page in the MCM
     ---@param tabName string|MCMOpenModPageArgs The name of the tab to open, or an argument table
@@ -751,13 +748,17 @@ local DEFAULT_STORAGE_TYPE = AdapterFactory.StorageType.Json
 ---@param context string Caller label for diagnostics, e.g. "MCM.Store.RegisterVar"
 ---@return StorageType storage A storage type backed by a registered adapter
 local function resolveStorageType(requested, context)
-    if requested == nil then
-        return DEFAULT_STORAGE_TYPE
-    end
+    if requested == nil then return DEFAULT_STORAGE_TYPE end
 
     if not AdapterFactory.IsKnown(requested) then
-        MCMWarn(0, "%s: unknown storage type '%s'; falling back to '%s'. Recognized types: %s.",
-            context, tostring(requested), DEFAULT_STORAGE_TYPE, AdapterFactory.KnownTypesList())
+        MCMWarn(
+            0,
+            "%s: unknown storage type '%s'; falling back to '%s'. Recognized types: %s.",
+            context,
+            tostring(requested),
+            DEFAULT_STORAGE_TYPE,
+            AdapterFactory.KnownTypesList()
+        )
         return DEFAULT_STORAGE_TYPE
     end
 
@@ -783,7 +784,7 @@ local function Store_RegisterVar_Impl(varName, options, modUUID)
         type = options.type,
         default = options.default,
         validate = options.validate,
-        storageConfig = options.storageConfig
+        storageConfig = options.storageConfig,
     }
 
     return SettingsService.Register(finalModUUID, varName, storage, definition)
@@ -839,11 +840,7 @@ function MCMAPIImplementations.createStoreAPI(originalModUUID)
     ---@param varOrArgs string|MCMStoreGetArgs The variable name, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return StorageValue value The stored value, or the registered default if not set
-    StoreAPI.Get = MCMAPIUtils.WithFlexibleArgs(
-        Store_Get_Impl,
-        { "var", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    StoreAPI.Get = MCMAPIUtils.WithFlexibleArgs(Store_Get_Impl, { "var", "modUUID" }, { modUUID = originalModUUID })
 
     --- Set a stored value
     ---@param varOrArgs string|MCMStoreSetArgs The variable name, or an argument table
@@ -859,11 +856,7 @@ function MCMAPIImplementations.createStoreAPI(originalModUUID)
     --- Get all stored values for this mod
     ---@param modUUIDOrArgs? string|MCMStoreGetAllArgs Optional mod UUID or argument table
     ---@return table<string, any> values All stored key-value pairs
-    StoreAPI.GetAll = MCMAPIUtils.WithFlexibleArgs(
-        Store_GetAll_Impl,
-        { "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    StoreAPI.GetAll = MCMAPIUtils.WithFlexibleArgs(Store_GetAll_Impl, { "modUUID" }, { modUUID = originalModUUID })
 
     return StoreAPI
 end

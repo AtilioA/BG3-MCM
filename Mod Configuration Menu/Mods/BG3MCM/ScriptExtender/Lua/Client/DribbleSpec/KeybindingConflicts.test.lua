@@ -21,7 +21,7 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
             ShouldTriggerOnKeyUp = true,
             PreventAction = true,
             Tooltip = "",
-            Description = ""
+            Description = "",
         }
     end
 
@@ -29,11 +29,13 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
     ---@param actions table[]
     ---@return nil
     local function Register(modUUID, actions)
-        KeybindingsRegistry.RegisterModKeybindings({ {
-            ModUUID = modUUID,
-            KeybindingSortMode = KeybindingSortMode.DEFAULT,
-            Actions = actions
-        } }, { includeDeveloper = true })
+        KeybindingsRegistry.RegisterModKeybindings({
+            {
+                ModUUID = modUUID,
+                KeybindingSortMode = KeybindingSortMode.DEFAULT,
+                Actions = actions,
+            },
+        }, { includeDeveloper = true })
     end
 
     ---Registers two actions and removes them afterwards.
@@ -54,11 +56,13 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
         local nativeEventName = "NativeJump"
         ctx.stub(NativeKeybindings, "GetAll", function()
             return {
-                Public = { {
-                    EventName = nativeEventName,
-                    Bindings = { { InputType = "Keyboard", InputId = "J", Modifiers = {} } }
-                } },
-                Internal = {}
+                Public = {
+                    {
+                        EventName = nativeEventName,
+                        Bindings = { { InputType = "Keyboard", InputId = "J", Modifiers = {} } },
+                    },
+                },
+                Internal = {},
             }
         end)
 
@@ -77,11 +81,26 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
         nativeEventName = "NativeFly"
 
         local sharedMcm = KeybindingConflictService:CheckForConflicts(
-            { Key = "K", ModifierKeys = {} }, mod, action, "KeyboardMouse", nativeData)
+            { Key = "K", ModifierKeys = {} },
+            mod,
+            action,
+            "KeyboardMouse",
+            nativeData
+        )
         local sharedNative = KeybindingConflictService:CheckForConflicts(
-            { Key = "J", ModifierKeys = {} }, mod, action, "KeyboardMouse", nativeData)
+            { Key = "J", ModifierKeys = {} },
+            mod,
+            action,
+            "KeyboardMouse",
+            nativeData
+        )
         local sharedMiss = KeybindingConflictService:CheckForConflicts(
-            { Key = "Z", ModifierKeys = {} }, mod, action, "KeyboardMouse", nativeData)
+            { Key = "Z", ModifierKeys = {} },
+            mod,
+            action,
+            "KeyboardMouse",
+            nativeData
+        )
 
         D.expect(type(sharedMcm)).toBe("table")
         assert(sharedMcm)
@@ -95,10 +114,10 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
         D.expect(sharedMiss).toBeNil()
 
         -- A fresh query sees the updated catalog; supplied catalogs keep their contents.
-        local freshMcm = KeybindingConflictService:CheckForConflicts(
-            { Key = "K", ModifierKeys = {} }, mod, action, "KeyboardMouse")
-        local freshNative = KeybindingConflictService:CheckForConflicts(
-            { Key = "J", ModifierKeys = {} }, mod, action, "KeyboardMouse")
+        local freshMcm =
+            KeybindingConflictService:CheckForConflicts({ Key = "K", ModifierKeys = {} }, mod, action, "KeyboardMouse")
+        local freshNative =
+            KeybindingConflictService:CheckForConflicts({ Key = "J", ModifierKeys = {} }, mod, action, "KeyboardMouse")
         assert(freshMcm)
         D.expect(freshMcm.ActionName).toBe("b1")
         D.expect(freshMcm.Keybinding.Key).toBe("K")

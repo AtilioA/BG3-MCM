@@ -9,139 +9,136 @@ TestConstants.ModuleUUIDs = {
 }
 
 TestConstants.Blueprints = {
-    SettingsRootLevel =
-        Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1],
-            SchemaVersion = 1,
-            Settings = {
-                BlueprintSetting:New({
-                    Id = "setting-checkbox",
-                    Type = "checkbox",
-                    Default = true
-                }),
-                BlueprintSetting:New({
-                    Id = "setting-int",
-                    Type = "int",
-                    Default = 42
-                }),
-                BlueprintSetting:New({
-                    Id = "setting-slider",
-                    Type = "slider",
-                    Default = 50,
-                    Options = {
-                        Min = 0,
-                        Max = 100,
-                    }
-                }),
-                BlueprintSetting:New({
-                    Id = "setting-enum",
-                    Type = "enum",
-                    Default = "option-1",
-                    Options = {
-                        Choices = {
-                            "option-1",
-                            "option-2",
-                            "option-3",
-                        }
-                    }
-                }),
-            }
-        }),
-    SettingsTabLevel =
-        Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1],
-            SchemaVersion = 1,
-            Tabs = {
-                BlueprintTab:New({
-                    TabId = "tab-1",
-                    TabName = "Tab 1",
-                    Settings = {
-                        BlueprintSetting:New({
-                            Id = "setting-checkbox",
-                            Type = "checkbox",
-                            Default = true
-                        }),
-                        BlueprintSetting:New({
-                            Id = "setting-int",
-                            Type = "int",
-                            Default = 42
-                        }),
-                        BlueprintSetting:New({
-                            Id = "setting-slider",
-                            Type = "slider",
-                            Default = 50,
-                            Options = {
-                                Min = 0,
-                                Max = 100,
-                            }
-                        }),
-                        BlueprintSetting:New({
-                            Id = "setting-enum",
-                            Type = "enum",
-                            Default = "option-1",
-                            Options = {
-                                Choices = {
-                                    "option-1",
-                                    "option-2",
-                                    "option-3",
-                                }
-                            }
-                        }),
-                    }
-                })
-            }
-        }),
+    SettingsRootLevel = Blueprint:New({
+        ModUUID = TestConstants.ModuleUUIDs[1],
+        SchemaVersion = 1,
+        Settings = {
+            BlueprintSetting:New({
+                Id = "setting-checkbox",
+                Type = "checkbox",
+                Default = true,
+            }),
+            BlueprintSetting:New({
+                Id = "setting-int",
+                Type = "int",
+                Default = 42,
+            }),
+            BlueprintSetting:New({
+                Id = "setting-slider",
+                Type = "slider",
+                Default = 50,
+                Options = {
+                    Min = 0,
+                    Max = 100,
+                },
+            }),
+            BlueprintSetting:New({
+                Id = "setting-enum",
+                Type = "enum",
+                Default = "option-1",
+                Options = {
+                    Choices = {
+                        "option-1",
+                        "option-2",
+                        "option-3",
+                    },
+                },
+            }),
+        },
+    }),
+    SettingsTabLevel = Blueprint:New({
+        ModUUID = TestConstants.ModuleUUIDs[1],
+        SchemaVersion = 1,
+        Tabs = {
+            BlueprintTab:New({
+                TabId = "tab-1",
+                TabName = "Tab 1",
+                Settings = {
+                    BlueprintSetting:New({
+                        Id = "setting-checkbox",
+                        Type = "checkbox",
+                        Default = true,
+                    }),
+                    BlueprintSetting:New({
+                        Id = "setting-int",
+                        Type = "int",
+                        Default = 42,
+                    }),
+                    BlueprintSetting:New({
+                        Id = "setting-slider",
+                        Type = "slider",
+                        Default = 50,
+                        Options = {
+                            Min = 0,
+                            Max = 100,
+                        },
+                    }),
+                    BlueprintSetting:New({
+                        Id = "setting-enum",
+                        Type = "enum",
+                        Default = "option-1",
+                        Options = {
+                            Choices = {
+                                "option-1",
+                                "option-2",
+                                "option-3",
+                            },
+                        },
+                    }),
+                },
+            }),
+        },
+    }),
 
-    SettingsSectionLevel =
-        Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1],
-            SchemaVersion = 1,
-            Tabs = {
-                BlueprintTab:New({
-                    TabId = "tab-1",
-                    TabName = "Tab 1",
-                    Sections = {
-                        BlueprintSection:New({
-                            SectionId = "section-1",
-                            SectionName = "Section 1",
-                            Settings = {
-                                BlueprintSetting:New({
-                                    Id = "setting-checkbox",
-                                    Type = "checkbox",
-                                    Default = true
-                                }),
-                                BlueprintSetting:New({
-                                    Id = "setting-int",
-                                    Type = "int",
-                                    Default = 42
-                                }),
-                                BlueprintSetting:New({
-                                    Id = "setting-slider",
-                                    Type = "slider",
-                                    Default = 50,
-                                    Options = {
-                                        Min = 0,
-                                        Max = 100,
-                                    }
-                                }),
-                                BlueprintSetting:New({
-                                    Id = "setting-enum",
-                                    Type = "enum",
-                                    Default = "option-1",
-                                    Options = {
-                                        Choices = {
-                                            "option-1",
-                                            "option-2",
-                                            "option-3",
-                                        }
-                                    }
-                                }),
-                            }
-                        })
-                    }
-                })
-            },
-        }),
+    SettingsSectionLevel = Blueprint:New({
+        ModUUID = TestConstants.ModuleUUIDs[1],
+        SchemaVersion = 1,
+        Tabs = {
+            BlueprintTab:New({
+                TabId = "tab-1",
+                TabName = "Tab 1",
+                Sections = {
+                    BlueprintSection:New({
+                        SectionId = "section-1",
+                        SectionName = "Section 1",
+                        Settings = {
+                            BlueprintSetting:New({
+                                Id = "setting-checkbox",
+                                Type = "checkbox",
+                                Default = true,
+                            }),
+                            BlueprintSetting:New({
+                                Id = "setting-int",
+                                Type = "int",
+                                Default = 42,
+                            }),
+                            BlueprintSetting:New({
+                                Id = "setting-slider",
+                                Type = "slider",
+                                Default = 50,
+                                Options = {
+                                    Min = 0,
+                                    Max = 100,
+                                },
+                            }),
+                            BlueprintSetting:New({
+                                Id = "setting-enum",
+                                Type = "enum",
+                                Default = "option-1",
+                                Options = {
+                                    Choices = {
+                                        "option-1",
+                                        "option-2",
+                                        "option-3",
+                                    },
+                                },
+                            }),
+                        },
+                    }),
+                },
+            }),
+        },
+    }),
 }
 
 TestConstants.validTypes = {
@@ -155,7 +152,7 @@ TestConstants.validTypes = {
     "enum",
     "string",
     "color_picker",
-    "color_edit"
+    "color_edit",
 }
 
 return TestConstants

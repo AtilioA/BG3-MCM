@@ -1,7 +1,6 @@
 -- Contains the API methods that will be injected into the MCM table
 
-local MCMAPIImplementations = Ext.Require(
-    "Shared/Helpers/MCM/GlobalTable/MCMAPIImplementations.lua")
+local MCMAPIImplementations = Ext.Require("Shared/Helpers/MCM/GlobalTable/MCMAPIImplementations.lua")
 
 local MCMAPIMethods = {}
 
@@ -11,9 +10,14 @@ local MCMAPIMethods = {}
 local function createClientOnlyStub(methodPath)
     return function(...)
         if Ext.IsServer() then
-            error(string.format(
-                "MCM API Error: Method '%s' is client-side only and cannot be called from the server context. " ..
-                "Please ensure this method is only called from client-side code.", methodPath), 2)
+            error(
+                string.format(
+                    "MCM API Error: Method '%s' is client-side only and cannot be called from the server context. "
+                        .. "Please ensure this method is only called from client-side code.",
+                    methodPath
+                ),
+                2
+            )
         end
         return nil
     end

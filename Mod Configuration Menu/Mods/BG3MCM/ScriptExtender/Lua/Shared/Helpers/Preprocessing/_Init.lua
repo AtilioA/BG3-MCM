@@ -3,5 +3,5 @@ RequireFiles("Shared/Helpers/Preprocessing/", {
     "LegacyCompat",
     "DataPreprocessing",
     "LoadedSettingsRepair",
-    "BlueprintPreprocessing"
+    "BlueprintPreprocessing",
 })

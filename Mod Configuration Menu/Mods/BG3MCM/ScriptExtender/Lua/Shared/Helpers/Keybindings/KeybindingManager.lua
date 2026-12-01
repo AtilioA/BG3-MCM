@@ -16,14 +16,12 @@ KeybindingManager.SUPPORTED_MODIFIERS = {
     "LCtrl",
     "RCtrl",
     "LAlt",
-    "RAlt"
+    "RAlt",
 }
 
 local allowedActiveModifiers = {}
 for _, modifier in ipairs(KeybindingManager.SUPPORTED_MODIFIERS) do
-    if modifier ~= "NONE" then
-        allowedActiveModifiers[modifier:upper()] = true
-    end
+    if modifier ~= "NONE" then allowedActiveModifiers[modifier:upper()] = true end
 end
 
 -- Checks if a table is a keybinding table
@@ -33,9 +31,7 @@ end
 
 -- Returns true if the given key is an allowed modifier.
 function KeybindingManager:IsActiveModifier(key)
-    if type(key) ~= "string" then
-        return false
-    end
+    if type(key) ~= "string" then return false end
 
     local normalizedKey = key:upper()
     local isActive = allowedActiveModifiers[normalizedKey] or false
@@ -45,9 +41,7 @@ end
 ---@param modifier any
 ---@return boolean
 function KeybindingManager:IsValidModifierKey(modifier)
-    if type(modifier) ~= "string" then
-        return false
-    end
+    if type(modifier) ~= "string" then return false end
 
     local normalizedModifier = modifier:upper()
     return normalizedModifier == "NONE" or self:IsActiveModifier(normalizedModifier)
@@ -85,9 +79,7 @@ end
 function KeybindingManager:GetActiveModifiers(modifiers)
     local active = {}
     for _, modifier in ipairs(modifiers or {}) do
-        if self:IsActiveModifier(modifier) then
-            table.insert(active, modifier)
-        end
+        if self:IsActiveModifier(modifier) then table.insert(active, modifier) end
     end
     return self:NormalizeModifiers(active)
 end
@@ -101,9 +93,7 @@ function KeybindingManager:AdaptModifierKeys(modifiers)
     if type(modifiers) ~= "table" then return nil, modifiers end
 
     for _, modifier in ipairs(modifiers) do
-        if not self:IsModifierNull(modifier) and not self:IsValidModifierKey(modifier) then
-            return nil, modifier
-        end
+        if not self:IsModifierNull(modifier) and not self:IsValidModifierKey(modifier) then return nil, modifier end
     end
 
     return self:NormalizeModifiers(modifiers)
@@ -120,9 +110,11 @@ end
 ---@param binding unknown
 ---@return boolean
 function KeybindingManager:IsMouseBindingAssigned(binding)
-    return type(binding) == "table" and type(binding.Button) == "number"
+    return type(binding) == "table"
+        and type(binding.Button) == "number"
         and binding.Button == math.floor(binding.Button)
-        and binding.Button >= self.MOUSE_BUTTON_MIN and binding.Button <= self.MOUSE_BUTTON_MAX
+        and binding.Button >= self.MOUSE_BUTTON_MIN
+        and binding.Button <= self.MOUSE_BUTTON_MAX
 end
 
 ---Returns the one assigned keyboard or mouse binding from a value or binding table.
@@ -189,13 +181,13 @@ function KeybindingManager:CanonicalizeV2Value(value, fallback)
         ---@cast active KeybindingMouseBinding
         canonical.Mouse = {
             Button = active.Button,
-            ModifierKeys = self:NormalizeModifiers(active.ModifierKeys)
+            ModifierKeys = self:NormalizeModifiers(active.ModifierKeys),
         }
     elseif self:IsKeyboardBindingAssigned(active) then
         ---@cast active KeybindingKeyboardBinding
         canonical.Keyboard = {
             Key = tostring(active.Key):upper(),
-            ModifierKeys = self:NormalizeModifiers(active.ModifierKeys)
+            ModifierKeys = self:NormalizeModifiers(active.ModifierKeys),
         }
     else
         canonical.Keyboard = { Key = "", ModifierKeys = {} }

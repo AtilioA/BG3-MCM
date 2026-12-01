@@ -7,8 +7,12 @@ ModValidation = _Class:Create("ModValidation", nil, {})
 --- @param mod The mod to check.
 --- @return boolean - True if the mod is relevant, false otherwise.
 function ModValidation:IsModRelevant(mod)
-    return mod and mod.Info and mod.Info.ModuleUUID and Ext.Mod.IsModLoaded(mod.Info.ModuleUUID)
-        and mod.Info.Author ~= "" and mod.Info.Author ~= "LS"
+    return mod
+        and mod.Info
+        and mod.Info.ModuleUUID
+        and Ext.Mod.IsModLoaded(mod.Info.ModuleUUID)
+        and mod.Info.Author ~= ""
+        and mod.Info.Author ~= "LS"
 end
 
 return ModValidation

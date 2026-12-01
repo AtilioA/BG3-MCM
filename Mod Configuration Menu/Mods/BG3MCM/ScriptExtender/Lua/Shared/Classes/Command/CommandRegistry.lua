@@ -13,9 +13,7 @@ function CommandRegistry:register(channel, command)
 end
 
 function CommandRegistry:execute(channel, payload, peerId)
-    if self.commands[channel] then
-        self.commands[channel]:execute(channel, payload, peerId)
-    end
+    if self.commands[channel] then self.commands[channel]:execute(channel, payload, peerId) end
 end
 
 return CommandRegistry

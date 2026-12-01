@@ -24,7 +24,9 @@ local PREFERENCES_PATH = StorePath("MCM_mod_list_preferences.json")
 ---@return string[] ids
 local function Ids(entries)
     local ids = {}
-    for _, entry in ipairs(entries) do table.insert(ids, entry.id) end
+    for _, entry in ipairs(entries) do
+        table.insert(ids, entry.id)
+    end
     return ids
 end
 
@@ -58,10 +60,15 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
     ---@param preferences table
     ---@return ModListState state
     local function NewState(preferences)
-        Ext.IO.SaveFile(LAYOUT_PATH, Ext.Json.Stringify({ [LAYOUT_VAR] = {
-            Folders = { x = { Name = "X" }, y = { Name = "Y" } },
-            Order = { Main = { MOD_A, "x", MOD_B, "y" } },
-        } }))
+        Ext.IO.SaveFile(
+            LAYOUT_PATH,
+            Ext.Json.Stringify({
+                [LAYOUT_VAR] = {
+                    Folders = { x = { Name = "X" }, y = { Name = "Y" } },
+                    Order = { Main = { MOD_A, "x", MOD_B, "y" } },
+                },
+            })
+        )
         Ext.IO.SaveFile(PREFERENCES_PATH, Ext.Json.Stringify({ [PREFERENCES_VAR] = preferences }))
         return ModListState:New(MCM.Store)
     end
@@ -79,7 +86,9 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
             if failing and failFrom[path] and attempts[path] >= failFrom[path] then return false end
             return sandboxSave(path, content)
         end)
-        return attempts, function() failing = false end
+        return attempts, function()
+            failing = false
+        end
     end
 
     --- Drag folder X onto mod A, which Folders first would hide.
@@ -158,7 +167,9 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
         D.expect(Ext.IO.LoadFile(PREFERENCES_PATH)).toBe(preferencesBefore)
         -- The forward write and its rollback each saved, and nothing saved for the preferences.
         D.expect(#fixture.emittedEvents).toBe(2)
-        for _, event in ipairs(fixture.emittedEvents) do D.expect(event.data.key).toBe(LAYOUT_VAR) end
+        for _, event in ipairs(fixture.emittedEvents) do
+            D.expect(event.data.key).toBe(LAYOUT_VAR)
+        end
         D.expect(#fixture.sentToServer).toBe(0)
         ExpectView(state, mode, true, GROUPED)
     end
@@ -173,7 +184,9 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
 
     D.test("TestFailedRollbackReportsPartialAndTheStateOnDisk", function(ctx)
         local warnings = {}
-        ctx.stub(_G, "MCMWarn", function(_, message) table.insert(warnings, message) end)
+        ctx.stub(_G, "MCMWarn", function(_, message)
+            table.insert(warnings, message)
+        end)
         local state = NewState({ SortMode = "recent", FoldersFirst = true })
         FailSaves(ctx, { [PREFERENCES_PATH] = 1, [LAYOUT_PATH] = 2 })
 

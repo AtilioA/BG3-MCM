@@ -91,13 +91,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
     D.test("TestBlueprintCacheAppliesDebugDisableSetting", function(ctx)
         ctx.stub(MCMAPI, "GetSettingValue", function(_self, settingId, _modUUID)
-            if settingId == "debug_level" then
-                return 1
-            end
+            if settingId == "debug_level" then return 1 end
 
-            if settingId == "enable_blueprint_cache" then
-                return false
-            end
+            if settingId == "enable_blueprint_cache" then return false end
         end)
 
         BlueprintCache:ApplyMCMSettings()
@@ -107,13 +103,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
     D.test("TestBlueprintCacheIgnoresDisableSettingWhenDebugHidden", function(ctx)
         ctx.stub(MCMAPI, "GetSettingValue", function(_self, settingId, _modUUID)
-            if settingId == "debug_level" then
-                return 0
-            end
+            if settingId == "debug_level" then return 0 end
 
-            if settingId == "enable_blueprint_cache" then
-                return false
-            end
+            if settingId == "enable_blueprint_cache" then return false end
         end)
 
         BlueprintCache:ApplyMCMSettings()
@@ -123,9 +115,7 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
     D.test("TestBlueprintCacheMissingSettingStaysEnabled", function(ctx)
         ctx.stub(MCMAPI, "GetSettingValue", function(_self, settingId, _modUUID)
-            if settingId == "debug_level" then
-                return 1
-            end
+            if settingId == "debug_level" then return 1 end
         end)
 
         BlueprintCache:ApplyMCMSettings()
@@ -151,13 +141,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
     D.test("TestBlueprintCacheAppliesSettingsOnlyForMCMCacheSettings", function(ctx)
         ctx.stub(MCMAPI, "GetSettingValue", function(_self, settingId, _modUUID)
-            if settingId == "debug_level" then
-                return 1
-            end
+            if settingId == "debug_level" then return 1 end
 
-            if settingId == "enable_blueprint_cache" then
-                return false
-            end
+            if settingId == "enable_blueprint_cache" then return false end
         end)
 
         for _, payload in ipairs({

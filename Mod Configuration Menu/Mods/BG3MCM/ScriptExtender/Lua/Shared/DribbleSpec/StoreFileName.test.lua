@@ -21,9 +21,7 @@ end
 ---@return table<string, StorageValue> data
 local function ReadStoreFile(fileName)
     local content = Ext.IO.LoadFile(StoreFilePath(fileName))
-    if not content or content == "" then
-        return {}
-    end
+    if not content or content == "" then return {} end
     return Ext.Json.Parse(content)
 end
 
@@ -81,11 +79,19 @@ D.describe("MCM.Store fileName", { tags = { "store", "unit" } }, function()
     end)
 
     D.test("TestStoreFileNameRejectsDirectoryParts", function()
-        D.expect(registerFixtureVar("dribblespec_store_file_path_" .. CONTEXT,
-            { storageConfig = { fileName = "sub/" .. TEST_FILE_NAME } })).toBe(false)
-        D.expect(registerFixtureVar("dribblespec_store_file_path_" .. CONTEXT,
-            { storageConfig = { fileName = "..\\" .. TEST_FILE_NAME } })).toBe(false)
-        D.expect(registerFixtureVar("dribblespec_store_file_path_" .. CONTEXT,
-            { storageConfig = { fileName = 5 } })).toBe(false)
+        D.expect(
+            registerFixtureVar(
+                "dribblespec_store_file_path_" .. CONTEXT,
+                { storageConfig = { fileName = "sub/" .. TEST_FILE_NAME } }
+            )
+        ).toBe(false)
+        D.expect(
+            registerFixtureVar(
+                "dribblespec_store_file_path_" .. CONTEXT,
+                { storageConfig = { fileName = "..\\" .. TEST_FILE_NAME } }
+            )
+        ).toBe(false)
+        D.expect(registerFixtureVar("dribblespec_store_file_path_" .. CONTEXT, { storageConfig = { fileName = 5 } }))
+            .toBe(false)
     end)
 end)

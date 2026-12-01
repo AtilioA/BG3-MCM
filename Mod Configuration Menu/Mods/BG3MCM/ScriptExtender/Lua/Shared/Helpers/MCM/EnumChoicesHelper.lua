@@ -16,18 +16,12 @@ end
 ---@param choices any
 ---@return boolean
 function EnumChoicesHelper.AreChoicesValid(choices)
-    if type(choices) ~= "table" then
-        return false
-    end
+    if type(choices) ~= "table" then return false end
 
-    if not table.isArray(choices) then
-        return false
-    end
+    if not table.isArray(choices) then return false end
 
     for _, choice in ipairs(choices) do
-        if type(choice) ~= "string" then
-            return false
-        end
+        if type(choice) ~= "string" then return false end
     end
 
     return true
@@ -44,13 +38,9 @@ end
 ---@param choicesHandles? string[]  Optional parallel array of localization handles
 ---@return boolean
 function EnumChoicesHelper.ApplyChoices(setting, choices, choicesHandles)
-    if not setting or setting:GetType() ~= "enum" then
-        return false
-    end
+    if not setting or setting:GetType() ~= "enum" then return false end
 
-    if not EnumChoicesHelper.AreChoicesValid(choices) then
-        return false
-    end
+    if not EnumChoicesHelper.AreChoicesValid(choices) then return false end
 
     local options = setting:GetOptions() or {}
     options.Choices = copyArray(choices)
@@ -60,8 +50,12 @@ function EnumChoicesHelper.ApplyChoices(setting, choices, choicesHandles)
     local handles = setting:GetHandles() or {}
     if choicesHandles ~= nil then
         if #choicesHandles ~= #choices then
-            MCMWarn(0, "choicesHandles length (%d) does not match choices length (%d). Handles will not be applied.",
-                #choicesHandles, #choices)
+            MCMWarn(
+                0,
+                "choicesHandles length (%d) does not match choices length (%d). Handles will not be applied.",
+                #choicesHandles,
+                #choices
+            )
             handles.ChoicesHandles = nil
         else
             handles.ChoicesHandles = copyArray(choicesHandles)
@@ -80,21 +74,13 @@ end
 function EnumChoicesHelper.IsValueValid(setting, value)
     local options = setting and setting:GetOptions() or nil
     local choices = options and options.Choices or nil
-    if choices == nil then
-        return false
-    end
+    if choices == nil then return false end
 
-    if type(value) ~= "string" then
-        return false
-    end
+    if type(value) ~= "string" then return false end
 
-    if options.Dynamic == true then
-        return true
-    end
+    if options.Dynamic == true then return true end
 
-    if #choices == 0 then
-        return true
-    end
+    if #choices == 0 then return true end
 
     return table.contains(choices, value)
 end
@@ -104,18 +90,12 @@ end
 ---@return any
 function EnumChoicesHelper.ResolveValue(setting, currentValue)
     local choices = setting:GetOptions().Choices or {}
-    if #choices == 0 then
-        return currentValue
-    end
+    if #choices == 0 then return currentValue end
 
-    if table.contains(choices, currentValue) then
-        return currentValue
-    end
+    if table.contains(choices, currentValue) then return currentValue end
 
     local defaultValue = setting:GetDefault()
-    if type(defaultValue) == "string" and table.contains(choices, defaultValue) then
-        return defaultValue
-    end
+    if type(defaultValue) == "string" and table.contains(choices, defaultValue) then return defaultValue end
 
     return choices[1]
 end

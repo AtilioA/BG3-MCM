@@ -18,7 +18,7 @@ function EnumIMGUIWidget:new(group, setting, initialValue, modUUID)
     instance.Setting = setting
     instance.Widget = group:AddCombo("") --[[@as EnumIMGUIWidgetCombo]]
     instance.Widget.UserData = {
-        OptionsLookup = {}
+        OptionsLookup = {},
     }
     instance.optionsLabels = instance:createOptionLabels(setting)
     instance.Widget.Options = instance.optionsLabels
@@ -63,8 +63,11 @@ end
 
 function EnumIMGUIWidget:setOnChangeCallback(setting, modUUID)
     self.Widget.OnChange = function(value)
-        IMGUIAPI:SetSettingValue(setting:GetId(),
-            self.Widget.UserData.OptionsLookup[value.Options[value.SelectedIndex + 1]], modUUID)
+        IMGUIAPI:SetSettingValue(
+            setting:GetId(),
+            self.Widget.UserData.OptionsLookup[value.Options[value.SelectedIndex + 1]],
+            modUUID
+        )
     end
 end
 

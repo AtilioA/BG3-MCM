@@ -9,17 +9,38 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     D.beforeEach(function(ctx)
         sandbox:Isolate(ctx)
         invalidations = 0
-        ctx.stub(BlueprintShape, "InvalidateCache", function() invalidations = invalidations + 1 end)
-        ctx.stub(BlueprintCache, "GetOrBuild", function(_, root, build) return build(root) end)
+        ctx.stub(BlueprintShape, "InvalidateCache", function()
+            invalidations = invalidations + 1
+        end)
+        ctx.stub(BlueprintCache, "GetOrBuild", function(_, root, build)
+            return build(root)
+        end)
     end)
-    D.afterEach(function() sandbox:Restore() end)
+    D.afterEach(function()
+        sandbox:Restore()
+    end)
 
     D.test("constructs nested definitions and stamps ownership", function()
-        local blueprint = Blueprint:New({ ModUUID = "fixture", SchemaVersion = 2, Optional = true,
-            ModName = "Fixture", ModDescription = "Description", HiddenFromList = true, ListFolder = "Folder",
+        local blueprint = Blueprint:New({
+            ModUUID = "fixture",
+            SchemaVersion = 2,
+            Optional = true,
+            ModName = "Fixture",
+            ModDescription = "Description",
+            HiddenFromList = true,
+            ListFolder = "Folder",
             Settings = { { Id = "root", Type = "enum", Default = "a" } },
-            Tabs = { { TabId = "tab", TabName = "Tab", Settings = { { Id = "nested", Default = false } },
-                Sections = { { SectionId = "section", SectionName = "Section", Settings = { { Id = "leaf", Default = 4 } } } } } } })
+            Tabs = {
+                {
+                    TabId = "tab",
+                    TabName = "Tab",
+                    Settings = { { Id = "nested", Default = false } },
+                    Sections = {
+                        { SectionId = "section", SectionName = "Section", Settings = { { Id = "leaf", Default = 4 } } },
+                    },
+                },
+            },
+        })
         D.expect(blueprint:GetModUUID()).toBe("fixture")
         D.expect(blueprint:GetSchemaVersion()).toBe(2)
         D.expect(blueprint:GetOptional()).toBe(true)
@@ -36,7 +57,17 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     end)
 
     D.test("setting preserves fields and copies table defaults", function()
-        local setting = BlueprintSetting:New({ Id = "id", OldId = "old", Name = "Name", Type = "list_v2", Default = { "x" }, Description = "desc", Tooltip = "tip", VisibleIf = "condition", Options = { SortOrder = 3 } })
+        local setting = BlueprintSetting:New({
+            Id = "id",
+            OldId = "old",
+            Name = "Name",
+            Type = "list_v2",
+            Default = { "x" },
+            Description = "desc",
+            Tooltip = "tip",
+            VisibleIf = "condition",
+            Options = { SortOrder = 3 },
+        })
         D.expect(setting:GetId()).toBe("id")
         D.expect(setting:GetOldId()).toBe("old")
         D.expect(setting:GetLocaName()).toBe("Name")
@@ -45,10 +76,17 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
         D.expect(setting:GetDescription()).toBe("desc")
         D.expect(setting:GetTooltip()).toBe("tip")
         D.expect(setting:GetSortOrder()).toBe(3)
-        local copy = setting:GetDefault(); copy[1] = "changed"
+        local copy = setting:GetDefault()
+        copy[1] = "changed"
         D.expect(setting:GetDefault()[1]).toBe("x")
-        setting:SetId("new"); setting:SetName("New"); setting:SetType("text"); setting:SetDefault(false)
-        setting:SetDescription("D"); setting:SetTooltip("T"); setting:SetSection("S"); setting:SetSortOrder(8)
+        setting:SetId("new")
+        setting:SetName("New")
+        setting:SetType("text")
+        setting:SetDefault(false)
+        setting:SetDescription("D")
+        setting:SetTooltip("T")
+        setting:SetSection("S")
+        setting:SetSortOrder(8)
         D.expect(setting:GetId()).toBe("new")
         D.expect(setting:GetName()).toBe("New")
         D.expect(setting:GetType()).toBe("text")
@@ -97,10 +135,19 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     end)
 
     D.test("preserves optional fields and independent nested definitions", function()
-        local tab = BlueprintTab:New({ TabId = "outer", VisibleIf = "tab-condition",
-            Tabs = { { TabId = "inner" } }, Handles = { marker = "tab" } })
-        local section = BlueprintSection:New({ SectionId = "section", VisibleIf = "section-condition",
-            Options = { marker = "options" }, Tabs = { { TabId = "child" } }, Handles = { marker = "section" } })
+        local tab = BlueprintTab:New({
+            TabId = "outer",
+            VisibleIf = "tab-condition",
+            Tabs = { { TabId = "inner" } },
+            Handles = { marker = "tab" },
+        })
+        local section = BlueprintSection:New({
+            SectionId = "section",
+            VisibleIf = "section-condition",
+            Options = { marker = "options" },
+            Tabs = { { TabId = "child" } },
+            Handles = { marker = "section" },
+        })
         D.expect(tab:GetVisibleIf()).toBe("tab-condition")
         D.expect(tab:GetTabs()[1]:GetId()).toBe("inner")
         D.expect(tab:GetHandles().marker).toBe("tab")

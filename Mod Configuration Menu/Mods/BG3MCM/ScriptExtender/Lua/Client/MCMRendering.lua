@@ -1,6 +1,6 @@
 local RX = {
     Subject = Ext.Require("Lib/reactivex/subjects/subject.lua"),
-    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
+    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
 
 ---@class ModSettings
@@ -24,7 +24,7 @@ local RX = {
 ---@field private profiles table<string, table>
 MCMRendering = _Class:Create("MCMRendering", nil, {
     mods = {},
-    UIReady = RX.ReplaySubject.Create(1)
+    UIReady = RX.ReplaySubject.Create(1),
 })
 
 -- Coupled logic :gladge:
@@ -66,8 +66,13 @@ function MCMRendering:ApplyFontSettings()
     local sizeAllMods = MCMClientState:GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
     local success, errorMessage = Font.ApplyGlobalFont(sizeAllMods and typeface or "", sizeAllMods and fontSize or nil)
     if not success then
-        MCMWarn(0, "Could not apply IMGUI font '%s' at size '%s': %s",
-            tostring(typeface), tostring(fontSize), errorMessage)
+        MCMWarn(
+            0,
+            "Could not apply IMGUI font '%s' at size '%s': %s",
+            tostring(typeface),
+            tostring(fontSize),
+            errorMessage
+        )
     end
 
     if Font.ApplyMCMFont(typeface, fontSize) then
@@ -80,9 +85,7 @@ end
 --- Applies the window opacity (base opacity) setting to the MCM window and its child panes.
 ---@return nil
 function MCMRendering:ApplyWindowOpacity()
-    if not MCM_WINDOW then
-        return
-    end
+    if not MCM_WINDOW then return end
 
     local opacity = MCM.Get("window_opacity")
     ---@cast opacity number
@@ -102,9 +105,7 @@ function MCMRendering:GetModName(modUUID)
     local mod = self.mods and self.mods[modUUID]
     local blueprint = mod and mod.blueprint
 
-    if blueprint and type(blueprint.GetModName) == "function" then
-        return blueprint:GetModName()
-    end
+    if blueprint and type(blueprint.GetModName) == "function" then return blueprint:GetModName() end
 
     local modData = Ext.Mod.GetMod(modUUID)
     if modData and modData.Info and modData.Info.Name and modData.Info.Name ~= "" then
@@ -118,14 +119,10 @@ end
 
 function MCMRendering:GetClientStateValue(settingId, modUUID)
     modUUID = modUUID or ModuleUUID
-    if not modUUID or not settingId then
-        return nil
-    end
+    if not modUUID or not settingId then return nil end
 
     local mod = MCMClientState.mods[modUUID]
-    if not mod or not mod.settingsValues then
-        return nil
-    end
+    if not mod or not mod.settingsValues then return nil end
 
     return mod.settingsValues[settingId]
 end
@@ -138,9 +135,7 @@ end
 --- Ensures the MCM window is within the viewport bounds
 --- @return boolean True if window was repositioned, false otherwise
 function MCMRendering:EnsureWindowIsWithinViewport()
-    if not MCM_WINDOW then
-        return false
-    end
+    if not MCM_WINDOW then return false end
 
     -- Define margin from screen edges
     local SCREEN_MARGIN = 30
@@ -151,13 +146,9 @@ function MCMRendering:EnsureWindowIsWithinViewport()
     end
 
     local shouldRepositionWindow = MCMClientState:GetClientStateValue("reposition_window_if_out_of_bounds", ModuleUUID)
-    if shouldRepositionWindow == nil then
-        shouldRepositionWindow = true
-    end
+    if shouldRepositionWindow == nil then shouldRepositionWindow = true end
 
-    if not shouldRepositionWindow then
-        return false
-    end
+    if not shouldRepositionWindow then return false end
 
     -- Get viewport dimensions
     local viewportSize = Ext.IMGUI.GetViewportSize()
@@ -169,10 +160,12 @@ function MCMRendering:EnsureWindowIsWithinViewport()
     local pos = MCM_WINDOW.LastPosition
     local size = MCM_WINDOW.LastSize
     if pos and size and not checkVec2IsZero(pos) and not checkVec2IsZero(size) then
-        if pos[1] + size[1] <= 0 + SCREEN_MARGIN or        -- Left edge
-            pos[1] >= viewportSize[1] - SCREEN_MARGIN or   -- Right edge
-            pos[2] + size[2] <= 0 + SCREEN_MARGIN or       -- Top edge
-            pos[2] >= viewportSize[2] - SCREEN_MARGIN then -- Bottom edge
+        if
+            pos[1] + size[1] <= 0 + SCREEN_MARGIN -- Left edge
+            or pos[1] >= viewportSize[1] - SCREEN_MARGIN -- Right edge
+            or pos[2] + size[2] <= 0 + SCREEN_MARGIN -- Top edge
+            or pos[2] >= viewportSize[2] - SCREEN_MARGIN
+        then -- Bottom edge
             shouldReset = true
         end
     end
@@ -188,9 +181,7 @@ end
 
 --- Ensure the MCM window is focused under the right conditions
 function MCMRendering:EnsureWindowFocused()
-    if not MCM_WINDOW then
-        return
-    end
+    if not MCM_WINDOW then return end
 
     -- If not in controller mode, don't focus the window
     if MCMProxy.IsMainMenu() and not Gamepad.IsPlayerUsingGamepad() then
@@ -200,7 +191,9 @@ function MCMRendering:EnsureWindowFocused()
         return
     end
 
-    NotificationManager:CreateIMGUINotification('mcm_gamepad_onboarding', 'info',
+    NotificationManager:CreateIMGUINotification(
+        "mcm_gamepad_onboarding",
+        "info",
         VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("h0309afa0d6ad410380557d1d911b61f4dg98")),
         VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("hfd59a213843e4116a1d716a2a8840cd408dc")),
         {
@@ -208,7 +201,9 @@ function MCMRendering:EnsureWindowFocused()
             -- dontShowAgainButtonCountdownInSec = 5,
             dontShowAgainButton = false,
             duration = 20,
-        }, ModuleUUID)
+        },
+        ModuleUUID
+    )
     MCM_WINDOW:SetFocus()
 end
 
@@ -225,9 +220,7 @@ function MCMRendering:CreateMainIMGUIWindow()
     end
 
     local modMenuTitle = Ext.Loca.GetTranslatedString("hae2bbc06g288dg43dagb3a5g967fa625c769")
-    if modMenuTitle == nil or modMenuTitle == "" then
-        modMenuTitle = "Mod Configuration Menu"
-    end
+    if modMenuTitle == nil or modMenuTitle == "" then modMenuTitle = "Mod Configuration Menu" end
 
     local modVersion = MCMUtils.FormatModVersion(ModuleUUID)
     ---@type ExtuiWindow
@@ -263,10 +256,7 @@ function MCMRendering:CreateMainIMGUIWindow()
 
     if table.isEmpty(self.mods) then
         self.welcomeText = MCM_WINDOW:AddText(
-            VCString:ReplaceBrWithNewlines(
-                Ext.Loca.GetTranslatedString(
-                    "h81a4a9991875424984b876d017675879c959")
-            )
+            VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("h81a4a9991875424984b876d017675879c959"))
         )
         self.welcomeText.TextWrapPos = 0
     end
@@ -291,9 +281,7 @@ function MCMRendering:LoadMods(mods)
 
     -- if MCM_WINDOW then MCM_WINDOW:Destroy() end
     local createdWindow = self:CreateMainIMGUIWindow()
-    if not createdWindow then
-        return
-    end
+    if not createdWindow then return end
     self:ApplyWindowOpacity()
     self:CreateModMenu()
     self:NotifyMCMWindowReady()
@@ -321,7 +309,9 @@ function MCMRendering:ConvertModTablesToBlueprints()
             MCMWarn(1, "Skipping blueprint conversion for mod '%s': mod config is not a table", tostring(modUUID))
         elseif type(config.blueprint) ~= "table" then
             MCMWarn(1, "Skipping blueprint conversion for mod '%s': blueprint is missing or invalid", tostring(modUUID))
-        elseif _Class:GetClassName(config.blueprint) == "Blueprint" and type(config.blueprint.GetModName) == "function" then
+        elseif
+            _Class:GetClassName(config.blueprint) == "Blueprint" and type(config.blueprint.GetModName) == "function"
+        then
             -- Already converted.
         else
             config.blueprint = Blueprint:New(config.blueprint)
@@ -349,9 +339,7 @@ function MCMRendering:CreateMainTable()
                 self.mods[modUUID].widgets = {}
                 self:RenderMenuPageContent(modUUID)
             end, debug.traceback)
-            if not success then
-                MCMWarn(0, "Error processing mod %s: %s", modUUID, err)
-            end
+            if not success then MCMWarn(0, "Error processing mod %s: %s", modUUID, err) end
         end
     end
     DualPane:SetVisibleFrame(ModuleUUID)
@@ -376,8 +364,12 @@ function MCMRendering:RenderMenuPageContent(modUUID)
     local hasBlueprintTabs = #blueprintTabs > 0
     local uiGroupMod = DualPane.rightPane:GetModGroup(modUUID)
     if not uiGroupMod then
-        uiGroupMod = DualPane.rightPane:CreateModGroup(modUUID, modBlueprint:GetModName(),
-            modBlueprint:GetModDescription(), hasBlueprintTabs)
+        uiGroupMod = DualPane.rightPane:CreateModGroup(
+            modUUID,
+            modBlueprint:GetModName(),
+            modBlueprint:GetModDescription(),
+            hasBlueprintTabs
+        )
     end
 
     -- Footer-like text with mod information
@@ -389,8 +381,8 @@ function MCMRendering:RenderMenuPageContent(modUUID)
         -- local modDescription = modInfo.Description
         -- local modName = modInfo.Name
 
-        local infoText = VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor,
-            modVersion)
+        local infoText =
+            VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor, modVersion)
         local modInfoText = uiGroupMod:AddText(infoText)
         modInfoText.TextWrapPos = 0
         modInfoText:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 0.5))
@@ -443,7 +435,7 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
     imguiTab.IDContext = DualPaneController:GenerateTabId(modUUID, blueprintTab:GetTabName())
     imguiTab.UserData = {
         tabId = blueprintTab:GetId(),
-        tabName = blueprintTab:GetTabName()
+        tabName = blueprintTab:GetTabName(),
     }
 
     if tabDescription and tabDescription ~= "" then
@@ -455,14 +447,12 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
         MCMDebug(3, "Activating tab %s", tabName)
         ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
             modUUID = modUUID,
-            tabName = tabName
+            tabName = tabName,
         }, true)
     end
 
     local blueprintVisibleIf = blueprintTab:GetVisibleIf()
-    if blueprintVisibleIf then
-        VisibilityManager.registerCondition(modUUID, imguiTab, blueprintVisibleIf)
-    end
+    if blueprintVisibleIf then VisibilityManager.registerCondition(modUUID, imguiTab, blueprintVisibleIf) end
 
     if modUUID == ModuleUUID and blueprintTab:GetId() == "sidebar" then
         ModListSettings:New(imguiTab, DualPane.leftPane)
@@ -502,9 +492,7 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modSettings, modUUID)
-    if sectionIndex > 1 then
-        addConditionalSpacingDummy(modGroup, modUUID, section:GetVisibleIf(), 5)
-    end
+    if sectionIndex > 1 then addConditionalSpacingDummy(modGroup, modUUID, section:GetVisibleIf(), 5) end
 
     local sectionName = section:GetLocaName()
     local sectionId = section:GetId()
@@ -568,8 +556,13 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
     local settingValue = modSettings[setting:GetId()]
     local createWidget = InputWidgetFactory[setting:GetType()]
     if not createWidget then
-        MCMWarn(0, "No compatible widget found for setting type '%s'. Please contact %s about this issue (mod %s).",
-            setting:GetType(), Ext.Mod.GetMod(modUUID).Info.Author, Ext.Mod.GetMod(modUUID).Info.Name)
+        MCMWarn(
+            0,
+            "No compatible widget found for setting type '%s'. Please contact %s about this issue (mod %s).",
+            setting:GetType(),
+            Ext.Mod.GetMod(modUUID).Info.Author,
+            Ext.Mod.GetMod(modUUID).Info.Name
+        )
         return nil
     else
         local widgetGroup = modGroup:AddGroup(setting:GetId())
@@ -593,9 +586,7 @@ end
 function MCMRendering:RegisterAndInitializeKeybindings()
     -- Load and register keybindings
     local allModKeybindings = self:GetAllKeybindings()
-    if #allModKeybindings == 0 then
-        MCMDebug(1, "No keybinding settings found for any mod.")
-    end
+    if #allModKeybindings == 0 then MCMDebug(1, "No keybinding settings found for any mod.") end
 
     -- Register the keybindings in the centralized registry
     KeybindingsRegistry.RegisterModKeybindings(allModKeybindings)
@@ -620,16 +611,14 @@ end
 --- Creates the keybindings page in the MCM UI
 ---@return ExtuiGroup The created hotkeys group
 function MCMRendering:CreateKeybindingsPage()
-    -- KeybindingsRegistry:GetSubject() replays synchronously into FilterActions()/RefreshUI().
     local hotkeysGroup
+    -- KeybindingsRegistry:GetSubject() replays synchronously into FilterActions()/RefreshUI().
     local success, err = xpcall(function()
         local dualPane = DualPane
         ---@cast dualPane DualPaneController
         hotkeysGroup = KeybindingsUI.CreateKeybindingsPage(dualPane)
     end, debug.traceback)
-    if not success then
-        MCMError(0, "Failed to render keybindings page: %s", err)
-    end
+    if not success then MCMError(0, "Failed to render keybindings page: %s", err) end
 
     return hotkeysGroup
 end

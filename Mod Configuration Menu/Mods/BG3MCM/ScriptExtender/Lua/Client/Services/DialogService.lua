@@ -21,8 +21,7 @@ function DialogService:Confirm(modUUID, key, parentGroup, title, message, onOk, 
             modUUID,
             key
         )
-        box:SetOkCallback(onOk)
-           :SetCancelCallback(onCancel)
+        box:SetOkCallback(onOk):SetCancelCallback(onCancel)
         self.cache[id] = box
     end
     box:Show(parentGroup)

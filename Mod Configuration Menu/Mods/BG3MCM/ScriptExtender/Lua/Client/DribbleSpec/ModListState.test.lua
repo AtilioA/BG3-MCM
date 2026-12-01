@@ -15,7 +15,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         values = values or {}
         return {
             values = values,
-            RegisterVar = function() return true end,
+            RegisterVar = function()
+                return true
+            end,
             -- These suites cover the layout, so they run in Manual; ModListSorting.test.lua covers the modes
             Get = function(var)
                 if var == "ModListPreferences" and values[var] == nil then return { SortMode = "manual" } end
@@ -47,8 +49,12 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         end
         local result = state:Resolve(mods, author)
         local main, hidden = {}, {}
-        for _, item in ipairs(result.main) do table.insert(main, item.id) end
-        for _, item in ipairs(result.hidden) do table.insert(hidden, item.id) end
+        for _, item in ipairs(result.main) do
+            table.insert(main, item.id)
+        end
+        for _, item in ipairs(result.hidden) do
+            table.insert(hidden, item.id)
+        end
         return main, hidden, #hidden
     end
 
@@ -74,7 +80,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("both lists sort alphabetically", function()
         local visibility = ModListState:New(FakeStore({
-            UI = UIWithChoices({ [MOD_A] = true, [MOD_C] = true })
+            UI = UIWithChoices({ [MOD_A] = true, [MOD_C] = true }),
         }))
 
         local main, hidden = resolve(visibility, { MOD_D, MOD_C, MOD_B, MOD_A })
@@ -85,7 +91,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("choices for absent mods do not count", function()
         local visibility = ModListState:New(FakeStore({
-            UI = UIWithChoices({ [MOD_A] = true, [ABSENT_MOD] = true })
+            UI = UIWithChoices({ [MOD_A] = true, [ABSENT_MOD] = true }),
         }))
 
         local main, hidden, hiddenCount = resolve(visibility, { MOD_A, MOD_B })
@@ -103,7 +109,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local _, hiddenAfterHide = resolve(visibility, { MOD_A, MOD_B })
         D.expect(hiddenAfterHide).toEqual({ MOD_A })
         D.expect(store.values).toEqual({
-            UI = { Mods = { [ABSENT_MOD] = { HiddenFromList = true }, [MOD_A] = { HiddenFromList = true } } }
+            UI = { Mods = { [ABSENT_MOD] = { HiddenFromList = true }, [MOD_A] = { HiddenFromList = true } } },
         })
 
         visibility:SetHidden(MOD_A, false)
@@ -117,7 +123,11 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local store = FakeStore()
         local visibility = ModListState:New(store)
 
-        local main, hidden, hiddenCount = resolve(visibility, { MOD_A, MOD_B, MOD_C }, { [MOD_A] = true, [MOD_B] = false })
+        local main, hidden, hiddenCount = resolve(
+            visibility,
+            { MOD_A, MOD_B, MOD_C },
+            { [MOD_A] = true, [MOD_B] = false }
+        )
 
         D.expect(main).toEqual({ MOD_B, MOD_C })
         D.expect(hidden).toEqual({ MOD_A })
@@ -127,7 +137,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("explicit choices override the author default", function()
         local visibility = ModListState:New(FakeStore({
-            UI = UIWithChoices({ [MOD_A] = false, [MOD_B] = true })
+            UI = UIWithChoices({ [MOD_A] = false, [MOD_B] = true }),
         }))
 
         local main, hidden = resolve(visibility, { MOD_A, MOD_B }, { [MOD_A] = true, [MOD_B] = false })
@@ -192,7 +202,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(store.values.UI.Mods[MOD_A]).toEqual({ HiddenFromList = true })
     end)
     D.test("folders resolve player choices and suggested names and preserve state", function()
-        local store = FakeStore({ UI = { Other = "kept", Mods = { [ABSENT_MOD] = { Other = 7 }, [MOD_B] = { Folder = false } }, Folders = { f = { Name = "Renamed", Suggested = "Libraries" } } } })
+        local store = FakeStore({
+            UI = {
+                Other = "kept",
+                Mods = { [ABSENT_MOD] = { Other = 7 }, [MOD_B] = { Folder = false } },
+                Folders = { f = { Name = "Renamed", Suggested = "Libraries" } },
+            },
+        })
         local state = ModListState:New(store)
         local mods = { { id = MOD_A, name = "Alpha" }, { id = MOD_B, name = "Beta" } }
         local defaults = { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "Libraries" } }
@@ -231,9 +247,14 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     D.test("crossing pin sections saves the target pin and new order in one write", function()
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" }, { id = MOD_C, name = "C" } }
         for _, pinDragged in ipairs({ true, false }) do
-            local store = FakeStore({ UI = { Other = "kept", Mods = {
-                [MOD_A] = { Pinned = true, Other = "kept" },
-            } } })
+            local store = FakeStore({
+                UI = {
+                    Other = "kept",
+                    Mods = {
+                        [MOD_A] = { Pinned = true, Other = "kept" },
+                    },
+                },
+            })
             local writes = 0
             local set = store.Set
             store.Set = function(key, value)
@@ -257,15 +278,23 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("folder header drops adopt both pinned and unpinned target sections", function()
         for _, targetPinned in ipairs({ true, false }) do
-            local store = FakeStore({ UI = { Folders = {
-                f = { Name = "First", Pinned = not targetPinned, Other = "kept" },
-                g = { Name = "Second", Pinned = targetPinned },
-            } } })
+            local store = FakeStore({
+                UI = {
+                    Folders = {
+                        f = { Name = "First", Pinned = not targetPinned, Other = "kept" },
+                        g = { Name = "Second", Pinned = targetPinned },
+                    },
+                },
+            })
             local state = ModListState:New(store)
             local result = state:Resolve({})
             local dragged, target
             for _, folder in ipairs(result.main) do
-                if folder.id == "f" then dragged = folder else target = folder end
+                if folder.id == "f" then
+                    dragged = folder
+                else
+                    target = folder
+                end
             end
 
             D.expect(state:Move(dragged, "Main", "Main", target, result)).toBe(true)
@@ -284,17 +313,23 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local folder = result.main[2]
 
         D.expect(state:Move(folder, "Main", "Main", result.main[1], result)).toBe(true)
-        D.expect(store.values.UI.Folders[folder.id]).toEqual({ Name = "Libraries", Suggested = "Libraries", Pinned = true })
+        D.expect(store.values.UI.Folders[folder.id])
+            .toEqual({ Name = "Libraries", Suggested = "Libraries", Pinned = true })
         local reloaded = state:Resolve(mods, defaults)
         D.expect(reloaded.main[1].id).toBe(folder.id)
         D.expect(reloaded.main[1].items[1].id).toBe(MOD_A)
     end)
 
     D.test("failed pin-section drops leave both pin and order unchanged", function()
-        local store = FakeStore({ UI = {
-            Mods = { [MOD_A] = { Pinned = true } }, Order = { Main = { MOD_A, MOD_B } },
-        } })
-        store.Set = function() return false end
+        local store = FakeStore({
+            UI = {
+                Mods = { [MOD_A] = { Pinned = true } },
+                Order = { Main = { MOD_A, MOD_B } },
+            },
+        })
+        store.Set = function()
+            return false
+        end
         local before = table.deepcopy(store.values)
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } })
@@ -308,13 +343,15 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     D.test("cross-folder drops preserve the source pin despite the target section", function()
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
         for _, sourcePinned in ipairs({ true, false }) do
-            local store = FakeStore({ UI = {
-                Folders = { f = { Name = "First" }, g = { Name = "Second" } },
-                Mods = {
-                    [MOD_A] = { Folder = "f", Pinned = sourcePinned },
-                    [MOD_B] = { Folder = "g", Pinned = not sourcePinned },
+            local store = FakeStore({
+                UI = {
+                    Folders = { f = { Name = "First" }, g = { Name = "Second" } },
+                    Mods = {
+                        [MOD_A] = { Folder = "f", Pinned = sourcePinned },
+                        [MOD_B] = { Folder = "g", Pinned = not sourcePinned },
+                    },
                 },
-            } })
+            })
             local state = ModListState:New(store)
             local result = state:Resolve(mods)
             local source, destination = result.main[1], result.main[2]
@@ -333,17 +370,25 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             { 3, 1, { MOD_C, MOD_A, MOD_B } },
         }
         for _, case in ipairs(cases) do
-            local state = ModListState:New(FakeStore({ UI = { Order = { Main = { MOD_A, ABSENT_MOD, MOD_B, MOD_C } } } }))
+            local state =
+                ModListState:New(FakeStore({ UI = { Order = { Main = { MOD_A, ABSENT_MOD, MOD_B, MOD_C } } } }))
             local result = state:Resolve(mods)
             D.expect(state:Move(result.main[case[1]], "Main", "Main", result.main[case[2]], result)).toBe(true)
             local ids = {}
-            for _, entry in ipairs(state:Resolve(mods).main) do table.insert(ids, entry.id) end
+            for _, entry in ipairs(state:Resolve(mods).main) do
+                table.insert(ids, entry.id)
+            end
             D.expect(ids).toEqual(case[3])
         end
     end)
 
     D.test("cross group drops insert before the target", function()
-        local state = ModListState:New(FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_B] = { Folder = "f" }, [MOD_C] = { Folder = "f" } } } }))
+        local state = ModListState:New(FakeStore({
+            UI = {
+                Folders = { f = { Name = "Folder" } },
+                Mods = { [MOD_B] = { Folder = "f" }, [MOD_C] = { Folder = "f" } },
+            },
+        }))
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" }, { id = MOD_C, name = "C" } }
         local result = state:Resolve(mods)
         local folder = result.main[2]
@@ -356,7 +401,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("hidden ordering keeps pins and folder through hide and show", function()
-        local store = FakeStore({ UI = { Mods = { [MOD_A] = { Folder = "f", Pinned = true }, [MOD_B] = { Pinned = true } }, Folders = { f = { Name = "Folder" } }, Order = { Hidden = { MOD_B, MOD_A }, f = { MOD_A } } } })
+        local store = FakeStore({
+            UI = {
+                Mods = { [MOD_A] = { Folder = "f", Pinned = true }, [MOD_B] = { Pinned = true } },
+                Folders = { f = { Name = "Folder" } },
+                Order = { Hidden = { MOD_B, MOD_A }, f = { MOD_A } },
+            },
+        })
         local state = ModListState:New(store)
         local mods = { { id = MOD_A, name = "Alpha" }, { id = MOD_B, name = "Beta" }, { id = MOD_C, name = "Charlie" } }
         state:SetHidden(MOD_A, true)
@@ -401,7 +452,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(state:Move(other, "Main", "Main", folder, result)).toBe(true)
         result = state:Resolve(mods)
         local ids = {}
-        for _, entry in ipairs(result.main) do table.insert(ids, entry.id) end
+        for _, entry in ipairs(result.main) do
+            table.insert(ids, entry.id)
+        end
         D.expect(ids).toEqual({ MOD_A, MOD_C, "g", "f" })
         state:SetPinned(MOD_A, true)
         result = state:Resolve(mods)
@@ -430,8 +483,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("renaming a saved folder matched by suggestion retains its members", function()
-        local store = FakeStore({ UI = { Folders = { f = { Name = "Libraries" } },
-            Mods = { [MOD_B] = { Folder = false } } } })
+        local store = FakeStore({
+            UI = { Folders = { f = { Name = "Libraries" } }, Mods = { [MOD_B] = { Folder = false } } },
+        })
         local state = ModListState:New(store)
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
         local defaults = { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "Libraries" } }
@@ -447,7 +501,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("cross group drops keep the pin and same group header drops do nothing", function()
-        local store = FakeStore({ UI = { Mods = { [MOD_A] = { Pinned = true }, [MOD_B] = { Folder = "f" } }, Folders = { f = { Name = "Folder" } }, Order = { Main = { MOD_A } } } })
+        local store = FakeStore({
+            UI = {
+                Mods = { [MOD_A] = { Pinned = true }, [MOD_B] = { Folder = "f" } },
+                Folders = { f = { Name = "Folder" } },
+                Order = { Main = { MOD_A } },
+            },
+        })
         local state = ModListState:New(store)
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
         local result = state:Resolve(mods)
@@ -459,9 +519,10 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("dropping a pinned mod onto an unpinned entry saves unpin and order together", function()
-        local store = FakeStore({ UI = { Mods = {
-            [MOD_A] = { Pinned = true, Other = "kept" },
-        } } })
+        local store =
+            FakeStore({ UI = { Mods = {
+                [MOD_A] = { Pinned = true, Other = "kept" },
+            } } })
         local state = ModListState:New(store)
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
         local result = state:Resolve(mods)
@@ -472,9 +533,14 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("folder headers adopt target pins in both directions without losing names", function()
-        local store = FakeStore({ UI = { Folders = {
-            f = { Name = "First" }, g = { Name = "Second", Pinned = true },
-        } } })
+        local store = FakeStore({
+            UI = {
+                Folders = {
+                    f = { Name = "First" },
+                    g = { Name = "Second", Pinned = true },
+                },
+            },
+        })
         local state = ModListState:New(store)
         local result = state:Resolve({})
         D.expect(state:Move(result.main[2], "Main", "Main", result.main[1], result)).toBe(true)
@@ -491,7 +557,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } })
         local before = table.deepcopy(store.values)
-        store.Set = function() return false end
+        store.Set = function()
+            return false
+        end
         local saved, reason = state:Move(result.main[1], "Main", "Main", result.main[2], result)
         D.expect(saved).toBe(false)
         D.expect(reason).toBe("save")
@@ -499,7 +567,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("move reports refusal reasons without changing state", function()
-        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_A] = { Pinned = true } } } })
+        local store =
+            FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_A] = { Pinned = true } } } })
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } })
         local before = table.deepcopy(store.values)
@@ -515,7 +584,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     D.test("hidden suggested members are retained for folder deletion", function()
         local state = ModListState:New(FakeStore())
         local mods = { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }
-        local defaults = { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "Libraries", HiddenFromList = true } }
+        local defaults =
+            { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "Libraries", HiddenFromList = true } }
         local folder = state:Resolve(mods, defaults).main[1]
         state:DeleteFolder(folder.id, folder.members)
         state:SetHidden(MOD_B, false)
@@ -524,7 +594,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("deleting a folder removes stale order and explicit references", function()
-        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = { [ABSENT_MOD] = { Folder = "f", Other = 1 } }, Order = { Main = { "f", MOD_A } } } })
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Folder" } },
+                Mods = { [ABSENT_MOD] = { Folder = "f", Other = 1 } },
+                Order = { Main = { "f", MOD_A } },
+            },
+        })
         local state = ModListState:New(store)
         state:DeleteFolder("f")
         D.expect(store.values.UI.Order.Main).toEqual({ MOD_A })
@@ -533,7 +609,10 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("suggested folder names match case insensitively", function()
         local state = ModListState:New(FakeStore())
-        local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }, { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "libraries" } })
+        local result = state:Resolve(
+            { { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } },
+            { [MOD_A] = { ListFolder = "Libraries" }, [MOD_B] = { ListFolder = "libraries" } }
+        )
         D.expect(#result.main).toBe(1)
         D.expect(#result.main[1].items).toBe(2)
     end)
@@ -546,10 +625,15 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             local state = ModListState:New(store)
             local result = state:Resolve(mods, defaults)
             local folder = result.main[2]
-            if action == "pin" then state:SetPinned(folder.id, true, "folder", folder)
-            elseif action == "assign" then state:SetFolder(MOD_B, folder.id, folder)
-            elseif action == "rename" then state:RenameFolder(folder.id, "Renamed", folder)
-            else state:Move(result.main[1], "Main", folder.id, nil, result) end
+            if action == "pin" then
+                state:SetPinned(folder.id, true, "folder", folder)
+            elseif action == "assign" then
+                state:SetFolder(MOD_B, folder.id, folder)
+            elseif action == "rename" then
+                state:RenameFolder(folder.id, "Renamed", folder)
+            else
+                state:Move(result.main[1], "Main", folder.id, nil, result)
+            end
             D.expect(store.values.UI.Folders[folder.id].Suggested).toBe("Libraries")
             D.expect(store.values.UI.Folders[folder.id].Name).toBe(action == "rename" and "Renamed" or "Libraries")
         end
@@ -557,7 +641,10 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
 
     D.test("hidden-only suggestions do not create a header", function()
         local state = ModListState:New(FakeStore())
-        local result = state:Resolve({ { id = MOD_A, name = "A" } }, { [MOD_A] = { ListFolder = "Libraries", HiddenFromList = true } })
+        local result = state:Resolve(
+            { { id = MOD_A, name = "A" } },
+            { [MOD_A] = { ListFolder = "Libraries", HiddenFromList = true } }
+        )
         D.expect(#result.main).toBe(0)
         D.expect(#result.hidden).toBe(1)
     end)
@@ -571,7 +658,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("menu folder moves reveal hidden mods atomically", function()
-        local store = FakeStore({ UI = { Mods = { [MOD_A] = { HiddenFromList = true }, [MOD_B] = { HiddenFromList = true } } } })
+        local store =
+            FakeStore({ UI = { Mods = { [MOD_A] = { HiddenFromList = true }, [MOD_B] = { HiddenFromList = true } } } })
         local state = ModListState:New(store)
         state:SetFolder(MOD_A, false)
         state:CreateFolder("f", "Folder", nil, MOD_B)
@@ -581,11 +669,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("new folder IDs skip saved and resolved historical references without writing", function()
-        local store = FakeStore({ UI = {
-            Folders = { ["fld-1"] = { Name = "Existing" } },
-            Mods = { [ABSENT_MOD] = { Folder = "fld-2" } },
-            Order = { ["fld-3"] = {}, Main = { "fld-4" } },
-        } })
+        local store = FakeStore({
+            UI = {
+                Folders = { ["fld-1"] = { Name = "Existing" } },
+                Mods = { [ABSENT_MOD] = { Folder = "fld-2" } },
+                Order = { ["fld-3"] = {}, Main = { "fld-4" } },
+            },
+        })
         local before = table.deepcopy(store.values)
         local state = ModListState:New(store)
         local resolved = { main = { { id = "fld-5" } }, hidden = {} }
@@ -604,9 +694,15 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("a drop inside a folder adopts the target pin and reorders", function()
-        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = {
-            [MOD_A] = { Folder = "f" }, [MOD_B] = { Folder = "f", Pinned = true },
-        } } })
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Folder" } },
+                Mods = {
+                    [MOD_A] = { Folder = "f" },
+                    [MOD_B] = { Folder = "f", Pinned = true },
+                },
+            },
+        })
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }, {})
         local folder = result.main[1]
@@ -628,9 +724,14 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("MCM remains first pinned despite hostile choices", function()
-        local ui = { Mods = { [ModuleUUID] = { HiddenFromList = true, Folder = "f", Pinned = false },
-            [MOD_A] = { Pinned = true } }, Folders = { f = { Name = "A folder", Pinned = true } },
-            Order = { Main = { "f", MOD_A, ModuleUUID } } }
+        local ui = {
+            Mods = {
+                [ModuleUUID] = { HiddenFromList = true, Folder = "f", Pinned = false },
+                [MOD_A] = { Pinned = true },
+            },
+            Folders = { f = { Name = "A folder", Pinned = true } },
+            Order = { Main = { "f", MOD_A, ModuleUUID } },
+        }
         local state = ModListState:New(FakeStore({ UI = ui }))
         local mods = { { id = MOD_A, name = "A" }, { id = ModuleUUID, name = "Z" } }
         local defaults = { [ModuleUUID] = { HiddenFromList = true, ListFolder = "suggested" } }
@@ -643,8 +744,12 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("organization changes refuse MCM and preserve other mod flexibility", function()
-        local store = FakeStore({ UI = { Mods = { [ModuleUUID] = { Folder = "f", HiddenFromList = true } },
-            Folders = { f = { Name = "Folder" } } } })
+        local store = FakeStore({
+            UI = {
+                Mods = { [ModuleUUID] = { Folder = "f", HiddenFromList = true } },
+                Folders = { f = { Name = "Folder" } },
+            },
+        })
         local state = ModListState:New(store)
         local mods = { { id = ModuleUUID, name = "MCM" }, { id = MOD_A, name = "A" } }
         local result = state:Resolve(mods)
@@ -679,12 +784,14 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         ---@return table store
         local function dropFixture(ui)
             local store = FakeStore({ UI = ui })
-            return ModListState:New(store), {
-                { id = ModuleUUID, name = "MCM" },
-                { id = MOD_A, name = "A" },
-                { id = MOD_B, name = "B" },
-                { id = MOD_C, name = "C" },
-            }, store
+            return ModListState:New(store),
+                {
+                    { id = ModuleUUID, name = "MCM" },
+                    { id = MOD_A, name = "A" },
+                    { id = MOD_B, name = "B" },
+                    { id = MOD_C, name = "C" },
+                },
+                store
         end
 
         ---@param entries ResolvedModListEntry[]
@@ -700,7 +807,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         ---@return string[]
         local function idsOf(entries)
             local ids = {}
-            for _, entry in ipairs(entries) do table.insert(ids, entry.id) end
+            for _, entry in ipairs(entries) do
+                table.insert(ids, entry.id)
+            end
             return ids
         end
 
@@ -715,7 +824,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             })
             local resolved = state:Resolve(mods)
             D.expect(idsOf(resolved.main)).toEqual({ ModuleUUID, MOD_A, MOD_B, MOD_C })
-            local saved = state:Move(assert(entryById(resolved.main, MOD_B)), "Main", "Main", resolved.main[1], resolved)
+            local saved =
+                state:Move(assert(entryById(resolved.main, MOD_B)), "Main", "Main", resolved.main[1], resolved)
             D.expect(saved).toBe(true)
             D.expect(idsOf(state:Resolve(mods).main)).toEqual({ ModuleUUID, MOD_B, MOD_A, MOD_C })
             D.expect(store.values.UI.Order.Main).toContain(ABSENT_MOD)
@@ -727,7 +837,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 Order = { Main = { MOD_A, ModuleUUID, MOD_B, MOD_C } },
             })
             local resolved = state:Resolve(mods)
-            D.expect(state:Move(assert(entryById(resolved.main, MOD_C)), "Main", "Main", resolved.main[1], resolved)).toBe(true)
+            D.expect(state:Move(assert(entryById(resolved.main, MOD_C)), "Main", "Main", resolved.main[1], resolved))
+                .toBe(true)
             local after = state:Resolve(mods).main
             D.expect(idsOf(after)).toEqual({ ModuleUUID, MOD_C, MOD_A, MOD_B })
             D.expect(after[2].pinned).toBe(true)
@@ -770,12 +881,16 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 Order = { Main = { MOD_A, ModuleUUID, ABSENT_MOD, MOD_B, MOD_C } },
             })
             local resolved = state:Resolve(mods)
-            local saved = state:Move(assert(entryById(resolved.main, MOD_C)), "Main", "Main",
-                assert(entryById(resolved.main, MOD_B)), resolved)
+            local saved = state:Move(
+                assert(entryById(resolved.main, MOD_C)),
+                "Main",
+                "Main",
+                assert(entryById(resolved.main, MOD_B)),
+                resolved
+            )
             D.expect(saved).toBe(true)
             D.expect(idsOf(state:Resolve(mods).main)).toEqual({ ModuleUUID, MOD_A, MOD_C, MOD_B })
             D.expect(store.values.UI.Order.Main).toContain(ABSENT_MOD)
         end)
     end)
-
 end)

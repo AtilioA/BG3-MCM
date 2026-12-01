@@ -15,7 +15,7 @@ BlueprintSection = _Class:Create("BlueprintSection", nil, {
     Options = {},
     Tabs = {},
     Settings = {},
-    Handles = {}
+    Handles = {},
 })
 
 --- Constructor for the BlueprintSection class.
@@ -107,7 +107,7 @@ function BlueprintSection:AddSetting(name, type, default, description, options, 
         Default = default,
         Description = description,
         BlueprintSection = sectionName or self.SectionName,
-        Options = options or {}
+        Options = options or {},
     })
     table.insert(self.Settings, setting)
     BlueprintShape:InvalidateCache()

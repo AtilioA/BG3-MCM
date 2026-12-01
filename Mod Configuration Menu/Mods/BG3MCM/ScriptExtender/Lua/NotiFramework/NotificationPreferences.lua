@@ -1,7 +1,7 @@
 ---@class NotificationPreferences
 ---@field NotificationPreferencesFilePath string
 NotificationPreferences = _Class:Create("NotificationPreferences", nil, {
-    NotificationPreferencesFilePath = "notification_preferences.json"
+    NotificationPreferencesFilePath = "notification_preferences.json",
 })
 
 function NotificationPreferences:LoadUserPreferences()
@@ -14,19 +14,13 @@ end
 --- @param modKey string|nil The key of the mod (optional)
 --- @param preferenceValue table The preference value to store
 local function storeUserPreference(notificationKey, modKey, preferenceValue)
-    if notificationKey == nil or preferenceValue == nil then
-        return
-    end
+    if notificationKey == nil or preferenceValue == nil then return end
 
     local preferences = NotificationPreferences:LoadUserPreferences()
-    if preferences == nil then
-        preferences = {}
-    end
+    if preferences == nil then preferences = {} end
 
     if modKey then
-        if not preferences[modKey] then
-            preferences[modKey] = {}
-        end
+        if not preferences[modKey] then preferences[modKey] = {} end
         -- Merge the existing values with the new preferenceValue
         preferences[modKey][notificationKey] = preferences[modKey][notificationKey] or {}
         for k, v in pairs(preferenceValue) do
@@ -46,11 +40,9 @@ end
 local function getModName(modUUID)
     if modUUID then
         local mod = Ext.Mod.GetMod(modUUID)
-        if mod and mod.Info then
-            return mod.Info.Directory
-        end
+        if mod and mod.Info then return mod.Info.Directory end
     end
-    return 'Global'
+    return "Global"
 end
 
 --- Stores the user preference for a notification
@@ -78,12 +70,14 @@ function NotificationPreferences:ShouldShowNotification(key, modUUID)
 
     local modName = getModName(modUUID)
 
-    if preferences[modName] == nil then
-        preferences[modName] = {}
-    end
+    if preferences[modName] == nil then preferences[modName] = {} end
 
     -- Default to showing the notification if the preference is not set or malformed
-    if preferences[modName][key] == nil or type(preferences[modName][key]) ~= "table" or preferences[modName][key]["show"] == nil then
+    if
+        preferences[modName][key] == nil
+        or type(preferences[modName][key]) ~= "table"
+        or preferences[modName][key]["show"] == nil
+    then
         preferences[modName][key] = { show = true }
         JsonLayer:SaveJSONFile(self.NotificationPreferencesFilePath, preferences)
         return true

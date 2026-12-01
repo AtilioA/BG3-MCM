@@ -1,5 +1,5 @@
 local RX = {
-    BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua")
+    BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua"),
 }
 
 ---@alias EventButtonRegistryEntry { eventButtonCallback: function, disabled: boolean, disabledTooltip: string }
@@ -133,9 +133,7 @@ end
 function EventButtonRegistry.SetWidget(modUUID, settingId, widget)
     if not modUUID or not settingId or not widget then return end
 
-    if not EventButtonRegistry.Widgets[modUUID] then
-        EventButtonRegistry.Widgets[modUUID] = {}
-    end
+    if not EventButtonRegistry.Widgets[modUUID] then EventButtonRegistry.Widgets[modUUID] = {} end
     EventButtonRegistry.Widgets[modUUID][settingId] = widget
 end
 

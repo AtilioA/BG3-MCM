@@ -20,9 +20,7 @@ local function warnAboutNPAKM()
 end
 
 function EHandlers.IssueSessionWarningsOnce()
-    if hasIssuedSessionWarnings then
-        return
-    end
+    if hasIssuedSessionWarnings then return end
     hasIssuedSessionWarnings = true
     ModEventManager:IssueDeprecationWarning()
     VCTimer:OnTicks(4, warnAboutNPAKM)
@@ -79,9 +77,7 @@ function EHandlers.OnClientRequestResetSettingValue(data, userID)
     local settingId = data.settingId
     local modUUID = data.modUUID
 
-    if not settingId then
-        return { success = false, error = "Missing required field: settingId" }
-    end
+    if not settingId then return { success = false, error = "Missing required field: settingId" } end
 
     MCMDebug(1, "Will reset %s for mod %s", settingId, modUUID)
 
@@ -105,9 +101,7 @@ function EHandlers.OnClientRequestSetEnumChoices(data, userID)
     end
 
     local success = MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, true)
-    if not success then
-        return { success = false, error = "MCMAPI rejected runtime enum choices update" }
-    end
+    if not success then return { success = false, error = "MCMAPI rejected runtime enum choices update" } end
 
     return {
         success = true,
@@ -115,8 +109,8 @@ function EHandlers.OnClientRequestSetEnumChoices(data, userID)
             settingId = settingId,
             choices = choices,
             modUUID = modUUID,
-            userID = userID
-        }
+            userID = userID,
+        },
     }
 end
 
@@ -132,9 +126,7 @@ end
 function EHandlers.OnClientRequestSetProfile(data, userID)
     local profileName = data.profileName
 
-    if not profileName then
-        return { success = false, error = "Missing required field: profileName" }
-    end
+    if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
     MCMDebug(1, "Will set profile to " .. profileName)
 
@@ -150,9 +142,7 @@ end
 function EHandlers.OnClientRequestCreateProfile(data, userID)
     local profileName = data.profileName
 
-    if not profileName then
-        return { success = false, error = "Missing required field: profileName" }
-    end
+    if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
     MCMDebug(1, "Will create profile " .. profileName)
 
@@ -168,9 +158,7 @@ end
 function EHandlers.OnClientRequestDeleteProfile(data, userID)
     local profileName = data.profileName
 
-    if not profileName then
-        return { success = false, error = "Missing required field: profileName" }
-    end
+    if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
     MCMDebug(1, "Will delete profile " .. profileName)
 
@@ -187,9 +175,7 @@ function EHandlers.OnUserOpenedWindow(data)
         return
     end
 
-    if data.playSound and data.userId then
-        MCMUtils:PlaySound(data.userId, EHandlers.SFX_OPEN_MCM_WINDOW)
-    end
+    if data.playSound and data.userId then MCMUtils:PlaySound(data.userId, EHandlers.SFX_OPEN_MCM_WINDOW) end
 end
 
 --- Handle user closed window event (via mod event, not net channel)
@@ -200,9 +186,7 @@ function EHandlers.OnUserClosedWindow(data)
         return
     end
 
-    if data.playSound and data.userId then
-        MCMUtils:PlaySound(data.userId, EHandlers.SFX_CLOSE_MCM_WINDOW)
-    end
+    if data.playSound and data.userId then MCMUtils:PlaySound(data.userId, EHandlers.SFX_CLOSE_MCM_WINDOW) end
 end
 
 local function showTroubleshootingNotification(userCharacter)
@@ -212,8 +196,8 @@ end
 local function updateNotificationStatus(userId, MCMModVars)
     -- TODO: Also check mcm_params file (implement this later on)
     MCMModVars.Notifications = MCMModVars.Notifications or {}
-    MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"] = MCMModVars.Notifications
-        ["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"] or {}
+    MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"] = MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"]
+        or {}
     if not MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"][tostring(userId)] then
         MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"][tostring(userId)] = true
         MCMUtils:SyncModVars(ModuleUUID)
@@ -232,9 +216,7 @@ function EHandlers.OnUserSpamMCMButton(data, userID)
     local userCharacter = MCMUtils:GetUserCharacter(userID)
     if userCharacter then
         local MCMModVars = Ext.Vars.GetModVariables(ModuleUUID)
-        if updateNotificationStatus(userID, MCMModVars) then
-            showTroubleshootingNotification(userCharacter)
-        end
+        if updateNotificationStatus(userID, MCMModVars) then showTroubleshootingNotification(userCharacter) end
         return { success = true }
     else
         MCMDebug(1, "Failed to show notification - userCharacter is nil")
@@ -247,13 +229,9 @@ end
 ---@param userID number The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnRelayToClients(data, userID)
-    if not data or not data.channel then
-        return { success = false, error = "Invalid relay data: missing channel" }
-    end
+    if not data or not data.channel then return { success = false, error = "Invalid relay data: missing channel" } end
 
-    if data.payload == nil then
-        data.payload = {}
-    end
+    if data.payload == nil then data.payload = {} end
 
     -- Keep deprecated relay compatibility by forwarding raw NetMessages.
     Ext.Net.BroadcastMessage(data.channel, Ext.Json.Stringify(data.payload))
@@ -274,13 +252,13 @@ function EHandlers.OnEmitOnServer(data, userID)
 
     MCMDebug(2, "Emitting event %s on server as well.", eventName)
 
-    if not Ext.ModEvents['BG3MCM'][eventName] then
+    if not Ext.ModEvents["BG3MCM"][eventName] then
         local errorMessage = "Event '" .. eventName .. "' not registered"
         MCMWarn(0, "Failed to emit event: %s", errorMessage)
         return { success = false, error = errorMessage }
     end
 
-    Ext.ModEvents['BG3MCM'][eventName]:Throw(eventData)
+    Ext.ModEvents["BG3MCM"][eventName]:Throw(eventData)
 
     return { success = true }
 end
@@ -294,9 +272,7 @@ function EHandlers.OnEnsureModVarRegistered(data, userID)
     local moduleUUID = data.moduleUUID
     local storageConfig = data.storageConfig
 
-    if not varName or not moduleUUID then
-        return { success = false, error = "Missing varName or moduleUUID" }
-    end
+    if not varName or not moduleUUID then return { success = false, error = "Missing varName or moduleUUID" } end
 
     ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, true)
 

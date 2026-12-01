@@ -20,8 +20,12 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
                 AddSeparator = noop,
                 AddDummy = noop,
             }
-            function popup:Open() self.opened = self.opened + 1 end
-            function popup:AddText(label) return { Label = label, SetColor = noop } end
+            function popup:Open()
+                self.opened = self.opened + 1
+            end
+            function popup:AddText(label)
+                return { Label = label, SetColor = noop }
+            end
             function popup:AddButton(label)
                 local button = { Label = label, SetColor = noop }
                 table.insert(self.buttons, button)
@@ -42,7 +46,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
         function parent:Retire()
             self.retired = true
-            for _, popup in ipairs(self.popups) do popup.live = false end
+            for _, popup in ipairs(self.popups) do
+                popup.live = false
+            end
         end
 
         return parent
@@ -62,7 +68,10 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
     ---@return table
     local function NewBox(mode)
         return MessageBox:Create("T", "M", mode or MessageBoxMode.Ok, "mod", "ctx")
-            :SetOkLabel("O"):SetCancelLabel("C"):SetYesLabel("Y"):SetNoLabel("N")
+            :SetOkLabel("O")
+            :SetCancelLabel("C")
+            :SetYesLabel("Y")
+            :SetNoLabel("N")
     end
 
     -- Every response button: the mode that shows it, its setter and its position in that mode.
@@ -103,7 +112,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         local parent = FakeParent()
         local box = NewBox()
         local errors = {}
-        ctx.stub(_G, "MCMError", function(_, message) table.insert(errors, message) end)
+        ctx.stub(_G, "MCMError", function(_, message)
+            table.insert(errors, message)
+        end)
 
         box:Show(parent)
         D.expect(box:Show(nil)).toBe(nil)
@@ -181,7 +192,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             local parent = FakeParent()
             local box = NewBox(MessageBoxMode[response.mode])
             local liveDuringCallback
-            box[response.setter](box, function() liveDuringCallback = parent.popups[1].live end)
+            box[response.setter](box, function()
+                liveDuringCallback = parent.popups[1].live
+            end)
 
             box:Show(parent)
             parent.popups[1].buttons[response.index].OnClick()
@@ -194,7 +207,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         D.test(response.name .. " keeps a replacement shown by its callback", function()
             local parent = FakeParent()
             local box = NewBox(MessageBoxMode[response.mode])
-            box[response.setter](box, function() box:Show(parent) end)
+            box[response.setter](box, function()
+                box:Show(parent)
+            end)
 
             box:Show(parent)
             parent.popups[1].buttons[response.index].OnClick()
@@ -208,7 +223,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
     D.test("a callback that closes its own popup destroys it once", function()
         local parent = FakeParent()
         local box = NewBox()
-        box:SetOkCallback(function() box:Close() end)
+        box:SetOkCallback(function()
+            box:Close()
+        end)
 
         box:Show(parent)
         parent.popups[1].buttons[1].OnClick()
@@ -220,7 +237,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
     D.test("a throwing callback propagates and leaves its popup open", function()
         local parent = FakeParent()
         local box = NewBox()
-        box:SetOkCallback(function() error("author failure") end)
+        box:SetOkCallback(function()
+            error("author failure")
+        end)
 
         box:Show(parent)
         -- Expects the author error, which the click handler must not swallow.
@@ -236,10 +255,14 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         local parent = FakeParent()
         local box = NewBox()
         local calls = {}
-        box:SetOkCallback(function() table.insert(calls, "first") end)
+        box:SetOkCallback(function()
+            table.insert(calls, "first")
+        end)
 
         box:Show(parent)
-        box:SetOkCallback(function() table.insert(calls, "second") end)
+        box:SetOkCallback(function()
+            table.insert(calls, "second")
+        end)
         parent.popups[1].buttons[1].OnClick()
 
         D.expect(calls).toEqual({ "second" })
@@ -249,7 +272,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         local parent = FakeParent()
         local box = NewBox()
         local clicks = 0
-        box:SetOkCallback(function() clicks = clicks + 1 end)
+        box:SetOkCallback(function()
+            clicks = clicks + 1
+        end)
 
         box:Show(parent)
         parent.popups[1].failingDestroys = 1
@@ -294,9 +319,13 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             local oldParent, newParent = FakeParent(), FakeParent()
             local calls = {}
 
-            local first = Confirm(oldParent, function() table.insert(calls, "first") end)
+            local first = Confirm(oldParent, function()
+                table.insert(calls, "first")
+            end)
             oldParent:Retire()
-            local second = Confirm(newParent, function() table.insert(calls, "second") end)
+            local second = Confirm(newParent, function()
+                table.insert(calls, "second")
+            end)
             newParent.popups[1].buttons[1].OnClick()
 
             D.expect(second).toBe(first)
@@ -307,7 +336,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         D.test("a callback that confirms again keeps the replacement open", function()
             local parent = FakeParent()
 
-            Confirm(parent, function() Confirm(parent) end)
+            Confirm(parent, function()
+                Confirm(parent)
+            end)
             parent.popups[1].buttons[1].OnClick()
 
             D.expect(parent.popups[2].live).toBe(true)

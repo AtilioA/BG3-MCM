@@ -51,9 +51,7 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
             if gameState == "Menu" then
                 -- We're in the main menu
                 MCMClientState.UIReady:Subscribe(function(ready)
-                    if not ready then
-                        return
-                    end
+                    if not ready then return end
 
                     if skipDisclaimer == true then
                         DualPane:InsertModTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
@@ -61,14 +59,19 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
                         -- Add temporary message to inform users that custom MCM tabs are not available in the main menu
                         if disclaimerTab or disclaimerElement then return end
                         disclaimerTab, disclaimerElement = DualPane:CreateTabWithDisclaimer(
-                            modUUID, tabName, "h99e6c7f6eb9c43238ca27a89bb45b9690607", tabId
+                            modUUID,
+                            tabName,
+                            "h99e6c7f6eb9c43238ca27a89bb45b9690607",
+                            tabId
                         )
                     end
                 end)
             elseif gameState == "Running" then
                 if disclaimerElement then
                     -- Expects a stale disclaimer element; clearing its label may fail.
-                    xpcall(function() disclaimerElement.Label = "" end, function() end)
+                    xpcall(function()
+                        disclaimerElement.Label = ""
+                    end, function() end)
                 end
 
                 MCMClientState.UIReady:Subscribe(function(ready)
@@ -117,26 +120,20 @@ end
 ---@param modUUID string The UUID of the mod that owns the setting
 ---@return boolean success
 function MCMProxy:SetEnumChoices(settingId, choices, choicesHandles, modUUID)
-    if self:IsMainMenu() then
-        return MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, true)
-    end
+    if self:IsMainMenu() then return MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, true) end
 
-    NetChannels.MCM_CLIENT_REQUEST_SET_ENUM_CHOICES:RequestToServer(
-        {
-            modUUID = modUUID,
-            settingId = settingId,
-            choices = choices,
-            choicesHandles = choicesHandles
-        },
-        function(response)
-            if response.success then
-                MCMDebug(1, "Successfully updated enum choices for setting %s on server", settingId)
-            else
-                MCMWarn(0, "Failed to update enum choices for setting %s: %s", settingId,
-                    response.error or "Unknown error")
-            end
+    NetChannels.MCM_CLIENT_REQUEST_SET_ENUM_CHOICES:RequestToServer({
+        modUUID = modUUID,
+        settingId = settingId,
+        choices = choices,
+        choicesHandles = choicesHandles,
+    }, function(response)
+        if response.success then
+            MCMDebug(1, "Successfully updated enum choices for setting %s on server", settingId)
+        else
+            MCMWarn(0, "Failed to update enum choices for setting %s: %s", settingId, response.error or "Unknown error")
         end
-    )
+    end)
 
     return true
 end
@@ -159,33 +156,25 @@ end
 function MCMProxy:SetSettingValue(settingId, value, modUUID, setUIValue, shouldEmitEvent)
     if self:IsMainMenu() then
         local success = MCMAPI:SetSettingValue(settingId, value, modUUID, shouldEmitEvent)
-        if success and setUIValue then
-            setUIValue(value)
-        end
-        if success then
-            return { accepted = true, state = "saved", value = value }
-        end
+        if success and setUIValue then setUIValue(value) end
+        if success then return { accepted = true, state = "saved", value = value } end
         return { accepted = false, state = "rejected", error = "Setting value was rejected" }
     end
 
     -- Remote writes are fire-and-forget: responses can arrive after newer values.
     -- Trust the MCM_INTERNAL_SETTING_SAVED broadcast instead. This callback only logs.
-    NetChannels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE:RequestToServer(
-        {
-            modUUID = modUUID,
-            settingId = settingId,
-            value = value
-        },
-        function(response)
-            if response and response.success then
-                MCMDebug(1, "Successfully set setting %s on server", settingId)
-                return
-            end
-
-            MCMWarn(0, "Failed to set setting %s: %s", settingId,
-                response and response.error or "Unknown error")
+    NetChannels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE:RequestToServer({
+        modUUID = modUUID,
+        settingId = settingId,
+        value = value,
+    }, function(response)
+        if response and response.success then
+            MCMDebug(1, "Successfully set setting %s on server", settingId)
+            return
         end
-    )
+
+        MCMWarn(0, "Failed to set setting %s: %s", settingId, response and response.error or "Unknown error")
+    end)
 
     return { accepted = true, state = "queued", value = value }
 end
@@ -199,19 +188,16 @@ function MCMProxy:ResetSettingValue(settingId, modUUID)
         MCMAPI:ResetSettingValue(settingId, modUUID)
         MCMClientState:SetClientStateValue(settingId, MCMAPI:GetSettingValue(settingId, modUUID), modUUID)
     else
-        NetChannels.MCM_CLIENT_REQUEST_RESET_SETTING_VALUE:RequestToServer(
-            {
-                modUUID = modUUID,
-                settingId = settingId
-            },
-            function(response)
-                if response.success then
-                    MCMDebug(1, "Successfully reset setting %s on server", settingId)
-                else
-                    MCMWarn(0, "Failed to reset setting %s: %s", settingId, response.error or "Unknown error")
-                end
+        NetChannels.MCM_CLIENT_REQUEST_RESET_SETTING_VALUE:RequestToServer({
+            modUUID = modUUID,
+            settingId = settingId,
+        }, function(response)
+            if response.success then
+                MCMDebug(1, "Successfully reset setting %s on server", settingId)
+            else
+                MCMWarn(0, "Failed to reset setting %s: %s", settingId, response.error or "Unknown error")
             end
-        )
+        end)
     end
 end
 
@@ -222,16 +208,13 @@ function MCMProxy:CreateProfile(profileName)
         -- Handle locally
         MCMAPI:CreateProfile(profileName)
     else
-        NetChannels.MCM_CLIENT_REQUEST_CREATE_PROFILE:RequestToServer(
-            { profileName = profileName },
-            function(response)
-                if response.success then
-                    MCMDebug(1, "Successfully created profile %s", profileName)
-                else
-                    MCMWarn(0, "Failed to create profile %s: %s", profileName, response.error or "Unknown error")
-                end
+        NetChannels.MCM_CLIENT_REQUEST_CREATE_PROFILE:RequestToServer({ profileName = profileName }, function(response)
+            if response.success then
+                MCMDebug(1, "Successfully created profile %s", profileName)
+            else
+                MCMWarn(0, "Failed to create profile %s: %s", profileName, response.error or "Unknown error")
             end
-        )
+        end)
     end
 end
 
@@ -242,16 +225,13 @@ function MCMProxy:SetProfile(profileName)
         -- Handle locally
         MCMAPI:SetProfile(profileName)
     else
-        NetChannels.MCM_CLIENT_REQUEST_SET_PROFILE:RequestToServer(
-            { profileName = profileName },
-            function(response)
-                if response.success then
-                    MCMDebug(1, "Successfully set profile to %s", profileName)
-                else
-                    MCMWarn(0, "Failed to set profile to %s: %s", profileName, response.error or "Unknown error")
-                end
+        NetChannels.MCM_CLIENT_REQUEST_SET_PROFILE:RequestToServer({ profileName = profileName }, function(response)
+            if response.success then
+                MCMDebug(1, "Successfully set profile to %s", profileName)
+            else
+                MCMWarn(0, "Failed to set profile to %s: %s", profileName, response.error or "Unknown error")
             end
-        )
+        end)
     end
 end
 
@@ -262,31 +242,38 @@ function MCMProxy:DeleteProfile(profileName)
         -- Handle locally
         MCMAPI:DeleteProfile(profileName)
     else
-        NetChannels.MCM_CLIENT_REQUEST_DELETE_PROFILE:RequestToServer(
-            { profileName = profileName },
-            function(response)
-                if response.success then
-                    MCMDebug(1, "Successfully deleted profile %s", profileName)
-                else
-                    MCMWarn(0, "Failed to delete profile %s: %s", profileName, response.error or "Unknown error")
-                end
+        NetChannels.MCM_CLIENT_REQUEST_DELETE_PROFILE:RequestToServer({ profileName = profileName }, function(response)
+            if response.success then
+                MCMDebug(1, "Successfully deleted profile %s", profileName)
+            else
+                MCMWarn(0, "Failed to delete profile %s: %s", profileName, response.error or "Unknown error")
             end
-        )
+        end)
     end
 end
 
 function MCMProxy:RegisterMCMKeybindings()
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_keybinding",
-        function() IMGUIAPI:ToggleMCMWindow(true) end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_windows_visibility_keybinding",
-        function() IMGUIAPI:ToggleMCMWindowsVisibility() end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_both", function() Ext.Debug.Reset() end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_client", function() Ext.Debug.Reset(false, true) end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_server", function() Ext.Debug.Reset(true, false) end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "close_mcm_keybinding",
-        function() IMGUIAPI:CloseMCMWindow(true) end)
-    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_sidebar_keybinding",
-        function() IMGUIAPI:ToggleMCMSidebar() end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_keybinding", function()
+        IMGUIAPI:ToggleMCMWindow(true)
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_windows_visibility_keybinding", function()
+        IMGUIAPI:ToggleMCMWindowsVisibility()
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_both", function()
+        Ext.Debug.Reset()
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_client", function()
+        Ext.Debug.Reset(false, true)
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "reset_lua_server", function()
+        Ext.Debug.Reset(true, false)
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "close_mcm_keybinding", function()
+        IMGUIAPI:CloseMCMWindow(true)
+    end)
+    InputCallbackManager.RegisterKeybinding(ModuleUUID, "toggle_mcm_sidebar_keybinding", function()
+        IMGUIAPI:ToggleMCMSidebar()
+    end)
 
     -- MCMAPI:SetEventButtonDisabled(ModuleUUID, "EventButtonExample2", true, "Disabled via API")
     -- MCMAPI:SetEventButtonDisabled(ModuleUUID, "EventButtonExample", true, "Disabled via API too")

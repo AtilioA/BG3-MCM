@@ -55,14 +55,19 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     ---@return function[] queued
     local function BeginRequest(ctx, skipDisclaimer, tabId)
         local queued = {}
-        ctx.stub(VCTimer, "OnTicks", function(_, _, fn) table.insert(queued, fn) end)
+        ctx.stub(VCTimer, "OnTicks", function(_, _, fn)
+            table.insert(queued, fn)
+        end)
         local callback = function() end
         local handle = MCMProxy:CreateTabInsertionHandler(MOD_UUID, "Fixture tab", callback, skipDisclaimer, tabId)
         return function(gameState)
             handle(gameState)
             local fn = table.remove(queued, 1)
             if fn then fn() end
-        end, callback, handle, queued
+        end,
+            callback,
+            handle,
+            queued
     end
 
     ---@param view table
@@ -74,7 +79,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     ---@return table seen
     local function SubscribeLaterObserver()
         local seen = { count = 0 }
-        MCMClientState.UIReady:Subscribe(function() seen.count = seen.count + 1 end)
+        MCMClientState.UIReady:Subscribe(function()
+            seen.count = seen.count + 1
+        end)
         return seen
     end
 
@@ -82,7 +89,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         local view = FakeView("A")
         DualPane = view
         local scheduled = {}
-        ctx.stub(VCTimer, "OnTicks", function(_, ticks, fn) table.insert(scheduled, { ticks = ticks, fn = fn }) end)
+        ctx.stub(VCTimer, "OnTicks", function(_, ticks, fn)
+            table.insert(scheduled, { ticks = ticks, fn = fn })
+        end)
         local handle = MCMProxy:CreateTabInsertionHandler(MOD_UUID, "Fixture tab", function() end, nil, "TAB_ID")
 
         handle("Menu")
@@ -134,7 +143,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     D.test("clears the disclaimer before inserting with the request arguments", function(ctx)
         local view = FakeView("A")
         local labelAtInsert
-        view.onInsert = function() labelAtInsert = view.disclaimers[1].Label end
+        view.onInsert = function()
+            labelAtInsert = view.disclaimers[1].Label
+        end
         local enter, callback = BeginRequest(ctx, nil, "TAB_ID")
 
         enter("Menu")
@@ -149,12 +160,13 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         local view = FakeView("A")
         local attempts = 0
         function view:CreateTabWithDisclaimer()
-            return {}, setmetatable({}, {
-                __newindex = function()
-                    attempts = attempts + 1
-                    error("IMGUI object no longer exists")
-                end,
-            })
+            return {},
+                setmetatable({}, {
+                    __newindex = function()
+                        attempts = attempts + 1
+                        error("IMGUI object no longer exists")
+                    end,
+                })
         end
         local enter = BeginRequest(ctx)
 
@@ -270,7 +282,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         view.failures = 1
 
         -- Expects the fake view's transient emission error.
-        local emitted, emissionError = pcall(function() MCMClientState.UIReady:OnNext(true) end)
+        local emitted, emissionError = pcall(function()
+            MCMClientState.UIReady:OnNext(true)
+        end)
         D.expect(emitted).toBe(false)
         D.expect(emissionError).toBe("transient insert failure")
         D.expect(later.count).toBe(0)

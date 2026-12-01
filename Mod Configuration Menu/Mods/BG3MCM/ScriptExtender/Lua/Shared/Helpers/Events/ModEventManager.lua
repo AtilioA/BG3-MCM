@@ -14,7 +14,7 @@ local deprecatedEventNameMap = {
     MCM_Mod_Subtab_Activated = "MCM_Mod_Subtab_Activated",
     MCM_Window_Ready = "MCM_Window_Ready",
     MCM_Window_Opened = "MCM_User_Opened_Window",
-    MCM_Window_Closed = "MCM_User_Closed_Window"
+    MCM_Window_Closed = "MCM_User_Closed_Window",
 }
 
 local function postLegacyNetMessageToServerAndClients(channel, payload)
@@ -23,9 +23,7 @@ local function postLegacyNetMessageToServerAndClients(channel, payload)
         return false
     end
 
-    if payload == nil then
-        payload = {}
-    end
+    if payload == nil then payload = {} end
 
     local okPayload, payloadJson = pcall(Ext.Json.Stringify, payload)
     if not okPayload then
@@ -59,22 +57,22 @@ local function emitModEvent(eventName, eventData, bothContexts)
             if Ext.IsServer() then
                 NetChannels.MCM_EMIT_ON_CLIENTS:Broadcast({
                     eventName = eventName,
-                    eventData = eventData
+                    eventData = eventData,
                 })
             elseif Ext.IsClient() and not MCMProxy.IsMainMenu() then
                 NetChannels.MCM_EMIT_ON_SERVER:SendToServer({
                     eventName = eventName,
-                    eventData = eventData
+                    eventData = eventData,
                 })
             end
         end, function(err)
-        MCMWarn(0, "Error while emitting mod event: %s", err)
+            MCMWarn(0, "Error while emitting mod event: %s", err)
         end)
     end
 
     if not ModEventManager:IsEventRegistered(eventName) then
         MCMWarn(0, "Event '%s' is not registered.", eventName)
-        MCMWarn(0, Ext.DumpExport(Ext.ModEvents['BG3MCM']))
+        MCMWarn(0, Ext.DumpExport(Ext.ModEvents["BG3MCM"]))
         return
     end
 
@@ -87,28 +85,20 @@ local function emitModEvent(eventName, eventData, bothContexts)
         end
     end
 
-    Ext.ModEvents['BG3MCM'][eventName]:Throw(eventData)
+    Ext.ModEvents["BG3MCM"][eventName]:Throw(eventData)
 
-    if bothContexts == true then
-        relayModEventEmissionToOtherContext(eventName, eventData)
-    end
+    if bothContexts == true then relayModEventEmissionToOtherContext(eventName, eventData) end
 end
 
 --- Kept for backwards compatibility with old mods using deprecated NetMessage API
 --- Uses legacy NetMessage for public API compatibility only
 local function broadcastDeprecatedNetMessage(eventName, eventData)
     local function prepareNetData(eventData)
-        if not eventData or table.isEmpty(eventData) then
-            eventData = {}
-        end
+        if not eventData or table.isEmpty(eventData) then eventData = {} end
 
-        if not eventData.modUUID then
-            eventData.modUUID = eventData.modGUID
-        end
+        if not eventData.modUUID then eventData.modUUID = eventData.modGUID end
 
-        if not eventData.modGUID then
-            eventData.modGUID = eventData.modUUID
-        end
+        if not eventData.modGUID then eventData.modGUID = eventData.modUUID end
 
         return eventData
     end
@@ -147,7 +137,7 @@ function ModEventManager:IssueDeprecationWarning()
             "MCM_User_Opened_Window",
             "MCM_User_Closed_Window",
             "MCM_Mod_Tab_Activated",
-            "MCM_Mod_Subtab_Activated"
+            "MCM_Mod_Subtab_Activated",
         }
 
         for _, channel in ipairs(deprecatedChannels) do
@@ -158,16 +148,12 @@ function ModEventManager:IssueDeprecationWarning()
                 local source = listenerInfo.source
                 -- First directory is the mod directory
                 local modDir = source:match("([^/]+)/")
-                if not modDir then
-                    return listeners
-                end
-                if not listeners[modDir] then
-                    listeners[modDir] = {}
-                end
+                if not modDir then return listeners end
+                if not listeners[modDir] then listeners[modDir] = {} end
 
                 table.insert(listeners[modDir], {
                     source = source,
-                    line = listenerInfo.linedefined
+                    line = listenerInfo.linedefined,
                 })
             end
         end
@@ -186,7 +172,9 @@ function ModEventManager:IssueDeprecationWarning()
         end
         return string.format(
             "%s, please update the code for %s in the following files:\n%s\n",
-            modInfo.Author, modInfo.Name, table.concat(usageMessages, ",\n")
+            modInfo.Author,
+            modInfo.Name,
+            table.concat(usageMessages, ",\n")
         )
     end
 
@@ -197,9 +185,9 @@ function ModEventManager:IssueDeprecationWarning()
         if not loadOrder then return end
 
         local header =
-        "Deprecated net message usage detected to simulate mod events. SE v18 introduced Mod Events for this purpose.\n"
+            "Deprecated net message usage detected to simulate mod events. SE v18 introduced Mod Events for this purpose.\n"
         local footer =
-        "See https://wiki.bg3.community/Tutorials/Mod-Frameworks/mod-configuration-menu#listening-to-mcm-events for more information.\n"
+            "See https://wiki.bg3.community/Tutorials/Mod-Frameworks/mod-configuration-menu#listening-to-mcm-events for more information.\n"
         local warningMessages = {}
 
         for _, modUUID in ipairs(loadOrder) do
@@ -239,13 +227,13 @@ function ModEventManager:Subscribe(eventName, callback)
         MCMWarn(0, "eventName and callback cannot be nil")
         error("eventName and callback cannot be nil")
     end
-    if not Ext.ModEvents['BG3MCM'] or not Ext.ModEvents['BG3MCM'][eventName] then
+    if not Ext.ModEvents["BG3MCM"] or not Ext.ModEvents["BG3MCM"][eventName] then
         MCMWarn(0, "Event '%s' is not registered.", eventName)
         error("Event '" .. eventName .. "' is not registered.")
     end
 
     MCMDebug(1, "Subscribing to mod event: %s", eventName)
-    local subIndex = Ext.ModEvents['BG3MCM'][eventName]:Subscribe(callback)
+    local subIndex = Ext.ModEvents["BG3MCM"][eventName]:Subscribe(callback)
     return subIndex
 end
 
@@ -257,17 +245,17 @@ function ModEventManager:Unsubscribe(eventName, subscriptionIndex)
         MCMWarn(0, "eventName and subscriptionIndex cannot be nil")
         error("eventName and subscriptionIndex cannot be nil")
     end
-    if not Ext.ModEvents['BG3MCM'] or not Ext.ModEvents['BG3MCM'][eventName] then
+    if not Ext.ModEvents["BG3MCM"] or not Ext.ModEvents["BG3MCM"][eventName] then
         MCMWarn(0, "Event '%s' is not registered.", eventName)
         error("Event '" .. eventName .. "' is not registered.")
     end
 
     MCMDebug(1, "Unsubscribing from mod event: %s", eventName)
-    Ext.ModEvents['BG3MCM'][eventName]:Unsubscribe(subscriptionIndex)
+    Ext.ModEvents["BG3MCM"][eventName]:Unsubscribe(subscriptionIndex)
 end
 
 function ModEventManager:IsEventRegistered(eventName)
-    return Ext.ModEvents['BG3MCM'] and Ext.ModEvents['BG3MCM'][eventName]
+    return Ext.ModEvents["BG3MCM"] and Ext.ModEvents["BG3MCM"][eventName]
 end
 
 --- Emit a mod event
@@ -275,9 +263,7 @@ end
 ---@param eventData table The data to pass with the event
 ---@param bothContexts? boolean Whether to emit the event in both contexts. Default is true.
 function ModEventManager:Emit(eventName, eventData, bothContexts)
-    if not eventName then
-        MCMError(0, "eventName cannot be nil when emitting a mod event")
-    end
+    if not eventName then MCMError(0, "eventName cannot be nil when emitting a mod event") end
 
     emitModEvent(eventName, eventData, bothContexts)
     broadcastDeprecatedNetMessage(eventName, eventData)

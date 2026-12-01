@@ -3,7 +3,6 @@
 -- This ensures that all mods function correctly and that users are informed of any compatibility issues.
 -- No, this is not *really* related to MCM, but it is useful and it's a popular mod, so I'm including it here.
 
-
 ---@class DependencyCheck: _Class
 ---@field issues DependencyCheckResult[] A list of issues with mod dependencies
 DependencyCheck = _Class:Create("DependencyCheck", nil, {})
@@ -36,9 +35,7 @@ end
 --- @return boolean True if the versions are equal, false otherwise.
 local function areVersionsEqual(version1, version2)
     for i = 1, 4 do
-        if version1[i] ~= version2[i] then
-            return false
-        end
+        if version1[i] ~= version2[i] then return false end
     end
 
     return true
@@ -56,20 +53,25 @@ local function checkVersionCompatibility(mod, dependency, loadedDependencyMod, i
         local depMod = Ext.Mod.GetMod(dependency.ModuleUUIDString)
         local dependencyInfo = depMod and depMod.Info or {}
 
-        local issueID = string.format("Dependency_Missing_Version_Info_%s_Requires_%s",
+        local issueID = string.format(
+            "Dependency_Missing_Version_Info_%s_Requires_%s",
             mod.Info.ModuleUUID,
             dependency.ModuleUUIDString
         )
         local resultMessage = VCString:InterpolateLocalizedMessage(
             "h5ab91d6d4bd04b9696355aa0c34b5be63740",
-            dependencyInfo.Name, mod.Info.Name, dependencyInfo.Author, dependencyInfo.Name)
+            dependencyInfo.Name,
+            mod.Info.Name,
+            dependencyInfo.Author,
+            dependencyInfo.Name
+        )
 
         table.insert(issues, {
             id = issueID,
             modName = mod.Info.Name,
             dependencyName = dependency.Name,
             resultMessage = resultMessage,
-            severity = "warning"
+            severity = "warning",
         })
         return true
     end
@@ -79,36 +81,43 @@ local function checkVersionCompatibility(mod, dependency, loadedDependencyMod, i
     local requiredVersion = dependency.ModVersion
 
     -- Necessary due to old/broken meta.lsx
-    if checkIfDependencyHasVersionInfo() then
-        return
-    end
+    if checkIfDependencyHasVersionInfo() then return end
 
-    MCMDebug(3,
-        "Checking version compatibility for mod '%s' with dependency '%s'.", mod.Info.Name, dependency.Name)
+    MCMDebug(3, "Checking version compatibility for mod '%s' with dependency '%s'.", mod.Info.Name, dependency.Name)
 
     -- This is unfortunately necessary due to an MMT bug
     local versionsEqual = areVersionsEqual(mainModVersion, requiredVersion)
     local versionCompatible = isDependencyVersionCompatible(loadedDependencyVersion, requiredVersion)
 
     if not versionsEqual and not versionCompatible then
-        local issueID = string.format("Dependency_Version_Issue_%s_Requires_%s_%s_Loaded_%s",
+        local issueID = string.format(
+            "Dependency_Version_Issue_%s_Requires_%s_%s_Loaded_%s",
             mod.Info.ModuleUUID,
             dependency.ModuleUUIDString,
             requiredVersion[1] .. "." .. requiredVersion[2] .. "." .. requiredVersion[3] .. "." .. requiredVersion[4],
-            loadedDependencyVersion[1] ..
-            "." .. loadedDependencyVersion[2] .. "." .. loadedDependencyVersion[3] .. "." .. loadedDependencyVersion[4]
+            loadedDependencyVersion[1]
+                .. "."
+                .. loadedDependencyVersion[2]
+                .. "."
+                .. loadedDependencyVersion[3]
+                .. "."
+                .. loadedDependencyVersion[4]
         )
         local requiredVersionStr = table.concat(requiredVersion, ".")
         local loadedVersionStr = table.concat(loadedDependencyVersion, ".")
         local resultMessage = VCString:InterpolateLocalizedMessage(
             "h1c39894da62148389dbf1bddaf761a4bf56f",
-            mod.Info.Name, dependency.Name, requiredVersionStr, loadedVersionStr)
+            mod.Info.Name,
+            dependency.Name,
+            requiredVersionStr,
+            loadedVersionStr
+        )
         table.insert(issues, {
             id = issueID,
             modName = mod.Info.Name,
             dependencyName = dependency.Name,
             resultMessage = resultMessage,
-            severity = "error"
+            severity = "error",
         })
     end
 end
@@ -118,19 +127,16 @@ end
 ---@param dependency ModuleInfo The missing dependency.
 ---@param issues table The table to record issues in.
 local function recordMissingDependency(mod, dependency, issues)
-    local issueID = string.format("Missing_Dependency_%s_Requires_%s",
-        mod.Info.ModuleUUID,
-        dependency.ModuleUUIDString
-    )
-    local resultMessage = VCString:InterpolateLocalizedMessage(
-        "h81ddeda4ecc14ac3a2c27dbaaea487be2ge7", mod.Info.Name, dependency.Name)
-        MCMWarn(1, "Missing dependency recorded: %s", resultMessage)
+    local issueID = string.format("Missing_Dependency_%s_Requires_%s", mod.Info.ModuleUUID, dependency.ModuleUUIDString)
+    local resultMessage =
+        VCString:InterpolateLocalizedMessage("h81ddeda4ecc14ac3a2c27dbaaea487be2ge7", mod.Info.Name, dependency.Name)
+    MCMWarn(1, "Missing dependency recorded: %s", resultMessage)
     table.insert(issues, {
         id = issueID,
         modName = mod.Info.Name,
         dependencyName = dependency.Name,
         resultMessage = resultMessage,
-        severity = "error"
+        severity = "error",
     })
 end
 
@@ -143,9 +149,13 @@ local function checkDependency(mod, dependency, issues)
     local ignoredMods = IgnoredModDependencies.Mods
     local ignoredMod = ignoredMods[dependency.ModuleUUIDString]
     if ignoredMod then
-        MCMDebug(2,
+        MCMDebug(
+            2,
             "Ignoring dependency '%s' for mod '%s' as it is listed in ignored mods | Reason: %s.",
-            dependency.Name, mod.Info.Name, ignoredMod.Reason)
+            dependency.Name,
+            mod.Info.Name,
+            ignoredMod.Reason
+        )
         return
     end
 

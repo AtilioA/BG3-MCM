@@ -25,14 +25,10 @@ end
 ---@param buildFn fun(root: table): BlueprintCacheIndex
 ---@return BlueprintCacheIndex
 function BlueprintCache:GetOrBuild(root, buildFn)
-    if not self.enabled then
-        return buildFn(root)
-    end
+    if not self.enabled then return buildFn(root) end
 
     local cached = self.caches[root]
-    if cached then
-        return cached
-    end
+    if cached then return cached end
 
     cached = buildFn(root)
     self.caches[root] = cached
@@ -51,15 +47,13 @@ end
 
 ---@param payload table|nil
 function BlueprintCache.OnInternalSettingSaved(payload)
-    if not payload or payload.modUUID ~= ModuleUUID then
-        return
-    end
+    if not payload or payload.modUUID ~= ModuleUUID then return end
 
     if payload.settingId == "debug_level" or payload.settingId == "enable_blueprint_cache" then
         BlueprintCache:ApplyMCMSettings()
     end
 end
 
-Ext.ModEvents['BG3MCM'][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Subscribe(BlueprintCache.OnInternalSettingSaved)
+Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Subscribe(BlueprintCache.OnInternalSettingSaved)
 
 return BlueprintCache

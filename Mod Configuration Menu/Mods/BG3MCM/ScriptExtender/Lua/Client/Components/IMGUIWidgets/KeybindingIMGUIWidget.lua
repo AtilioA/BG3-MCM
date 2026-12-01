@@ -14,7 +14,7 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     instance.Widget = {
         Modifier = nil,
-        ScanCode = nil
+        ScanCode = nil,
     }
 
     -- Create the combo box for the modifier
@@ -46,27 +46,18 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     -- Update the keybinding value when the user changes modifier or scan code
     instance.Widget.ModifierWidget.OnChange = function(value)
-        self:UpdateKeybindingValue(
-            setting,
-            {
-                ScanCode = instance.Widget.ScanCodeWidget.Options[instance.Widget.ScanCodeWidget.SelectedIndex + 1],
-                Modifier = value
-                    .Options[value.SelectedIndex + 1] or "NONE"
-            },
-            modUUID
-        )
+        self:UpdateKeybindingValue(setting, {
+            ScanCode = instance.Widget.ScanCodeWidget.Options[instance.Widget.ScanCodeWidget.SelectedIndex + 1],
+            Modifier = value.Options[value.SelectedIndex + 1] or "NONE",
+        }, modUUID)
     end
 
     instance.Widget.ScanCodeWidget.OnChange = function(value)
-        self:UpdateKeybindingValue(
-            setting,
-            {
-                ScanCode = value.Options[value.SelectedIndex + 1],
-                Modifier = instance.Widget.ModifierWidget.Options
-                    [instance.Widget.ModifierWidget.SelectedIndex + 1] or "NONE"
-            },
-            modUUID
-        )
+        self:UpdateKeybindingValue(setting, {
+            ScanCode = value.Options[value.SelectedIndex + 1],
+            Modifier = instance.Widget.ModifierWidget.Options[instance.Widget.ModifierWidget.SelectedIndex + 1]
+                or "NONE",
+        }, modUUID)
     end
 
     return instance

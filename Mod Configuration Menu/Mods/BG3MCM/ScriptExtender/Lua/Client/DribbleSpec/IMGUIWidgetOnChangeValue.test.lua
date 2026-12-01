@@ -27,7 +27,9 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         element.SetColor = noop
         element.SetStyle = noop
         element.Destroy = noop
-        function element:Tooltip() return FakeElement() end
+        function element:Tooltip()
+            return FakeElement()
+        end
         local fakeElement = setmetatable(element, {
             __index = function(_, key)
                 if type(key) ~= "string" or key:sub(1, 3) ~= "Add" then return nil end
@@ -55,14 +57,30 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
             Default = default,
             Options = options or {},
         })
-        setting.GetId = function() return SETTING_ID end
-        setting.GetLocaName = function() return "Test setting" end
-        setting.GetType = function() return settingType end
-        setting.GetOptions = function() return options or {} end
-        setting.GetDefault = function() return default end
-        setting.GetDescription = function() return nil end
-        setting.GetTooltip = function() return nil end
-        setting.GetHandles = function() return {} end
+        setting.GetId = function()
+            return SETTING_ID
+        end
+        setting.GetLocaName = function()
+            return "Test setting"
+        end
+        setting.GetType = function()
+            return settingType
+        end
+        setting.GetOptions = function()
+            return options or {}
+        end
+        setting.GetDefault = function()
+            return default
+        end
+        setting.GetDescription = function()
+            return nil
+        end
+        setting.GetTooltip = function()
+            return nil
+        end
+        setting.GetHandles = function()
+            return {}
+        end
         return setting
     end
 
@@ -84,8 +102,7 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
     ---@return table widget
     local function CreateWidget(settingType, default, initial, widgetClass, options)
         local setting = FakeSetting(settingType, default, options)
-        local widget = IMGUIWidget:Create(FakeElement({ IDContext = "group" }), setting, initial, MOD_UUID,
-            widgetClass)
+        local widget = IMGUIWidget:Create(FakeElement({ IDContext = "group" }), setting, initial, MOD_UUID, widgetClass)
         assert(widget)
         return widget
     end
@@ -147,7 +164,9 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         ctx.stub(IMGUIAPI, "ResetSettingValue", function(_, settingId, modUUID)
             table.insert(resets, { settingId = settingId, modUUID = modUUID })
         end)
-        ctx.stub(ModEventManager, "Subscribe", function(_, _, listener) savedListener = listener end)
+        ctx.stub(ModEventManager, "Subscribe", function(_, _, listener)
+            savedListener = listener
+        end)
         local widget = CreateWidget("color_picker", DEFAULT_COLOR, DEFAULT_COLOR, ColorPickerIMGUIWidget)
         widget.Widget.OnChange({ Color = CHANGED_COLOR })
 

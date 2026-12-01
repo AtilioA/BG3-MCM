@@ -1,13 +1,18 @@
 D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "unit" } }, function()
     D.beforeEach(function(ctx)
-        ctx.stub(BlueprintCache, "GetOrBuild", function(_, root, build) return build(root) end)
+        ctx.stub(BlueprintCache, "GetOrBuild", function(_, root, build)
+            return build(root)
+        end)
     end)
 
     D.test("indexes settings in order with container paths", function()
         local first, second, anonymous = { Id = "root" }, { Id = "nested" }, {}
-        local root = { Settings = { first }, Sections = {
-            { SectionId = "section", Tabs = { { TabId = "tab", Settings = { second, anonymous } } } },
-        } }
+        local root = {
+            Settings = { first },
+            Sections = {
+                { SectionId = "section", Tabs = { { TabId = "tab", Settings = { second, anonymous } } } },
+            },
+        }
         ---@cast root Blueprint
         local ordered = BlueprintShape:GetAllSettingsOrdered(root)
         D.expect(#ordered).toBe(3)
@@ -36,9 +41,15 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         local root = { Tabs = { tab } }
         local tabs, sections, elements = {}, {}, {}
         ---@cast root Blueprint
-        BlueprintShape:ForEachTab(root, function(value) table.insert(tabs, value) end)
-        BlueprintShape:ForEachSection(root, function(value) table.insert(sections, value) end)
-        BlueprintShape:ForEachElement(root, function(_, kind) table.insert(elements, kind) end)
+        BlueprintShape:ForEachTab(root, function(value)
+            table.insert(tabs, value)
+        end)
+        BlueprintShape:ForEachSection(root, function(value)
+            table.insert(sections, value)
+        end)
+        BlueprintShape:ForEachElement(root, function(_, kind)
+            table.insert(elements, kind)
+        end)
         D.expect(#tabs).toBe(2)
         D.expect(tabs[2]).toBe(nested)
         D.expect(#sections).toBe(1)
@@ -50,8 +61,19 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
     end)
 
     D.test("uses accessors and preserves siblings when writing values", function()
-        local setting = { GetId = function() return "choice" end, GetDefault = function() return false end }
-        local root = { GetSettings = function() return { setting } end }
+        local setting = {
+            GetId = function()
+                return "choice"
+            end,
+            GetDefault = function()
+                return false
+            end,
+        }
+        local root = {
+            GetSettings = function()
+                return { setting }
+            end,
+        }
         ---@cast root Blueprint
         D.expect(BlueprintShape:RetrieveDefaultValueForSetting(root, "choice")).toBe(false)
         D.expect(BlueprintShape:GetSettingById(root, "choice")).toBe(setting)
@@ -65,11 +87,26 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         D.expect(#BlueprintShape:GetSections(nil)).toBe(0)
         D.expect(#BlueprintShape:GetSettings(nil)).toBe(0)
         local tab, section = {}, {}
-        local root = { GetTabs = function() return { tab } end, GetSections = function() return { section } end }
+        local root = {
+            GetTabs = function()
+                return { tab }
+            end,
+            GetSections = function()
+                return { section }
+            end,
+        }
         D.expect(BlueprintShape:GetTabs(root)[1]).toBe(tab)
         D.expect(BlueprintShape:GetSections(root)[1]).toBe(section)
-        D.expect(#BlueprintShape:GetTabs({ GetTabs = function() return nil end })).toBe(0)
-        D.expect(#BlueprintShape:GetSections({ GetSections = function() return nil end })).toBe(0)
+        D.expect(#BlueprintShape:GetTabs({
+            GetTabs = function()
+                return nil
+            end,
+        })).toBe(0)
+        D.expect(#BlueprintShape:GetSections({
+            GetSections = function()
+                return nil
+            end,
+        })).toBe(0)
         local emptyRoot = {}
         ---@cast emptyRoot Blueprint
         D.expect(BlueprintShape:RetrieveDefaultValueForSetting(emptyRoot, "missing")).toBe(nil)
@@ -82,10 +119,18 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         local root = { Sections = { { SectionId = "", Sections = { leaf }, Tabs = { innerTab } } } }
         local tabs, sections, settings, kinds = {}, {}, {}, {}
         ---@cast root Blueprint
-        BlueprintShape:ForEachTab(root, function(v) table.insert(tabs, v) end)
-        BlueprintShape:ForEachSection(root, function(v) table.insert(sections, v) end)
-        BlueprintShape:ForEachSetting(root, function(v) table.insert(settings, v) end)
-        BlueprintShape:ForEachElement(root, function(_, kind) table.insert(kinds, kind) end)
+        BlueprintShape:ForEachTab(root, function(v)
+            table.insert(tabs, v)
+        end)
+        BlueprintShape:ForEachSection(root, function(v)
+            table.insert(sections, v)
+        end)
+        BlueprintShape:ForEachSetting(root, function(v)
+            table.insert(settings, v)
+        end)
+        BlueprintShape:ForEachElement(root, function(_, kind)
+            table.insert(kinds, kind)
+        end)
         D.expect(#tabs).toBe(1)
         D.expect(tabs[1]).toBe(innerTab)
         D.expect(#sections).toBe(2)
@@ -102,11 +147,15 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         local root = { Tabs = { { Sections = { { Tabs = { nested } } } } } }
         local tabs = {}
         ---@cast root Blueprint
-        BlueprintShape:ForEachTab(root, function(tab) table.insert(tabs, tab) end)
+        BlueprintShape:ForEachTab(root, function(tab)
+            table.insert(tabs, tab)
+        end)
         D.expect(#tabs).toBe(2)
         D.expect(tabs[2]).toBe(nested)
         local calls = 0
-        ctx.stub(BlueprintCache, "InvalidateAll", function() calls = calls + 1 end)
+        ctx.stub(BlueprintCache, "InvalidateAll", function()
+            calls = calls + 1
+        end)
         BlueprintShape:InvalidateCache()
         D.expect(calls).toBe(1)
     end)

@@ -17,7 +17,7 @@
 --- Ensuring the consistency and integrity of the mod settings
 ModConfig = _Class:Create("ModConfig", nil, {
     mods = {},
-    profileManager = ProfileManager
+    profileManager = ProfileManager,
 })
 
 ModConfig.MCMParamsFilename = "mcm_params.json"
@@ -34,43 +34,47 @@ function ModConfig:CheckMCMDependency(modUUID, blueprint)
     -- Avoid unnecessary verbosity.
     if Ext.IsServer() then return end
 
-    if modUUID == ModuleUUID then
-        return
-    end
+    if modUUID == ModuleUUID then return end
 
-    if InvalidMods:IsModInvalid(modUUID) then
-        return
-    end
+    if InvalidMods:IsModInvalid(modUUID) then return end
 
-    if blueprint:GetOptional() then
-        return
-    end
+    if blueprint:GetOptional() then return end
 
     local modData = Ext.Mod.GetMod(modUUID)
-    if not modData then
-        return
-    end
+    if not modData then return end
     local modDependencies = modData.Dependencies
-    local modVersion = string.format("%d.%d.%d.%d", modData.Info.ModVersion[1], modData.Info.ModVersion[2],
-        modData.Info.ModVersion[3], modData.Info.ModVersion[4])
+    local modVersion = string.format(
+        "%d.%d.%d.%d",
+        modData.Info.ModVersion[1],
+        modData.Info.ModVersion[2],
+        modData.Info.ModVersion[3],
+        modData.Info.ModVersion[4]
+    )
     if not modDependencies then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             string.format(
                 "Mod '%s' %s does not have any dependencies. Please contact %s to add MCM as a dependency, or add `\"Optional\": true` to the blueprint.\nSee https://wiki.bg3.community/en/Tutorials/General/Basic/adding-mod-dependencies for more information.",
-                modData.Info.Name, modVersion, modData.Info.Author))
+                modData.Info.Name,
+                modVersion,
+                modData.Info.Author
+            )
+        )
         return
     end
 
     for _, dependency in pairs(modDependencies) do
-        if dependency.ModuleUUID == ModuleUUID then
-            return
-        end
+        if dependency.ModuleUUID == ModuleUUID then return end
     end
-    MCMWarn(0,
+    MCMWarn(
+        0,
         string.format(
             "Mod '%s' %s requires MCM but does not have MCM as a dependency. Please contact %s to add MCM as a dependency in the meta.lsx file, or add `\"Optional\": true` to the blueprint.\nSee https://wiki.bg3.community/en/Tutorials/General/Basic/adding-mod-dependencies for more information.",
-            modData.Info.Name, modVersion,
-            modData.Info.Author))
+            modData.Info.Name,
+            modVersion,
+            modData.Info.Author
+        )
+    )
 end
 
 --- SECTION: FILE HANDLING
@@ -90,9 +94,7 @@ function ModConfig:BuildSettingsJSON(blueprint, settings)
     BlueprintShape:ForEachSetting(blueprint, function(setting, containerPath)
         local settingId = setting:GetId()
         local updatedSetting = settings[settingId]
-        if updatedSetting == nil then
-            updatedSetting = setting:GetDefault()
-        end
+        if updatedSetting == nil then updatedSetting = setting:GetDefault() end
         BlueprintShape:SetNestedSettingValue(updatedSettings, containerPath, settingId, updatedSetting)
     end)
 
@@ -126,22 +128,22 @@ end
 --- Load the MCM params file from the mod's SE directory.
 function ModConfig:GetMCMParamsFilePath()
     local mcmFolder = Ext.Mod.GetMod(ModuleUUID).Info.Directory
-    return mcmFolder .. '/' .. self.MCMParamsFilename
+    return mcmFolder .. "/" .. self.MCMParamsFilename
 end
 
 local function isValidMCMParams(data)
-    if type(data) ~= "table"
-        or type(data.Features) ~= "table"
-        or type(data.Features.Profiles) ~= "table"
-    then
+    if type(data) ~= "table" or type(data.Features) ~= "table" or type(data.Features.Profiles) ~= "table" then
         return false
     end
 
     local profiles = data.Features.Profiles
-    if not VCString:IsStringArray(profiles.Profiles)
+    if
+        not VCString:IsStringArray(profiles.Profiles)
         or #profiles.Profiles == 0
-        or type(profiles.SelectedProfile) ~= "string" or profiles.SelectedProfile == ""
-        or type(profiles.DefaultProfile) ~= "string" or profiles.DefaultProfile == ""
+        or type(profiles.SelectedProfile) ~= "string"
+        or profiles.SelectedProfile == ""
+        or type(profiles.DefaultProfile) ~= "string"
+        or profiles.DefaultProfile == ""
     then
         return false
     end
@@ -173,10 +175,19 @@ function ModConfig:LoadMCMParams()
         if not success or not isValidMCMParams(data) then
             local defaultConfig = table.deepcopy(ProfileManager.DefaultConfig)
             if Ext.IO.SaveFile(paramsFilepath .. ".bak", configFileContent) then
-                MCMWarn(0, "Invalid MCM config file: %s. Backed up to %s.bak and restoring defaults.", paramsFilepath, paramsFilepath)
+                MCMWarn(
+                    0,
+                    "Invalid MCM config file: %s. Backed up to %s.bak and restoring defaults.",
+                    paramsFilepath,
+                    paramsFilepath
+                )
                 JsonLayer:SaveJSONFile(paramsFilepath, defaultConfig)
             else
-                MCMWarn(0, "Invalid MCM config file: %s. Backup failed; using in-memory defaults without overwriting file.", paramsFilepath)
+                MCMWarn(
+                    0,
+                    "Invalid MCM config file: %s. Backup failed; using in-memory defaults without overwriting file.",
+                    paramsFilepath
+                )
             end
             return defaultConfig
         end
@@ -207,13 +218,19 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
         if ok and (not prepareOnly or type(result) == "table") then
             if prepareOnly then prepared[modUUID] = result end
         else
-            MCMWarn(0, "Failed to load settings for mod %s: %s", modUUID,
-                ok and "invalid prepared settings" or tostring(result))
+            MCMWarn(
+                0,
+                "Failed to load settings for mod %s: %s",
+                modUUID,
+                ok and "invalid prepared settings" or tostring(result)
+            )
             failed[#failed + 1] = modUUID
         end
     end
     if not prepareOnly then
-        for _, modUUID in ipairs(failed) do self.mods[modUUID] = nil end
+        for _, modUUID in ipairs(failed) do
+            self.mods[modUUID] = nil
+        end
     end
     return #failed == 0, prepared
 end
@@ -224,9 +241,7 @@ end
 function ModConfig:GetSettings()
     -- Load the base MCM configuration file, which contains the profiles
     local profileManager = ProfileManager:Create(self:LoadMCMParams())
-    if profileManager then
-        self.profileManager = profileManager
-    end
+    if profileManager then self.profileManager = profileManager end
 
     -- Get settings for each mod given the profile
     self:LoadBlueprints()
@@ -281,8 +296,12 @@ function ModConfig:HandleMissingSettings(modUUID, blueprint, settingsFilePath, p
     local defaultSettingsJSON = Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
     if prepareOnly then return defaultSettingsJSON end
     self.mods[modUUID].settingsValues = defaultSettingsJSON
-    MCMWarn(1, "Settings file not found for mod '%s', trying to save default settings to JSON file '%s'",
-        Ext.Mod.GetMod(modUUID).Info.Name, settingsFilePath)
+    MCMWarn(
+        1,
+        "Settings file not found for mod '%s', trying to save default settings to JSON file '%s'",
+        Ext.Mod.GetMod(modUUID).Info.Name,
+        settingsFilePath
+    )
     JsonLayer:SaveJSONFile(settingsFilePath, self:BuildSettingsJSON(blueprint, defaultSettingsJSON))
 end
 
@@ -317,9 +336,7 @@ end
 ---@return nil
 function ModConfig:LoadBlueprintForMod(uuid)
     local modData = Ext.Mod.GetMod(uuid)
-    if not modData then
-        return
-    end
+    if not modData then return end
     MCMDebug(3, "Checking mod: %s", modData.Info.Name)
 
     -- Expects blueprint load and submit errors; HandleLoadBlueprintError reports them.
@@ -329,9 +346,7 @@ function ModConfig:LoadBlueprintForMod(uuid)
         self:SubmitBlueprint(blueprintData, modData.Info.ModuleUUID)
     end)
 
-    if not status then
-        self:HandleLoadBlueprintError(modData, err)
-    end
+    if not status then self:HandleLoadBlueprintError(modData, err) end
 end
 
 --- Handle errors that occur when loading a blueprint for a mod.
@@ -339,9 +354,12 @@ end
 ---@param err unknown|nil The error that occurred when loading the blueprint (thrown by JsonLayer)
 function ModConfig:HandleLoadBlueprintError(modData, err)
     if not err then
-        MCMWarn(0, "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue.",
+        MCMWarn(
+            0,
+            "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue.",
             modData.Info.Name,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author)
+            Ext.Mod.GetMod(ModuleUUID).Info.Author
+        )
         return
     end
 
@@ -351,9 +369,12 @@ function ModConfig:HandleLoadBlueprintError(modData, err)
         MCMWarn(3, err.message)
     else
         -- Handle other unexpected errors (which ones lol)
-        MCMWarn(0, "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue:\n%s",
+        MCMWarn(
+            0,
+            "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue:\n%s",
             modData.Info.Name,
             Ext.Mod.GetMod(ModuleUUID).Info.Author,
-            err)
+            err
+        )
     end
 end

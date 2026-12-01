@@ -27,8 +27,12 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
         VCString:InterpolateLocalizedMessage("h0dab893ad8cc4f1a93e417c7524addecggc4", setting:GetLocaName(), step),
         options.Min,
         options.Max,
-        function() return instance.Widget.Value[1] end,
-        function(newValue) IMGUIAPI:SetSettingValue(settingId, newValue, modUUID) end
+        function()
+            return instance.Widget.Value[1]
+        end,
+        function(newValue)
+            IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
+        end
     )
 
     -- Actual slider
@@ -48,8 +52,12 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
         VCString:InterpolateLocalizedMessage("heed976f6e50046c2a583040d9abb6ce6c8g1", setting:GetLocaName(), step),
         options.Min,
         options.Max,
-        function() return instance.Widget.Value[1] end,
-        function(newValue) IMGUIAPI:SetSettingValue(settingId, newValue, modUUID) end
+        function()
+            return instance.Widget.Value[1]
+        end,
+        function(newValue)
+            IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
+        end
     )
     instance.NextButton.SameLine = true
 

@@ -14,9 +14,7 @@ local TEST_FILE_NAME = "mcm_dribblespec_sync_local_only_" .. CONTEXT .. ".json"
 local function ReadStoreFile(fileName)
     local directory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
     local content = Ext.IO.LoadFile(string.format("%s/Profiles/Default/%s/%s", directory, directory, fileName))
-    if not content or content == "" then
-        return {}
-    end
+    if not content or content == "" then return {} end
     return Ext.Json.Parse(content)
 end
 

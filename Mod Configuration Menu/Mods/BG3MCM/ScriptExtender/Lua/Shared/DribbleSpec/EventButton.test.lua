@@ -14,7 +14,7 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
         local setting = BlueprintSetting:New({
             Id = "test-event-button-minimal",
             Type = "event_button",
-            Options = {}
+            Options = {},
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -26,8 +26,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Id = "test-event-button-cooldown",
             Type = "event_button",
             Options = {
-                Cooldown = 5.0
-            }
+                Cooldown = 5.0,
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -40,8 +40,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Type = "event_button",
             Options = {
                 Cooldown = 1.0,
-                Label = "Run Action"
-            }
+                Label = "Run Action",
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -54,9 +54,9 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Type = "event_button",
             Options = {
                 Icon = {
-                    Name = "Icon_Item_Scroll_01"
-                }
-            }
+                    Name = "Icon_Item_Scroll_01",
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -72,10 +72,10 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                     Name = "Icon_Item_Scroll_01",
                     Size = {
                         Width = 20,
-                        Height = 20
-                    }
-                }
-            }
+                        Height = 20,
+                    },
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -91,9 +91,9 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                     Title = "Confirm Action",
                     Message = "Are you sure you want to perform this action?",
                     ConfirmText = "Yes",
-                    CancelText = "No"
-                }
-            }
+                    CancelText = "No",
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -108,15 +108,15 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                 Cooldown = 5.0,
                 Label = "Run Action",
                 Icon = {
-                    Name = "Icon_Item_Scroll_01"
+                    Name = "Icon_Item_Scroll_01",
                 },
                 ConfirmDialog = {
                     Title = "Confirm Action",
                     Message = "Are you sure you want to perform this action?",
                     ConfirmText = "Yes",
-                    CancelText = "No"
-                }
-            }
+                    CancelText = "No",
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -128,8 +128,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Id = "test-event-button-invalid-cooldown",
             Type = "event_button",
             Options = {
-                Cooldown = "not-a-number"
-            }
+                Cooldown = "not-a-number",
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -141,8 +141,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Id = "test-event-button-invalid-icon",
             Type = "event_button",
             Options = {
-                Icon = 12345
-            }
+                Icon = 12345,
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -157,10 +157,10 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                 Icon = {
                     Size = {
                         Width = 20,
-                        Height = 20
-                    }
-                }
-            }
+                        Height = 20,
+                    },
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -173,9 +173,9 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Type = "event_button",
             Options = {
                 Icon = {
-                    Name = ""
-                }
-            }
+                    Name = "",
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -189,9 +189,9 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Options = {
                 Icon = {
                     Name = "Icon_Item_Scroll_01",
-                    Size = "20x20"
-                }
-            }
+                    Size = "20x20",
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -206,10 +206,10 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                 Icon = {
                     Name = "Icon_Item_Scroll_01",
                     Size = {
-                        Width = 20
-                    }
-                }
-            }
+                        Width = 20,
+                    },
+                },
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -221,8 +221,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Id = "test-event-button-invalid-confirm-type",
             Type = "event_button",
             Options = {
-                ConfirmDialog = "not-a-table"
-            }
+                ConfirmDialog = "not-a-table",
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)
@@ -289,8 +289,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
             Id = "test-event-button-negative-cooldown",
             Type = "event_button",
             Options = {
-                Cooldown = -1.0
-            }
+                Cooldown = -1.0,
+            },
         })
 
         local isValid = BlueprintPreprocessing:ValidateEventButtonSetting(setting)

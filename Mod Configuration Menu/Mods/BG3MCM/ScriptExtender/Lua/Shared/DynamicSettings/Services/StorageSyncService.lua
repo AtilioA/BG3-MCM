@@ -24,14 +24,10 @@ end
 ---@param payload unknown
 ---@return table|nil
 local function parsePayload(payload)
-    if type(payload) == "table" then
-        return payload
-    end
+    if type(payload) == "table" then return payload end
 
     local ok, parsed = pcall(Ext.Json.Parse, payload)
-    if ok and type(parsed) == "table" then
-        return parsed
-    end
+    if ok and type(parsed) == "table" then return parsed end
 
     return nil
 end
@@ -111,9 +107,7 @@ function StorageSyncService:GetCachedValue(storageType, moduleUUID, varName)
     local normalizedStorageType = normalizeStorageType(storageType)
     local byStorage = self._cache[normalizedStorageType]
     local byMod = byStorage and byStorage[moduleUUID]
-    if byMod then
-        return byMod[varName]
-    end
+    if byMod then return byMod[varName] end
 
     return nil
 end
@@ -129,9 +123,7 @@ end
 ---@param config StorageConfig|nil
 ---@return boolean
 function StorageSyncService:CanBroadcastLocalWrite(config)
-    if self._applyingRemote then
-        return false
-    end
+    if self._applyingRemote then return false end
 
     return config ~= nil and config.SyncToClient == true
 end
@@ -139,9 +131,7 @@ end
 ---@param config StorageConfig|nil
 ---@return boolean
 function StorageSyncService:CanClientSendToServer(config)
-    if self._applyingRemote then
-        return false
-    end
+    if self._applyingRemote then return false end
 
     return config ~= nil and config.SyncToServer == true
 end
@@ -163,19 +153,13 @@ function StorageSyncService:OnLocalSet(storageType, moduleUUID, varName, value, 
     }
 
     if Ext.IsServer() then
-        if self:CanBroadcastLocalWrite(config) then
-            self:_syncToClients(payload, nil)
-        end
+        if self:CanBroadcastLocalWrite(config) then self:_syncToClients(payload, nil) end
         return
     end
 
-    if MCMUtils.IsClientMainMenu() then
-        return
-    end
+    if MCMUtils.IsClientMainMenu() then return end
 
-    if self:CanClientSendToServer(config) then
-        NetChannels.MCM_CLIENT_SET_STORE_VALUE:SendToServer(payload)
-    end
+    if self:CanClientSendToServer(config) then NetChannels.MCM_CLIENT_SET_STORE_VALUE:SendToServer(payload) end
 end
 
 ---@param storageType string
@@ -185,26 +169,32 @@ end
 ---@return boolean
 function StorageSyncService:ApplyRemoteValue(storageType, moduleUUID, varName, value)
     local adapter = self:GetRegisteredStorageAdapter(storageType)
-    if not adapter then
-        return false
-    end
+    if not adapter then return false end
 
     -- An unregistered variable has no file on record, so writing would put it in the default file; the payload does not choose placement.
     if not adapter:IsRegistered(varName, moduleUUID) then
-        MCMWarn(0, "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable is not registered",
-            normalizeStorageType(storageType), varName, moduleUUID)
+        MCMWarn(
+            0,
+            "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable is not registered",
+            normalizeStorageType(storageType),
+            varName,
+            moduleUUID
+        )
         return false
     end
 
     -- The receiver's own registration decides sync; senders (e.g. the bootstrap) may include values that are not synced toward this context.
     local registeredConfig = adapter:ResolveConfig(SettingsService.GetStorageConfig(moduleUUID, varName))
     local syncsHere = registeredConfig.SyncToClient
-    if Ext.IsServer() then
-        syncsHere = registeredConfig.SyncToServer
-    end
+    if Ext.IsServer() then syncsHere = registeredConfig.SyncToServer end
     if syncsHere ~= true then
-        MCMDebug(1, "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable does not sync to this context",
-            normalizeStorageType(storageType), varName, moduleUUID)
+        MCMDebug(
+            1,
+            "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable does not sync to this context",
+            normalizeStorageType(storageType),
+            varName,
+            moduleUUID
+        )
         return false
     end
 
@@ -221,9 +211,7 @@ end
 ---@return table
 function StorageSyncService:HandleClientSet(data, userID)
     local payload = parsePayload(data)
-    if not payload then
-        return { success = false, error = "Invalid payload" }
-    end
+    if not payload then return { success = false, error = "Invalid payload" } end
 
     local storageType = normalizeStorageType(payload.storageType)
     local moduleUUID = payload.moduleUUID
@@ -234,18 +222,14 @@ function StorageSyncService:HandleClientSet(data, userID)
     end
 
     local adapter = self:GetRegisteredStorageAdapter(storageType)
-    if not adapter then
-        return { success = false, error = "Unknown storageType" }
-    end
+    if not adapter then return { success = false, error = "Unknown storageType" } end
 
     -- The server's own registration decides the rebroadcast; a client cannot widen it through its payload
     local resolvedConfig = adapter:ResolveConfig(SettingsService.GetStorageConfig(moduleUUID, varName))
 
     -- last-write-wins: server accepts latest arriving write
     local didApply = self:ApplyRemoteValue(storageType, moduleUUID, varName, payload.value)
-    if not didApply then
-        return { success = false, error = "Failed to apply value" }
-    end
+    if not didApply then return { success = false, error = "Failed to apply value" } end
 
     if resolvedConfig.SyncToClient == true then
         local syncPayload = {
@@ -297,9 +281,7 @@ end
 ---@param data unknown
 function StorageSyncService:HandleBootstrapPayload(data)
     local payload = parsePayload(data)
-    if not payload then
-        return
-    end
+    if not payload then return end
 
     local stores = payload.stores or {}
     for storageType, mods in pairs(stores) do
@@ -314,9 +296,7 @@ end
 ---@param data unknown
 function StorageSyncService:HandleServerSyncPayload(data)
     local payload = parsePayload(data)
-    if not payload then
-        return
-    end
+    if not payload then return end
 
     self:ApplyRemoteValue(payload.storageType, payload.moduleUUID, payload.varName, payload.value)
 end

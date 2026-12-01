@@ -40,9 +40,11 @@ end
 function AuthorizedNetCommand:execute(data, peerId)
     local userId = MCMUtils:PeerToUserID(peerId)
     if not self:IsUserAuthorized(userId) then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Unauthorized user %s tried to send a request. Only the host can send requests in host-only mode.",
-            Osi.GetUserName(userId))
+            Osi.GetUserName(userId)
+        )
         return { success = false, error = "Unauthorized: Only host can perform this action in host-only mode." }
     else
         local result = self.callback(data, userId)

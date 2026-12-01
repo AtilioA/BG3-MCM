@@ -29,9 +29,7 @@ end
 ---@return table<string, StorageValue> data
 local function ReadStoreFile(fileName)
     local content = ReadStoreFileContent(fileName)
-    if content == "" then
-        return {}
-    end
+    if content == "" then return {} end
     return Ext.Json.Parse(content)
 end
 

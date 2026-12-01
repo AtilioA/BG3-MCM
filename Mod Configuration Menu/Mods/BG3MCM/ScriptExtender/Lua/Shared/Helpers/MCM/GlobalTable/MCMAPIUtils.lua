@@ -8,9 +8,7 @@ local warnedDeprecation = {}
 ---@param methodName string The name of the deprecated method
 ---@param message string The deprecation message
 function MCMAPIUtils.WarnOnce(modUUID, methodName, message)
-    if not warnedDeprecation[modUUID] then
-        warnedDeprecation[modUUID] = {}
-    end
+    if not warnedDeprecation[modUUID] then warnedDeprecation[modUUID] = {} end
     if not warnedDeprecation[modUUID][methodName] then
         MCMDeprecation(1, "%s: %s", Ext.Mod.GetMod(modUUID).Info.Name, message)
         warnedDeprecation[modUUID][methodName] = true

@@ -21,9 +21,7 @@ local function captureMCMWarnings(fn)
     -- Restore MCMWarn even if the test callback throws.
     local ok, err = pcall(fn)
     MCMWarn = originalWarn
-    if not ok then
-        error(err)
-    end
+    if not ok then error(err) end
     return warnings
 end
 
@@ -32,9 +30,7 @@ end
 ---@return boolean
 local function hasWarningMatching(warnings, needle)
     for _, msg in ipairs(warnings) do
-        if string.find(msg, needle, 1, true) then
-            return true
-        end
+        if string.find(msg, needle, 1, true) then return true end
     end
     return false
 end
@@ -57,21 +53,25 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
         local floatSetting = BlueprintSetting:New({ Id = "f", Type = "float", Default = 1.0 })
         D.expect(FloatValidator.Validate(floatSetting, 2.5)).toBe(true)
 
-        local badFloatOpts = BlueprintSetting:New({ Id = "f2", Type = "float", Default = 1.0, Options = { Min = "bad", Max = {} } })
+        local badFloatOpts =
+            BlueprintSetting:New({ Id = "f2", Type = "float", Default = 1.0, Options = { Min = "bad", Max = {} } })
         D.expect(FloatValidator.Validate(badFloatOpts, 2.5)).toBe(true)
 
-        local dragIntSetting = BlueprintSetting:New({ Id = "di", Type = "drag_int", Default = 5, Options = { Min = 0, Max = 10 } })
+        local dragIntSetting =
+            BlueprintSetting:New({ Id = "di", Type = "drag_int", Default = 5, Options = { Min = 0, Max = 10 } })
         D.expect(DragIntValidator.Validate(dragIntSetting, 5)).toBe(true)
         D.expect(DragIntValidator.Validate(dragIntSetting, 1.5)).toBe(false)
 
-        local badDragIntOpts = BlueprintSetting:New({ Id = "di2", Type = "drag_int", Default = 5, Options = { Min = "bad", Max = 10 } })
+        local badDragIntOpts =
+            BlueprintSetting:New({ Id = "di2", Type = "drag_int", Default = 5, Options = { Min = "bad", Max = 10 } })
         D.expect(DragIntValidator.Validate(badDragIntOpts, 5)).toBe(false)
 
         local kbSetting = BlueprintSetting:New({ Id = "kb", Type = "keybinding", Default = {} })
         D.expect(SettingValidators.keybinding(kbSetting, "not-a-table")).toBe(false)
         D.expect(SettingValidators.keybinding(kbSetting, 123)).toBe(false)
 
-        local listV2Setting = BlueprintSetting:New({ Id = "l2", Type = "list_v2", Default = { enabled = true, elements = {} } })
+        local listV2Setting =
+            BlueprintSetting:New({ Id = "l2", Type = "list_v2", Default = { enabled = true, elements = {} } })
         local keyedElements = { enabled = true, elements = { foo = { name = "a", enabled = true } } }
         D.expect(ListV2Validator.Validate(listV2Setting, keyedElements)).toBe(false)
 
@@ -133,35 +133,49 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
         D.expect(hasWarningMatching(warnings, "unsupported type")).toBe(true)
     end)
 
-    D.test("C9: legacy bool canonicalizes, soft float/color/keybinding warn only, event_button skips Default", function()
-        local modUUID = TestConstants.ModuleUUIDs[1]
-        local sanitized
-        local warnings = captureMCMWarnings(function()
-            sanitized = preprocessAndSanitize({
-                SchemaVersion = 1,
-                Settings = {
-                    { Id = "legacy_bool", Name = "Legacy Bool", Type = "bool", Default = true },
-                    { Id = "legacy_kb", Name = "Legacy KB", Type = "keybinding", Default = "invalid" },
-                    { Id = "legacy_list", Name = "Legacy List", Type = "list", Default = { "a" } },
-                    { Id = "eb_scalar", Name = "Event Button", Type = "event_button", Default = 42 },
-                    { Id = "color_oob", Name = "Color OOB", Type = "color_picker", Default = { 2.0, 0.5, 0.5, 1.0 } },
-                    { Id = "float_oob", Name = "Float OOB", Type = "float", Default = 10.0, Options = { Min = 0.0, Max = 5.0 } },
-                },
-            }, modUUID)
-        end)
+    D.test(
+        "C9: legacy bool canonicalizes, soft float/color/keybinding warn only, event_button skips Default",
+        function()
+            local modUUID = TestConstants.ModuleUUIDs[1]
+            local sanitized
+            local warnings = captureMCMWarnings(function()
+                sanitized = preprocessAndSanitize({
+                    SchemaVersion = 1,
+                    Settings = {
+                        { Id = "legacy_bool", Name = "Legacy Bool", Type = "bool", Default = true },
+                        { Id = "legacy_kb", Name = "Legacy KB", Type = "keybinding", Default = "invalid" },
+                        { Id = "legacy_list", Name = "Legacy List", Type = "list", Default = { "a" } },
+                        { Id = "eb_scalar", Name = "Event Button", Type = "event_button", Default = 42 },
+                        {
+                            Id = "color_oob",
+                            Name = "Color OOB",
+                            Type = "color_picker",
+                            Default = { 2.0, 0.5, 0.5, 1.0 },
+                        },
+                        {
+                            Id = "float_oob",
+                            Name = "Float OOB",
+                            Type = "float",
+                            Default = 10.0,
+                            Options = { Min = 0.0, Max = 5.0 },
+                        },
+                    },
+                }, modUUID)
+            end)
 
-        D.expect(sanitized).Not.toBeNil()
-        assert(sanitized)
-        local all = sanitized:GetAllSettings()
-        D.expect(all["legacy_bool"]:GetType()).toBe("checkbox")
-        D.expect(all["legacy_kb"]).Not.toBeNil()
-        D.expect(all["legacy_list"]).Not.toBeNil()
-        D.expect(all["eb_scalar"]).Not.toBeNil()
-        D.expect(all["color_oob"]).Not.toBeNil()
-        D.expect(all["float_oob"]).Not.toBeNil()
-        D.expect(hasWarningMatching(warnings, "outside [0, 1]")).toBe(true)
-        D.expect(hasWarningMatching(warnings, "outside its optional Min/Max")).toBe(true)
-    end)
+            D.expect(sanitized).Not.toBeNil()
+            assert(sanitized)
+            local all = sanitized:GetAllSettings()
+            D.expect(all["legacy_bool"]:GetType()).toBe("checkbox")
+            D.expect(all["legacy_kb"]).Not.toBeNil()
+            D.expect(all["legacy_list"]).Not.toBeNil()
+            D.expect(all["eb_scalar"]).Not.toBeNil()
+            D.expect(all["color_oob"]).Not.toBeNil()
+            D.expect(all["float_oob"]).Not.toBeNil()
+            D.expect(hasWarningMatching(warnings, "outside [0, 1]")).toBe(true)
+            D.expect(hasWarningMatching(warnings, "outside its optional Min/Max")).toBe(true)
+        end
+    )
 
     D.test("C10: preserves literal 'true'/'false' strings while coercing list_v2 and legacy boolean flags", function()
         local modUUID = TestConstants.ModuleUUIDs[1]
@@ -171,7 +185,13 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
             HiddenFromList = "false",
             Settings = {
                 { Id = "txt", Name = "Text", Type = "text", Default = "true" },
-                { Id = "enm", Name = "Enum", Type = "enum", Default = "false", Options = { Choices = { "true", "false" }, Dynamic = "false" } },
+                {
+                    Id = "enm",
+                    Name = "Enum",
+                    Type = "enum",
+                    Default = "false",
+                    Options = { Choices = { "true", "false" }, Dynamic = "false" },
+                },
                 { Id = "chk", Name = "Chk", Type = "checkbox", Default = true, Options = { InlineTitle = "false" } },
                 {
                     Id = "vis",

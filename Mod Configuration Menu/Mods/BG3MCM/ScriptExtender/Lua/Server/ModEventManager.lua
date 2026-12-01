@@ -11,9 +11,7 @@ function ModEventManager:SendLegacyNetMessageToUser(userID, channel, payload)
         return false
     end
 
-    if payload == nil then
-        payload = {}
-    end
+    if payload == nil then payload = {} end
 
     local okPayload, payloadJson = pcall(Ext.Json.Stringify, payload)
     if not okPayload then

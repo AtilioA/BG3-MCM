@@ -1,14 +1,10 @@
 -- Server-only operations extend the shared MCMUtils table.
 
 function MCMUtils:IsUserHost(userId)
-    if userId == 65537 then
-        return true
-    end
+    if userId == 65537 then return true end
 
     local character = self:GetUserCharacter(userId)
-    if Osi.GetHostCharacter() == character then
-        return true
-    end
+    if Osi.GetHostCharacter() == character then return true end
 
     return false
 end
@@ -17,9 +13,7 @@ end
 --- @param id GUIDSTRING
 function MCMUtils:PlaySound(userid, id)
     local character = self:GetUserCharacter(userid) or Osi.GetHostCharacter()
-    if character == nil then
-        return
-    end
+    if character == nil then return end
 
     Osi.PlayEffect(character, id)
     Osi.PlaySound(character, id)

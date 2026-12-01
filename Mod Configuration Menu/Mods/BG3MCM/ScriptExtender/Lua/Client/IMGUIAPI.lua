@@ -8,9 +8,7 @@ IMGUIAPI.insertedTabs = {}
 ---@return ExtuiWindow[]
 function IMGUIAPI:GetMCMWindows()
     local windows = NotificationManager:GetWindows()
-    if MCM_WINDOW then
-        table.insert(windows, MCM_WINDOW)
-    end
+    if MCM_WINDOW then table.insert(windows, MCM_WINDOW) end
     if DualPane and DualPane.rightPane then
         for _, window in pairs(DualPane.rightPane.detachedWindows) do
             table.insert(windows, window)
@@ -39,9 +37,7 @@ function IMGUIAPI:ToggleMCMWindowsVisibility()
     if self._hiddenWindowVisibility then
         for _, window in ipairs(self:GetMCMWindows()) do
             local visible = self._hiddenWindowVisibility[window]
-            if visible ~= nil then
-                window.Visible = visible or window.Visible
-            end
+            if visible ~= nil then window.Visible = visible or window.Visible end
         end
         self._hiddenWindowVisibility = nil
         return
@@ -50,9 +46,7 @@ function IMGUIAPI:ToggleMCMWindowsVisibility()
     self._hiddenWindowVisibility = {}
     self:HideMCMWindows()
     -- Hiding a visible main window ends its visibility session, like closing it; MCM_WINDOW_CLOSED would misreport it as closed.
-    if MCM_WINDOW and self._hiddenWindowVisibility[MCM_WINDOW] then
-        DualPane.leftPane:StartRankingSession()
-    end
+    if MCM_WINDOW and self._hiddenWindowVisibility[MCM_WINDOW] then DualPane.leftPane:StartRankingSession() end
 end
 
 --- Update values for the MCM window
@@ -60,23 +54,17 @@ end
 ---@param value any The new value of the setting
 ---@param modUUID string The UUID of the mod
 function IMGUIAPI:UpdateMCMWindowValues(settingId, value, modUUID)
-    if modUUID ~= ModuleUUID then
-        return
-    end
+    if modUUID ~= ModuleUUID then return end
 
     -- The font is global, so it must not depend on the MCM window existing
-    if settingId == 'typeface' or settingId == 'font_size' or settingId == 'font_style_all_mods' then
+    if settingId == "typeface" or settingId == "font_size" or settingId == "font_style_all_mods" then
         MCMClientState:ApplyFontSettings()
     end
 
     -- Apply window opacity setting
-    if settingId == 'window_opacity' then
-        MCMClientState:ApplyWindowOpacity()
-    end
+    if settingId == "window_opacity" then MCMClientState:ApplyWindowOpacity() end
 
-    if not MCM_WINDOW then
-        return
-    end
+    if not MCM_WINDOW then return end
 
     -- if settingId == "toggle_mcm_sidebar_keybinding" then
     --     InitHandles:UpdateMCMSidebarKeybindingHandle()
@@ -91,15 +79,11 @@ end
 ---@param tabId? string Blueprint TabId of the target tab; matches the tab regardless of language
 ---@return nil
 function IMGUIAPI:InsertModMenuTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
-    if not self.insertedTabs[modUUID] then
-        self.insertedTabs[modUUID] = {}
-    end
+    if not self.insertedTabs[modUUID] then self.insertedTabs[modUUID] = {} end
 
     -- Check if the callback is already registered for this mod
     for _, existingCallback in ipairs(self.insertedTabs[modUUID]) do
-        if existingCallback == tabCallback then
-            return
-        end
+        if existingCallback == tabCallback then return end
     end
 
     -- Register the new callback
@@ -114,17 +98,31 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function IMGUIAPI:InsertListV2Suggestions(settingId, suggestions, modUUID)
-    MCMDebug(1, "IMGUIAPI:InsertListV2Suggestions - Starting to insert search results for settingId: %s and modUUID: %s", settingId, modUUID)
+    MCMDebug(
+        1,
+        "IMGUIAPI:InsertListV2Suggestions - Starting to insert search results for settingId: %s and modUUID: %s",
+        settingId,
+        modUUID
+    )
 
     if not VCString:IsStringArray(suggestions) then
-        MCMWarn(0, "IMGUIAPI:InsertListV2Suggestions - Invalid suggestions for settingId: %s (expected array of strings)", tostring(settingId))
+        MCMWarn(
+            0,
+            "IMGUIAPI:InsertListV2Suggestions - Invalid suggestions for settingId: %s (expected array of strings)",
+            tostring(settingId)
+        )
         return
     end
 
     -- Step 1: Find the widget corresponding to the setting
     local widget = self:findWidgetForSetting(settingId, modUUID)
     if not widget then
-        MCMWarn(0, "IMGUIAPI:InsertListV2Suggestions - Widget not found for settingId: %s and modUUID: %s", settingId, modUUID)
+        MCMWarn(
+            0,
+            "IMGUIAPI:InsertListV2Suggestions - Widget not found for settingId: %s and modUUID: %s",
+            settingId,
+            modUUID
+        )
         return
     end
     MCMDebug(1, "IMGUIAPI:InsertListV2Suggestions - Found widget for settingId: %s", settingId)
@@ -174,7 +172,7 @@ function IMGUIAPI:OpenMCMWindow(playSound)
     MCMClientState:EnsureWindowFocused()
 
     ModEventManager:Emit(EventChannels.MCM_WINDOW_OPENED, {
-        playSound = playSound
+        playSound = playSound,
     }, true)
 end
 
@@ -211,9 +209,7 @@ function IMGUIAPI:ToggleMCMWindow(playSound)
     -- Toggle detached windows if the setting is enabled
     local toggleDetachedOpt = MCMAPI:GetSettingValue("toggle_detached_with_main", ModuleUUID)
 
-    if not toggleDetachedOpt then
-        return
-    end
+    if not toggleDetachedOpt then return end
 
     for _, detachedWin in pairs(DualPane.rightPane.detachedWindows) do
         -- Set detached window visibility to match the new state of the main MCM window
@@ -257,9 +253,7 @@ end
 ---@param modUUID string The UUID of the mod
 function IMGUIAPI:UpdateEnumSettingChoices(settingId, value, modUUID)
     local widget = self:findWidgetForSetting(settingId, modUUID)
-    if not widget or not widget.RefreshChoices then
-        return
-    end
+    if not widget or not widget.RefreshChoices then return end
 
     widget:RefreshChoices(value)
 end
@@ -274,9 +268,7 @@ end
 function IMGUIAPI:findWidgetForSetting(settingId, modUUID)
     -- Check if the mod has any registered widgets
     local widgets = self:GetModWidgets(modUUID)
-    if widgets then
-        return widgets[settingId]
-    end
+    if widgets then return widgets[settingId] end
 end
 
 --- Get the widgets for a mod
@@ -284,15 +276,9 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return table<string, any> | nil - widgets for the mod (keyed by setting ID), or nil if the mod has no widgets
 function IMGUIAPI:GetModWidgets(modUUID)
-    if not MCMClientState.mods then
-        return nil
-    end
-    if not MCMClientState.mods[modUUID] then
-        return nil
-    end
-    if not MCMClientState.mods[modUUID].widgets then
-        return nil
-    end
+    if not MCMClientState.mods then return nil end
+    if not MCMClientState.mods[modUUID] then return nil end
+    if not MCMClientState.mods[modUUID].widgets then return nil end
 
     return MCMClientState.mods[modUUID].widgets
 end
@@ -303,7 +289,5 @@ function IMGUIAPI:ToggleMCMSidebar()
         return
     end
 
-    if MCM_WINDOW.Visible or MCM_WINDOW.Open then
-        DualPane:ToggleSidebar()
-    end
+    if MCM_WINDOW.Visible or MCM_WINDOW.Open then DualPane:ToggleSidebar() end
 end

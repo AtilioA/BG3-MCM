@@ -20,7 +20,9 @@ D.describe("StorageSyncService client", { tags = { "storage-sync", "store", "uni
         local fileName = "mcm_dribblespec_sync_flow_client.json"
         local sent = syncStateFixture.sentToServer
 
-        ctx.stub(MCMUtils, "IsClientMainMenu", function() return false end)
+        ctx.stub(MCMUtils, "IsClientMainMenu", function()
+            return false
+        end)
 
         D.expect(MCM.Store.RegisterVar(varName, {
             modUUID = moduleUUID,
@@ -37,9 +39,13 @@ D.describe("StorageSyncService client", { tags = { "storage-sync", "store", "uni
             value = "local-value",
             storageConfig = {
                 fileName = fileName,
-                Server = true, Client = true,
-                WriteableOnServer = true, WriteableOnClient = true,
-                Persistent = true, SyncToClient = true, SyncToServer = true,
+                Server = true,
+                Client = true,
+                WriteableOnServer = true,
+                WriteableOnClient = true,
+                Persistent = true,
+                SyncToClient = true,
+                SyncToServer = true,
             },
         })
 
@@ -55,7 +61,9 @@ D.describe("StorageSyncService client", { tags = { "storage-sync", "store", "uni
 
     D.test("TestStoreSetInTheMainMenuKeepsTheWriteLocal", function(ctx)
         local varName = "dribblespec_sync_main_menu_fixture"
-        ctx.stub(MCMUtils, "IsClientMainMenu", function() return true end)
+        ctx.stub(MCMUtils, "IsClientMainMenu", function()
+            return true
+        end)
 
         D.expect(MCM.Store.RegisterVar(varName, {
             modUUID = ModuleUUID,

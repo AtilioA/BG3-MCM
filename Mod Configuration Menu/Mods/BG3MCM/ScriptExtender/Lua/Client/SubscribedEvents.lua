@@ -13,13 +13,9 @@ local function invalidateStoreBootstrapState()
 end
 
 local function requestStoreBootstrapIfNeeded()
-    if _hasRequestedStoreBootstrap then
-        return
-    end
+    if _hasRequestedStoreBootstrap then return end
 
-    if MCMProxy.IsMainMenu() then
-        return
-    end
+    if MCMProxy.IsMainMenu() then return end
 
     _hasRequestedStoreBootstrap = true
     NetChannels.MCM_CLIENT_REQUEST_STORE_BOOTSTRAP:SendToServer({})
@@ -41,9 +37,7 @@ local function handleControllerInput(e)
         -- If MCM window is open, let the GamepadInputHandler handle most inputs
         if IMGUIAPI:IsMCMWindowOpen() then
             -- Allow Back, LeftShoulder, and RightShoulder to be handled by GamepadInputHandler
-            if e.Button == "Back" or e.Button == "LeftShoulder" or e.Button == "RightShoulder" then
-                return
-            end
+            if e.Button == "Back" or e.Button == "LeftShoulder" or e.Button == "RightShoulder" then return end
 
             -- For other buttons, prevent default action to avoid interfering with MCM UI
             e:PreventAction()
@@ -118,38 +112,28 @@ local function onConfigsReceived(mods, profiles)
 end
 
 local function parseTablePayload(payload, errorMessage)
-    if type(payload) == "table" then
-        return payload
-    end
+    if type(payload) == "table" then return payload end
 
     if type(payload) == "string" then
         local ok, data = pcall(Ext.Json.Parse, payload)
-        if ok and type(data) == "table" then
-            return data
-        end
+        if ok and type(data) == "table" then return data end
     end
 
-    if errorMessage then
-        MCMWarn(0, errorMessage)
-    end
+    if errorMessage then MCMWarn(0, errorMessage) end
 
     return nil
 end
 
 local function onStoreSyncPayload(payload)
     local data = parseTablePayload(payload, "Failed to parse storage sync payload")
-    if not data then
-        return
-    end
+    if not data then return end
 
     StorageSyncService:HandleServerSyncPayload(data)
 end
 
 local function onStoreBootstrapPayload(payload)
     local data = parseTablePayload(payload, "Failed to parse store bootstrap payload")
-    if not data then
-        return
-    end
+    if not data then return end
 
     StorageSyncService:HandleBootstrapPayload(data)
 end
@@ -159,9 +143,7 @@ if ChunkedNet and ChunkedNet.Client and ChunkedNet.Client.RegisterNetListeners t
     ChunkedNet.Client.RegisterNetListeners()
     ChunkedNet.Client.RegisterHandler(NetChannels.MCM_SERVER_SEND_CONFIGS_TO_CLIENT, function(payload)
         local data = parseTablePayload(payload, "Failed to parse chunked configs payload")
-        if not data then
-            return
-        end
+        if not data then return end
         onConfigsReceived(data.mods, data.profiles)
     end)
 
@@ -185,9 +167,7 @@ end)
 -- Handle direct (non-chunked) config messages
 NetChannels.MCM_SERVER_SEND_CONFIGS_TO_CLIENT:SetHandler(function(payload)
     local data = parseTablePayload(payload, "Failed to parse configs payload - invalid data")
-    if not data then
-        return
-    end
+    if not data then return end
     onConfigsReceived(data.mods, data.profiles)
 end)
 
@@ -205,9 +185,7 @@ local function forwardRelayToServer(data)
         return
     end
 
-    if data.payload == nil then
-        data.payload = {}
-    end
+    if data.payload == nil then data.payload = {} end
 
     Ext.Net.PostMessageToServer(data.channel, Ext.Json.Stringify(data.payload))
 end
@@ -227,17 +205,15 @@ NetChannels.MCM_EMIT_ON_CLIENTS:SetHandler(function(data)
 
     MCMDebug(1, "Emitting event %s on clients as well.", eventName)
 
-    if Ext.ModEvents['BG3MCM'] and Ext.ModEvents['BG3MCM'][eventName] then
-        Ext.ModEvents['BG3MCM'][eventName]:Throw(eventData)
+    if Ext.ModEvents["BG3MCM"] and Ext.ModEvents["BG3MCM"][eventName] then
+        Ext.ModEvents["BG3MCM"][eventName]:Throw(eventData)
     else
         MCMWarn(0, "Event '%s' not registered", eventName)
     end
 end)
 
 NetChannels.MCM_ENSURE_MODVAR_REGISTERED:SetHandler(function(data)
-    if not data or not data.varName or not data.moduleUUID then
-        return
-    end
+    if not data or not data.varName or not data.moduleUUID then return end
 
     ModVarAdapter:EnsureRegistered(data.varName, data.moduleUUID, data.storageConfig, true)
 end)
@@ -249,8 +225,12 @@ ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(pay
 
     if payload.error then
         if payload.oldValue == nil then
-            MCMWarn(0, "Cannot roll back setting '%s' for mod '%s': no authoritative value was provided.",
-                settingId, modUUID)
+            MCMWarn(
+                0,
+                "Cannot roll back setting '%s' for mod '%s': no authoritative value was provided.",
+                settingId,
+                modUUID
+            )
             return
         end
         value = payload.oldValue
@@ -298,9 +278,7 @@ ModEventManager:Subscribe(EventChannels.MCM_ENUM_CHOICES_UPDATED, function(data)
     -- In main menu, MCMAPI:SetEnumChoices already applied them on the same context.
     if not MCMProxy.IsMainMenu() then
         local success = MCMAPI:ApplyEnumChoices(settingId, choices, data.choicesHandles, modUUID)
-        if not success then
-            return
-        end
+        if not success then return end
     end
 
     IMGUIAPI:UpdateEnumSettingChoices(settingId, value, modUUID)
@@ -335,9 +313,7 @@ ModEventManager:Subscribe(EventChannels.MCM_PROFILE_ACTIVATED, function(data)
 end)
 
 MCMAPI.ConfigsLoaded:Subscribe(function(ConfigsLoaded)
-    if not ConfigsLoaded then
-        return
-    end
+    if not ConfigsLoaded then return end
 
     -- Use settings' values as soon as they are available, and before UI rendering
     InitHandles:UpdateDynamicMCMWindowHandles()

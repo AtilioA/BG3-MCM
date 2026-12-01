@@ -3,8 +3,7 @@
 ---@field borderColor RGBAColor The RGBA color of the border
 ---@field titleBgActive RGBAColor The RGBA color of the active title background
 ---@field titleBg RGBAColor The RGBA color of the title background
-NotificationStyles =
-{
+NotificationStyles = {
     error = {
         icon = "ico_exclamation_01",
         borderColor = Color.HEXToRGBA("#FF2222"),
@@ -15,7 +14,7 @@ NotificationStyles =
         icon = "tutorial_warning_yellow",
         borderColor = Color.HEXToRGBA("#DD9922"),
         titleBgActive = Color.NormalizedRGBA(221, 153, 34, 1),
-        titleBg = Color.NormalizedRGBA(255, 140, 0, 0.67)
+        titleBg = Color.NormalizedRGBA(255, 140, 0, 0.67),
     },
     info = {
         icon = "talkNotice_h",
@@ -28,9 +27,8 @@ NotificationStyles =
         borderColor = Color.HEXToRGBA("#22FF22"),
         titleBgActive = Color.NormalizedRGBA(0, 155, 0, 1),
         titleBg = Color.NormalizedRGBA(30, 155, 30, 0.67),
-    }
+    },
 }
-
 
 --- Gets the border color style for the notification severity
 ---@param severity NotificationSeverity The severity of the notification

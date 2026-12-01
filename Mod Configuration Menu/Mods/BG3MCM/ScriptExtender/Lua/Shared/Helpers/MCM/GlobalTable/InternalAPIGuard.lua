@@ -10,9 +10,7 @@ local warningShown = {}
 ---@param modUUID GUIDSTRING|nil
 ---@param key string|nil
 local function warnOnce(modUUID, key)
-    if not modUUID or modUUID == ModuleUUID then
-        return
-    end
+    if not modUUID or modUUID == ModuleUUID then return end
     if not key then
         MCMWarn(0, "key is nil when checking for internal API access by mod '%s'.", modUUID)
         return
@@ -24,18 +22,20 @@ local function warnOnce(modUUID, key)
         warningShown[modUUID] = shownForMod
     end
 
-    if shownForMod[key] then
-        return
-    end
+    if shownForMod[key] then return end
     shownForMod[key] = true
 
     local info = Ext.Mod.GetMod(modUUID).Info
     local modAuthor = info.Author or "unknown author"
-    MCMDeprecation(0,
+    MCMDeprecation(
+        0,
         "Mod '%s' accessed MCM's internal API 'Mods.BG3MCM.%s'. Please contact %s about this issue. "
-        .. "Use the global MCM.* public API instead (MCM.Get/Set, MCM.Keybinding, MCM.EventButton, MCM.List, etc). Check the wiki for more details."
-        .. " If this is a workaround for a missing feature, please ask Volitio for a public API.",
-        info.Name, key, modAuthor)
+            .. "Use the global MCM.* public API instead (MCM.Get/Set, MCM.Keybinding, MCM.EventButton, MCM.List, etc). Check the wiki for more details."
+            .. " If this is a workaround for a missing feature, please ask Volitio for a public API.",
+        info.Name,
+        key,
+        modAuthor
+    )
 end
 
 -- Level 3 is required because this helper is called from __index: 1=getCallingModUUID, 2=__index, 3=actual mod caller.
@@ -43,15 +43,11 @@ end
 ---@return GUIDSTRING|nil
 local function getCallingModUUID(modUUIDsByDirectory)
     local caller = debug.getinfo(3, "S")
-    if not caller or not caller.source then
-        return nil
-    end
+    if not caller or not caller.source then return nil end
 
     local source = caller.source:gsub("^@", "")
     local directory = source:match("^Mods/([^/]+)/") or source:match("^([^/]+)/")
-    if not directory then
-        return nil
-    end
+    if not directory then return nil end
 
     return modUUIDsByDirectory[directory]
 end
@@ -75,9 +71,7 @@ local function activate()
     end
 
     metatable.__index = function(_, key)
-        if not INTERNAL_API_KEYS[key] then
-            return globals[key]
-        end
+        if not INTERNAL_API_KEYS[key] then return globals[key] end
 
         warnOnce(getCallingModUUID(modUUIDsByDirectory), key)
         return internalValues[key]

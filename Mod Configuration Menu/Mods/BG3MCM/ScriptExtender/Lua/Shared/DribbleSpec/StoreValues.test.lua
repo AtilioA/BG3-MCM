@@ -72,7 +72,11 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         ctx.stub(Mods.BG3MCM, "MCMWarn", function(_, fmt, ...)
             table.insert(warnings, string.format(fmt, ...))
         end)
-        register("validated", { validate = function(value) return value > 0, "must be positive" end })
+        register("validated", {
+            validate = function(value)
+                return value > 0, "must be positive"
+            end,
+        })
 
         D.expect(MCM.Store.Set("validated", -1)).toBe(false)
         D.expect(warnings[1]:find("Validation failed: must be positive", 1, true) ~= nil).toBeTruthy()
@@ -117,11 +121,13 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         D.expect(MCM.Store.Get("reverted")).toBe(5)
         D.expect(ReadStoreFile().reverted).toBe(5)
-        D.expect(syncStateFixture.emittedEvents).toEqual({ {
-            name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
-            data = { modUUID = ModuleUUID, key = "reverted", storageType = "json", oldValue = "bad", value = 5 },
-            bothContexts = true,
-        } })
+        D.expect(syncStateFixture.emittedEvents).toEqual({
+            {
+                name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
+                data = { modUUID = ModuleUUID, key = "reverted", storageType = "json", oldValue = "bad", value = 5 },
+                bothContexts = true,
+            },
+        })
     end)
 
     D.test("TestInvalidSetWithoutDefaultWritesNothing", function()
@@ -207,7 +213,9 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
     end)
 
     D.test("TestLocalSetSyncsAcrossContextsOnlyWhenConfigured", function(ctx)
-        ctx.stub(MCMUtils, "IsClientMainMenu", function() return false end)
+        ctx.stub(MCMUtils, "IsClientMainMenu", function()
+            return false
+        end)
         syncStateFixture:StubConnectedUsers(ctx)
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })

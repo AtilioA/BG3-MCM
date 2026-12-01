@@ -5,7 +5,7 @@
 KeybindingSortMode = {
     ALPHABETICAL = "alphabetical",
     BLUEPRINT = "blueprint",
-    DEFAULT = nil
+    DEFAULT = nil,
 }
 KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 
@@ -33,7 +33,7 @@ Blueprint = _Class:Create("Blueprint", nil, {
     Settings = {},
     Handles = {},
     KeybindingSortMode = KeybindingSortMode.DEFAULT,
-    HiddenFromList = false
+    HiddenFromList = false,
 })
 
 function Blueprint:GetModUUID()
@@ -68,9 +68,7 @@ function Blueprint:GetModName()
     local modName = self.ModName
     if not modName or modName == "" then
         local modData = Ext.Mod.GetMod(self.ModUUID)
-        if modData and modData.Info then
-            modName = modData.Info.Name
-        end
+        if modData and modData.Info then modName = modData.Info.Name end
     end
 
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.NameHandle, modName)
@@ -84,15 +82,11 @@ function Blueprint:GetModDescription()
     local modDescription = self.ModDescription
     if not modDescription then
         local modData = Ext.Mod.GetMod(self.ModUUID)
-        if modData and modData.Info then
-            modDescription = modData.Info.Description
-        end
+        if modData and modData.Info then modDescription = modData.Info.Description end
     end
 
     local resolved = VCString:ResolveBlueprintText(self.Handles and self.Handles.DescriptionHandle, modDescription)
-    if resolved == nil then
-        return nil
-    end
+    if resolved == nil then return nil end
 
     return VCString:ReplaceBrWithNewlines(resolved)
 end
@@ -180,9 +174,7 @@ function Blueprint:New(options)
     -- Denormalize ownership onto every setting so they carry mod UUID; needed for many operations that don't have access to the blueprint itself.
     -- Uses the uncached traversal so constructing a blueprint does not populate the shape index cache.
     BlueprintShape:ForEachElement(self, function(element, elementType)
-        if elementType == "setting" then
-            element:SetModUUID(self:GetModUUID())
-        end
+        if elementType == "setting" then element:SetModUUID(self:GetModUUID()) end
     end)
 
     return self
@@ -195,7 +187,7 @@ end
 function Blueprint:AddSection(name, description)
     local section = BlueprintSection:New({
         SectionName = name,
-        SectionDescription = description
+        SectionDescription = description,
     })
 
     table.insert(self.Sections, section)

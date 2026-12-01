@@ -17,9 +17,7 @@ SubtabRestorationService = {
 -- Initialize the SubtabRestorationService
 ---@param manager StateRestorationManager The state restoration manager
 function SubtabRestorationService:Initialize(manager)
-    if self.isInitialized then
-        return
-    end
+    if self.isInitialized then return end
 
     MCMDebug(2, "SubtabRestorationService: Initializing...")
 
@@ -47,9 +45,7 @@ function SubtabRestorationService:RegisterEventListenersForPersistence()
 
     -- Listen for page activation to select the stored subtab for that page
     ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ACTIVATED, function(payload)
-        if payload and payload.modUUID then
-            self:RestoreLastUsedSubtab(payload.modUUID)
-        end
+        if payload and payload.modUUID then self:RestoreLastUsedSubtab(payload.modUUID) end
     end)
 end
 
@@ -74,8 +70,10 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
         modUUID = config.lastUsedPage or ""
 
         if modUUID == "" then
-            MCMError(1,
-                "SubtabRestorationService: No mod UUID provided and no last used page found, cannot restore subtab")
+            MCMError(
+                1,
+                "SubtabRestorationService: No mod UUID provided and no last used page found, cannot restore subtab"
+            )
             return
         end
     end
@@ -98,7 +96,13 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
 
     -- During initialization, respect open_on_start setting
     local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper:ShouldOpenOnStart()
-    MCMDebug(1, "SubtabRestorationService: Restoring subtab '%s' for mod: %s (shouldOpenWindow: %s)", tabName, modUUID, shouldOpenWindow)
+    MCMDebug(
+        1,
+        "SubtabRestorationService: Restoring subtab '%s' for mod: %s (shouldOpenWindow: %s)",
+        tabName,
+        modUUID,
+        shouldOpenWindow
+    )
 
     -- Let DualPaneController handle sidebar state based on settings
     DualPane:OpenModPage(modUUID, tabName, false, true, shouldOpenWindow)
@@ -112,14 +116,10 @@ end
 ---@param subtabName string The name of the subtab
 function SubtabRestorationService:UpdateLastUsedSubtab(modUUID, subtabName)
     -- Skip if modUUID or subtabName is nil or empty
-    if not modUUID or modUUID == "" or not subtabName or subtabName == "" then
-        return
-    end
+    if not modUUID or modUUID == "" or not subtabName or subtabName == "" then return end
 
     -- Skip updates during initialization to avoid capturing the initial page load
-    if not self.isInitialized then
-        return
-    end
+    if not self.isInitialized then return end
 
     -- Get the config and ensure lastUsedModSubTabs exists
     local config = Config:getCfg()
@@ -168,7 +168,7 @@ end
 --- Clean up tab insertion listener and timer
 function SubtabRestorationService:CleanupTabInsertionListener()
     -- Remove event handler if it exists
-        MCMDebug(2, "Cleaning up tab insertion listener with handler ID: %s", tostring(self.tabInsertionHandlerId))
+    MCMDebug(2, "Cleaning up tab insertion listener with handler ID: %s", tostring(self.tabInsertionHandlerId))
     if self.tabInsertionHandlerId then
         ModEventManager:Unsubscribe(EventChannels.MCM_MOD_TAB_ADDED, self.tabInsertionHandlerId)
         self.tabInsertionHandlerId = nil

@@ -16,18 +16,24 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
 
         state = { values = {}, writes = {}, warnings = {}, events = {}, refuseWrites = false }
         local adapter = {
-            EnsureRegistered = function() return true end,
-            OwnsDefaults = function() return false end,
-            GetValue = function(_, varName) return state.values[varName] end,
+            EnsureRegistered = function()
+                return true
+            end,
+            OwnsDefaults = function()
+                return false
+            end,
+            GetValue = function(_, varName)
+                return state.values[varName]
+            end,
             SetValue = function(_, varName, value)
                 table.insert(state.writes, { varName = varName, value = value })
-                if state.refuseWrites then
-                    return false
-                end
+                if state.refuseWrites then return false end
                 state.values[varName] = value
             end,
         }
-        ctx.stub(AdapterFactory, "GetAdapter", function() return adapter end)
+        ctx.stub(AdapterFactory, "GetAdapter", function()
+            return adapter
+        end)
         ctx.stub(Mods.BG3MCM, "MCMWarn", function(_, fmt, ...)
             table.insert(state.warnings, string.format(fmt, ...))
         end)
@@ -57,7 +63,11 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     local function getWarning(problem, default)
         return string.format(
             "Get: Validation/Coercion failed for %s (v) for type %s: %s. Reverting setting value to default: %s.",
-            MOD, STORAGE, problem, default)
+            MOD,
+            STORAGE,
+            problem,
+            default
+        )
     end
 
     --- Warning text that Set logs when it rejects a write of `v`.
@@ -65,8 +75,13 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     ---@param default any
     ---@return string
     local function setWarning(problem, default)
-        return string.format("Set: Validation/Coercion failed for %s (v) in %s: %s. Reverting to default: %s.",
-            MOD, STORAGE, problem, default)
+        return string.format(
+            "Set: Validation/Coercion failed for %s (v) in %s: %s. Reverting to default: %s.",
+            MOD,
+            STORAGE,
+            problem,
+            default
+        )
     end
 
     --- Expect the exact warning text, with Lua's `file:line:` location before `problem`.
@@ -95,7 +110,12 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
 
     D.test("TestNilSkipsValidatorInGetGetAllAndSet", function()
         local calls = 0
-        register("v", { default = "d", validate = function() calls = calls + 1 end }, nil)
+        register("v", {
+            default = "d",
+            validate = function()
+                calls = calls + 1
+            end,
+        }, nil)
 
         D.expect(SettingsService.Get(MOD, "v")).toBe("d")
         D.expect(SettingsService.GetAllForStorageType(MOD, STORAGE)).toEqual({ v = "d" })
@@ -129,9 +149,23 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
 
     D.test("TestGetAllOmitsInvalidEntriesAndContinuesWithoutRepairOrDiagnostic", function()
         register("mismatch", { type = "number", default = 1 }, "text")
-        register("rejected", { default = 2, validate = function() return false, "no" end }, "x")
-        register("throws", { default = 3, validate = function() error("boom") end }, "x")
-        register("errorObject", { validate = function() error({}) end }, "x")
+        register("rejected", {
+            default = 2,
+            validate = function()
+                return false, "no"
+            end,
+        }, "x")
+        register("throws", {
+            default = 3,
+            validate = function()
+                error("boom")
+            end,
+        }, "x")
+        register("errorObject", {
+            validate = function()
+                error({})
+            end,
+        }, "x")
         register("notCallable", { validate = "not a function" }, "x")
         register("valid", { type = "string" }, "kept")
         register("absent", { default = "d" }, nil)
@@ -151,11 +185,13 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
         D.expect(#state.warnings).toBe(1)
         expectLocatedWarning(state.warnings[1], setWarning, "Expected number, got string", 5)
         D.expect(state.values.v).toBe(5)
-        D.expect(state.events).toEqual({ {
-            name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
-            data = { modUUID = MOD, key = "v", storageType = STORAGE, oldValue = "bad", value = 5 },
-            bothContexts = true,
-        } })
+        D.expect(state.events).toEqual({
+            {
+                name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
+                data = { modUUID = MOD, key = "v", storageType = STORAGE, oldValue = "bad", value = 5 },
+                bothContexts = true,
+            },
+        })
     end)
 
     D.test("TestSetRejectionWithoutDefaultKeepsValueAndEmitsNothing", function()
@@ -190,21 +226,33 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end)
 
     D.test("TestAcceptedSetEmitsOldAndNewValue", function()
-        register("v", { type = "number", validate = function() return true end }, 7)
+        register("v", {
+            type = "number",
+            validate = function()
+                return true
+            end,
+        }, 7)
 
         D.expect(SettingsService.Set(MOD, "v", 8)).toBe(true)
 
-        D.expect(state.events).toEqual({ {
-            name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
-            data = { modUUID = MOD, key = "v", storageType = STORAGE, oldValue = 7, value = 8 },
-            bothContexts = true,
-        } })
+        D.expect(state.events).toEqual({
+            {
+                name = EventChannels.MCM_DYNAMIC_SETTING_SAVED,
+                data = { modUUID = MOD, key = "v", storageType = STORAGE, oldValue = 7, value = 8 },
+                bothContexts = true,
+            },
+        })
     end)
 
     local truthyReturns = { zero = 0, emptyString = "", table = {}, trueValue = true }
     for name, truthy in pairs(truthyReturns) do
         D.test("TestTruthyValidatorReturnAccepts_" .. name, function()
-            register("v", { default = "d", validate = function() return truthy end }, "x")
+            register("v", {
+                default = "d",
+                validate = function()
+                    return truthy
+                end,
+            }, "x")
 
             D.expect(SettingsService.Get(MOD, "v")).toBe("x")
             D.expect(SettingsService.GetAllForStorageType(MOD, STORAGE)).toEqual({ v = "x" })
@@ -214,7 +262,11 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end
 
     D.test("TestCallableTableValidatorIsCalled", function()
-        local validate = setmetatable({}, { __call = function(_, value) return value == "x", "only x" end })
+        local validate = setmetatable({}, {
+            __call = function(_, value)
+                return value == "x", "only x"
+            end,
+        })
         register("v", { validate = validate }, "x")
 
         D.expect(SettingsService.Get(MOD, "v")).toBe("x")
@@ -222,34 +274,92 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
         D.expect(state.warnings[1]).toContain("Validation failed: only x")
     end)
 
-    local concatResult = setmetatable({}, { __tostring = function() return "concat result" end })
+    local concatResult = setmetatable({}, {
+        __tostring = function()
+            return "concat result"
+        end,
+    })
     local exactRejections = {
         noReturn = { validate = function() end, problem = "Validation failed: unknown error", located = true },
-        falseMessage = { validate = function() return false, false end, problem = "Validation failed: unknown error", located = true },
-        nilAccepted = { validate = function() return nil, "said nil" end, problem = "Validation failed: said nil", located = true },
-        numberMessage = { validate = function() return false, 7 end, problem = "Validation failed: 7", located = true },
-        thrownString = { validate = function() error("boom", 0) end, problem = "boom" },
-        thrownNil = { validate = function() error(nil) end, problem = "nil" },
-        thrownNumber = { validate = function() error(42) end, problem = "42" },
+        falseMessage = {
+            validate = function()
+                return false, false
+            end,
+            problem = "Validation failed: unknown error",
+            located = true,
+        },
+        nilAccepted = {
+            validate = function()
+                return nil, "said nil"
+            end,
+            problem = "Validation failed: said nil",
+            located = true,
+        },
+        numberMessage = {
+            validate = function()
+                return false, 7
+            end,
+            problem = "Validation failed: 7",
+            located = true,
+        },
+        thrownString = {
+            validate = function()
+                error("boom", 0)
+            end,
+            problem = "boom",
+        },
+        thrownNil = {
+            validate = function()
+                error(nil)
+            end,
+            problem = "nil",
+        },
+        thrownNumber = {
+            validate = function()
+                error(42)
+            end,
+            problem = "42",
+        },
         thrownObject = {
-            validate = function() error(setmetatable({}, { __tostring = function() return "thrown object" end })) end,
+            validate = function()
+                error(setmetatable({}, {
+                    __tostring = function()
+                        return "thrown object"
+                    end,
+                }))
+            end,
             problem = "thrown object",
         },
         concatObject = {
             validate = function()
-                return false, setmetatable({}, { __concat = function() return concatResult end })
+                return false,
+                    setmetatable({}, {
+                        __concat = function()
+                            return concatResult
+                        end,
+                    })
             end,
             problem = "concat result",
         },
         concatNil = {
             validate = function()
-                return false, setmetatable({}, { __concat = function() return nil end })
+                return false,
+                    setmetatable({}, {
+                        __concat = function()
+                            return nil
+                        end,
+                    })
             end,
             problem = "nil",
         },
         concatThrows = {
             validate = function()
-                return false, setmetatable({}, { __concat = function() error("concat boom", 0) end })
+                return false,
+                    setmetatable({}, {
+                        __concat = function()
+                            error("concat boom", 0)
+                        end,
+                    })
             end,
             problem = "concat boom",
         },
@@ -284,7 +394,13 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
 
     local runtimeErrors = {
         { name = "NotCallable", validate = "not a function", text = "attempt to call a string value" },
-        { name = "TableMessage", validate = function() return false, {} end, text = "attempt to concatenate a table value" },
+        {
+            name = "TableMessage",
+            validate = function()
+                return false, {}
+            end,
+            text = "attempt to concatenate a table value",
+        },
     }
     for _, case in ipairs(runtimeErrors) do
         D.test("TestValidatorRuntimeErrorRejects_" .. case.name, function()
@@ -313,9 +429,19 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end)
 
     D.test("TestUnknownDeclaredTypeWarningFailureRejectsValue", function()
-        local badType = setmetatable({}, { __tostring = function() error("type boom", 0) end })
+        local badType = setmetatable({}, {
+            __tostring = function()
+                error("type boom", 0)
+            end,
+        })
         local calls = 0
-        register("v", { type = badType, default = "d", validate = function() calls = calls + 1 end }, "x")
+        register("v", {
+            type = badType,
+            default = "d",
+            validate = function()
+                calls = calls + 1
+            end,
+        }, "x")
 
         D.expect(SettingsService.GetAllForStorageType(MOD, STORAGE)).toEqual({})
         D.expect(SettingsService.Get(MOD, "v")).toBe("d")
@@ -325,8 +451,17 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end)
 
     D.test("TestRejectionLogFailurePropagatesFromGetAndSetBeforeRepair", function()
-        local badError = setmetatable({}, { __tostring = function() error("log boom", 0) end })
-        register("v", { default = "d", validate = function() error(badError) end }, "x")
+        local badError = setmetatable({}, {
+            __tostring = function()
+                error("log boom", 0)
+            end,
+        })
+        register("v", {
+            default = "d",
+            validate = function()
+                error(badError)
+            end,
+        }, "x")
 
         D.expect(SettingsService.GetAllForStorageType(MOD, STORAGE)).toEqual({})
 

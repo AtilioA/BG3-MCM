@@ -3,18 +3,12 @@
 ---@param element any The element to find
 ---@return boolean - Whether the table contains the element
 function table.contains(tbl, element)
-    if type(tbl) ~= "table" then
-        return false
-    end
+    if type(tbl) ~= "table" then return false end
 
-    if tbl == nil or element == nil then
-        return false
-    end
+    if tbl == nil or element == nil then return false end
 
     for _, value in pairs(tbl) do
-        if value == element then
-            return true
-        end
+        if value == element then return true end
     end
     return false
 end
@@ -25,9 +19,7 @@ end
 ---@return integer|nil i The index of the element in the table, or nil if the element is not found
 function table.indexOf(tbl, element)
     for i, value in ipairs(tbl) do
-        if value == element then
-            return i
-        end
+        if value == element then return i end
     end
     return nil
 end
@@ -39,18 +31,14 @@ function table.isArray(tbl)
     local index = 0
     for _ in pairs(tbl) do
         index = index + 1
-        if tbl[index] == nil then
-            return false
-        end
+        if tbl[index] == nil then return false end
     end
     return true
 end
 
 --- Check if a table is empty ([], {})
 function table.isEmpty(tbl)
-    if not tbl then
-        return true
-    end
+    if not tbl then return true end
     return next(tbl) == nil
 end
 
@@ -58,9 +46,7 @@ end
 ---@param value T The value to copy
 ---@return T copy A deep copy of the value
 function table.deepcopy(value)
-    if type(value) ~= "table" then
-        return value
-    end
+    if type(value) ~= "table" then return value end
 
     local copy = {}
     for k, v in pairs(value) do
@@ -73,19 +59,13 @@ end
 ---@param target table
 ---@param source table
 function table.mergeDefaults(target, source)
-    if type(target) ~= "table" or type(source) ~= "table" then
-        return
-    end
+    if type(target) ~= "table" or type(source) ~= "table" then return end
 
     for k, v in pairs(source) do
         if type(v) == "table" then
-            if target[k] == nil then
-                target[k] = {}
-            end
+            if target[k] == nil then target[k] = {} end
 
-            if type(target[k]) == "table" then
-                table.mergeDefaults(target[k], v)
-            end
+            if type(target[k]) == "table" then table.mergeDefaults(target[k], v) end
         elseif target[k] == nil then
             target[k] = v
         end

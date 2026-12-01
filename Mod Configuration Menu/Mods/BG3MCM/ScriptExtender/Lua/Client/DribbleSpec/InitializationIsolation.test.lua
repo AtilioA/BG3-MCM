@@ -10,7 +10,9 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
     D.test("continues later enabled health checks after one fails", function(ctx)
         ctx.requireClient()
         local calls = {}
-        ctx.stub(MCMUtils, "IsClientMainMenu", function() return true end)
+        ctx.stub(MCMUtils, "IsClientMainMenu", function()
+            return true
+        end)
         ctx.stub(MCMAPI, "GetSettingValue", function(_self, settingId, _modUUID)
             return settingId == "enable_loadorder_dependencies_check" or settingId == "enable_modconflicts_check"
         end)
@@ -37,7 +39,9 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
         InputCallbackManager._initialized = false
         local observed = {}
         ctx.stub(MCMRendering, "CreateProfileManagementHeader", function(_self) end)
-        ctx.stub(MCMRendering, "GetAllKeybindings", function(_self) return {} end)
+        ctx.stub(MCMRendering, "GetAllKeybindings", function(_self)
+            return {}
+        end)
         ctx.stub(KeybindingsRegistry, "RegisterModKeybindings", function(_bindings)
             observed.registry = true
         end)
@@ -73,8 +77,15 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
         MCMRendering:CreateModMenu()
 
         D.expect(observed).toEqual({
-            registry = true, dispatcher = true, event = true, loaded = true,
-            callbacks = true, view = true, error = true, pages = true, ready = true,
+            registry = true,
+            dispatcher = true,
+            event = true,
+            loaded = true,
+            callbacks = true,
+            view = true,
+            error = true,
+            pages = true,
+            ready = true,
         })
     end)
 end)

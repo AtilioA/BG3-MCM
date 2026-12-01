@@ -21,8 +21,8 @@ local function updateLoca()
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')
             if handle ~= nil and value ~= nil then
                 value = value:gsub("&[lg]t;", {
-                    ['&lt;'] = "<",
-                    ['&gt;'] = ">"
+                    ["&lt;"] = "<",
+                    ["&gt;"] = ">",
                 })
                 Ext.Loca.UpdateTranslatedString(handle, value)
             end
@@ -30,9 +30,7 @@ local function updateLoca()
     end
 end
 
-if Ext.Debug.IsDeveloperMode() then
-    updateLoca()
-end
+if Ext.Debug.IsDeveloperMode() then updateLoca() end
 
 ---Ext.Require files at the path
 ---@param path string
@@ -45,7 +43,7 @@ end
 
 -- Import NotiFramework for both server and clients
 RequireFiles("NotiFramework/", {
-    "_Init"
+    "_Init",
 })
 
 RequireFiles("Lib/reactivex/", { "_init" })
@@ -57,7 +55,7 @@ RequireFiles("Shared/", {
     "Classes/_Init",
     "Tests/TestConstants",
     "DribbleSpec/_Init",
-    "DynamicSettings/_Init"
+    "DynamicSettings/_Init",
 })
 
 local MODVERSION = Ext.Mod.GetMod(ModuleUUID).Info.ModVersion
@@ -69,9 +67,12 @@ else
 
     local versionNumber = table.concat(MODVERSION, ".")
     local SEVersionNumber = Ext.Utils.Version()
-    MCMPrint(0,
+    MCMPrint(
+        0,
         "Volitio's Baldur's Gate 3 Mod Configuration Menu version %s loaded (SE version %s)",
-        versionNumber, SEVersionNumber)
+        versionNumber,
+        SEVersionNumber
+    )
 end
 
 MCMAPI = MCMAPI:New({}, "BG3MCM")

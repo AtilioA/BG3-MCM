@@ -3,7 +3,7 @@
 ---@class NotificationRegistry : MetaClass
 ---@field private _activeNotifications NotificationManager[]
 NotificationRegistry = _Class:Create("NotificationRegistry", nil, {
-    _activeNotifications = {}
+    _activeNotifications = {},
 })
 
 -- --- Finds an existing notification with the given title and message
@@ -24,9 +24,7 @@ NotificationRegistry = _Class:Create("NotificationRegistry", nil, {
 ---@return NotificationManager|nil
 function NotificationRegistry:FindByTitle(title)
     for i, notification in pairs(self._activeNotifications) do
-        if notification and type(notification) == "table" and notification.title == title then
-            return notification
-        end
+        if notification and type(notification) == "table" and notification.title == title then return notification end
     end
     return nil
 end
@@ -62,9 +60,7 @@ end
 function NotificationRegistry:GetWindows()
     local windows = {}
     for _, notification in ipairs(self._activeNotifications) do
-        if notification.IMGUIwindow then
-            table.insert(windows, notification.IMGUIwindow)
-        end
+        if notification.IMGUIwindow then table.insert(windows, notification.IMGUIwindow) end
     end
     return windows
 end

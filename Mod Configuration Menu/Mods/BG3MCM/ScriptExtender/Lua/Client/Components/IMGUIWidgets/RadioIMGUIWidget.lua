@@ -8,9 +8,7 @@ RadioIMGUIWidget = _Class:Create("RadioIMGUIWidget", IMGUIWidget)
 ---@param modUUID string
 ---@return RadioIMGUIWidget|nil
 function RadioIMGUIWidget:new(group, setting, initialValue, modUUID)
-    if not group or not setting or not modUUID then
-        return nil
-    end
+    if not group or not setting or not modUUID then return nil end
 
     local instance = setmetatable({}, { __index = RadioIMGUIWidget })
     ---@cast instance RadioIMGUIWidget
@@ -40,9 +38,7 @@ function RadioIMGUIWidget:CreateRadioButtons(group, setting, initialValue)
         local radioButton = group:AddRadioButton(localizedValue, isActive)
         radioButton.UserData = { OriginalValue = option }
         radioButton.IDContext = string.format("radioButton_%s_%s", setting:GetId(), i)
-        if i > 1 then
-            radioButton.SameLine = true
-        end
+        if i > 1 then radioButton.SameLine = true end
         table.insert(buttons, radioButton)
     end
     return buttons
@@ -76,9 +72,7 @@ end
 function RadioIMGUIWidget:UncheckOtherRadioButtons(buttons, activeButton)
     activeButton.Active = true
     for _, button in ipairs(buttons) do
-        if button ~= activeButton then
-            button.Active = false
-        end
+        if button ~= activeButton then button.Active = false end
     end
 end
 
@@ -97,15 +91,11 @@ end
 function RadioIMGUIWidget:SetupTooltip(widget, setting)
     local radioOptions = widget
     local tooltipText = setting:GetTooltip()
-    if not tooltipText or tooltipText == "" then
-        return
-    end
+    if not tooltipText or tooltipText == "" then return end
     local tooltipId = IMGUIHelpers.GetModScopedSettingId(setting)
 
     for _, button in ipairs(radioOptions) do
         local tt = IMGUIHelpers.AddTooltip(button, tooltipText, tooltipId)
-        if not tt then
-            return
-        end
+        if not tt then return end
     end
 end

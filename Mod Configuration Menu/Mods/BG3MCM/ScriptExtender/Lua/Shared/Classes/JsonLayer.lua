@@ -33,11 +33,10 @@
 --- Saving Lua tables as JSON configuration files
 --- Trying to load a JSON configuration file for a specific mod, handling errors and providing feedback to the user
 ---@class JsonLayer
-JsonLayer = _Class:Create("JsonLayer", nil, {
-})
+JsonLayer = _Class:Create("JsonLayer", nil, {})
 
 -- Pattern for the potential JSON blueprint file paths to be loaded
-JsonLayer.MCMBlueprintPathPattern = string.gsub("Mods/%s/MCM_blueprint.json", "'", "\'")
+JsonLayer.MCMBlueprintPathPattern = string.gsub("Mods/%s/MCM_blueprint.json", "'", "'")
 
 ---Loads a JSON file from the specified file path.
 ---@param filePath string The file path of the JSON file to load.
@@ -82,10 +81,12 @@ function JsonLayer:TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
     if success then
         return data
     else
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "Invalid MCM Blueprint JSON file for mod %s. Please contact %s for assistance.",
             Ext.Mod.GetMod(modUUID).Info.Name,
-            Ext.Mod.GetMod(modUUID).Info.Author)
+            Ext.Mod.GetMod(modUUID).Info.Author
+        )
         return nil
     end
 end
@@ -114,13 +115,15 @@ function JsonLayer:LoadBlueprintForMod(modData)
     end
 
     local function checkIncorrectBlueprintPath(modData)
-        local SEMCMBlueprintPathPattern = string.gsub("Mods/%s/ScriptExtender/MCM_blueprint.json", "'", "\'")
+        local SEMCMBlueprintPathPattern = string.gsub("Mods/%s/ScriptExtender/MCM_blueprint.json", "'", "'")
         local incorrectBlueprintFilepath = SEMCMBlueprintPathPattern:format(modData.Info.Directory)
         local incorrectConfig = self:LoadJSONFile(incorrectBlueprintFilepath)
         if incorrectConfig ~= nil then
-            MCMWarn(0,
+            MCMWarn(
+                0,
                 "MCM_blueprint.json found in incorrect location for mod %s. Please move it alongside the mod's meta.lsx file.",
-                modData.Info.Name)
+                modData.Info.Name
+            )
         end
     end
 
@@ -136,9 +139,10 @@ function JsonLayer:LoadBlueprintForMod(modData)
     local data = self:TryParseModBlueprintJSON(config, modData.Info.ModuleUUID)
     if data == nil or type(data) ~= "table" then
         return self:JSONParseError(
-        "Failed to load MCM blueprint JSON file for mod: %s. Blueprint is present but malformed. Please contact %s about this issue.",
+            "Failed to load MCM blueprint JSON file for mod: %s. Blueprint is present but malformed. Please contact %s about this issue.",
             modData.Info.Name,
-            modData.Info.Author)
+            modData.Info.Author
+        )
     end
 
     return data

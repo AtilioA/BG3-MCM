@@ -6,19 +6,13 @@ Ext.UI.RegisterType("MCMButtonDC", { CustomEvent = { Type = "Command" } })
 
 --- Thanks Norbyte for these!
 local function findNoesisElementByName(element, name)
-    if not element then
-        return nil
-    end
+    if not element then return nil end
 
-    if element:GetProperty("Name") == name then
-        return element
-    end
+    if element:GetProperty("Name") == name then return element end
 
     for i = 1, element.VisualChildrenCount do
         local foundElement = findNoesisElementByName(element:VisualChild(i), name)
-        if foundElement then
-            return foundElement
-        end
+        if foundElement then return foundElement end
     end
 
     return nil
@@ -27,9 +21,7 @@ end
 -- TODO: move this to a separate file
 local isMessageUpdated = false
 local function updateButtonMessage(newMessage, revertTime)
-    if isMessageUpdated then
-        return
-    end
+    if isMessageUpdated then return end
     isMessageUpdated = true
 
     Ext.Loca.UpdateTranslatedString("h8e2c39a3f3c040aebfb9ad10339dd4ff89f7", newMessage)
@@ -49,20 +41,21 @@ local function createMCMButtonPressTracker(hasServer)
 
     return function()
         pressCount = pressCount + 1
-        if pressCount == 1 then
-            Ext.Timer.WaitFor(timeWindow, function() pressCount = 0 end)
-        end
+        if pressCount == 1 then Ext.Timer.WaitFor(timeWindow, function()
+            pressCount = 0
+        end) end
         if pressCount > pressLimit then
-            MCMWarn(0,
-                "Trying to open MCM window. If you don't see it, please see the troubleshooting steps in the mod description.")
-            updateButtonMessage(Ext.Loca.GetTranslatedString("h354808a337024c99b6149d5d1b11934bd36e"),
-                revertTime)
-            if hasServer then
-                NetChannels.MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION:SendToServer({})
-            end
+            MCMWarn(
+                0,
+                "Trying to open MCM window. If you don't see it, please see the troubleshooting steps in the mod description."
+            )
+            updateButtonMessage(Ext.Loca.GetTranslatedString("h354808a337024c99b6149d5d1b11934bd36e"), revertTime)
+            if hasServer then NetChannels.MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION:SendToServer({}) end
         else
-            MCMPrint(1,
-                "Opening MCM window. If you don't see it, please see the troubleshooting steps in the mod description.")
+            MCMPrint(
+                1,
+                "Opening MCM window. If you don't see it, please see the troubleshooting steps in the mod description."
+            )
         end
     end
 end
@@ -94,9 +87,7 @@ local function forEachMCMButton(fn)
         local widget = contentRoot:Child(i)
         local buttonConfig = MCM_BUTTONS[widget.Name]
         local button = buttonConfig and findNoesisElementByName(widget, buttonConfig.name)
-        if button then
-            fn(widget.Name, button, buttonConfig)
-        end
+        if button then fn(widget.Name, button, buttonConfig) end
     end
 end
 
@@ -153,17 +144,17 @@ end
 
 ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(payload)
     local settingId = payload.settingId
-    if payload.modUUID ~= ModuleUUID
-        or (settingId ~= GAME_MENU_BUTTON.hideSetting and settingId ~= MAIN_MENU_BUTTON.hideSetting) then
+    if
+        payload.modUUID ~= ModuleUUID
+        or (settingId ~= GAME_MENU_BUTTON.hideSetting and settingId ~= MAIN_MENU_BUTTON.hideSetting)
+    then
         return
     end
     scheduleBind()
 end)
 
 MCMAPI.ConfigsLoaded:Subscribe(function(loaded)
-    if loaded then
-        scheduleBind()
-    end
+    if loaded then scheduleBind() end
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_PROFILE_ACTIVATED, function()

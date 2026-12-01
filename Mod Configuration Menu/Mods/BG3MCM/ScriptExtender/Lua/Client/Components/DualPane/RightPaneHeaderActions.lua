@@ -22,20 +22,32 @@ function HeaderActions:New(parent)
     local headerActionButtonSizeMultiplier = 1.5
 
     -- Create toggle buttons and set their OnClick to call DualPane:ToggleSidebar()
-    self.expandBtn = self:CreateActionButton(Ext.Loca.GetTranslatedString("h9db97044cb044d15b12a4edf05f463154812"),
+    self.expandBtn = self:CreateActionButton(
+        Ext.Loca.GetTranslatedString("h9db97044cb044d15b12a4edf05f463154812"),
         ICON_TOGGLE_EXPAND,
-        VCString:InterpolateLocalizedMessage("hbb483085e7f04700beb8cc5bf94a98b4g6ac",
-            KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)),
-        headerActionButtonSizeMultiplier)
+        VCString:InterpolateLocalizedMessage(
+            "hbb483085e7f04700beb8cc5bf94a98b4g6ac",
+            KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)
+        ),
+        headerActionButtonSizeMultiplier
+    )
     self.expandBtn.SameLine = true
-    self.collapseBtn = self:CreateActionButton(Ext.Loca.GetTranslatedString("h8f387f7585c44277893ec0714a67c13f4g18"),
+    self.collapseBtn = self:CreateActionButton(
+        Ext.Loca.GetTranslatedString("h8f387f7585c44277893ec0714a67c13f4g18"),
         ICON_TOGGLE_COLLAPSE,
-        VCString:InterpolateLocalizedMessage("h4e0e208daa6a439ca5ba95a668a7ac36d882",
-            KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)),
-        headerActionButtonSizeMultiplier)
+        VCString:InterpolateLocalizedMessage(
+            "h4e0e208daa6a439ca5ba95a668a7ac36d882",
+            KeyPresentationMapping:GetViewKeyForSetting("toggle_mcm_sidebar_keybinding", ModuleUUID)
+        ),
+        headerActionButtonSizeMultiplier
+    )
     self.collapseBtn.SameLine = true
-    self.expandBtn.OnClick = function() DualPane:ToggleSidebar() end
-    self.collapseBtn.OnClick = function() DualPane:ToggleSidebar() end
+    self.expandBtn.OnClick = function()
+        DualPane:ToggleSidebar()
+    end
+    self.collapseBtn.OnClick = function()
+        DualPane:ToggleSidebar()
+    end
 
     if DualPane and DualPane.isCollapsed then
         self.expandBtn.Visible = true
@@ -48,9 +60,12 @@ function HeaderActions:New(parent)
     local dummy = self.group:AddDummy(15, 0)
     dummy.SameLine = true
 
-    self.detachBtn = self:CreateActionButton(Ext.Loca.GetTranslatedString("h861b52b0eba84565aa41b19875c087d1fea6"),
+    self.detachBtn = self:CreateActionButton(
+        Ext.Loca.GetTranslatedString("h861b52b0eba84565aa41b19875c087d1fea6"),
         ICON_DETACH,
-        Ext.Loca.GetTranslatedString("h5270f62d04b243b6b9ea0473bd610aa72b0e"), headerActionButtonSizeMultiplier)
+        Ext.Loca.GetTranslatedString("h5270f62d04b243b6b9ea0473bd610aa72b0e"),
+        headerActionButtonSizeMultiplier
+    )
     self.detachBtn.SameLine = true
     self.detachBtn.OnClick = function()
         if DualPane.rightPane.currentMod.group and DualPane.rightPane.currentMod.modUUID then
@@ -60,9 +75,12 @@ function HeaderActions:New(parent)
         end
     end
 
-    self.reattachBtn = self:CreateActionButton(Ext.Loca.GetTranslatedString("he66f0182055744419b01312c1d04dc85e906"),
+    self.reattachBtn = self:CreateActionButton(
+        Ext.Loca.GetTranslatedString("he66f0182055744419b01312c1d04dc85e906"),
         "input_dropDownArrow_d",
-        Ext.Loca.GetTranslatedString("hc2133fbab6fb47a9a4f71e83a715780237e1"), headerActionButtonSizeMultiplier)
+        Ext.Loca.GetTranslatedString("hc2133fbab6fb47a9a4f71e83a715780237e1"),
+        headerActionButtonSizeMultiplier
+    )
     self.reattachBtn.SameLine = true
     self.reattachBtn.Visible = false
     self.reattachBtn.OnClick = function()
@@ -75,8 +93,11 @@ function HeaderActions:New(parent)
 
     -- Keybinding indicator: shows when current mod has assigned hotkeys.
     self.keybindingsIndicator = self:CreateActionButton(
-        '[' .. Ext.Loca.GetTranslatedString("hc4b1b51egaec4g4a29g9c3egf175645b417c") .. ']', nil,
-        Ext.Loca.GetTranslatedString("hdbcd16c5f55e4e9c800e7284ebef8b0f5372"), 1)
+        "[" .. Ext.Loca.GetTranslatedString("hc4b1b51egaec4g4a29g9c3egf175645b417c") .. "]",
+        nil,
+        Ext.Loca.GetTranslatedString("hdbcd16c5f55e4e9c800e7284ebef8b0f5372"),
+        1
+    )
     self.keybindingsIndicator.SameLine = true
     self.keybindingsIndicator.Disabled = false
     self.keybindingsIndicator.Visible = false
@@ -102,9 +123,7 @@ end
 
 function HeaderActions:CreateActionButton(text, icon, tooltip, multiplier)
     local button
-    if icon and icon ~= "" then
-        button = self.group:AddImageButton(text, icon, IMGUIWidget:GetIconSizes(multiplier))
-    end
+    if icon and icon ~= "" then button = self.group:AddImageButton(text, icon, IMGUIWidget:GetIconSizes(multiplier)) end
 
     -- Fall back to a text button if no icon was given or the icon failed to load
     if not button or not button.Image or button.Image.Icon == "" then
@@ -116,9 +135,7 @@ function HeaderActions:CreateActionButton(text, icon, tooltip, multiplier)
     button:SetStyle("FrameRounding", 3.0, 3.0)
 
     button.IDContext = "HeaderAction_" .. text .. "_BUTTON"
-    if tooltip and tooltip ~= "" then
-        IMGUIHelpers.AddTooltip(button, tooltip, "HeaderAction_" .. text)
-    end
+    if tooltip and tooltip ~= "" then IMGUIHelpers.AddTooltip(button, tooltip, "HeaderAction_" .. text) end
     return button
 end
 
@@ -138,9 +155,7 @@ end
 -- This function should be called whenever switching mods or changing detachment state
 function HeaderActions:UpdateDetachButtons(modUUID)
     -- If no modUUID is provided, use the current mod
-    if not modUUID then
-        modUUID = DualPane.rightPane.currentMod.modUUID
-    end
+    if not modUUID then modUUID = DualPane.rightPane.currentMod.modUUID end
 
     if not modUUID then return end
 
@@ -158,9 +173,7 @@ end
 ---@param modUUID string|nil
 function HeaderActions:UpdateKeybindingIndicator(modUUID)
     -- The registry emits during header construction, before DualPane is assigned.
-    if not modUUID and DualPane then
-        modUUID = DualPane.rightPane.currentMod.modUUID
-    end
+    if not modUUID and DualPane then modUUID = DualPane.rightPane.currentMod.modUUID end
 
     if not modUUID then
         self.keybindingsIndicator.Visible = false

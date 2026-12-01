@@ -10,24 +10,18 @@
 StateRestorationManager = {
     isInitialized = false,
     isSubscribed = false,
-    services = {}
+    services = {},
 }
 
 -- Check if a page exists (mod or special page)
 function StateRestorationManager:CheckModExists(pageId)
-    if not pageId or pageId == "" then
-        return false
-    end
+    if not pageId or pageId == "" then return false end
 
     -- Check special pages first
-    if pageId == ClientGlobals.MCM_HOTKEYS or pageId == ClientGlobals.MCM_PROFILES then
-        return true
-    end
+    if pageId == ClientGlobals.MCM_HOTKEYS or pageId == ClientGlobals.MCM_PROFILES then return true end
 
     -- Then check for actual mods
-    if MCMClientState and MCMClientState.mods and MCMClientState.mods[pageId] then
-        return true
-    end
+    if MCMClientState and MCMClientState.mods and MCMClientState.mods[pageId] then return true end
 
     return false
 end
@@ -59,9 +53,7 @@ end
 
 -- Setup the manager subscription to MCMClientState.UIReady
 function StateRestorationManager:Setup()
-    if self.isSubscribed then
-        return
-    end
+    if self.isSubscribed then return end
 
     MCMDebug(2, "StateRestorationManager: Setting up...")
 

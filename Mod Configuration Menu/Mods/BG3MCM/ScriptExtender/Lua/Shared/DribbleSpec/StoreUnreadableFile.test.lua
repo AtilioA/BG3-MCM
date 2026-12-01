@@ -94,7 +94,8 @@ D.describe("MCM.Store unreadable file", { tags = { "store", "unit" } }, function
         local fileName = "mcm_dribblespec_store_unreadable_invalid.json"
         Ext.IO.SaveFile(StoreFilePath(fileName), UNREADABLE_CONTENT)
         registerFixtureVar("dribblespec_store_unreadable_invalid", {
-            type = "number", default = 1,
+            type = "number",
+            default = 1,
             storageConfig = { fileName = fileName, SyncToClient = false, SyncToServer = false },
         })
 

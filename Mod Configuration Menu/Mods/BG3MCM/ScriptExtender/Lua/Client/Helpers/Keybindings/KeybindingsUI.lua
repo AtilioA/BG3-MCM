@@ -27,14 +27,10 @@ local Fallback_Value = Fallback.Value
 ---@return table|nil The keyboard binding
 ---@return table|nil The mouse binding
 local function resolveKeybindingBindings(setting, currentBinding)
-    if currentBinding then
-        return currentBinding.Keyboard, currentBinding.Mouse
-    end
+    if currentBinding then return currentBinding.Keyboard, currentBinding.Mouse end
 
-    local keyboard = Fallback_Value(
-        setting:GetDefault() and setting:GetDefault().Keyboard,
-        { Key = "", ModifierKeys = {} }
-    )
+    local keyboard =
+        Fallback_Value(setting:GetDefault() and setting:GetDefault().Keyboard, { Key = "", ModifierKeys = {} })
     ---@cast keyboard table|nil
     return keyboard, setting:GetDefault() and setting:GetDefault().Mouse
 end
@@ -52,7 +48,7 @@ local function resolveKeybindingFlags(setting, currentBinding, options)
             currentBinding and currentBinding.AllowConflict,
             options and options.AllowConflict or false
         ),
-        DefaultAllowConflict = Fallback_Value(options and options.AllowConflict, false)
+        DefaultAllowConflict = Fallback_Value(options and options.AllowConflict, false),
     }
 end
 
@@ -99,7 +95,7 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
         AllowConflict = flags.AllowConflict,
         DefaultAllowConflict = flags.DefaultAllowConflict,
         SkipCallback = Fallback_Value(options and options.SkipCallback, false),
-        SortOrder = (setting.GetSortOrder and setting:GetSortOrder()) or settingIndex
+        SortOrder = (setting.GetSortOrder and setting:GetSortOrder()) or settingIndex,
     }
 end
 
@@ -114,7 +110,7 @@ function KeybindingsUI.GetAllKeybindings()
             local modKeybindings = {
                 ModUUID = modUUID,
                 Actions = {},
-                KeybindingSortMode = blueprint:GetKeybindingSortMode() or KeybindingSortMode.DEFAULT
+                KeybindingSortMode = blueprint:GetKeybindingSortMode() or KeybindingSortMode.DEFAULT,
             }
 
             for settingIndex, setting in ipairs(blueprint:GetAllSettingsOrdered()) do
@@ -125,9 +121,7 @@ function KeybindingsUI.GetAllKeybindings()
                 end
             end
 
-            if #modKeybindings.Actions > 0 then
-                table.insert(keybindings, modKeybindings)
-            end
+            if #modKeybindings.Actions > 0 then table.insert(keybindings, modKeybindings) end
         end
     end
 
@@ -142,7 +136,8 @@ function KeybindingsUI.GetNativeKeybindings()
     if not native or not native.Public then return result end
     local byCategory = {}
     for _, kBinding in ipairs(native.Public) do
-        local category = kBinding.CategoryName or Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b")
+        local category = kBinding.CategoryName
+            or Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b")
             or "Uncategorized"
         byCategory[category] = byCategory[category] or {}
         table_insert(byCategory[category], kBinding)
@@ -160,7 +155,7 @@ function KeybindingsUI.GetNativeKeybindings()
                 ActionId = kBinding.EventName or "",
                 ActionName = kBinding.EventName or "",
                 Description = kBinding.Description or "",
-                Bindings = bindings
+                Bindings = bindings,
             }
             if #bindings > 0 then table_insert(actions, action) end
         end

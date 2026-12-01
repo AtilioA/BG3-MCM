@@ -1,7 +1,6 @@
 ---@class HelperDataPreprocessing
 DataPreprocessing = _Class:Create("HelperDataPreprocessing", nil)
 
-
 -- TODO: modularize this when the MCM schema has been defined
 --- Validate the settings based on the blueprint and collect any invalid settings
 ---@param blueprint Blueprint The blueprint data
@@ -25,22 +24,20 @@ end
 ---@return boolean True if the setting is valid, false otherwise
 function DataPreprocessing:ValidateSetting(setting, value)
     local validator = SettingValidators[setting:GetType()]
-    MCMDebug(2,
-        "Validating setting: %s with value: %s using validator: %s",
-        setting:GetId(), value, setting:GetType())
+    MCMDebug(2, "Validating setting: %s with value: %s using validator: %s", setting:GetId(), value, setting:GetType())
 
     if not validator then
-        MCMWarn(0,
+        MCMWarn(
+            0,
             "No validator found for setting type: %s. Please contact %s about this issue (mod %s).",
             setting:GetType(),
             Ext.Mod.GetMod(BlueprintPreprocessing.currentmodUUID).Info.Author,
-            Ext.Mod.GetMod(BlueprintPreprocessing.currentmodUUID).Info.Name)
+            Ext.Mod.GetMod(BlueprintPreprocessing.currentmodUUID).Info.Name
+        )
         return false
     end
 
-    if not validator(setting, value) then
-        return false
-    end
+    if not validator(setting, value) then return false end
 
     return true
 end
@@ -65,18 +62,22 @@ function DataPreprocessing:FixInvalidSettings(blueprint, config, invalidSettings
         local setting = BlueprintShape:GetSettingById(blueprint, settingID)
         local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingID)
         if setting and self:ValidateSetting(setting, defaultValue) then
-            MCMWarn(0,
+            MCMWarn(
+                0,
                 "Invalid value for setting '%s' (value: %s), resetting it to default value from the blueprint (%s).",
                 settingID,
                 Ext.DumpExport(config[settingID]),
-                Ext.DumpExport(defaultValue))
+                Ext.DumpExport(defaultValue)
+            )
             config[settingID] = defaultValue
         else
-            MCMWarn(0,
+            MCMWarn(
+                0,
                 "Invalid value for setting '%s' (value: %s). The blueprint default (%s) is also invalid, so the setting could not be repaired. Please contact the mod author about this issue.",
                 settingID,
                 Ext.DumpExport(config[settingID]),
-                Ext.DumpExport(defaultValue))
+                Ext.DumpExport(defaultValue)
+            )
         end
     end
 end
@@ -110,9 +111,7 @@ end
 
 ---@param tbl table|nil
 local function coerceLegacyBooleanOptions(tbl)
-    if type(tbl) ~= "table" then
-        return
-    end
+    if type(tbl) ~= "table" then return end
     for key, value in pairs(tbl) do
         if LegacyCompat.CoercedBooleanFields[key] and (value == "true" or value == "false") then
             tbl[key] = value == "true"
@@ -128,7 +127,7 @@ local function formatModAttribution(modUUID)
     local info = mod and mod.Info or nil
     local modName = (info and info.Name and info.Name ~= "") and ("'" .. info.Name .. "'") or tostring(modUUID)
     local contactSuffix = (info and info.Author and info.Author ~= "")
-        and (" Please contact " .. info.Author .. " about this issue.")
+            and (" Please contact " .. info.Author .. " about this issue.")
         or ""
     return modName, contactSuffix
 end
@@ -138,13 +137,18 @@ end
 ---@param scopeLabel string
 ---@param modUUID string|nil
 local function warnUnknownKeys(tbl, allowedKeys, scopeLabel, modUUID)
-    if type(tbl) ~= "table" or type(allowedKeys) ~= "table" then
-        return
-    end
+    if type(tbl) ~= "table" or type(allowedKeys) ~= "table" then return end
     local modName, contactSuffix = formatModAttribution(modUUID)
     for key, _ in pairs(tbl) do
         if type(key) ~= "string" or not allowedKeys[key] then
-            MCMWarn(0, "Unknown blueprint key '%s' in %s for mod %s.%s", tostring(key), scopeLabel, modName, contactSuffix)
+            MCMWarn(
+                0,
+                "Unknown blueprint key '%s' in %s for mod %s.%s",
+                tostring(key),
+                scopeLabel,
+                modName,
+                contactSuffix
+            )
         end
     end
 end
@@ -156,7 +160,12 @@ local function checkSettingUnknownKeys(setting, settingLabel, modUUID)
     warnUnknownKeys(setting, BlueprintContract.AllowedKeys.Setting, settingLabel, modUUID)
 
     if type(setting.Handles) == "table" then
-        warnUnknownKeys(setting.Handles, BlueprintContract.AllowedKeys.SettingHandles, settingLabel .. " Handles", modUUID)
+        warnUnknownKeys(
+            setting.Handles,
+            BlueprintContract.AllowedKeys.SettingHandles,
+            settingLabel .. " Handles",
+            modUUID
+        )
         if type(setting.Handles.EventButtonHandles) == "table" then
             warnUnknownKeys(
                 setting.Handles.EventButtonHandles,
@@ -221,18 +230,21 @@ function DataPreprocessing:PreprocessSettings(settings, modUUID)
         local settingLabel = "setting " .. tostring(setting.Id)
         checkSettingUnknownKeys(setting, settingLabel, effectiveModUUID)
         coerceLegacyBooleanOptions(setting.Options)
-        table.insert(processedSettings, BlueprintSetting:New({
-            Id = setting.Id,
-            OldId = setting.OldId,
-            Name = sanitizeOptionalString(setting.Name, "Name", settingLabel),
-            VisibleIf = setting.VisibleIf,
-            Type = setting.Type,
-            Default = setting.Default,
-            Description = sanitizeOptionalString(setting.Description, "Description", settingLabel),
-            Tooltip = sanitizeOptionalString(setting.Tooltip, "Tooltip", settingLabel),
-            Options = setting.Options,
-            Handles = sanitizeHandles(setting.Handles, settingLabel, nil)
-        }))
+        table.insert(
+            processedSettings,
+            BlueprintSetting:New({
+                Id = setting.Id,
+                OldId = setting.OldId,
+                Name = sanitizeOptionalString(setting.Name, "Name", settingLabel),
+                VisibleIf = setting.VisibleIf,
+                Type = setting.Type,
+                Default = setting.Default,
+                Description = sanitizeOptionalString(setting.Description, "Description", settingLabel),
+                Tooltip = sanitizeOptionalString(setting.Tooltip, "Tooltip", settingLabel),
+                Options = setting.Options,
+                Handles = sanitizeHandles(setting.Handles, settingLabel, nil),
+            })
+        )
     end
 
     return processedSettings
@@ -267,19 +279,21 @@ function DataPreprocessing:PreprocessTab(tabData, modUUID)
         warnUnknownKeys(tabData.Handles, BlueprintContract.AllowedKeys.TabHandles, tabLabel .. " Handles", modUUID)
     end
 
-    if not tabId or not (tabData.TabName or tabData.Name) then
-        return nil
-    end
+    if not tabId or not (tabData.TabName or tabData.Name) then return nil end
 
     local tab = BlueprintTab:New({
         TabId = tabId,
         TabName = sanitizeOptionalString(tabData.TabName or tabData.Name, "TabName", tabLabel),
-        TabDescription = sanitizeOptionalString(tabData.TabDescription or tabData.Description, "TabDescription", tabLabel),
+        TabDescription = sanitizeOptionalString(
+            tabData.TabDescription or tabData.Description,
+            "TabDescription",
+            tabLabel
+        ),
         VisibleIf = tabData.VisibleIf,
         Tabs = {},
         Sections = {},
         Settings = {},
-        Handles = sanitizeHandles(tabData.Handles, tabLabel, {})
+        Handles = sanitizeHandles(tabData.Handles, tabLabel, {}),
     })
 
     tab.Settings = self:PreprocessSettings(tabData.Settings, modUUID)
@@ -298,26 +312,38 @@ function DataPreprocessing:PreprocessSection(sectionData, modUUID)
     local sectionLabel = "section " .. tostring(sectionId)
     warnUnknownKeys(sectionData, BlueprintContract.AllowedKeys.Section, sectionLabel, modUUID)
     if type(sectionData.Options) == "table" then
-        warnUnknownKeys(sectionData.Options, BlueprintContract.AllowedKeys.SectionOptions, sectionLabel .. " Options", modUUID)
+        warnUnknownKeys(
+            sectionData.Options,
+            BlueprintContract.AllowedKeys.SectionOptions,
+            sectionLabel .. " Options",
+            modUUID
+        )
         coerceLegacyBooleanOptions(sectionData.Options)
     end
     if type(sectionData.Handles) == "table" then
-        warnUnknownKeys(sectionData.Handles, BlueprintContract.AllowedKeys.SectionHandles, sectionLabel .. " Handles", modUUID)
+        warnUnknownKeys(
+            sectionData.Handles,
+            BlueprintContract.AllowedKeys.SectionHandles,
+            sectionLabel .. " Handles",
+            modUUID
+        )
     end
 
-    if not sectionId or not (sectionData.SectionName or sectionData.Name) then
-        return nil
-    end
+    if not sectionId or not (sectionData.SectionName or sectionData.Name) then return nil end
 
     local section = BlueprintSection:New({
         SectionId = sectionId,
         SectionName = sanitizeOptionalString(sectionData.SectionName or sectionData.Name, "SectionName", sectionLabel),
-        SectionDescription = sanitizeOptionalString(sectionData.SectionDescription or sectionData.Description, "SectionDescription", sectionLabel),
+        SectionDescription = sanitizeOptionalString(
+            sectionData.SectionDescription or sectionData.Description,
+            "SectionDescription",
+            sectionLabel
+        ),
         VisibleIf = sectionData.VisibleIf,
         Options = sectionData.Options,
         Tabs = {},
         Settings = {},
-        Handles = sanitizeHandles(sectionData.Handles, sectionLabel, {})
+        Handles = sanitizeHandles(sectionData.Handles, sectionLabel, {}),
     })
 
     section.Settings = self:PreprocessSettings(sectionData.Settings, modUUID)
@@ -356,7 +382,7 @@ function DataPreprocessing:PreprocessData(data, modUUID)
         Handles = sanitizeHandles(data.Handles, modLabel, nil),
         Tabs = {},
         Sections = {},
-        Settings = {}
+        Settings = {},
     }
 
     self:AppendTabs(preprocessedData.Tabs, data.Tabs, modUUID)

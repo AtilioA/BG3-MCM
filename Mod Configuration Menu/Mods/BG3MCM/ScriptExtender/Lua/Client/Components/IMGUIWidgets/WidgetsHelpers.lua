@@ -10,8 +10,16 @@ WidgetHelpers = {}
 ---@param getCurrentValueCallback function Function to call to get the current widget value
 ---@param setMCMValueCallback function Function to call to set the MCM setting value
 ---@return ExtuiButton|ExtuiImageButton The created button
-function WidgetHelpers.CreateSliderStepButton(group, settingId, increment, tooltip, min, max,
-                                              getCurrentValueCallback, setMCMValueCallback)
+function WidgetHelpers.CreateSliderStepButton(
+    group,
+    settingId,
+    increment,
+    tooltip,
+    min,
+    max,
+    getCurrentValueCallback,
+    setMCMValueCallback
+)
     local label
     local icon
     if increment < 0 then
@@ -37,9 +45,7 @@ function WidgetHelpers.CreateSliderStepButton(group, settingId, increment, toolt
         setMCMValueCallback(newValue)
     end
 
-    if tooltip then
-        IMGUIHelpers.AddTooltip(button, tooltip, "ButtonTooltip_" .. settingId)
-    end
+    if tooltip then IMGUIHelpers.AddTooltip(button, tooltip, "ButtonTooltip_" .. settingId) end
 
     return button
 end

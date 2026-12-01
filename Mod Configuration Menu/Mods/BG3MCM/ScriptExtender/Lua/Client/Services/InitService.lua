@@ -13,7 +13,7 @@ local function applyOpenOnStartFirstRunMigration()
     MCM.Store.RegisterVar("open_on_start_first_run_handled", {
         type = "boolean",
         default = false,
-        storage = "json"
+        storage = "json",
     })
 
     if MCM.Get({ settingId = "open_on_start" }) == false then
@@ -22,9 +22,7 @@ local function applyOpenOnStartFirstRunMigration()
         return
     end
 
-    if MCM.Store.Get("open_on_start_first_run_handled") == true then
-        return
-    end
+    if MCM.Store.Get("open_on_start_first_run_handled") == true then return end
 
     if not MCMClientState or not MCMClientState.UIReady then
         MCMWarn(0, "UIReady unavailable; skipping open_on_start first-run migration")
@@ -33,9 +31,7 @@ local function applyOpenOnStartFirstRunMigration()
 
     local subscription
     subscription = MCMClientState.UIReady:Subscribe(function(isReady)
-        if not isReady then
-            return
-        end
+        if not isReady then return end
 
         local success = MCM.Set({ settingId = "open_on_start", value = false, shouldEmitEvent = true })
         if not success then
@@ -44,9 +40,7 @@ local function applyOpenOnStartFirstRunMigration()
         end
 
         MCM.Store.Set({ var = "open_on_start_first_run_handled", value = true })
-        if subscription and not subscription._unsubscribed then
-            subscription:Unsubscribe()
-        end
+        if subscription and not subscription._unsubscribed then subscription:Unsubscribe() end
     end)
 end
 
@@ -69,7 +63,11 @@ function InitClientMCM()
                 if response.success then
                     MCMDebug(1, "Successfully requested configs from server after reset")
                 else
-                    MCMWarn(0, "Failed to request configs from server after reset: %s", response.error or "Unknown error")
+                    MCMWarn(
+                        0,
+                        "Failed to request configs from server after reset: %s",
+                        response.error or "Unknown error"
+                    )
                 end
             end
         )

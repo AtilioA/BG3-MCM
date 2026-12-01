@@ -32,13 +32,9 @@ local function CreateResponseHandler(box, callbackField)
     local generation = box.PopupGeneration
     return function()
         local callback = box[callbackField]
-        if callback then
-            callback()
-        end
+        if callback then callback() end
         -- The callback may have shown a replacement popup, which must stay open
-        if box.PopupGeneration == generation then
-            box:Close()
-        end
+        if box.PopupGeneration == generation then box:Close() end
     end
 end
 
@@ -209,8 +205,9 @@ end
 ---Adds a Cancel button to the popup
 ---@return any The button object
 function MessageBox:AddCancelButton()
-    local buttonText = self.CancelLabel or Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4") or
-        "Cancel"
+    local buttonText = self.CancelLabel
+        or Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4")
+        or "Cancel"
     local button = self.PopupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_CancelButton"
     button.Size = { -1, 0 }

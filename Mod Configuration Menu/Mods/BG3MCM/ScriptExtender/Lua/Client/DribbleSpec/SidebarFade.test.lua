@@ -26,19 +26,32 @@ D.describe("Sidebar fade", { tags = { "sidebar_fade", "client", "unit" } }, func
     local function fixture(ctx, opacity)
         local clock = { now = 0, callbacks = {} }
         -- bg3-lint: allow BG3-ENGINE-WRITE -- isolate the shared timer clock for deterministic tests
-        ctx.stub(Ext.Timer, "MonotonicTime", function() return clock.now end)
+        ctx.stub(Ext.Timer, "MonotonicTime", function()
+            return clock.now
+        end)
         -- bg3-lint: allow BG3-ENGINE-WRITE -- queue timer callbacks under test control
         ctx.stub(Ext.Timer, "WaitFor", function(_, callback)
             table.insert(clock.callbacks, callback)
         end)
-        ctx.stub(MCMAPI, "GetSettingValue", function() return true end)
+        ctx.stub(MCMAPI, "GetSettingValue", function()
+            return true
+        end)
         ---@type FakeSidebarWindow
         local window = { alpha = opacity, Visible = true, writes = 0, StatusFlags = {} }
-        function window:GetStyle() return self.alpha end
-        function window:SetStyle(_, value) self.alpha = value; self.writes = self.writes + 1 end
+        function window:GetStyle()
+            return self.alpha
+        end
+        function window:SetStyle(_, value)
+            self.alpha = value
+            self.writes = self.writes + 1
+        end
         local controller = {
             menuScrollChildWindow = window,
-            rightPane = { IsCurrentModDetached = function() return false end },
+            rightPane = {
+                IsCurrentModDetached = function()
+                    return false
+                end,
+            },
             windowOpacity = opacity,
             isHovered = false,
             userHasInteracted = true,
@@ -77,7 +90,9 @@ D.describe("Sidebar fade", { tags = { "sidebar_fade", "client", "unit" } }, func
 
     D.test("activity invalidates delayed drag fade after release", function(ctx)
         local controller, clock = fixture(ctx, 1)
-        ctx.stub(controller, "ScheduleAutoCollapse", function(self) self:CancelAutoCollapse() end)
+        ctx.stub(controller, "ScheduleAutoCollapse", function(self)
+            self:CancelAutoCollapse()
+        end)
         controller:HoldSidebar("drag", true)
         controller:HoldSidebar("drag", false)
         controller:HoldSidebar("folderName", true)

@@ -6,7 +6,7 @@ local DEVICE_TYPE = {
     MOUSE = 1,
     KEYBOARD_MIN = 0,
     KEYBOARD_MAX = 256,
-    CONTROLLER_MIN = 257 -- First controller ID
+    CONTROLLER_MIN = 257, -- First controller ID
 }
 
 ---@alias NativeKeybindingsResult {Public: NativeKeybinding[], Internal: NativeKeybinding[]}
@@ -33,7 +33,7 @@ local DEVICE_TYPE = {
 
 local NativeKeybindings = {}
 local VERIFIED_MOUSE_INPUTS = {
-    middle = 2
+    middle = 2,
 }
 local _initialized = false
 ---@type InputInputManager|nil
@@ -79,13 +79,11 @@ end
 --- Get all native keybindings in a structured format, separated into public and internal keybindings
 ---@return NativeKeybindingsResult
 function NativeKeybindings.GetAll()
-    if not _initialized and not NativeKeybindings.Initialize() then
-        return { Public = {}, Internal = {} }
-    end
+    if not _initialized and not NativeKeybindings.Initialize() then return { Public = {}, Internal = {} } end
 
     local result = {
         Public = {},
-        Internal = {}
+        Internal = {},
     }
 
     local inputScheme = Ext.Input.GetInputManager().InputScheme
@@ -105,14 +103,12 @@ function NativeKeybindings.GetAll()
     ---@param binding table The binding to process
     ---@return table|nil The processed binding or nil if invalid
     local function processBinding(binding)
-        if not binding or not binding.InputId or binding.InputId == "" then
-            return nil
-        end
+        if not binding or not binding.InputId or binding.InputId == "" then return nil end
 
         return {
             DeviceId = binding.DeviceId,
             InputId = binding.InputId,
-            Modifiers = binding.Modifiers or {}
+            Modifiers = binding.Modifiers or {},
         }
     end
 
@@ -120,9 +116,7 @@ function NativeKeybindings.GetAll()
     ---@param def InputInputEventDesc
     ---@return string
     local function getDefinitionDescription(def)
-        if not def.EventDesc or type(def.EventDesc.Get) ~= "function" then
-            return ""
-        end
+        if not def.EventDesc or type(def.EventDesc.Get) ~= "function" then return "" end
 
         local desc = def.EventDesc.Get(def.EventDesc)
         return type(desc) == "string" and desc or ""
@@ -144,9 +138,7 @@ function NativeKeybindings.GetAll()
         local bindings = {}
         for _, binding in ipairs(eventBindings) do
             local processed = processBinding(binding)
-            if processed then
-                table.insert(bindings, processed)
-            end
+            if processed then table.insert(bindings, processed) end
         end
         return bindings
     end
@@ -162,7 +154,7 @@ function NativeKeybindings.GetAll()
             EventName = def.EventName or "",
             Description = description,
             Bindings = {},
-            Type = def.Type or {}
+            Type = def.Type or {},
         }
 
         -- Add all bindings for this event, tagging them by device type
@@ -171,7 +163,7 @@ function NativeKeybindings.GetAll()
             table.insert(keybinding.Bindings, {
                 InputId = binding.InputId,
                 Modifiers = binding.Modifiers,
-                InputType = inputType
+                InputType = inputType,
             })
         end
 
@@ -211,9 +203,7 @@ end
 ---@param deviceId integer The device ID to check
 ---@return string - The input type as a string ("Keyboard", "Mouse", "Controller", "Unassigned", or "Unknown")
 function NativeKeybindings.GetInputTypeForDevice(deviceId)
-    if deviceId == nil then
-        return "Unknown"
-    end
+    if deviceId == nil then return "Unknown" end
 
     if deviceId == DEVICE_TYPE.UNASSIGNED then
         return "Unassigned"
@@ -234,7 +224,7 @@ end
 function NativeKeybindings.GetBoundKeybindings(keybindings)
     local result = {
         Public = {},
-        Internal = {}
+        Internal = {},
     }
 
     local function hasBindings(kb)
@@ -243,16 +233,12 @@ function NativeKeybindings.GetBoundKeybindings(keybindings)
 
     -- Filter public keybindings
     for _, kb in ipairs(keybindings.Public or {}) do
-        if hasBindings(kb) then
-            table.insert(result.Public, kb)
-        end
+        if hasBindings(kb) then table.insert(result.Public, kb) end
     end
 
     -- Filter internal keybindings
     for _, kb in ipairs(keybindings.Internal or {}) do
-        if hasBindings(kb) then
-            table.insert(result.Internal, kb)
-        end
+        if hasBindings(kb) then table.insert(result.Internal, kb) end
     end
 
     return result
@@ -266,11 +252,10 @@ function NativeKeybindings.GetByCategory()
     local function groupByCategory(kbList)
         local byCategory = {}
         for _, kb in ipairs(kbList) do
-            local category = kb.CategoryName or Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b")
+            local category = kb.CategoryName
+                or Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b")
                 or "Uncategorized"
-            if not byCategory[category] then
-                byCategory[category] = {}
-            end
+            if not byCategory[category] then byCategory[category] = {} end
             table.insert(byCategory[category], kb)
         end
         return byCategory
@@ -278,23 +263,21 @@ function NativeKeybindings.GetByCategory()
 
     local result = {
         Public = groupByCategory(keybindings.Public or {}),
-        Internal = groupByCategory(keybindings.Internal or {})
+        Internal = groupByCategory(keybindings.Internal or {}),
     }
 
     -- Filter out empty categories
     local function filterEmptyCategories(categories)
         local filtered = {}
         for category, bindings in pairs(categories) do
-            if #bindings > 0 then
-                filtered[category] = bindings
-            end
+            if #bindings > 0 then filtered[category] = bindings end
         end
         return filtered
     end
 
     return {
         Public = filterEmptyCategories(result.Public),
-        Internal = filterEmptyCategories(result.Internal)
+        Internal = filterEmptyCategories(result.Internal),
     }
 end
 
@@ -305,13 +288,12 @@ function NativeKeybindings.GetByDeviceType(deviceType)
     local allKeybindings = NativeKeybindings.GetAll()
     local result = {
         Public = {},
-        Internal = {}
+        Internal = {},
     }
 
     local function matchesDeviceType(binding, targetType)
         local bindingType = binding.InputType
-        return bindingType == targetType or
-            (targetType == "Unassigned" and bindingType == "Unknown")
+        return bindingType == targetType or (targetType == "Unassigned" and bindingType == "Unknown")
     end
 
     -- Process all keybindings
@@ -321,7 +303,7 @@ function NativeKeybindings.GetByDeviceType(deviceType)
             EventName = kb.EventName,
             Description = kb.Description,
             Type = kb.Type,
-            Bindings = {}
+            Bindings = {},
         }
 
         for _, binding in ipairs(kb.Bindings) do
@@ -330,9 +312,7 @@ function NativeKeybindings.GetByDeviceType(deviceType)
             end
         end
 
-        if #filtered.Bindings > 0 then
-            table.insert(result.Public, filtered)
-        end
+        if #filtered.Bindings > 0 then table.insert(result.Public, filtered) end
     end
 
     for _, kb in ipairs(allKeybindings.Internal) do
@@ -341,7 +321,7 @@ function NativeKeybindings.GetByDeviceType(deviceType)
             EventName = kb.EventName,
             Description = kb.Description,
             Type = kb.Type,
-            Bindings = {}
+            Bindings = {},
         }
 
         for _, binding in ipairs(kb.Bindings) do
@@ -350,9 +330,7 @@ function NativeKeybindings.GetByDeviceType(deviceType)
             end
         end
 
-        if #filtered.Bindings > 0 then
-            table.insert(result.Internal, filtered)
-        end
+        if #filtered.Bindings > 0 then table.insert(result.Internal, filtered) end
     end
 
     return result

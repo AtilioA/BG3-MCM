@@ -33,14 +33,17 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
             JsonLayer:JSONParseError(
                 "Failed to load MCM blueprint JSON file for mod: %s. Please contact %s about this issue.",
                 "Example Mod",
-                "Example Author")
+                "Example Author"
+            )
         end)
 
         D.expect(ok).toBe(false)
         assert(err)
         D.expect(err.code).toBe("JSONParseError")
-        D.expect(err.message).toBe(
-            "Failed to load MCM blueprint JSON file for mod: Example Mod. Please contact Example Author about this issue.")
+        D.expect(err.message)
+            .toBe(
+                "Failed to load MCM blueprint JSON file for mod: Example Mod. Please contact Example Author about this issue."
+            )
     end)
 
     D.test("formats missing blueprint error details", function()
@@ -74,8 +77,9 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
         assert(err)
         D.expect(err.code).toBe("JSONParseError")
         D.expect(err.message).toBe(
-            "Failed to load MCM blueprint JSON file for mod: DribbleSpec Fixture Mod. " ..
-            "Blueprint is present but malformed. Please contact DribbleSpec Fixture Author about this issue.")
+            "Failed to load MCM blueprint JSON file for mod: DribbleSpec Fixture Mod. "
+                .. "Blueprint is present but malformed. Please contact DribbleSpec Fixture Author about this issue."
+        )
     end)
 
     D.test("LoadBlueprintForMod parses the packaged fixture file", function()

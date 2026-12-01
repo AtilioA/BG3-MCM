@@ -134,7 +134,9 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
 
     local function clientSet(varName, value, userID)
         return StorageSyncService:HandleClientSet(
-            { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value }, userID)
+            { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value },
+            userID
+        )
     end
 
     local function fileValue(varName)
@@ -144,12 +146,16 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     D.test("TestClientSetRejectsInvalidRequests", function()
         D.expect(StorageSyncService:HandleClientSet(nil, 1)).toEqual({ success = false, error = "Invalid payload" })
         D.expect(StorageSyncService:HandleClientSet("{", 1)).toEqual({ success = false, error = "Invalid payload" })
-        D.expect(StorageSyncService:HandleClientSet('"text"', 1)).toEqual({ success = false, error = "Invalid payload" })
+        D.expect(StorageSyncService:HandleClientSet('"text"', 1))
+            .toEqual({ success = false, error = "Invalid payload" })
         local missing = { success = false, error = "Missing storageType/moduleUUID/varName" }
         D.expect(StorageSyncService:HandleClientSet({ moduleUUID = ModuleUUID, varName = "v" }, 1)).toEqual(missing)
         D.expect(StorageSyncService:HandleClientSet({ storageType = "json", varName = "v" }, 1)).toEqual(missing)
-        D.expect(StorageSyncService:HandleClientSet({ storageType = "json", moduleUUID = ModuleUUID }, 1)).toEqual(missing)
-        D.expect(StorageSyncService:HandleClientSet({ storageType = "yaml", moduleUUID = ModuleUUID, varName = "v" }, 1))
+        D.expect(StorageSyncService:HandleClientSet({ storageType = "json", moduleUUID = ModuleUUID }, 1))
+            .toEqual(missing)
+        D.expect(
+            StorageSyncService:HandleClientSet({ storageType = "yaml", moduleUUID = ModuleUUID, varName = "v" }, 1)
+        )
             .toEqual({ success = false, error = "Unknown storageType" })
         D.expect(clientSet("unregistered", 1, 1)).toEqual({ success = false, error = "Failed to apply value" })
         D.expect(#syncStateFixture.sentToClients).toBe(0)
@@ -175,7 +181,10 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
 
         StorageSyncService:HandleServerSyncPayload(nil)
         StorageSyncService:HandleServerSyncPayload({
-            storageType = "json", moduleUUID = ModuleUUID, varName = "pushed", value = "remote",
+            storageType = "json",
+            moduleUUID = ModuleUUID,
+            varName = "pushed",
+            value = "remote",
         })
 
         D.expect(MCM.Store.Get("pushed")).toBe("remote")

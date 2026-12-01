@@ -1,7 +1,7 @@
 ---@class LoadOrderHealthCheck
 ---@field NPAKMWarned boolean
 LoadOrderHealthCheck = _Class:Create("LoadOrderHealthCheck", nil, {
-    NPAKMWarned = false
+    NPAKMWarned = false,
 })
 
 -- Evaluates mod conflicts and shows notifications for any issues found.
@@ -9,7 +9,10 @@ function LoadOrderHealthCheck:WarnAboutModConflicts()
     local issues = ConflictCheck:EvaluateLoadOrderConflicts() or {}
     for _, issue in ipairs(issues) do
         local conflictTitle = VCString:InterpolateLocalizedMessage(
-            "h0acfde6fg6f34g4904g8526g6f1e1c0865e3", issue.modName, issue.conflictName)
+            "h0acfde6fg6f34g4904g8526g6f1e1c0865e3",
+            issue.modName,
+            issue.conflictName
+        )
         NotificationManager:CreateIMGUINotification(
             issue.id,
             issue.severity,
@@ -23,18 +26,14 @@ end
 
 -- Checks if a compatibility warning for "No Press Any Key Menu" should be shown.
 function LoadOrderHealthCheck:ShouldWarnAboutNPAKM()
-    local NoPressAnyKeyMenuUUID     = "2bae5aa8-bf6a-d196-069c-4269f71d22a3"
-    local NoPressAnyKeyMenuMCMUUID  = "eb263453-0cc2-4f0c-2375-f4e0f60e8a12"
+    local NoPressAnyKeyMenuUUID = "2bae5aa8-bf6a-d196-069c-4269f71d22a3"
+    local NoPressAnyKeyMenuMCMUUID = "eb263453-0cc2-4f0c-2375-f4e0f60e8a12"
     local NoPressAnyKeyMenuPTSDUUID = "8c417ab1-195a-2c2a-abbf-70a2da9166da"
 
-    if Ext.Mod.IsModLoaded(NoPressAnyKeyMenuUUID) or Ext.Mod.IsModLoaded(NoPressAnyKeyMenuPTSDUUID) then
-        return true
-    end
+    if Ext.Mod.IsModLoaded(NoPressAnyKeyMenuUUID) or Ext.Mod.IsModLoaded(NoPressAnyKeyMenuPTSDUUID) then return true end
 
     -- Also double-check with the MCM-specific version, in case it's loaded instead.
-    if Ext.Mod.IsModLoaded(NoPressAnyKeyMenuMCMUUID) then
-        return false
-    end
+    if Ext.Mod.IsModLoaded(NoPressAnyKeyMenuMCMUUID) then return false end
 end
 
 -- Creates a notification for missing NPAKM compatibility patch.
@@ -43,10 +42,9 @@ function LoadOrderHealthCheck:CreateNPAKMIMGUIWarning()
         local id = "NPAKM_MCM_Compatibility_Patch_Missing"
         NotificationManager:CreateIMGUINotification(
             id,
-            'error',
+            "error",
             VCString:InterpolateLocalizedMessage("h0967f545c53f4796bd25d550fe05e234c1ga"),
-            VCString:InterpolateLocalizedMessage(
-                "h41e2dbf1773848eca2001fde456cca4d0156"),
+            VCString:InterpolateLocalizedMessage("h41e2dbf1773848eca2001fde456cca4d0156"),
             {},
             ModuleUUID
         )
@@ -56,13 +54,14 @@ end
 
 -- Checks whether to warn about NPAKM and, if so, creates an IMGUI notification and logs a warning.
 function LoadOrderHealthCheck:WarnAboutNPAKM()
-    if not self:ShouldWarnAboutNPAKM() then
-        return
-    end
+    if not self:ShouldWarnAboutNPAKM() then return end
 
     self:CreateNPAKMIMGUIWarning()
-    MCMWarn(0, "You're using 'No Press Any Key Menu' without the compatibility patch for MCM. " ..
-        "Please replace it with the patched version available at its mod page.")
+    MCMWarn(
+        0,
+        "You're using 'No Press Any Key Menu' without the compatibility patch for MCM. "
+            .. "Please replace it with the patched version available at its mod page."
+    )
 end
 
 -- Evaluates load order dependencies (via DependencyCheck) and shows notifications for any issues.
@@ -70,7 +69,10 @@ function LoadOrderHealthCheck:WarnAboutLoadOrderDependencies()
     local issues = DependencyCheck:EvaluateLoadOrderDependencies()
     for _, issue in ipairs(issues) do
         local dependencyIssueTitle = VCString:InterpolateLocalizedMessage(
-            "he1d69e96b7e44957b6d9373635ef69100180", issue.modName, issue.dependencyName)
+            "he1d69e96b7e44957b6d9373635ef69100180",
+            issue.modName,
+            issue.dependencyName
+        )
         NotificationManager:CreateIMGUINotification(
             issue.id,
             issue.severity,
@@ -88,25 +90,25 @@ end
 function LoadOrderHealthCheck:WarnAboutInvalidUUIDs()
     local invalidMods = {}
     local modManager = Ext.Mod.GetModManager()
-    if not modManager then
-        return invalidMods
-    end
+    if not modManager then return invalidMods end
 
     invalidMods = InvalidMods:GetInvalidModsFromLoadOrder(modManager)
 
     -- Show a notification for each invalid mod found
     for _, mod in ipairs(invalidMods) do
         local invalidModVersion = table.concat(mod.Info.ModVersion, ".")
-        local modName           = mod.Info.Name or "Unknown"
-        local title             = VCString:InterpolateLocalizedMessage(
-            "h5a5567961e334edab3671aaf24c2cabfafef", modName, invalidModVersion)
-        local message           = VCString:InterpolateLocalizedMessage(
+        local modName = mod.Info.Name or "Unknown"
+        local title =
+            VCString:InterpolateLocalizedMessage("h5a5567961e334edab3671aaf24c2cabfafef", modName, invalidModVersion)
+        local message = VCString:InterpolateLocalizedMessage(
             "h7b007dd3e4cb4a978d05af7938aa3a5bf14g",
-            modName, mod.Info.ModuleUUID or mod.Info.ModuleUUIDString)
+            modName,
+            mod.Info.ModuleUUID or mod.Info.ModuleUUIDString
+        )
 
         NotificationManager:CreateIMGUINotification(
             "InvalidUUID_" .. modName,
-            'error',
+            "error",
             title,
             message,
             { dontShowAgainButton = true },
@@ -128,7 +130,7 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
             ["More Info"] = function()
                 NotificationManager:CreateIMGUINotification(
                     "Info_More_Info",
-                    'info',
+                    "info",
                     "More Info",
                     "Here is more information about the notification.",
                     {},
@@ -138,18 +140,18 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
             ["View Details"] = function()
                 NotificationManager:CreateIMGUINotification(
                     "Success_View_Details",
-                    'success',
+                    "success",
                     "Details",
                     "Here are the details of the success notification.",
                     {},
                     ModuleUUID
                 )
             end,
-        }
+        },
     }
     NotificationManager:CreateIMGUINotification(
         infoId,
-        'info',
+        "info",
         "Information",
         "This is an informational notification.",
         infoOptions,
@@ -165,7 +167,7 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     }
     NotificationManager:CreateIMGUINotification(
         successId,
-        'success',
+        "success",
         "Success",
         "This is a success notification.",
         successOptions,
@@ -182,18 +184,18 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
             ["Take Action"] = function()
                 NotificationManager:CreateIMGUINotification(
                     "Warning_Take_Action",
-                    'warning',
+                    "warning",
                     "Action Required",
                     "Please take action regarding this warning.",
                     {},
                     ModuleUUID
                 )
-            end
-        }
+            end,
+        },
     }
     NotificationManager:CreateIMGUINotification(
         warningId,
-        'warning',
+        "warning",
         "Warning",
         "This is a warning notification.",
         warningOptions,
@@ -210,11 +212,11 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
             ["Retry"] = function()
                 MCMDebug(1, "Retrying the operation related to the error.")
             end,
-        }
+        },
     }
     NotificationManager:CreateIMGUINotification(
         errorId,
-        'error',
+        "error",
         "Error",
         "This is an error notification.",
         errorOptions,
@@ -228,8 +230,12 @@ function LoadOrderHealthCheck:WarnAboutMCMPrecedence()
     for _, uuid in ipairs(violations) do
         local modInfo = Ext.Mod.GetMod(uuid).Info
         local title = VCString:InterpolateLocalizedMessage("hbb05ad5f055141f5846365e1d6175ae74fb4", modInfo.Name, false)
-        local message = VCString:InterpolateLocalizedMessage("h695e89a6bc5e4064b183454101463d0e3g4e", modInfo.Name,
-        modInfo.Name, false)
+        local message = VCString:InterpolateLocalizedMessage(
+            "h695e89a6bc5e4064b183454101463d0e3g4e",
+            modInfo.Name,
+            modInfo.Name,
+            false
+        )
         NotificationManager:CreateIMGUINotification(
             "MCM_PRECEDENCE_WARNING_" .. uuid,
             "warning",

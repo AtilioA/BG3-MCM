@@ -6,13 +6,13 @@ Ext.Loca.UpdateTranslatedString(disabledMCMDefaultLabelHandle, MCMActualLabel)
 
 function InitHandles:UpdateMCMSidebarKeybindingHandle()
     local keybinding = MCMAPI:GetSettingValue("toggle_mcm_sidebar_keybinding", ModuleUUID)
-    if not keybinding or not keybinding.Keyboard then
-        return
-    end
+    if not keybinding or not keybinding.Keyboard then return end
 
-    VCString:InterpolateLocalizedMessage("h4f7f7d8278084ab49b90d31af3f3810eegc7",
+    VCString:InterpolateLocalizedMessage(
+        "h4f7f7d8278084ab49b90d31af3f3810eegc7",
         KeyPresentationMapping:GetKBViewKey(keybinding.Keyboard),
-        { updateHandle = true })
+        { updateHandle = true }
+    )
 end
 
 function InitHandles:UpdateDynamicMCMWindowHandles()

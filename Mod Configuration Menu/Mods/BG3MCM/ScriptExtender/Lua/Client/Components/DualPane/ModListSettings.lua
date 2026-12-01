@@ -66,19 +66,27 @@ function ModListSettings:renderOrderChoices()
         local radio = self.group:AddRadioButton(Ext.Loca.GetTranslatedString(choice.handle), choice.mode == mode)
         radio.IDContext = "MCM_ModListSort_" .. choice.mode
         radio.UserData = { mode = choice.mode }
-        radio.OnChange = function() self:SelectMode(choice.mode) end
+        radio.OnChange = function()
+            self:SelectMode(choice.mode)
+        end
         table.insert(self.radios, radio)
     end
 end
 
 ---@private
 function ModListSettings:renderActions()
-    self.foldersFirst = self.group:AddCheckbox(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a06b2c3"),
-        self.preferences:GetFoldersFirst())
-    self.foldersFirst.OnChange = function(checkbox) self:SelectFoldersFirst(checkbox.Checked) end
+    self.foldersFirst = self.group:AddCheckbox(
+        Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a06b2c3"),
+        self.preferences:GetFoldersFirst()
+    )
+    self.foldersFirst.OnChange = function(checkbox)
+        self:SelectFoldersFirst(checkbox.Checked)
+    end
     self.group:AddDummy(0, 5)
     local clear = self.group:AddButton(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a07b2c3"))
-    clear.OnClick = function() self:ConfirmClearUsage() end
+    clear.OnClick = function()
+        self:ConfirmClearUsage()
+    end
     self.feedback = self.group:AddText("")
     self.feedback.TextWrapPos = 0
     self:showFeedback(nil)
@@ -104,9 +112,7 @@ function ModListSettings:showFeedback(message, color)
     end
     self.feedback.Visible = message ~= nil
     self.feedback.Label = message or ""
-    if color then
-        self.feedback:SetColor("Text", color)
-    end
+    if color then self.feedback:SetColor("Text", color) end
 end
 
 --- Rebuild after a saved change; a refused save restores the controls and explains the failure.
@@ -119,7 +125,10 @@ function ModListSettings:finishChange(saved, successMessage)
         self:showFeedback(successMessage, FEEDBACK_SUCCESS)
         self.leftPane:RebuildModEntries(self.leftPane.mods)
     else
-        self:showFeedback(Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"), UIStyle.TextStyles.Error)
+        self:showFeedback(
+            Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),
+            UIStyle.TextStyles.Error
+        )
     end
 end
 
@@ -140,14 +149,20 @@ end
 --- Ask before clearing, using MCM's stacked confirmation dialog.
 function ModListSettings:ConfirmClearUsage()
     self:showFeedback(nil)
-    local dialog = DialogService:Confirm(ModuleUUID, "MCM_ClearModListUsage", self.group,
+    local dialog = DialogService:Confirm(
+        ModuleUUID,
+        "MCM_ClearModListUsage",
+        self.group,
         Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717"),
         Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a08b2c3"),
         function()
-            self:finishChange(self.preferences:ClearUsage(),
-                Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a09b2c3"))
+            self:finishChange(
+                self.preferences:ClearUsage(),
+                Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a09b2c3")
+            )
         end,
-        function() end)
+        function() end
+    )
     dialog:SetOkLabel(Ext.Loca.GetTranslatedString("hf03356ba46684764b32d26ff28d3e709af5a"))
     dialog:SetCancelLabel(Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4"))
     dialog:Show(self.group)

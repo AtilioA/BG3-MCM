@@ -96,17 +96,21 @@ function ListV2IMGUIWidget:RenderHeader()
     local headerGroup = self.Widget.HeaderGroup
 
     -- Enable/disable entire list
-    local enabledCheckbox = headerGroup:AddCheckbox(Ext.Loca.GetTranslatedString("h4ffde733fba3492387caa52d9c585d57f177"))
+    local enabledCheckbox =
+        headerGroup:AddCheckbox(Ext.Loca.GetTranslatedString("h4ffde733fba3492387caa52d9c585d57f177"))
     IMGUIHelpers:ApplyInputStyle(enabledCheckbox, "checkbox")
     enabledCheckbox.IDContext = self.Widget.ModUUID .. "_EnableCheckbox_" .. self.Widget.Setting:GetId()
-    IMGUIHelpers.AddTooltip(enabledCheckbox, Ext.Loca.GetTranslatedString("h17e2c93763d54f3f9b5da8722d09cf90fab9"),
-        self.Widget.ModUUID .. "_EnableCheckbox_TOOLTIP")
+    IMGUIHelpers.AddTooltip(
+        enabledCheckbox,
+        Ext.Loca.GetTranslatedString("h17e2c93763d54f3f9b5da8722d09cf90fab9"),
+        self.Widget.ModUUID .. "_EnableCheckbox_TOOLTIP"
+    )
     enabledCheckbox.Checked = self.Widget.Enabled
     enabledCheckbox.OnChange = function(checkbox)
         self.Widget.Enabled = checkbox.Checked
         local settingValue = {
             enabled = self.Widget.Enabled,
-            elements = self.Widget.Elements
+            elements = self.Widget.Elements,
         }
         IMGUIAPI:SetSettingValue(self.Widget.Setting:GetId(), settingValue, self.Widget.ModUUID)
         self:Refresh()
@@ -143,31 +147,34 @@ end
 function ListV2IMGUIWidget:ShowDeleteAllConfirmationPopup()
     -- Check if the popup group exists and destroy it if it does
     xpcall(function()
-        if self.Widget.ConfirmationPopup then
-            self.Widget.ConfirmationPopup:Destroy()
-        end
+        if self.Widget.ConfirmationPopup then self.Widget.ConfirmationPopup:Destroy() end
     end, function(err) end)
 
     -- Create a new group for popup confirmation
     self.Widget.ConfirmationPopup = self.Widget.Group:AddPopup("ConfirmDeleteAllPopup")
     self.Widget.ConfirmationPopup:SetStyle("ItemSpacing", 8, 6)
-    self.Widget.ConfirmationPopup.IDContext = self.Widget.ModUUID .. "_ConfirmDeleteAllPopup_" .. self.Widget.Setting:GetId()
+    self.Widget.ConfirmationPopup.IDContext = self.Widget.ModUUID
+        .. "_ConfirmDeleteAllPopup_"
+        .. self.Widget.Setting:GetId()
 
-    local text = self.Widget.ConfirmationPopup:AddText(Ext.Loca.GetTranslatedString(
-        "h60c5e6f97c914061887ad783cccf5ac3371f"))
+    local text =
+        self.Widget.ConfirmationPopup:AddText(Ext.Loca.GetTranslatedString("h60c5e6f97c914061887ad783cccf5ac3371f"))
     text:SetColor("Text", UIStyle.TextStyles.Error)
 
-    local confirmButton = self.Widget.ConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString(
-        "hb2adccb2f863414991f8475d5b394dbb5f65"))
+    local confirmButton =
+        self.Widget.ConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString("hb2adccb2f863414991f8475d5b394dbb5f65"))
     confirmButton.IDContext = self.Widget.ModUUID .. "_ConfirmDeleteAll_" .. self.Widget.Setting:GetId()
     confirmButton.Size = { -1, 0 }
-    IMGUIHelpers.AddTooltip(confirmButton, Ext.Loca.GetTranslatedString("he9e1eaf8a127430bba164fd001b3131aa5c1"),
-        self.Widget.ModUUID .. "_ConfirmDeleteAll_" .. self.Widget.Setting:GetId() .. "_TOOLTIP")
+    IMGUIHelpers.AddTooltip(
+        confirmButton,
+        Ext.Loca.GetTranslatedString("he9e1eaf8a127430bba164fd001b3131aa5c1"),
+        self.Widget.ModUUID .. "_ConfirmDeleteAll_" .. self.Widget.Setting:GetId() .. "_TOOLTIP"
+    )
     confirmButton.OnClick = function()
         self.Widget.Elements = {}
         local settingValue = {
             enabled = self.Widget.Enabled,
-            elements = self.Widget.Elements
+            elements = self.Widget.Elements,
         }
         IMGUIAPI:SetSettingValue(self.Widget.Setting:GetId(), settingValue, self.Widget.ModUUID)
         self:FilterElements()
@@ -175,11 +182,14 @@ function ListV2IMGUIWidget:ShowDeleteAllConfirmationPopup()
         self.Widget.ConfirmationPopup:Destroy()
     end
 
-    local cancelButton = self.Widget.ConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString(
-        "h3481631a19f94c1181c338b3ce88cfff5805"))
+    local cancelButton =
+        self.Widget.ConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString("h3481631a19f94c1181c338b3ce88cfff5805"))
     cancelButton.IDContext = self.Widget.ModUUID .. "_CancelDeleteAll_" .. self.Widget.Setting:GetId()
-    IMGUIHelpers.AddTooltip(cancelButton, Ext.Loca.GetTranslatedString("h390af8814d814ef89fd24feb697262452agc"),
-        self.Widget.ModUUID .. "_CancelDeleteAll_" .. self.Widget.Setting:GetId() .. "_TOOLTIP")
+    IMGUIHelpers.AddTooltip(
+        cancelButton,
+        Ext.Loca.GetTranslatedString("h390af8814d814ef89fd24feb697262452agc"),
+        self.Widget.ModUUID .. "_CancelDeleteAll_" .. self.Widget.Setting:GetId() .. "_TOOLTIP"
+    )
     cancelButton.OnClick = function()
         self.Widget.ConfirmationPopup:Destroy()
     end
@@ -232,13 +242,9 @@ end
 function ListV2IMGUIWidget:CreateTable(tableGroup)
     local columns = 4
     -- No 'Remove' column if the list is read-only
-    if self.Widget.ReadOnly then
-        columns = columns - 1
-    end
+    if self.Widget.ReadOnly then columns = columns - 1 end
     -- No 'Up/down' column if reordering is disabled
-    if not self.Widget.AllowReordering then
-        columns = columns - 1
-    end
+    if not self.Widget.AllowReordering then columns = columns - 1 end
 
     local imguiTable = tableGroup:AddTable("", columns)
     imguiTable.Sortable = true
@@ -261,9 +267,7 @@ function ListV2IMGUIWidget:CreateTable(tableGroup)
         imguiTable:AddColumn(Ext.Loca.GetTranslatedString("hc8ac6fff0508437d936bb1ae51e9a3dfc8a0"), "WidthFixed")
     end
 
-    if not self.Widget.Enabled then
-        self:ApplyDisabledStyle(imguiTable)
-    end
+    if not self.Widget.Enabled then self:ApplyDisabledStyle(imguiTable) end
 
     return imguiTable
 end
@@ -295,15 +299,11 @@ function ListV2IMGUIWidget:RenderTableRow(imguiTable, entry)
 
     self:AddCheckboxCell(tableRow, element)
 
-    if self.Widget.AllowReordering then
-        self:AddMoveButtons(tableRow, indexInElements, element)
-    end
+    if self.Widget.AllowReordering then self:AddMoveButtons(tableRow, indexInElements, element) end
 
     self:AddNameCell(tableRow, element)
 
-    if not self.Widget.ReadOnly then
-        self:AddRemoveButton(tableRow, indexInElements, element)
-    end
+    if not self.Widget.ReadOnly then self:AddRemoveButton(tableRow, indexInElements, element) end
 end
 
 ---Adds the checkbox cell to a table row
@@ -314,8 +314,11 @@ function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
     local checkboxCell = tableRow:AddCell()
     local enabledCheckbox = checkboxCell:AddCheckbox("")
     IMGUIHelpers:ApplyInputStyle(enabledCheckbox, "checkbox")
-    enabledCheckbox.IDContext = self.Widget.ModUUID ..
-        "_ElementEnabled_" .. self.Widget.Setting:GetId() .. "_" .. element.name
+    enabledCheckbox.IDContext = self.Widget.ModUUID
+        .. "_ElementEnabled_"
+        .. self.Widget.Setting:GetId()
+        .. "_"
+        .. element.name
     enabledCheckbox.Checked = element.enabled ~= false
     enabledCheckbox.OnChange = function(checkbox)
         element.enabled = checkbox.Checked
@@ -323,11 +326,14 @@ function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
         self:RefreshList()
     end
 
-    local tooltipText = element.enabled and
-        VCString:InterpolateLocalizedMessage("h5fbaa1934264475183db962866b0ffdda1d4", element.name) or
-        VCString:InterpolateLocalizedMessage("h939aa7402ac94d3a914df12627e0fcf7g6dd", element.name)
-    IMGUIHelpers.AddTooltip(enabledCheckbox, tooltipText,
-        self.Widget.ModUUID .. "_ElementEnabled_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP")
+    local tooltipText = element.enabled
+            and VCString:InterpolateLocalizedMessage("h5fbaa1934264475183db962866b0ffdda1d4", element.name)
+        or VCString:InterpolateLocalizedMessage("h939aa7402ac94d3a914df12627e0fcf7g6dd", element.name)
+    IMGUIHelpers.AddTooltip(
+        enabledCheckbox,
+        tooltipText,
+        self.Widget.ModUUID .. "_ElementEnabled_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP"
+    )
 
     if not self.Widget.Enabled then
         enabledCheckbox.Disabled = true
@@ -349,13 +355,20 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
     if not moveUpButton.Image or moveUpButton.Image.Icon == "" then
         moveUpButton:Destroy()
         moveUpButton = moveCell:AddButton(Ext.Loca.GetTranslatedString("h9d7807ea594c4e5cb10d616f4a100c94341g"))
-        moveUpButton.IDContext = self.Widget.ModUUID ..
-            "_MoveUp_Button_" .. self.Widget.Setting:GetId() .. "_" .. element.name
+        moveUpButton.IDContext = self.Widget.ModUUID
+            .. "_MoveUp_Button_"
+            .. self.Widget.Setting:GetId()
+            .. "_"
+            .. element.name
     end
-    moveUpButton.OnClick = function() self:MoveElement(indexInElements, 'up') end
-    IMGUIHelpers.AddTooltip(moveUpButton,
+    moveUpButton.OnClick = function()
+        self:MoveElement(indexInElements, "up")
+    end
+    IMGUIHelpers.AddTooltip(
+        moveUpButton,
         VCString:InterpolateLocalizedMessage("he22ddc287c2d45b09f226b97c4325995aebe", element.name),
-        self.Widget.ModUUID .. "_MoveUp_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP")
+        self.Widget.ModUUID .. "_MoveUp_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP"
+    )
 
     -- Move down button
     local moveDownButton = moveCell:AddImageButton("v", "panner_down_h", IMGUIWidget:GetIconSizes())
@@ -364,13 +377,20 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
     if not moveDownButton.Image or moveDownButton.Image.Icon == "" then
         moveDownButton:Destroy()
         moveDownButton = moveCell:AddButton(Ext.Loca.GetTranslatedString("h5259f8b44fdd4186bccca1948332cf250ac3"))
-        moveDownButton.IDContext = self.Widget.ModUUID ..
-            "_MoveDown_Button_" .. self.Widget.Setting:GetId() .. "_" .. element.name
+        moveDownButton.IDContext = self.Widget.ModUUID
+            .. "_MoveDown_Button_"
+            .. self.Widget.Setting:GetId()
+            .. "_"
+            .. element.name
     end
-    moveDownButton.OnClick = function() self:MoveElement(indexInElements, 'down') end
-    IMGUIHelpers.AddTooltip(moveDownButton,
+    moveDownButton.OnClick = function()
+        self:MoveElement(indexInElements, "down")
+    end
+    IMGUIHelpers.AddTooltip(
+        moveDownButton,
         VCString:InterpolateLocalizedMessage("hdd1c9c4bd6cb4c5bbb4a297c9074019cbdcf", element.name),
-        self.Widget.ModUUID .. "_MoveDown_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP")
+        self.Widget.ModUUID .. "_MoveDown_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP"
+    )
 
     if not self.Widget.Enabled or element.enabled == false then
         moveUpButton.Disabled = true
@@ -388,9 +408,7 @@ function ListV2IMGUIWidget:AddNameCell(tableRow, element)
     local nameCell = tableRow:AddCell()
     local nameText = nameCell:AddText(element.name)
     nameText.IDContext = self.Widget.ModUUID .. "_ElementName_" .. self.Widget.Setting:GetId() .. "_" .. element.name
-    if not self.Widget.Enabled or element.enabled == false then
-        self:ApplyDisabledStyle(nameText)
-    end
+    if not self.Widget.Enabled or element.enabled == false then self:ApplyDisabledStyle(nameText) end
 end
 
 ---Adds the remove button to a table row
@@ -405,8 +423,11 @@ function ListV2IMGUIWidget:AddRemoveButton(tableRow, indexInElements, element)
     if not removeButton.Image or removeButton.Image.Icon == "" then
         removeButton:Destroy()
         removeButton = removeCell:AddButton(Ext.Loca.GetTranslatedString("hc8ac6fff0508437d936bb1ae51e9a3dfc8a0"))
-        removeButton.IDContext = self.Widget.ModUUID ..
-            "_Remove_Button_" .. self.Widget.Setting:GetId() .. "_" .. element.name
+        removeButton.IDContext = self.Widget.ModUUID
+            .. "_Remove_Button_"
+            .. self.Widget.Setting:GetId()
+            .. "_"
+            .. element.name
     end
     removeButton.OnClick = function()
         table.remove(self.Widget.Elements, indexInElements)
@@ -415,9 +436,11 @@ function ListV2IMGUIWidget:AddRemoveButton(tableRow, indexInElements, element)
         self:Refresh()
     end
 
-    IMGUIHelpers.AddTooltip(removeButton,
+    IMGUIHelpers.AddTooltip(
+        removeButton,
         VCString:InterpolateLocalizedMessage("hb5b5a421b3504260bcd72028b4311c4352a8", element.name),
-        self.Widget.ModUUID .. "_Remove_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP")
+        self.Widget.ModUUID .. "_Remove_" .. self.Widget.Setting:GetId() .. "_" .. element.name .. "_TOOLTIP"
+    )
 
     if not self.Widget.Enabled then
         removeButton.Disabled = true
@@ -433,9 +456,7 @@ function ListV2IMGUIWidget:RenderPaginationControls(tableGroup, totalPages)
     local paginationGroup = tableGroup:AddGroup("PaginationGroup")
     paginationGroup.IDContext = self.Widget.ModUUID .. "_PaginationGroup_" .. self.Widget.Setting:GetId()
     paginationGroup:AddSpacing()
-    if totalPages > 1 then
-        self:AddPaginationButtons(paginationGroup, totalPages)
-    end
+    if totalPages > 1 then self:AddPaginationButtons(paginationGroup, totalPages) end
 end
 
 ---Adds pagination buttons to the pagination group
@@ -505,14 +526,10 @@ function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
     end
 
     -- Current Page
-    if currentPage > 1 and currentPage < totalPages then
-        addPageButton(tostring(currentPage), currentPage, true)
-    end
+    if currentPage > 1 and currentPage < totalPages then addPageButton(tostring(currentPage), currentPage, true) end
 
     -- Last Page
-    if totalPages > 1 then
-        addPageButton(tostring(totalPages), totalPages, currentPage == totalPages)
-    end
+    if totalPages > 1 then addPageButton(tostring(totalPages), totalPages, currentPage == totalPages) end
 
     -- Next Button
     ---@type ExtuiImageButton|ExtuiButton
@@ -561,7 +578,7 @@ end
 function ListV2IMGUIWidget:UpdateSettings()
     local settingValue = {
         enabled = self.Widget.Enabled,
-        elements = self.Widget.Elements
+        elements = self.Widget.Elements,
     }
     IMGUIAPI:SetSettingValue(self.Widget.Setting:GetId(), settingValue, self.Widget.ModUUID)
 end
@@ -572,19 +589,15 @@ end
 ---@return nil
 function ListV2IMGUIWidget:MoveElement(index, direction)
     local directionIncrement = -1
-    if direction == 'down' then
-        directionIncrement = 1
-    end
+    if direction == "down" then directionIncrement = 1 end
 
     local newIndex = index + directionIncrement
 
-    if newIndex < 1 or newIndex > #self.Widget.Elements then
-        return
-    end
+    if newIndex < 1 or newIndex > #self.Widget.Elements then return end
 
     -- Swap elements
-    self.Widget.Elements[index], self.Widget.Elements[newIndex] = self.Widget.Elements[newIndex],
-        self.Widget.Elements[index]
+    self.Widget.Elements[index], self.Widget.Elements[newIndex] =
+        self.Widget.Elements[newIndex], self.Widget.Elements[index]
 
     -- Update the setting value state
     self:UpdateSettings()
@@ -620,8 +633,11 @@ function ListV2IMGUIWidget:AddInputAndAddButton()
 
     -- Add button
     ---@type ExtuiImageButton|ExtuiButton
-    local addButton = inputGroup:AddImageButton(Ext.Loca.GetTranslatedString("h4b543fe6f0fd4d8199950d7a16b3879ca7d1"),
-        "ico_plus_d", IMGUIWidget:GetIconSizes())
+    local addButton = inputGroup:AddImageButton(
+        Ext.Loca.GetTranslatedString("h4b543fe6f0fd4d8199950d7a16b3879ca7d1"),
+        "ico_plus_d",
+        IMGUIWidget:GetIconSizes()
+    )
     addButton.IDContext = self.Widget.ModUUID .. "_AddElementButton_" .. self.Widget.Setting:GetId()
     if not addButton.Image or addButton.Image.Icon == "" then
         addButton:Destroy()
@@ -653,8 +669,9 @@ function ListV2IMGUIWidget:AddInputAndAddButton()
 
     -- Recreate the search results group: Refresh() destroys the previous one with the rest of InputGroup
     self.Widget.SearchResultsGroup = inputGroup:AddGroup("SearchResultsGroup_" .. self.Widget.Setting:GetId())
-    self.Widget.SearchResultsGroup.IDContext = self.Widget.ModUUID ..
-        "_SearchResultsGroup_" .. self.Widget.Setting:GetId()
+    self.Widget.SearchResultsGroup.IDContext = self.Widget.ModUUID
+        .. "_SearchResultsGroup_"
+        .. self.Widget.Setting:GetId()
 
     self:RenderSearchResults()
 end
@@ -669,9 +686,7 @@ function ListV2IMGUIWidget:CreateSearchResultsTable(parentGroup)
     imguiTable.BordersInner = true
     imguiTable.RowBg = true
 
-    if not self.Widget.Enabled then
-        self:ApplyDisabledStyle(imguiTable)
-    end
+    if not self.Widget.Enabled then self:ApplyDisabledStyle(imguiTable) end
 
     imguiTable:AddColumn(Ext.Loca.GetTranslatedString("h917591f3d3984b62a13f0c6cd6a8d2710de6"), "WidthStretch")
     imguiTable:AddColumn(Ext.Loca.GetTranslatedString("h4b543fe6f0fd4d8199950d7a16b3879ca7d1"), "WidthFixed")
@@ -708,8 +723,11 @@ function ListV2IMGUIWidget:RenderSearchResultRow(imguiTable, result)
     if not addButton.Image or addButton.Image.Icon == "" then
         addButton:Destroy()
         addButton = addCell:AddButton(Ext.Loca.GetTranslatedString("h4b543fe6f0fd4d8199950d7a16b3879ca7d1"))
-        addButton.IDContext = self.Widget.ModUUID ..
-            "_AddSearchResult_Button_" .. self.Widget.Setting:GetId() .. "_" .. result
+        addButton.IDContext = self.Widget.ModUUID
+            .. "_AddSearchResult_Button_"
+            .. self.Widget.Setting:GetId()
+            .. "_"
+            .. result
     end
 
     addButton.OnClick = function()
@@ -735,9 +753,7 @@ function ListV2IMGUIWidget:RenderSearchResultsPagination(parentGroup, totalPages
     local paginationGroup = parentGroup:AddGroup("SearchResultsPaginationGroup")
     paginationGroup.IDContext = self.Widget.ModUUID .. "_SearchResultsPaginationGroup_" .. self.Widget.Setting:GetId()
     paginationGroup:AddSpacing()
-    if totalPages > 1 then
-        self:AddSearchResultsPaginationButtons(paginationGroup, totalPages)
-    end
+    if totalPages > 1 then self:AddSearchResultsPaginationButtons(paginationGroup, totalPages) end
 end
 
 ---Adds pagination buttons to the search results pagination group
@@ -749,8 +765,11 @@ function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, to
     local function addPageButton(label, pageNumber, disabled)
         local paddedLabel = " " .. label .. " "
         local button = paginationGroup:AddButton(paddedLabel)
-        button.IDContext = self.Widget.ModUUID ..
-            "_SearchResultsPageButton_" .. self.Widget.Setting:GetId() .. "_" .. pageNumber
+        button.IDContext = self.Widget.ModUUID
+            .. "_SearchResultsPageButton_"
+            .. self.Widget.Setting:GetId()
+            .. "_"
+            .. pageNumber
         button.OnClick = function()
             self.Widget.SearchResultsCurrentPage = pageNumber
             self:RefreshSearchResults()
@@ -847,9 +866,7 @@ end
 ---@return boolean True if the element exists, false otherwise
 function ListV2IMGUIWidget:ElementExists(name)
     for _, element in ipairs(self.Widget.Elements) do
-        if element.name == name then
-            return true
-        end
+        if element.name == name then return true end
     end
     return false
 end
@@ -930,13 +947,9 @@ function ListV2IMGUIWidget:AddResetButton(group, setting, ModUUID)
         self:ShowResetConfirmationPopup(setting, ModUUID)
     end
 
-    if not self.Widget.ReadOnly then
-        self:AddDeleteAllButton(group, ModUUID)
-    end
+    if not self.Widget.ReadOnly then self:AddDeleteAllButton(group, ModUUID) end
 
-    if not self.Widget.Enabled then
-        self:ApplyDisabledStyle(resetButton)
-    end
+    if not self.Widget.Enabled then self:ApplyDisabledStyle(resetButton) end
 end
 
 ---Adds a "Delete All" button to the widget
@@ -952,9 +965,7 @@ function ListV2IMGUIWidget:AddDeleteAllButton(group, ModUUID)
     end
     deleteAllButton.SameLine = true
 
-    if not self.Widget.Enabled then
-        self:ApplyDisabledStyle(deleteAllButton)
-    end
+    if not self.Widget.Enabled then self:ApplyDisabledStyle(deleteAllButton) end
 end
 
 ---Displays a confirmation popup before resetting the list to default values
@@ -964,33 +975,37 @@ end
 function ListV2IMGUIWidget:ShowResetConfirmationPopup(setting, ModUUID)
     -- Check if the popup group exists and destroy it if it does
     xpcall(function()
-        if self.Widget.ResetConfirmationPopup then
-            self.Widget.ResetConfirmationPopup:Destroy()
-        end
+        if self.Widget.ResetConfirmationPopup then self.Widget.ResetConfirmationPopup:Destroy() end
     end, function(err) end)
 
     -- Create a new group for popup confirmation
     self.Widget.ResetConfirmationPopup = self.Widget.Group:AddPopup("ConfirmResetPopup")
     self.Widget.ResetConfirmationPopup:SetStyle("ItemSpacing", 8, 6)
-    self.Widget.ResetConfirmationPopup.IDContext = self.Widget.ModUUID ..
-        "_ConfirmResetPopup_" .. self.Widget.Setting:GetId()
+    self.Widget.ResetConfirmationPopup.IDContext = self.Widget.ModUUID
+        .. "_ConfirmResetPopup_"
+        .. self.Widget.Setting:GetId()
 
     local text = self.Widget.ResetConfirmationPopup:AddText(
-        Ext.Loca.GetTranslatedString("h983f2fd776cd40ab844efcca6300d9c87eb5"))
+        Ext.Loca.GetTranslatedString("h983f2fd776cd40ab844efcca6300d9c87eb5")
+    )
     text:SetColor("Text", UIStyle.TextStyles.Error)
 
-    local confirmButton = self.Widget.ResetConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString(
-        "hc22c8995c3d34cb69b677e2c52a7ec3a4691"))
+    local confirmButton = self.Widget.ResetConfirmationPopup:AddButton(
+        Ext.Loca.GetTranslatedString("hc22c8995c3d34cb69b677e2c52a7ec3a4691")
+    )
     confirmButton.IDContext = self.Widget.ModUUID .. "_ConfirmReset_" .. self.Widget.Setting:GetId()
     confirmButton.Size = { -1, 0 }
-    IMGUIHelpers.AddTooltip(confirmButton, Ext.Loca.GetTranslatedString("h6ca43c8ed1ec4292af8c51472528c21ed0gd"),
-        self.Widget.ModUUID .. "_ConfirmReset_" .. self.Widget.Setting:GetId() .. "_TOOLTIP")
+    IMGUIHelpers.AddTooltip(
+        confirmButton,
+        Ext.Loca.GetTranslatedString("h6ca43c8ed1ec4292af8c51472528c21ed0gd"),
+        self.Widget.ModUUID .. "_ConfirmReset_" .. self.Widget.Setting:GetId() .. "_TOOLTIP"
+    )
     confirmButton.OnClick = function()
         IMGUIAPI:ResetSettingValue(setting:GetId(), ModUUID)
 
         self:UpdateCurrentValue({
             enabled = setting:GetDefault().enabled,
-            elements = setting:GetDefault().elements
+            elements = setting:GetDefault().elements,
         })
 
         self.Widget.ResetConfirmationPopup:Destroy()
@@ -999,11 +1014,15 @@ function ListV2IMGUIWidget:ShowResetConfirmationPopup(setting, ModUUID)
         self:Refresh()
     end
 
-    local cancelButton = self.Widget.ResetConfirmationPopup:AddButton(Ext.Loca.GetTranslatedString(
-        "h8886849a4a674633a14df972d408cb71d012"))
+    local cancelButton = self.Widget.ResetConfirmationPopup:AddButton(
+        Ext.Loca.GetTranslatedString("h8886849a4a674633a14df972d408cb71d012")
+    )
     cancelButton.IDContext = self.Widget.ModUUID .. "_CancelReset_" .. self.Widget.Setting:GetId()
-    IMGUIHelpers.AddTooltip(cancelButton, Ext.Loca.GetTranslatedString("hdf197961585844d394b3e372417ac6fd66eg"),
-        self.Widget.ModUUID .. "_CancelReset_" .. self.Widget.Setting:GetId() .. "_TOOLTIP")
+    IMGUIHelpers.AddTooltip(
+        cancelButton,
+        Ext.Loca.GetTranslatedString("hdf197961585844d394b3e372417ac6fd66eg"),
+        self.Widget.ModUUID .. "_CancelReset_" .. self.Widget.Setting:GetId() .. "_TOOLTIP"
+    )
     cancelButton.OnClick = function()
         self.Widget.ResetConfirmationPopup:Destroy()
     end
@@ -1018,22 +1037,19 @@ function ListV2IMGUIWidget:RenderSearchResults()
     IMGUIHelpers.DestroyChildren(self.Widget.SearchResultsGroup)
 
     -- Only render if there is search text
-    if not self.Widget.NewElementName or self.Widget.NewElementName == "" then
-        return
-    end
+    if not self.Widget.NewElementName or self.Widget.NewElementName == "" then return end
 
     -- Prepare search results
     self.Widget.SearchResults = self:GetSearchResults(self.Widget.NewElementName)
 
-    if not self.Widget.SearchResults or #self.Widget.SearchResults == 0 then
-        return
-    end
+    if not self.Widget.SearchResults or #self.Widget.SearchResults == 0 then return end
 
     local searchResultsGroup = self.Widget.SearchResultsGroup
     ---@cast searchResultsGroup ExtuiGroup
     -- Add "suggestions" collapsing header
-    local collapsibleHeader = searchResultsGroup:AddCollapsingHeader(Ext.Loca.GetTranslatedString(
-        "h2e8476727f27406c813c00ae59dfd9d08543") or "Suggestions")
+    local collapsibleHeader = searchResultsGroup:AddCollapsingHeader(
+        Ext.Loca.GetTranslatedString("h2e8476727f27406c813c00ae59dfd9d08543") or "Suggestions"
+    )
     collapsibleHeader.DefaultOpen = true
     collapsibleHeader.IDContext = self.Widget.ModUUID .. "_SearchResultsHeader_" .. self.Widget.Setting:GetId()
 

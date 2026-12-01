@@ -15,7 +15,7 @@ BlueprintTab = _Class:Create("BlueprintTab", nil, {
     Tabs = {},
     Sections = {},
     Settings = {},
-    Handles = {}
+    Handles = {},
 })
 
 --- Constructor for the BlueprintTab class.

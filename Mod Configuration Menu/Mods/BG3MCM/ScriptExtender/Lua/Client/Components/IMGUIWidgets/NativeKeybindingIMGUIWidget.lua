@@ -22,7 +22,7 @@ function NativeKeybindingIMGUIWidget:new(group)
     instance.Widget = {
         Group = group,
         DynamicElements = { ModHeaders = {}, NoResultsText = nil },
-        SearchText = ""
+        SearchText = "",
     }
     if KeybindingsUI.SearchBar and KeybindingsUI.SearchBar.SearchSubject then
         instance._searchSubscription = KeybindingsUI.SearchBar.SearchSubject:Subscribe(function(searchText)
@@ -35,9 +35,7 @@ end
 
 --- Clears dynamically created UI elements
 function NativeKeybindingIMGUIWidget:ClearDynamicElements()
-    if not self.Widget or not self.Widget.DynamicElements then
-        return
-    end
+    if not self.Widget or not self.Widget.DynamicElements then return end
     local headers = self.Widget.DynamicElements.ModHeaders or {}
     local noResults = self.Widget.DynamicElements.NoResultsText
     -- Reset dynamic lists to avoid reentrancy
@@ -47,9 +45,7 @@ function NativeKeybindingIMGUIWidget:ClearDynamicElements()
         header:Destroy()
     end
     -- The text is a sibling of the root header, so the header does not own it
-    if noResults then
-        noResults:Destroy()
-    end
+    if noResults then noResults:Destroy() end
 end
 
 --- Retires this widget. The page owner must call this before it destroys any ancestor of the group.
@@ -79,7 +75,7 @@ function NativeKeybindingIMGUIWidget:SortCategoriesByTranslatedName(categories)
         end
         table.insert(sortedCategories, {
             original = category,
-            translatedName = catName
+            translatedName = catName,
         })
     end
 
@@ -98,8 +94,7 @@ function NativeKeybindingIMGUIWidget:SortActionsByTranslatedName(actions)
     for _, action in ipairs(actions) do
         table.insert(sortedActions, {
             action = action,
-            displayName = action.ActionName and
-                NativeKeybindingsTranslator.GetEventString(action.ActionName) or ""
+            displayName = action.ActionName and NativeKeybindingsTranslator.GetEventString(action.ActionName) or "",
         })
     end
 
@@ -131,32 +126,30 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
 
         if binding.InputId then
             local mouseButton = binding.InputType == "Mouse"
-                and NativeKeybindings.GetVerifiedMouseButton(binding.InputId) or nil
+                    and NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
+                or nil
             if mouseButton then
                 bindingText = KeyPresentationMapping:GetMouseViewKey({
                     Button = mouseButton,
-                    ModifierKeys = binding.Modifiers
+                    ModifierKeys = binding.Modifiers,
                 })
             else
                 bindingText = KeyPresentationMapping:GetKBViewKey({
                     Key = (binding.InputType == "Mouse" and "Mouse " or "") .. tostring(binding.InputId),
-                    ModifierKeys = binding.Modifiers
+                    ModifierKeys = binding.Modifiers,
                 })
             end
         end
 
         -- Only add spacing if this isn't the first button
-        if not firstButton then
-            cell:AddDummy(0, 1)
-        end
+        if not firstButton then cell:AddDummy(0, 1) end
 
         local kbButton = cell:AddButton(bindingText)
         kbButton.SameLine = false
         kbButton:SetColor("Button", Color.NormalizedRGBA(18, 18, 18, 1))
         kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(18, 18, 18, 1))
         kbButton:SetColor("ButtonHovered", Color.NormalizedRGBA(18, 18, 18, 1))
-        kbButton.IDContext = string.format("Native_KBMouse_%s_%d",
-            action.ActionId or action.ActionName or "", i)
+        kbButton.IDContext = string.format("Native_KBMouse_%s_%d", action.ActionId or action.ActionName or "", i)
 
         firstButton = false
     end
@@ -169,9 +162,7 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
     local category = categoryItem.original
     local catName = categoryItem.translatedName
 
-    if not (category.Actions and #category.Actions > 0) then
-        return
-    end
+    if not (category.Actions and #category.Actions > 0) then return end
 
     -- Add category header as a collapsible header
     local categoryHeader = nativeHeader:AddCollapsingHeader(catName)
@@ -188,10 +179,14 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
     imguiTable.RowBg = true
 
     -- Define the columns
-    imguiTable:AddColumn(Ext.Loca.GetTranslatedString("h037fe64fb38a45dfb6e3d27ad038f48028a3") or "Action",
-        "WidthStretch")
-    imguiTable:AddColumn(Ext.Loca.GetTranslatedString("h68057d690e2f44ae98c31cb07f8074fb7134") or "Keybinding",
-        "WidthStretch")
+    imguiTable:AddColumn(
+        Ext.Loca.GetTranslatedString("h037fe64fb38a45dfb6e3d27ad038f48028a3") or "Action",
+        "WidthStretch"
+    )
+    imguiTable:AddColumn(
+        Ext.Loca.GetTranslatedString("h68057d690e2f44ae98c31cb07f8074fb7134") or "Keybinding",
+        "WidthStretch"
+    )
 
     -- Render sorted actions
     for _, item in ipairs(sortedActions) do
@@ -226,23 +221,25 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
     local categories = KeybindingsUI.GetNativeKeybindings()
 
     -- Apply search filter if any
-    if self.Widget.SearchText and self.Widget.SearchText ~= "" then
-        categories = self:FilterCategories(categories)
-    end
+    if self.Widget.SearchText and self.Widget.SearchText ~= "" then categories = self:FilterCategories(categories) end
 
     -- Show message if no keybindings found
     if not categories or #categories == 0 then
-        local msg = (self.Widget.SearchText and self.Widget.SearchText ~= "") and
-            VCString:InterpolateLocalizedMessage("h57485812cafd494fb9760145f24a4545529e", self.Widget.SearchText) or
-            Ext.Loca.GetTranslatedString("h8b7aadb821514fb2afdd0f2e6f5db0a4c17g") or
-            "No native keybindings found."
+        local msg = (self.Widget.SearchText and self.Widget.SearchText ~= "")
+                and VCString:InterpolateLocalizedMessage(
+                    "h57485812cafd494fb9760145f24a4545529e",
+                    self.Widget.SearchText
+                )
+            or Ext.Loca.GetTranslatedString("h8b7aadb821514fb2afdd0f2e6f5db0a4c17g")
+            or "No native keybindings found."
         local noResults = group:AddText(msg)
         self.Widget.DynamicElements.NoResultsText = noResults
         return
     end
 
     -- Create a collapsible header for native keybindings; it is the only root, and owns all category headers
-    local nativeHeader = group:AddCollapsingHeader(Ext.Loca.GetTranslatedString("h692c5bc059d841ccba0bc66c92f5bb09e53g"))
+    local nativeHeader =
+        group:AddCollapsingHeader(Ext.Loca.GetTranslatedString("h692c5bc059d841ccba0bc66c92f5bb09e53g"))
     table.insert(self.Widget.DynamicElements.ModHeaders, nativeHeader)
     nativeHeader.DefaultOpen = false
     nativeHeader:AddText(Ext.Loca.GetTranslatedString("hef97155533604ba6adf42a09c666469c0c4c"))
@@ -276,13 +273,10 @@ function NativeKeybindingIMGUIWidget:FilterCategories(categories)
                 local matchesBinding = false
                 if action.Bindings then
                     for _, b in ipairs(action.Bindings) do
-                        matchesBinding = matchesBinding or
-                            VCString:FuzzyMatch(tostring(b.InputId):upper(), searchText)
+                        matchesBinding = matchesBinding or VCString:FuzzyMatch(tostring(b.InputId):upper(), searchText)
                     end
                 end
-                if matchesName or matchesId or matchesBinding then
-                    table.insert(filteredActions, action)
-                end
+                if matchesName or matchesId or matchesBinding then table.insert(filteredActions, action) end
             end
             if #filteredActions > 0 then
                 table.insert(filtered, { CategoryName = category.CategoryName, Actions = filteredActions })

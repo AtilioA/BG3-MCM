@@ -13,13 +13,9 @@ end
 --- @return boolean
 function OpenOnStartHelper:ShouldOpenOnStart()
     local shouldOpenOnStart = MCMAPI:GetSettingValue("open_on_start", ModuleUUID)
-    if shouldOpenOnStart == nil then
-        shouldOpenOnStart = true
-    end
+    if shouldOpenOnStart == nil then shouldOpenOnStart = true end
 
-    if not shouldOpenOnStart then
-        return false
-    end
+    if not shouldOpenOnStart then return false end
 
     if Ext.Utils.GetGameState() ~= Ext.Enums.ClientGameState["Menu"] and self:IsCharacterCreationSystemActive() then
         return false

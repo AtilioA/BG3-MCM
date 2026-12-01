@@ -6,14 +6,11 @@ MCMUtils = {}
 
 MCMUtils.NPAKMWarned = false
 
-
 --- Returns true when running on the client while in the main menu, where net sends have no host to receive them
 ---@return boolean
 -- bg3-lint: allow BG3-MOVABLE -- shared predicate; false on the server. FIXME: only client branches of shared Store code call this; move it with them to a Client/ extension
 function MCMUtils.IsClientMainMenu()
-    if not Ext.IsClient() then
-        return false
-    end
+    if not Ext.IsClient() then return false end
 
     return Ext.Utils.GetGameState() == Ext.Enums.ClientGameState["Menu"]
 end
@@ -46,18 +43,14 @@ end
 
 function MCMUtils:ConditionalWrapper(conditionFunc, func)
     return function(...)
-        if conditionFunc() then
-            func(...)
-        end
+        if conditionFunc() then func(...) end
     end
 end
 
 -- Returns the character that the user is controlling
 function MCMUtils:GetUserCharacter(userId)
     for _, entity in pairs(Ext.Entity.GetAllEntitiesWithComponent("ClientControl")) do
-        if entity.UserReservedFor.UserID == userId then
-            return entity.Uuid.EntityUuid
-        end
+        if entity.UserReservedFor.UserID == userId then return entity.Uuid.EntityUuid end
     end
 
     return nil
@@ -86,14 +79,10 @@ end
 ---@param ModuleUUID string The UUID of the mod
 ---@return string The formatted version string
 function MCMUtils.FormatModVersion(ModuleUUID)
-    if not ModuleUUID then
-        return ""
-    end
+    if not ModuleUUID then return "" end
 
     local mod = Ext.Mod.GetMod(ModuleUUID)
-    if not mod or not mod.Info.ModVersion then
-        return ""
-    end
+    if not mod or not mod.Info.ModVersion then return "" end
 
     local rawVersion = mod.Info.ModVersion
     local lastIndex = #rawVersion

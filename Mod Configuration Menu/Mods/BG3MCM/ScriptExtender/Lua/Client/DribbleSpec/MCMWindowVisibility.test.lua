@@ -3,13 +3,17 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
     ---@return IMGUIAPI
     local function createAPI(windows)
         return setmetatable({
-            GetMCMWindows = function() return windows end,
-        }, { __index = {
-            HideMCMWindows = IMGUIAPI.HideMCMWindows,
-            ToggleMCMWindowsVisibility = IMGUIAPI.ToggleMCMWindowsVisibility,
-            OpenMCMWindow = IMGUIAPI.OpenMCMWindow,
-            CloseMCMWindow = IMGUIAPI.CloseMCMWindow,
-        } })
+            GetMCMWindows = function()
+                return windows
+            end,
+        }, {
+            __index = {
+                HideMCMWindows = IMGUIAPI.HideMCMWindows,
+                ToggleMCMWindowsVisibility = IMGUIAPI.ToggleMCMWindowsVisibility,
+                OpenMCMWindow = IMGUIAPI.OpenMCMWindow,
+                CloseMCMWindow = IMGUIAPI.CloseMCMWindow,
+            },
+        })
     end
 
     D.test("restores visible windows and leaves hidden windows hidden", function()
@@ -72,7 +76,11 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
         closed.Open = false
         table.remove(windows, 2)
         destroyed.Visible = nil
-        setmetatable(destroyed, { __index = function() error("Destroyed window accessed") end })
+        setmetatable(destroyed, {
+            __index = function()
+                error("Destroyed window accessed")
+            end,
+        })
         api:HideMCMWindows()
         api:ToggleMCMWindowsVisibility()
         D.expect(closed.Open).toBe(false)
@@ -95,22 +103,38 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
     local function RankingSession(ctx, visible)
         local values = { ModListPreferences = { SortMode = "recent" } }
         local store = {
-            RegisterVar = function() return true end,
-            Get = function(var) return values[var] end,
-            Set = function(var, value) values[var] = value; return true end,
+            RegisterVar = function()
+                return true
+            end,
+            Get = function(var)
+                return values[var]
+            end,
+            Set = function(var, value)
+                values[var] = value
+                return true
+            end,
         }
         ---@cast store MCMStoreAPI
         local state = ModListState:New(store)
         state:Resolve(MODS)
         state.preferences:RecordOpen(MOD_B)
         local session = { state = state, rebuilds = 0, main = { Visible = visible, Open = visible } }
-        local pane = setmetatable({ visibility = state, mods = {},
-            RebuildModEntries = function() session.rebuilds = session.rebuilds + 1 end }, LeftPane)
+        local pane = setmetatable({
+            visibility = state,
+            mods = {},
+            RebuildModEntries = function()
+                session.rebuilds = session.rebuilds + 1
+            end,
+        }, LeftPane)
         session.api = createAPI({ session.main })
         local previousWindow = MCM_WINDOW
         MCM_WINDOW = session.main
-        ctx.sandbox:TrackRestore(function() MCM_WINDOW = previousWindow end)
-        ctx.stub(DualPane.leftPane, "StartRankingSession", function() pane:StartRankingSession() end)
+        ctx.sandbox:TrackRestore(function()
+            MCM_WINDOW = previousWindow
+        end)
+        ctx.stub(DualPane.leftPane, "StartRankingSession", function()
+            pane:StartRankingSession()
+        end)
         ctx.stub(MCMClientState, "EnsureWindowIsWithinViewport", function() end)
         ctx.stub(MCMClientState, "EnsureWindowFocused", function() end)
         -- Stands in for the DualPaneController subscription; only a real close emits this channel.

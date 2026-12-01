@@ -50,8 +50,7 @@ D.describe("PathValidator", { tags = { "validators", "unit" } }, function()
 
     D.test("TestComponentRejectsWindowsInvalidCharacters", function()
         for _, char in ipairs({ "<", ">", ":", '"', "/", "\\", "|", "?", "*" }) do
-            D.expect(component("a" .. char .. "b"))
-                .toEqual({ false, "Path contains invalid character: " .. char })
+            D.expect(component("a" .. char .. "b")).toEqual({ false, "Path contains invalid character: " .. char })
         end
     end)
 
@@ -76,7 +75,6 @@ D.describe("PathValidator", { tags = { "validators", "unit" } }, function()
 
     D.test("TestComponentLengthLimitIs255Bytes", function()
         D.expect(component(string.rep("a", 255))).toEqual({ true })
-        D.expect(component(string.rep("a", 256)))
-            .toEqual({ false, "Path component is too long (max 255 characters)" })
+        D.expect(component(string.rep("a", 256))).toEqual({ false, "Path component is too long (max 255 characters)" })
     end)
 end)

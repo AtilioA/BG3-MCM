@@ -3,22 +3,30 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
         local a = "00000000-0000-0000-0000-0000000000a1"
         local b = "00000000-0000-0000-0000-0000000000b2"
         local group = { Children = {} }
-        function group:AddText() return {} end
+        function group:AddText()
+            return {}
+        end
         function group:AddTree(label)
             local header = { Label = label }
-            function header:SetOpen(open) self.open = open end
+            function header:SetOpen(open)
+                self.open = open
+            end
             table.insert(self.Children, header)
             return header
         end
         group.AddCollapsingHeader = group.AddTree
-        ctx.stub(MCMClientState, "GetModName", function() return "Same name" end)
+        ctx.stub(MCMClientState, "GetModName", function()
+            return "Same name"
+        end)
         ctx.stub(KeybindingV2IMGUIWidget, "SortFilteredActions", function() end)
         ctx.stub(KeybindingV2IMGUIWidget, "RenderKeybindingTable", function() end)
-        local widget = setmetatable({ Widget = {
-            Group = group,
-            FilteredActions = { { ModUUID = a, ModName = "Same name" }, { ModUUID = b, ModName = "Same name" } },
-            DynamicElements = { ModHeaders = {} }
-        } }, { __index = KeybindingV2IMGUIWidget })
+        local widget = setmetatable({
+            Widget = {
+                Group = group,
+                FilteredActions = { { ModUUID = a, ModName = "Same name" }, { ModUUID = b, ModName = "Same name" } },
+                DynamicElements = { ModHeaders = {} },
+            },
+        }, { __index = KeybindingV2IMGUIWidget })
         ---@cast widget KeybindingV2IMGUIWidget
         widget:RenderKeybindingTables()
         local first, second = group.Children[1], group.Children[2]
@@ -37,21 +45,27 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
     D.test("same-named mods retain distinct action control and tooltip identities", function(ctx)
         local ids = {}
         ctx.stub(IMGUIHelpers, "ApplyInputStyle", function() end)
-        ctx.stub(IMGUIHelpers, "AddTooltip", function(_, _, id) table.insert(ids, id) end)
+        ctx.stub(IMGUIHelpers, "AddTooltip", function(_, _, id)
+            table.insert(ids, id)
+        end)
         local row = {}
         ---@type KeybindingUIMod
-        local a = { ModUUID = "mod-a", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
+        local a =
+            { ModUUID = "mod-a", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
         ---@type KeybindingUIMod
-        local b = { ModUUID = "mod-b", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
+        local b =
+            { ModUUID = "mod-b", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
         local action = { ActionId = "action", Enabled = true }
         ---@cast action KeybindingUIAction
         local controls = {}
         function row:AddCell()
-            return { AddCheckbox = function()
-                local checkbox = {}
-                table.insert(controls, checkbox)
-                return checkbox
-            end }
+            return {
+                AddCheckbox = function()
+                    local checkbox = {}
+                    table.insert(controls, checkbox)
+                    return checkbox
+                end,
+            }
         end
         ---@cast row ExtuiTableRow
         KeybindingV2IMGUIWidget:RenderEnabledCell(row, a, action)

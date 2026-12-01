@@ -49,8 +49,8 @@ function ListIMGUIWidget:RenderList()
 
         if not removeButton.Image or removeButton.Image.Icon == "" then
             removeButton:Destroy()
-            removeButton = buttonCell:AddButton(Ext.Loca.GetTranslatedString("hc8ac6fff0508437d936bb1ae51e9a3dfc8a0") or
-                "[X]")
+            removeButton =
+                buttonCell:AddButton(Ext.Loca.GetTranslatedString("hc8ac6fff0508437d936bb1ae51e9a3dfc8a0") or "[X]")
         end
 
         local tooltip = removeButton:Tooltip()
@@ -67,7 +67,9 @@ function ListIMGUIWidget:AddInputAndAddButton()
     if not self.Widget.List then
         self.Widget.List = {}
     elseif type(self.Widget.List) ~= "table" then
-        self.Widget.List = { self.Widget.List --[[@as string]] }
+        self.Widget.List = {
+            self.Widget.List --[[@as string]],
+        }
     end
 
     local newText = ""
@@ -78,20 +80,23 @@ function ListIMGUIWidget:AddInputAndAddButton()
         if newText and newText ~= "" and addButton then
             addButton.Label = Ext.Loca.GetTranslatedString("hf19a6659055c484797ca4f7e0b60706eff45") or "Add to the list"
         else
-            addButton.Label = Ext.Loca.GetTranslatedString("hc51c15db9485404a8023ffcff47d58ee7b72") or
-                "Type a new value to add to the list"
+            addButton.Label = Ext.Loca.GetTranslatedString("hc51c15db9485404a8023ffcff47d58ee7b72")
+                or "Type a new value to add to the list"
         end
     end
 
-    addButton = self.Widget.InputGroup:AddButton(Ext.Loca.GetTranslatedString("hc51c15db9485404a8023ffcff47d58ee7b72") or
-        "Type a new value to add to the list")
+    addButton = self.Widget.InputGroup:AddButton(
+        Ext.Loca.GetTranslatedString("hc51c15db9485404a8023ffcff47d58ee7b72") or "Type a new value to add to the list"
+    )
     addButton.OnClick = function()
         if newText ~= "" then
             -- TODO: remove this kludge
             if not self.Widget.List then
                 self.Widget.List = {}
             elseif type(self.Widget.List) ~= "table" then
-                self.Widget.List = { self.Widget.List --[[@as string]] }
+                self.Widget.List = {
+                    self.Widget.List --[[@as string]],
+                }
             end
 
             table.insert(self.Widget.List, newText)
@@ -118,11 +123,12 @@ end
 ---@return nil
 ---@see IMGUIAPI:ResetSettingValue
 function ListIMGUIWidget:AddResetButton(group, setting, modUUID)
-    local resetButton = group:AddButton(Ext.Loca.GetTranslatedString("hefc87cc64ef74547b4ccade4ff1676994d53") or
-        "[Reset list]")
+    local resetButton =
+        group:AddButton(Ext.Loca.GetTranslatedString("hefc87cc64ef74547b4ccade4ff1676994d53") or "[Reset list]")
     resetButton.IDContext = modUUID .. "_" .. "ResetButton_" .. setting:GetId()
-    resetButton:Tooltip():AddText(Ext.Loca.GetTranslatedString("ha0f6f33bf8ca456aa02f9dc8811b2c5a6324") or
-        "Reset this list to its default values")
+    resetButton:Tooltip():AddText(
+        Ext.Loca.GetTranslatedString("ha0f6f33bf8ca456aa02f9dc8811b2c5a6324") or "Reset this list to its default values"
+    )
     resetButton.OnClick = function()
         IMGUIAPI:ResetSettingValue(setting:GetId(), modUUID)
     end

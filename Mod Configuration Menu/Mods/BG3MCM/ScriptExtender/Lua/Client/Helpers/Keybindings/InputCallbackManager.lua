@@ -1,6 +1,6 @@
 local RX = {
     Subject = Ext.Require("Lib/reactivex/subjects/subject.lua"),
-    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
+    ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
 
 InputCallbackManager = {}
@@ -16,7 +16,7 @@ local INPUT_CLEANUP_GAME_STATES = {
     [Ext.Enums.ClientGameState.SwapLevel] = true,
     [Ext.Enums.ClientGameState.UnloadLevel] = true,
     [Ext.Enums.ClientGameState.UnloadSession] = true,
-    [Ext.Enums.ClientGameState.Disconnect] = true
+    [Ext.Enums.ClientGameState.Disconnect] = true,
 }
 
 -- Table to hold pending callback registrations.
@@ -37,8 +37,10 @@ function InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback,
     end
 
     -- Queue the registration of callbacks for later processing.
-    table.insert(InputCallbackManager._PendingKeybindingCallbacks,
-        { modUUID = modUUID, actionId = actionId, callback = callback, eventType = eventType })
+    table.insert(
+        InputCallbackManager._PendingKeybindingCallbacks,
+        { modUUID = modUUID, actionId = actionId, callback = callback, eventType = eventType }
+    )
 
     -- Subscribe to the KeybindingsLoadedSubject to register pending callbacks when keybindings are loaded.
     if InputCallbackManager._KeybindingsLoadedSubscribed then return end
@@ -50,14 +52,17 @@ function InputCallbackManager.SetKeybindingCallback(modUUID, actionId, callback,
 
         -- Once keybindings are loaded, register all pending callbacks.
         for _, entry in ipairs(InputCallbackManager._PendingKeybindingCallbacks) do
-            local success = InputCallbackManager.RegisterKeybinding(entry.modUUID, entry.actionId, entry.callback,
-                entry.eventType)
+            local success =
+                InputCallbackManager.RegisterKeybinding(entry.modUUID, entry.actionId, entry.callback, entry.eventType)
             if success then
-                MCMPrint(2, "Registered keybinding callback for action '%s' (mod '%s')", entry.actionId,
-                    entry.modUUID)
+                MCMPrint(2, "Registered keybinding callback for action '%s' (mod '%s')", entry.actionId, entry.modUUID)
             else
-                MCMWarn(0, "Failed to register keybinding callback for action '%s' (mod '%s')", entry
-                    .actionId, entry.modUUID)
+                MCMWarn(
+                    0,
+                    "Failed to register keybinding callback for action '%s' (mod '%s')",
+                    entry.actionId,
+                    entry.modUUID
+                )
             end
         end
         -- Clear the pending queue after processing.
@@ -137,9 +142,7 @@ function InputCallbackManager.Initialize()
         InputCallbackManager._MouseInputSubject:OnNext(e)
     end)
     Ext.Events.GameStateChanged:Subscribe(function(e)
-        if InputCallbackManager.IsInputCleanupGameState(e.ToState) then
-            InputCallbackManager.ResetInputState()
-        end
+        if InputCallbackManager.IsInputCleanupGameState(e.ToState) then InputCallbackManager.ResetInputState() end
     end)
 
     -- Subscribe to local subjects so that input events are dispatched via the registry.

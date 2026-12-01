@@ -15,8 +15,12 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         values = values or {}
         return {
             values = values,
-            RegisterVar = function() return true end,
-            Get = function(var) return values[var] end,
+            RegisterVar = function()
+                return true
+            end,
+            Get = function(var)
+                return values[var]
+            end,
             Set = function(var, value)
                 if refused and refused[var] then return false end
                 values[var] = value
@@ -27,7 +31,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     local function ids(entries)
         local result = {}
-        for _, entry in ipairs(entries) do table.insert(result, entry.id) end
+        for _, entry in ipairs(entries) do
+            table.insert(result, entry.id)
+        end
         return result
     end
 
@@ -58,28 +64,50 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("Recently used sorts by last use and never-used entries follow by name", function()
-        local store = FakeStore({ [PREFERENCES] = { SortMode = "recent",
-            Usage = usage({ [MOD_C] = { Count = 1, Last = 9 }, [MOD_B] = { Count = 5, Last = 2 } }) } })
+        local store = FakeStore({
+            [PREFERENCES] = {
+                SortMode = "recent",
+                Usage = usage({ [MOD_C] = { Count = 1, Last = 9 }, [MOD_B] = { Count = 5, Last = 2 } }),
+            },
+        })
         local mods = { MODS[1], MODS[2], MODS[3], { id = "AAA", name = "Aardvark" } }
         D.expect(ids(ModListState:New(store):Resolve(mods).main)).toEqual({ MOD_C, MOD_B, "AAA", MOD_A })
     end)
 
     D.test("Frequently used breaks count ties by last use, then name", function()
-        local store = FakeStore({ [PREFERENCES] = { SortMode = "frequent", Usage = usage({
-            [MOD_A] = { Count = 2, Last = 1 }, [MOD_B] = { Count = 2, Last = 8 }, [MOD_C] = { Count = 7, Last = 3 },
-        }) } })
+        local store = FakeStore({
+            [PREFERENCES] = {
+                SortMode = "frequent",
+                Usage = usage({
+                    [MOD_A] = { Count = 2, Last = 1 },
+                    [MOD_B] = { Count = 2, Last = 8 },
+                    [MOD_C] = { Count = 7, Last = 3 },
+                }),
+            },
+        })
         D.expect(ids(ModListState:New(store):Resolve(MODS).main)).toEqual({ MOD_C, MOD_B, MOD_A })
         store.values[PREFERENCES].Usage = usage({})
-        D.expect(ids(ModListState:New(store):Resolve({ { id = "b", name = "Same" }, { id = "a", name = "same" } }).main))
+        D.expect(
+            ids(ModListState:New(store):Resolve({ { id = "b", name = "Same" }, { id = "a", name = "same" } }).main)
+        )
             .toEqual({ "a", "b" })
     end)
 
     D.test("folders rank by visible members and ignore hidden members", function()
-        local ui = { Folders = { f = { Name = "Folder" } }, Mods = {
-            [MOD_A] = { Folder = "f" }, [MOD_B] = { Folder = "f" }, [MOD_C] = { Folder = "f", HiddenFromList = true },
-        } }
-        local records = { [MOD_A] = { Count = 2, Last = 1 }, [MOD_B] = { Count = 2, Last = 3 },
-            [MOD_C] = { Count = 50, Last = 50 }, loose = { Count = 3, Last = 2 } }
+        local ui = {
+            Folders = { f = { Name = "Folder" } },
+            Mods = {
+                [MOD_A] = { Folder = "f" },
+                [MOD_B] = { Folder = "f" },
+                [MOD_C] = { Folder = "f", HiddenFromList = true },
+            },
+        }
+        local records = {
+            [MOD_A] = { Count = 2, Last = 1 },
+            [MOD_B] = { Count = 2, Last = 3 },
+            [MOD_C] = { Count = 50, Last = 50 },
+            loose = { Count = 3, Last = 2 },
+        }
         local mods = { MODS[1], MODS[2], MODS[3], { id = "loose", name = "Loose" } }
         -- Recent: folder max 3 beats loose 2; Frequent: folder sum 4 beats loose 3.
         for _, mode in ipairs({ "recent", "frequent" }) do
@@ -89,11 +117,14 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("Folders first applies per pin section in Main and keeps saved order", function()
-        local store = FakeStore({ UI = {
-            Folders = { f = { Name = "Z folder" }, g = { Name = "Y folder", Pinned = true } },
-            Mods = { [MOD_A] = { Pinned = true }, [MOD_C] = { Folder = "f" } },
-            Order = { Main = { MOD_A, MOD_B, "g", "f" } },
-        }, [PREFERENCES] = { SortMode = "manual", FoldersFirst = true } })
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Z folder" }, g = { Name = "Y folder", Pinned = true } },
+                Mods = { [MOD_A] = { Pinned = true }, [MOD_C] = { Folder = "f" } },
+                Order = { Main = { MOD_A, MOD_B, "g", "f" } },
+            },
+            [PREFERENCES] = { SortMode = "manual", FoldersFirst = true },
+        })
         local result = ModListState:New(store):Resolve(MODS)
         D.expect(ids(result.main)).toEqual({ "g", MOD_A, "f", MOD_B })
         D.expect(store.values.UI.Order.Main).toEqual({ MOD_A, MOD_B, "g", "f" })
@@ -101,9 +132,14 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("MCM, pins and Hidden keep their places in every mode", function()
         for _, mode in ipairs({ "alphabetical", "manual", "recent", "frequent" }) do
-            local store = FakeStore({ UI = { Mods = { [MOD_B] = { Pinned = true }, [MOD_C] = { HiddenFromList = true } } },
-                [PREFERENCES] = { SortMode = mode, FoldersFirst = true,
-                    Usage = usage({ [MOD_A] = { Count = 99, Last = 99 } }) } })
+            local store = FakeStore({
+                UI = { Mods = { [MOD_B] = { Pinned = true }, [MOD_C] = { HiddenFromList = true } } },
+                [PREFERENCES] = {
+                    SortMode = mode,
+                    FoldersFirst = true,
+                    Usage = usage({ [MOD_A] = { Count = 99, Last = 99 } }),
+                },
+            })
             local mods = { MODS[1], MODS[2], MODS[3], { id = ModuleUUID, name = "Zed" } }
             local result = ModListState:New(store):Resolve(mods)
             D.expect(ids(result.main)).toEqual({ ModuleUUID, MOD_B, MOD_A })
@@ -112,10 +148,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("a reorder in an automatic mode snapshots every group and switches to Manual", function()
-        local store = FakeStore({ UI = {
-            Folders = { f = { Name = "Folder" } }, Mods = { [MOD_C] = { HiddenFromList = true } },
-            Order = { Main = { ABSENT_MOD, MOD_B }, Hidden = { "gone" }, f = { "also-gone" } },
-        } })
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Folder" } },
+                Mods = { [MOD_C] = { HiddenFromList = true } },
+                Order = { Main = { ABSENT_MOD, MOD_B }, Hidden = { "gone" }, f = { "also-gone" } },
+            },
+        })
         local state = ModListState:New(store)
         local before = state:Resolve({ MODS[1], MODS[2], MODS[3], { id = "d", name = "Delta" } })
         D.expect(ids(before.main)).toEqual({ MOD_A, MOD_B, "d", "f" })
@@ -152,9 +191,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     --- Main with one pinned-free folder pair and two loose mods, shown as X, Y, A, B under Folders first
     local function GroupedStore(mode, refused)
-        return FakeStore({ UI = { Folders = { x = { Name = "X" }, y = { Name = "Y" } },
-            Order = { Main = { MOD_A, "x", MOD_B, "y" } } },
-            [PREFERENCES] = { SortMode = mode, FoldersFirst = true } }, refused)
+        return FakeStore({
+            UI = {
+                Folders = { x = { Name = "X" }, y = { Name = "Y" } },
+                Order = { Main = { MOD_A, "x", MOD_B, "y" } },
+            },
+            [PREFERENCES] = { SortMode = mode, FoldersFirst = true },
+        }, refused)
     end
     local GROUPED_MODS = { MODS[1], MODS[2] }
 
@@ -176,7 +219,11 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
             D.expect(shown[1] == MOD_A or shown[2] == MOD_A).toBe(true)
             local aAt, xAt
             for index, id in ipairs(shown) do
-                if id == MOD_A then aAt = index elseif id == "x" then xAt = index end
+                if id == MOD_A then
+                    aAt = index
+                elseif id == "x" then
+                    xAt = index
+                end
             end
             D.expect(xAt).toBe(aAt + 1)
         end
@@ -193,8 +240,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("a cross-kind drag that grouping can show keeps Folders first", function()
-        local store = FakeStore({ UI = { Folders = { x = { Name = "X" } }, Mods = { [MOD_A] = { Pinned = true } } },
-            [PREFERENCES] = { SortMode = "manual", FoldersFirst = true } })
+        local store = FakeStore({
+            UI = { Folders = { x = { Name = "X" } }, Mods = { [MOD_A] = { Pinned = true } } },
+            [PREFERENCES] = { SortMode = "manual", FoldersFirst = true },
+        })
         local state = ModListState:New(store)
         local before = state:Resolve(GROUPED_MODS)
         D.expect(ids(before.main)).toEqual({ MOD_A, "x", MOD_B })
@@ -205,8 +254,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("a section drop that grouping would hide turns Folders first off and keeps the pin", function()
-        local store = FakeStore({ UI = { Folders = { x = { Name = "X", Pinned = true } } },
-            [PREFERENCES] = { SortMode = "manual", FoldersFirst = true } })
+        local store = FakeStore({
+            UI = { Folders = { x = { Name = "X", Pinned = true } } },
+            [PREFERENCES] = { SortMode = "manual", FoldersFirst = true },
+        })
         local state = ModListState:New(store)
         local before = state:Resolve(GROUPED_MODS)
         -- Pinned heading referencing the folder: the mod asks for the top of the section.
@@ -218,8 +269,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("a folder dropped after MCM keeps Folders first; a mod dropped there clears it", function()
         local mods = { { id = ModuleUUID, name = "MCM" }, MODS[1] }
         local function run(itemId)
-            local store = FakeStore({ UI = { Folders = { x = { Name = "X", Pinned = true } }, Mods = { [MOD_A] = { Pinned = true } } },
-                [PREFERENCES] = { SortMode = "manual", FoldersFirst = true } })
+            local store = FakeStore({
+                UI = { Folders = { x = { Name = "X", Pinned = true } }, Mods = { [MOD_A] = { Pinned = true } } },
+                [PREFERENCES] = { SortMode = "manual", FoldersFirst = true },
+            })
             local state = ModListState:New(store)
             local before = state:Resolve(mods)
             D.expect(ids(before.main)).toEqual({ ModuleUUID, "x", MOD_A })
@@ -270,7 +323,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("the invalid-file message appears once in the log and stays in settings", function(ctx)
         local warnings = 0
-        ctx.stub(_G, "MCMWarn", function() warnings = warnings + 1 end)
+        ctx.stub(_G, "MCMWarn", function()
+            warnings = warnings + 1
+        end)
         local preferences = ModListState:New(FakeStore({ [PREFERENCES] = { SortMode = "newest" } })).preferences
         preferences:GetSortMode()
         preferences:GetFoldersFirst()
@@ -291,7 +346,8 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("membership and pin changes keep an automatic mode", function()
-        local store = FakeStore({ UI = { Folders = { f = { Name = "Folder" } } }, [PREFERENCES] = { SortMode = "recent" } })
+        local store =
+            FakeStore({ UI = { Folders = { f = { Name = "Folder" } } }, [PREFERENCES] = { SortMode = "recent" } })
         local state = ModListState:New(store)
         local result = state:Resolve(MODS)
         local folder = result.main[4]
@@ -315,8 +371,12 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("recording updates counts and keeps absent mods, while ranks stay frozen", function()
-        local store = FakeStore({ [PREFERENCES] = { SortMode = "recent",
-            Usage = { Sequence = 4, Mods = { [ABSENT_MOD] = { Count = 3, Last = 4 } } } } })
+        local store = FakeStore({
+            [PREFERENCES] = {
+                SortMode = "recent",
+                Usage = { Sequence = 4, Mods = { [ABSENT_MOD] = { Count = 3, Last = 4 } } },
+            },
+        })
         local state = ModListState:New(store)
         D.expect(ids(state:Resolve(MODS).main)).toEqual({ MOD_A, MOD_B, MOD_C })
         D.expect(state.preferences:RecordOpen(MOD_C)).toBe(true)
@@ -351,8 +411,14 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("clearing usage keeps every other preference and the layout", function()
         local ui = { Mods = { [MOD_A] = { Pinned = true } }, Order = { Main = { MOD_B } } }
-        local store = FakeStore({ UI = ui, [PREFERENCES] = { SortMode = "frequent", FoldersFirst = true,
-            Usage = usage({ [MOD_C] = { Count = 2, Last = 2 } }) } })
+        local store = FakeStore({
+            UI = ui,
+            [PREFERENCES] = {
+                SortMode = "frequent",
+                FoldersFirst = true,
+                Usage = usage({ [MOD_C] = { Count = 2, Last = 2 } }),
+            },
+        })
         local state = ModListState:New(store)
         state:Resolve(MODS)
         D.expect(state.preferences:ClearUsage()).toBe(true)
@@ -364,7 +430,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("preferences use their own client-only file, away from the shareable layout", function()
         local registered = {}
         local store = FakeStore()
-        store.RegisterVar = function(var, options) registered[var] = options; return true end
+        store.RegisterVar = function(var, options)
+            registered[var] = options
+            return true
+        end
         local state = ModListState:New(store)
         local config = registered[PREFERENCES].storageConfig
         D.expect(config.fileName).toBe("MCM_mod_list_preferences.json")
@@ -387,7 +456,8 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("invalid usage numbers read as defaults, refuse writes and keep the document", function()
         local cases = {
-            { Sequence = -1 }, { Sequence = 1.5 },
+            { Sequence = -1 },
+            { Sequence = 1.5 },
             { Sequence = 1, Mods = { [MOD_A] = { Count = -1, Last = 1 } } },
             { Sequence = 1, Mods = { [MOD_A] = { Count = 1.5, Last = 1 } } },
             { Sequence = 1, Mods = { [MOD_A] = { Count = 1, Last = -1 } } },
@@ -409,8 +479,11 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("zero and whole usage numbers are valid, and fields stay optional", function()
         for _, good in ipairs({
-            { Sequence = 0 }, {}, { Sequence = 5, Mods = { [MOD_A] = { Count = 0, Last = 0 } } },
-            { Sequence = 0, Mods = { [MOD_A] = { Count = 0, Last = 0 } } }, { Mods = { [MOD_A] = { Count = 0, Last = 0 } } },
+            { Sequence = 0 },
+            {},
+            { Sequence = 5, Mods = { [MOD_A] = { Count = 0, Last = 0 } } },
+            { Sequence = 0, Mods = { [MOD_A] = { Count = 0, Last = 0 } } },
+            { Mods = { [MOD_A] = { Count = 0, Last = 0 } } },
             { Sequence = 3, Mods = { [MOD_A] = { Count = 1, Last = 3 } } },
         }) do
             local preferences = ModListState:New(FakeStore({ [PREFERENCES] = { Usage = good } })).preferences
@@ -449,7 +522,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local writes = 0
         local store = FakeStore({ [PREFERENCES] = { CollapsedFolders = { a = true } } })
         local set = store.Set
-        store.Set = function(var, value) writes = writes + 1; return set(var, value) end
+        store.Set = function(var, value)
+            writes = writes + 1
+            return set(var, value)
+        end
         local preferences = ModListState:New(store).preferences
         D.expect(preferences:SetFolderExpanded("a", false)).toBe(true)
         D.expect(preferences:SetFolderExpanded("z", true)).toBe(true)
@@ -485,8 +561,10 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     end)
 
     D.test("a closed state for a deleted folder never reaches a new folder, readable or not", function()
-        local store = FakeStore({ UI = { NextFolder = 3, Folders = { ["fld-2"] = { Name = "Old" } } },
-            [PREFERENCES] = { CollapsedFolders = { ["fld-2"] = true } } })
+        local store = FakeStore({
+            UI = { NextFolder = 3, Folders = { ["fld-2"] = { Name = "Old" } } },
+            [PREFERENCES] = { CollapsedFolders = { ["fld-2"] = true } },
+        })
         local state = ModListState:New(store)
         D.expect(state:DeleteFolder("fld-2")).toBe(true)
         -- A fresh context where the preference file reads as nil, as Ext.IO.LoadFile gives for a missing or unopenable file
@@ -526,7 +604,11 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         ctx.stub(DualPane, "SwitchVisibleContent", function() end)
         local button = { SetStyle = function() end, SetColor = function() end }
         local pane = setmetatable({
-            parent = { AddButton = function() return button end },
+            parent = {
+                AddButton = function()
+                    return button
+                end,
+            },
             activeUUID = active,
             mods = { [MOD_A] = {}, [ModuleUUID] = {} },
             visibility = ModListState:New(store),
@@ -545,11 +627,20 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local session = { store = store, rebuilds = 0 }
         local buttons = {}
         local pane = setmetatable({
-            parent = { AddButton = function() local b = { SetStyle = function() end, SetColor = function() end }; table.insert(buttons, b); return b end },
-            activeUUID = "nothing-open", expandedGroups = {},
+            parent = {
+                AddButton = function()
+                    local b = { SetStyle = function() end, SetColor = function() end }
+                    table.insert(buttons, b)
+                    return b
+                end,
+            },
+            activeUUID = "nothing-open",
+            expandedGroups = {},
             mods = { [MOD_A] = {}, [MOD_B] = {}, [MOD_C] = {}, [ModuleUUID] = {} },
             visibility = ModListState:New(store),
-            RebuildModEntries = function() session.rebuilds = session.rebuilds + 1 end,
+            RebuildModEntries = function()
+                session.rebuilds = session.rebuilds + 1
+            end,
         }, LeftPane)
         session.pane = pane
         function session.open(uuid)
@@ -558,14 +649,21 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
             pane.activeUUID = uuid
         end
         function session.order(mods)
-            return ids(pane.visibility:Resolve(mods or { MODS[1], MODS[2], MODS[3], { id = ModuleUUID, name = "MCM" } }).main)
+            return ids(
+                pane.visibility:Resolve(mods or { MODS[1], MODS[2], MODS[3], { id = ModuleUUID, name = "MCM" } }).main
+            )
         end
         return session
     end
 
     D.test("Frequently used re-ranks within the visible session after a counted opening", function(ctx)
-        local s = UsagePane(ctx, { SortMode = "frequent", Usage = { Sequence = 2,
-            Mods = { [MOD_B] = { Count = 2, Last = 1 }, [MOD_A] = { Count = 1, Last = 2 } } } })
+        local s = UsagePane(ctx, {
+            SortMode = "frequent",
+            Usage = {
+                Sequence = 2,
+                Mods = { [MOD_B] = { Count = 2, Last = 1 }, [MOD_A] = { Count = 1, Last = 2 } },
+            },
+        })
         D.expect(s.order()).toEqual({ ModuleUUID, MOD_B, MOD_A, MOD_C })
         s.open(MOD_A)
         -- Count tie at 2: the later opening wins.
@@ -578,8 +676,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("Frequently used re-ranks a folder by its visible members at once", function(ctx)
         local ui = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_C] = { Folder = "f" } } }
-        local s = UsagePane(ctx, { SortMode = "frequent", Usage = { Sequence = 3,
-            Mods = { [MOD_B] = { Count = 3, Last = 1 }, [MOD_C] = { Count = 2, Last = 3 } } } }, ui)
+        local s = UsagePane(ctx, {
+            SortMode = "frequent",
+            Usage = {
+                Sequence = 3,
+                Mods = { [MOD_B] = { Count = 3, Last = 1 }, [MOD_C] = { Count = 2, Last = 3 } },
+            },
+        }, ui)
         D.expect(s.order()).toEqual({ ModuleUUID, MOD_B, "f", MOD_A })
         s.open(MOD_C)
         D.expect(s.order()).toEqual({ ModuleUUID, "f", MOD_B, MOD_A })
@@ -587,8 +690,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("Recently used re-ranks at once, a folder by its latest visible member", function(ctx)
         local ui = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_C] = { Folder = "f" } } }
-        local s = UsagePane(ctx, { SortMode = "recent", Usage = { Sequence = 2,
-            Mods = { [MOD_B] = { Count = 1, Last = 2 }, [MOD_C] = { Count = 5, Last = 1 } } } }, ui)
+        local s = UsagePane(ctx, {
+            SortMode = "recent",
+            Usage = {
+                Sequence = 2,
+                Mods = { [MOD_B] = { Count = 1, Last = 2 }, [MOD_C] = { Count = 5, Last = 1 } },
+            },
+        }, ui)
         D.expect(s.order()).toEqual({ ModuleUUID, MOD_B, "f", MOD_A })
         s.open(MOD_C)
         D.expect(s.order()).toEqual({ ModuleUUID, "f", MOD_B, MOD_A })
@@ -621,8 +729,12 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("in usage modes, a refused usage save does not rebuild or re-rank", function(ctx)
         for _, mode in ipairs({ "recent", "frequent" }) do
-            local s = UsagePane(ctx, { SortMode = mode, Usage = { Sequence = 1,
-                Mods = { [MOD_B] = { Count = 1, Last = 1 } } } }, nil, true)
+            local s = UsagePane(
+                ctx,
+                { SortMode = mode, Usage = { Sequence = 1, Mods = { [MOD_B] = { Count = 1, Last = 1 } } } },
+                nil,
+                true
+            )
             s.open(MOD_A)
             D.expect(s.rebuilds).toBe(0)
             D.expect(s.order()).toEqual({ ModuleUUID, MOD_B, MOD_A, MOD_C })
@@ -648,7 +760,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local leftPane = { SetActiveItem = function() end, visibility = ModListState:New(store) }
         local rightPane = { SetVisibleGroup = function() end, FocusModContentChildWindow = function() end }
         local controller = setmetatable({ leftPane = leftPane, rightPane = rightPane }, DualPaneController)
-        ctx.stub(controller, "FindTab", function() return nil end)
+        ctx.stub(controller, "FindTab", function()
+            return nil
+        end)
         ctx.stub(controller, "HandleSidebarStateChange", function() end)
         ctx.stub(controller, "UnselectTabAfterDelay", function() end)
         controller:OpenModPage(MOD_A, nil, false, true, false)
@@ -661,8 +775,13 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local state = ModListState:New(store)
         state:Resolve(MODS)
         local rebuilt = 0
-        local pane = setmetatable({ visibility = state, mods = {},
-            RebuildModEntries = function() rebuilt = rebuilt + 1 end }, LeftPane)
+        local pane = setmetatable({
+            visibility = state,
+            mods = {},
+            RebuildModEntries = function()
+                rebuilt = rebuilt + 1
+            end,
+        }, LeftPane)
         pane:StartRankingSession()
         D.expect(rebuilt).toBe(0)
         state:Resolve(MODS)
@@ -688,17 +807,34 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     local function Settings(store)
         local noop = function() end
         local group = {}
-        function group:AddSeparatorText() return { SetColor = noop } end
-        function group:AddText(label) return { Label = label, SetColor = noop } end
+        function group:AddSeparatorText()
+            return { SetColor = noop }
+        end
+        function group:AddText(label)
+            return { Label = label, SetColor = noop }
+        end
         function group:AddDummy() end
-        function group:AddRadioButton(label, active) return { Label = label, Active = active } end
-        function group:AddCheckbox(label, checked) return { Label = label, Checked = checked } end
-        function group:AddButton(label) return { Label = label } end
+        function group:AddRadioButton(label, active)
+            return { Label = label, Active = active }
+        end
+        function group:AddCheckbox(label, checked)
+            return { Label = label, Checked = checked }
+        end
+        function group:AddButton(label)
+            return { Label = label }
+        end
         ---@type FakeSettingsParent
-        local parent = { AddGroup = function() return group end, AddDummy = noop }
+        local parent = {
+            AddGroup = function()
+                return group
+            end,
+            AddDummy = noop,
+        }
         ---@type FakeSettingsPane
         local pane = { visibility = ModListState:New(store), mods = {}, rebuilt = 0 }
-        function pane:RebuildModEntries() self.rebuilt = self.rebuilt + 1 end
+        function pane:RebuildModEntries()
+            self.rebuilt = self.rebuilt + 1
+        end
         ---@cast parent ExtuiTreeParent
         ---@cast pane LeftPane
         return ModListSettings:New(parent, pane), pane
@@ -707,7 +843,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("settings list the four orders with Alphabetical selected and hide the empty feedback", function()
         local settings = Settings(FakeStore())
         local modes = {}
-        for _, radio in ipairs(settings.radios) do table.insert(modes, radio.UserData.mode) end
+        for _, radio in ipairs(settings.radios) do
+            table.insert(modes, radio.UserData.mode)
+        end
         D.expect(modes).toEqual({ "alphabetical", "manual", "recent", "frequent" })
         D.expect(settings.radios[1].Active).toBe(true)
         D.expect(settings.foldersFirst.Checked).toBe(false)
@@ -716,7 +854,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
 
     D.test("settings explain an invalid file, and absent fields stay valid", function(ctx)
         local dialog = { SetOkLabel = function() end, SetCancelLabel = function() end, Show = function() end }
-        ctx.stub(DialogService, "Confirm", function() return dialog end)
+        ctx.stub(DialogService, "Confirm", function()
+            return dialog
+        end)
         D.expect(Settings(FakeStore({ [PREFERENCES] = { FoldersFirst = "yes" } })).feedback.Visible).toBe(true)
         local bad = { SortMode = "newest" }
         local store = FakeStore({ [PREFERENCES] = bad })

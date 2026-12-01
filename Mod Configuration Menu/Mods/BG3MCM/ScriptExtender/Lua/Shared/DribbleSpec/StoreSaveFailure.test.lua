@@ -36,7 +36,9 @@ D.describe("MCM.Store save failure", { tags = { "store", "unit" } }, function()
             if failing then return false end
             return sandboxSave(path, content)
         end)
-        return function() failing = false end
+        return function()
+            failing = false
+        end
     end
 
     --- Clear what the successful setup write recorded.

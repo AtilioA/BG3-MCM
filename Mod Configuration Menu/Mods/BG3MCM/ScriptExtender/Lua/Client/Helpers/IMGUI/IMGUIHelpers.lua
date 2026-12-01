@@ -4,9 +4,7 @@ IMGUIHelpers = {}
 --- @param window ExtuiWindow|nil The window to set the font for
 --- @param size string|nil The font size
 function IMGUIHelpers.SetFont(window, size)
-    if not window then
-        return
-    end
+    if not window then return end
 
     local fontName = Font.GetSizeKey(size)
     if not fontName then
@@ -40,8 +38,7 @@ function IMGUIHelpers.AddTooltip(imguiObject, tooltipText, uuid)
     tt.IDContext = uuid .. "_TOOLTIP"
     if tooltipText and tooltipText ~= "" then
         -- Cursor offset, empty for now; raise to indent
-        local preprocessedTooltip = VCString:ReplaceBrWithNewlines(VCString:AddNewlinesAfterPeriods("" ..
-        tooltipText))
+        local preprocessedTooltip = VCString:ReplaceBrWithNewlines(VCString:AddNewlinesAfterPeriods("" .. tooltipText))
         tt:AddText(preprocessedTooltip)
     end
     tt:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])
@@ -81,13 +78,9 @@ end
 function IMGUIHelpers.AddTooltipWithRange(widget, setting, numberFormat)
     local tt = IMGUIHelpers.AddSettingTooltip(widget, setting)
 
-    if not tt then
-        tt = IMGUIHelpers.AddTooltip(widget, "", IMGUIHelpers.GetModScopedSettingId(setting))
-    end
+    if not tt then tt = IMGUIHelpers.AddTooltip(widget, "", IMGUIHelpers.GetModScopedSettingId(setting)) end
 
-    if not tt then
-        return
-    end
+    if not tt then return end
     ---@cast tt ExtuiTooltip
 
     -- Match AddTooltip cursor offset on first line, empty for now; raise to indent
@@ -98,8 +91,11 @@ function IMGUIHelpers.AddTooltipWithRange(widget, setting, numberFormat)
         tooltipSeparator:SetColor("Separator", UIStyle.UnofficialColors["TooltipSeparator"])
     end
 
-    local rangeText = VCString:InterpolateLocalizedMessage("h3914d63b7ccb425f950cea47eca955ad9788",
-        string.format(numberFormat, setting:GetOptions().Min), string.format(numberFormat, setting:GetOptions().Max))
+    local rangeText = VCString:InterpolateLocalizedMessage(
+        "h3914d63b7ccb425f950cea47eca955ad9788",
+        string.format(numberFormat, setting:GetOptions().Min),
+        string.format(numberFormat, setting:GetOptions().Max)
+    )
     tt:AddText((isFirstLine and "" or "") .. rangeText)
 
     if not table.isEmpty(tt.Children) then
@@ -125,9 +121,7 @@ end
 ---@param styles table|nil
 ---@param onlyIfUnset? boolean
 function IMGUIHelpers:ApplyStyleVars(element, styles, onlyIfUnset)
-    if not styles then
-        return
-    end
+    if not styles then return end
 
     for k, v in pairs(styles) do
         if not onlyIfUnset or element:GetStyle(k) == nil then
@@ -146,29 +140,21 @@ end
 ---@param onlyIfUnset? boolean
 function IMGUIHelpers:ApplyTextStyle(element, styleName, onlyIfUnset)
     local color = UIStyle.TextStyles[styleName]
-    if color and (not onlyIfUnset or element:GetColor("Text") == nil) then
-        element:SetColor("Text", color)
-    end
+    if color and (not onlyIfUnset or element:GetColor("Text") == nil) then element:SetColor("Text", color) end
 end
 
 --- Apply MCM styles to controls created by a custom MCM tab.
 ---@param element ExtuiStyledRenderable|nil
 function IMGUIHelpers:ApplyCustomTabStyles(element)
-    if not element then
-        return
-    end
+    if not element then return end
 
     local objectType = Ext.Types.GetObjectType(element) or ""
     local customTabStyles = UIStyle.CustomTabStyles
     local inputStyleName = customTabStyles.InputStyles[objectType]
-    if inputStyleName then
-        self:ApplyInputStyle(element, inputStyleName, true)
-    end
+    if inputStyleName then self:ApplyInputStyle(element, inputStyleName, true) end
 
     local textStyleName = customTabStyles.TextStyles[objectType] or (inputStyleName and "SettingTitle")
-    if textStyleName then
-        self:ApplyTextStyle(element, textStyleName, true)
-    end
+    if textStyleName then self:ApplyTextStyle(element, textStyleName, true) end
 
     if customTabStyles.ParentTypes[objectType] then
         ---@cast element ExtuiTreeParent

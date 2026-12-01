@@ -5,8 +5,12 @@ local NewSandbox = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
     local sandbox = NewSandbox(StorageSyncService, JsonAdapter, SettingsService)
-    D.beforeEach(function(ctx) sandbox:Isolate(ctx) end)
-    D.afterEach(function() sandbox:Restore() end)
+    D.beforeEach(function(ctx)
+        sandbox:Isolate(ctx)
+    end)
+    D.afterEach(function()
+        sandbox:Restore()
+    end)
 
     D.test("validates and copies choice arrays", function()
         D.expect(EnumChoicesHelper.AreChoicesValid(nil)).toBe(false)
@@ -24,7 +28,8 @@ D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
     end)
 
     D.test("applies choices and matching handles without retaining input arrays", function()
-        local setting = BlueprintSetting:New({ Type = "enum", Options = { Other = 7 }, Handles = { NameHandle = "name" } })
+        local setting =
+            BlueprintSetting:New({ Type = "enum", Options = { Other = 7 }, Handles = { NameHandle = "name" } })
         local choices, handles = { "a", "b" }, { "ha", "hb" }
         D.expect(EnumChoicesHelper.ApplyChoices(setting, choices, handles)).toBe(true)
         choices[1], handles[1] = "changed", "changed"
@@ -41,11 +46,21 @@ D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
 
     D.test("sets freshly created options and handles when absent", function()
         local setting = {
-            GetType = function() return "enum" end,
-            GetOptions = function(self) return self.options end,
-            SetOptions = function(self, value) self.options = value end,
-            GetHandles = function(self) return self.handles end,
-            SetHandles = function(self, value) self.handles = value end,
+            GetType = function()
+                return "enum"
+            end,
+            GetOptions = function(self)
+                return self.options
+            end,
+            SetOptions = function(self, value)
+                self.options = value
+            end,
+            GetHandles = function(self)
+                return self.handles
+            end,
+            SetHandles = function(self, value)
+                self.handles = value
+            end,
         }
         D.expect(EnumChoicesHelper.ApplyChoices(setting --[[@as BlueprintSetting]], { "a" }, { "handle" })).toBe(true)
         D.expect(setting.options.Choices[1]).toBe("a")

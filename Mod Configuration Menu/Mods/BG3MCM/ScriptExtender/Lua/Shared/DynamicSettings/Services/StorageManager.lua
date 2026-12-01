@@ -19,9 +19,7 @@ local function discoverModVars(moduleUUID)
         count = count + 1
     end
 
-    if count > 0 then
-        MCMDebug(2, "Discovered %d ModVars for module %s", count, moduleUUID)
-    end
+    if count > 0 then MCMDebug(2, "Discovered %d ModVars for module %s", count, moduleUUID) end
 
     return count
 end
@@ -66,13 +64,10 @@ function StorageManager.DiscoverAllVariables()
         -- Discover ModConfig variables (if API is available)
         discoverModConfig(moduleUUID)
 
-        if count > 0 then
-            modulesWithVars = modulesWithVars + 1
-        end
+        if count > 0 then modulesWithVars = modulesWithVars + 1 end
     end
 
-    MCMDebug(1, "\n\nVariable discovery complete. Found variables in %d/%d modules",
-        modulesWithVars, totalModules)
+    MCMDebug(1, "\n\nVariable discovery complete. Found variables in %d/%d modules", modulesWithVars, totalModules)
 end
 
 --- Register event listeners for discovery

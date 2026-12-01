@@ -5,9 +5,7 @@ Fallback = {}
 ---@param default unknown
 ---@return unknown
 function Fallback.Value(val, default)
-    if val == nil then
-        return default
-    end
+    if val == nil then return default end
     return val
 end
 

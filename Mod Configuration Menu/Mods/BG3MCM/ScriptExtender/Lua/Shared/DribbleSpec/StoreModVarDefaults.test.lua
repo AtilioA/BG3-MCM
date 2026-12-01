@@ -24,11 +24,15 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     local function isolateStorage(ctx, storageType, initialValue)
         local state = { value = initialValue, writes = 0, pending = {} }
         local adapter = AdapterFactory.GetAdapter(storageType)
-        ctx.stub(adapter, "EnsureRegistered", function() return true end)
+        ctx.stub(adapter, "EnsureRegistered", function()
+            return true
+        end)
         ctx.stub(adapter, "RunWhenReady", function(_, fn)
             table.insert(state.pending, fn)
         end)
-        ctx.stub(adapter, "GetValue", function() return state.value end)
+        ctx.stub(adapter, "GetValue", function()
+            return state.value
+        end)
         ctx.stub(adapter, "SetValue", function(_, _, value)
             state.writes = state.writes + 1
             state.value = value
@@ -37,7 +41,8 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     end
 
     local function initialize(storageType, storageConfig)
-        local definition = { type = "boolean", default = true, storageConfig = storageConfig or { SyncToServer = true } }
+        local definition =
+            { type = "boolean", default = true, storageConfig = storageConfig or { SyncToServer = true } }
         D.expect(SettingsService.Register(ModuleUUID, VAR_NAME, storageType, definition)).toBe(true)
     end
 
@@ -45,7 +50,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
         local state = isolateStorage(ctx, "modvar", nil)
         initialize("modvar")
         D.expect(state.writes).toBe(0)
-        for _, fn in ipairs(state.pending) do fn() end
+        for _, fn in ipairs(state.pending) do
+            fn()
+        end
         D.expect(state.writes).toBe(Ext.IsServer() and 1 or 0)
         if Ext.IsServer() then
             D.expect(state.value).toBe(true)
@@ -58,7 +65,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     D.test("register preserves restored false ModVars", function(ctx)
         local state = isolateStorage(ctx, "modvar", false)
         initialize("modvar")
-        for _, fn in ipairs(state.pending) do fn() end
+        for _, fn in ipairs(state.pending) do
+            fn()
+        end
         D.expect(state.writes).toBe(0)
         D.expect(state.value).toBe(false)
     end)
@@ -67,7 +76,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
         local state = isolateStorage(ctx, "modvar", nil)
         initialize("modvar")
         state.value = false
-        for _, fn in ipairs(state.pending) do fn() end
+        for _, fn in ipairs(state.pending) do
+            fn()
+        end
         D.expect(state.writes).toBe(0)
         D.expect(state.value).toBe(false)
     end)
@@ -75,14 +86,18 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     D.test("register seeds client-only ModVars only on the client", function(ctx)
         local state = isolateStorage(ctx, "modvar", nil)
         initialize("modvar", { Server = false })
-        for _, fn in ipairs(state.pending) do fn() end
+        for _, fn in ipairs(state.pending) do
+            fn()
+        end
         D.expect(state.writes).toBe(Ext.IsServer() and 0 or 1)
     end)
 
     D.test("register still seeds JSON defaults in both contexts", function(ctx)
         local state = isolateStorage(ctx, "json", nil)
         initialize("json")
-        for _, fn in ipairs(state.pending) do fn() end
+        for _, fn in ipairs(state.pending) do
+            fn()
+        end
         D.expect(state.writes).toBe(1)
         D.expect(state.value).toBe(true)
     end)

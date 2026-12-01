@@ -23,26 +23,26 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 BlueprintSetting:New({
                     Id = "setting-1",
                     Type = "int",
-                    Default = 42
+                    Default = 42,
                 }),
                 BlueprintSetting:New({
                     Id = "setting-2",
                     Type = "float",
-                    Default = 3.14
+                    Default = 3.14,
                 }),
                 BlueprintSetting:New({
                     Id = "setting-3",
                     Type = "checkbox",
-                    Default = true
-                })
-            }
+                    Default = true,
+                }),
+            },
         })
 
         -- Create a mock config table with some invalid values
         local config = {
             ["setting-1"] = "invalid1",
             ["setting-2"] = "3.14",
-            ["setting-3"] = "false"
+            ["setting-3"] = "false",
         }
 
         -- Call the ValidateAndFixSettings function
@@ -65,25 +65,25 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                         BlueprintSetting:New({
                             Id = "setting-1",
                             Type = "float",
-                            Default = 3.14
+                            Default = 3.14,
                         }),
                         BlueprintSetting:New({
                             Id = "setting-2",
                             Type = "int",
-                            Default = 42
+                            Default = 42,
                         }),
                         BlueprintSetting:New({
                             Id = "setting-3",
                             Type = "checkbox",
-                            Default = true
-                        })
-                    }
-                })
-            }
+                            Default = true,
+                        }),
+                    },
+                }),
+            },
         })
 
         local config = {
-            ["setting-2"] = '42',
+            ["setting-2"] = "42",
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -105,27 +105,27 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                         BlueprintSetting:New({
                             Id = "setting-1",
                             Type = "int",
-                            Default = 42
+                            Default = 42,
                         }),
                         BlueprintSetting:New({
                             Id = "setting-2",
                             Type = "float",
-                            Default = 3.14
+                            Default = 3.14,
                         }),
                         BlueprintSetting:New({
                             Id = "setting-3",
                             Type = "checkbox",
-                            Default = true
-                        })
-                    }
-                })
-            }
+                            Default = true,
+                        }),
+                    },
+                }),
+            },
         })
 
         local config = {
             ["setting-1"] = "invalid1",
             ["setting-2"] = "invalid2",
-            ["setting-3"] = "invalid3"
+            ["setting-3"] = "invalid3",
         }
 
         DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -150,12 +150,12 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                                 BlueprintSetting:New({
                                     Id = "setting-1",
                                     Type = "checkbox",
-                                    Default = true
-                                })
-                            }
-                        })
-                    }
-                })
+                                    Default = true,
+                                }),
+                            },
+                        }),
+                    },
+                }),
             },
         })
 
@@ -182,20 +182,20 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                         Keyboard = { Key = "INSERT", ModifierKeys = {} },
                         Enabled = true,
                         AllowConflict = false,
-                    }
-                })
-            }
+                    },
+                }),
+            },
         })
 
         local config = {
             ["open_cpf"] = {
                 Keyboard = {
                     Key = "P",
-                    ModifierKeys = { "LCTRL" }
+                    ModifierKeys = { "LCTRL" },
                 },
                 Enabled = true,
                 AllowConflict = false,
-            }
+            },
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -218,9 +218,9 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                         Keyboard = { Key = "INSERT", ModifierKeys = {} },
                         Enabled = true,
                         AllowConflict = false,
-                    }
-                })
-            }
+                    },
+                }),
+            },
         })
 
         local validModifierVariants = { "LCtrl", "lctrl", "LShift", "lshift", "RALT", "none" }
@@ -230,11 +230,11 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 ["open_cpf"] = {
                     Keyboard = {
                         Key = "P",
-                        ModifierKeys = { modifier }
+                        ModifierKeys = { modifier },
                     },
                     Enabled = true,
                     AllowConflict = false,
-                }
+                },
             }
 
             local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -257,20 +257,20 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                         Keyboard = { Key = "INSERT", ModifierKeys = {} },
                         Enabled = true,
                         AllowConflict = false,
-                    }
-                })
-            }
+                    },
+                }),
+            },
         })
 
         local config = {
             ["open_cpf"] = {
                 Keyboard = {
                     Key = "P",
-                    ModifierKeys = { "LCTRL_BAD" }
+                    ModifierKeys = { "LCTRL_BAD" },
                 },
                 Enabled = true,
                 AllowConflict = true,
-            }
+            },
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -289,8 +289,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 {
                     name = "Alpha",
                     enabled = true,
-                }
-            }
+                },
+            },
         }
 
         local blueprint = Blueprint:New({
@@ -300,8 +300,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Id = "list-v2-setting",
                     Type = "list_v2",
                     Default = defaultListValue,
-                })
-            }
+                }),
+            },
         })
 
         local config = {
@@ -311,9 +311,9 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     {
                         name = "Broken",
                         enabled = true,
-                    }
-                }
-            }
+                    },
+                },
+            },
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -335,8 +335,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 {
                     name = "Beta",
                     enabled = true,
-                }
-            }
+                },
+            },
         }
 
         local blueprint = Blueprint:New({
@@ -346,8 +346,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Id = "list-v2-setting",
                     Type = "list_v2",
                     Default = invalidDefault,
-                })
-            }
+                }),
+            },
         })
 
         local invalidConfigValue = {
@@ -356,8 +356,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 {
                     name = "Gamma",
                     enabled = true,
-                }
-            }
+                },
+            },
         }
 
         local config = {
@@ -379,8 +379,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 {
                     name = "Alpha",
                     enabled = false,
-                }
-            }
+                },
+            },
         }
 
         local blueprint = Blueprint:New({
@@ -390,8 +390,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Id = "list-v2-setting",
                     Type = "list_v2",
                     Default = defaultListValue,
-                })
-            }
+                }),
+            },
         })
 
         local validListValue = {
@@ -404,8 +404,8 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 {
                     name = "Beta",
                     enabled = false,
-                }
-            }
+                },
+            },
         }
 
         local config = {
@@ -432,14 +432,14 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Type = "enum",
                     Default = "runtime-default",
                     Options = {
-                        Choices = {}
-                    }
-                })
-            }
+                        Choices = {},
+                    },
+                }),
+            },
         })
 
         local config = {
-            ["dynamic-enum"] = "manually-edited-value"
+            ["dynamic-enum"] = "manually-edited-value",
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -457,14 +457,14 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = "No change",
                     Options = {
                         Dynamic = true,
-                        Choices = { "No change" }
-                    }
-                })
-            }
+                        Choices = { "No change" },
+                    },
+                }),
+            },
         })
 
         local config = {
-            ["preset_karlach"] = "Karlach AEE"
+            ["preset_karlach"] = "Karlach AEE",
         }
 
         local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
@@ -479,19 +479,19 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 BlueprintSetting:New({
                     Id = "valid-int",
                     Type = "int",
-                    Default = 42
+                    Default = 42,
                 }),
                 BlueprintSetting:New({
                     Id = "invalid-int",
                     Type = "int",
-                    Default = 100
+                    Default = 100,
                 }),
                 BlueprintSetting:New({
                     Id = "valid-checkbox",
                     Type = "checkbox",
-                    Default = true
+                    Default = true,
                 }),
-            }
+            },
         })
 
         local config = {

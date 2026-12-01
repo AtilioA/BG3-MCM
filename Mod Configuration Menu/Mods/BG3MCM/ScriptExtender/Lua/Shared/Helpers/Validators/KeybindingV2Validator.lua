@@ -27,7 +27,10 @@ function KeybindingV2Validator.Validate(config, value)
         local kbHasValue = keyboard.Key and keyboard.Key ~= ""
         local mouseHasValue = KeybindingManager:IsMouseBindingAssigned(mouse)
         if kbHasValue and mouseHasValue then
-            MCMWarn(0, "Validation failed: Cannot have both Keyboard and Mouse bindings assigned. Use one or the other.")
+            MCMWarn(
+                0,
+                "Validation failed: Cannot have both Keyboard and Mouse bindings assigned. Use one or the other."
+            )
             return false
         end
     end
@@ -66,10 +69,16 @@ function KeybindingV2Validator.Validate(config, value)
                 MCMWarn(0, "Validation failed: Mouse.Button must be an integer, got %s.", mouse.Button)
                 return false
             end
-            if mouse.Button < KeybindingManager.MOUSE_BUTTON_UNASSIGNED
-                or mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX then
-                MCMWarn(0, "Validation failed: Mouse.Button must be between 0 and %s, got %s.",
-                    KeybindingManager.MOUSE_BUTTON_MAX, mouse.Button)
+            if
+                mouse.Button < KeybindingManager.MOUSE_BUTTON_UNASSIGNED
+                or mouse.Button > KeybindingManager.MOUSE_BUTTON_MAX
+            then
+                MCMWarn(
+                    0,
+                    "Validation failed: Mouse.Button must be between 0 and %s, got %s.",
+                    KeybindingManager.MOUSE_BUTTON_MAX,
+                    mouse.Button
+                )
                 return false
             end
         end

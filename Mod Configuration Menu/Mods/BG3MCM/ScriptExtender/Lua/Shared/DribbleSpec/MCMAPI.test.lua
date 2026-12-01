@@ -23,20 +23,22 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                     Type = "enum",
                     Default = defaultValue,
                     Options = {
-                        Choices = {}
-                    }
-                })
-            }
+                        Choices = {},
+                    },
+                }),
+            },
         })
 
-        return modUUID, blueprint, {
-            [modUUID] = {
-                blueprint = blueprint,
-                settingsValues = {
-                    ["dynamic-enum"] = currentValue
-                }
+        return modUUID,
+            blueprint,
+            {
+                [modUUID] = {
+                    blueprint = blueprint,
+                    settingsValues = {
+                        ["dynamic-enum"] = currentValue,
+                    },
+                },
             }
-        }
     end
 
     D.test("TestSetEnumChoicesShouldFallbackInvalidValueToDefault", function(ctx)
@@ -107,8 +109,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                         Name = "Shared Setting ID",
                         Type = "checkbox",
                         Default = defaultValue,
-                    })
-                }
+                    }),
+                },
             })
         end
 
@@ -155,9 +157,9 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                     Id = settingId,
                     Name = "Canonical keybinding",
                     Type = "keybinding_v2",
-                    Default = { Keyboard = { Key = "K", ModifierKeys = {} } }
-                })
-            }
+                    Default = { Keyboard = { Key = "K", ModifierKeys = {} } },
+                }),
+            },
         })
         local mods = {
             [modUUID] = {
@@ -166,10 +168,10 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                     [settingId] = {
                         Mouse = { Button = 5, ModifierKeys = { "LCTRL" } },
                         Enabled = false,
-                        AllowConflict = true
-                    }
-                }
-            }
+                        AllowConflict = true,
+                    },
+                },
+            },
         }
         MCMAPI.mods = mods
         ModConfig.mods = mods
@@ -181,7 +183,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         local replacement = {
             Keyboard = { Key = "J", ModifierKeys = { "RSHIFT", "LALT" } },
             Enabled = true,
-            AllowConflict = false
+            AllowConflict = false,
         }
         local success = MCMAPI:SetSettingValue(settingId, replacement, modUUID, false)
         D.expect(success).toBe(true)
@@ -192,4 +194,3 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         })
     end)
 end)
-

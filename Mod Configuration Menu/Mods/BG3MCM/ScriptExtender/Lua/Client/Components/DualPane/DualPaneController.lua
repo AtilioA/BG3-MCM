@@ -64,7 +64,7 @@ local MILLISECONDS_PER_SECOND = 1000
 HeaderActionsInstance = nil
 
 local RX = {
-    TimerScheduler = Ext.Require("Lib/reactivex/schedulers/timerscheduler.lua")
+    TimerScheduler = Ext.Require("Lib/reactivex/schedulers/timerscheduler.lua"),
 }
 
 function GetAnimationDuration()
@@ -97,7 +97,11 @@ function DualPaneController:HoldSidebar(key, held)
             if key == "drag" then
                 local generation = self.fadeGeneration
                 Ext.Timer.WaitFor(HOVER_DELAY_MS, function()
-                    if generation == self.fadeGeneration and not self.isHovered and not self:_shouldSkipCollapseOrFade() then
+                    if
+                        generation == self.fadeGeneration
+                        and not self.isHovered
+                        and not self:_shouldSkipCollapseOrFade()
+                    then
                         self:FadeSidebarOutAlpha(HOVER_DELAY_MS / MILLISECONDS_PER_SECOND)
                     end
                 end)
@@ -165,9 +169,7 @@ function DualPaneController:animateSidebar(targetWidth, targetAlphaFactor, expec
 
     local function step()
         -- Guard: Stop if state changed (user clicked something else)
-        if self.currentAnimation ~= expectedState or generation ~= self.animationGeneration then
-            return
-        end
+        if self.currentAnimation ~= expectedState or generation ~= self.animationGeneration then return end
 
         local now = Ext.Timer.MonotonicTime()
         local elapsed = now - startTime
@@ -181,8 +183,10 @@ function DualPaneController:animateSidebar(targetWidth, targetAlphaFactor, expec
         -- Update width and alpha
         colDef.Width = Animation.Lerp(startWidth, targetWidth, t)
 
-        self.menuScrollChildWindow:SetStyle("Alpha",
-            Animation.Lerp(startAlphaFactor, targetAlphaFactor, t) * self.windowOpacity)
+        self.menuScrollChildWindow:SetStyle(
+            "Alpha",
+            Animation.Lerp(startAlphaFactor, targetAlphaFactor, t) * self.windowOpacity
+        )
 
         if progress < 1.0 then
             -- Schedule next frame (0 delay waits for next tick)
@@ -221,7 +225,9 @@ function DualPaneController:InitWithWindow(window)
     self.leftPane = LeftPane:New(self.menuScrollChildWindow)
     self.rightPane = RightPane:New(self.contentScrollChildWindow)
     -- Every close path emits this; OPENED also fires while MCM stays open
-    ModEventManager:Subscribe(EventChannels.MCM_WINDOW_CLOSED, function() self.leftPane:StartRankingSession() end)
+    ModEventManager:Subscribe(EventChannels.MCM_WINDOW_CLOSED, function()
+        self.leftPane:StartRankingSession()
+    end)
 
     -- Check if we should start collapsed
     local startCollapsed = MCMAPI:GetSettingValue("collapsed_by_default", ModuleUUID) == true
@@ -265,9 +271,7 @@ function DualPaneController:initLayout()
 end
 
 function DualPaneController:NormalizeTabName(str)
-    if not str or str == "" then
-        return ""
-    end
+    if not str or str == "" then return "" end
 
     return string.lower(str:gsub(" ", "_"))
 end
@@ -293,36 +297,28 @@ function DualPaneController:AttachHoverListeners()
     if not enabledHover then return end
 
     if self.menuScrollChildWindow.Visible then
-        self:setupHoverHandlers(
-            self.menuScrollChildWindow,
-            function()
-                self.isHovered = true
-                self.userHasInteracted = true
-                -- Hover enter fires only without an open popup, so no menu row can still be hovered
-                self:HoldSidebar("menuRow", false)
-                self:CancelAutoCollapse()
-                self.menuScrollChildWindow:SetStyle("Alpha", self.windowOpacity)
-            end,
-            function()
-                local enabledAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
-                if not enabledAutoCollapse then return end
-                self.isHovered = false
-                self:_startLeaveCountdown()
-            end
-        )
+        self:setupHoverHandlers(self.menuScrollChildWindow, function()
+            self.isHovered = true
+            self.userHasInteracted = true
+            -- Hover enter fires only without an open popup, so no menu row can still be hovered
+            self:HoldSidebar("menuRow", false)
+            self:CancelAutoCollapse()
+            self.menuScrollChildWindow:SetStyle("Alpha", self.windowOpacity)
+        end, function()
+            local enabledAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
+            if not enabledAutoCollapse then return end
+            self.isHovered = false
+            self:_startLeaveCountdown()
+        end)
     else
-        self:setupHoverHandlers(
-            HeaderActionsInstance.expandBtn,
-            function()
-                local enabledHover = MCMAPI:GetSettingValue("enable_hover", ModuleUUID)
-                if not enabledHover then return end
-                self.isHovered = true
-                self.userHasInteracted = true
-                self:CancelAutoCollapse()
-                self:Expand()
-            end,
-            nil
-        )
+        self:setupHoverHandlers(HeaderActionsInstance.expandBtn, function()
+            local enabledHover = MCMAPI:GetSettingValue("enable_hover", ModuleUUID)
+            if not enabledHover then return end
+            self.isHovered = true
+            self.userHasInteracted = true
+            self:CancelAutoCollapse()
+            self:Expand()
+        end, nil)
     end
 end
 
@@ -351,9 +347,13 @@ function DualPaneController:FadeSidebarOutAlpha(durationInS)
 
     local function stepFade()
         -- If the user re-enters before fade-out completes, cancel further fade steps.
-        if generation ~= self.fadeGeneration or self.isHovered or self.currentAnimation
+        if
+            generation ~= self.fadeGeneration
+            or self.isHovered
+            or self.currentAnimation
             or not MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
-            or self:_shouldSkipCollapseOrFade() then
+            or self:_shouldSkipCollapseOrFade()
+        then
             return
         end
 
@@ -368,8 +368,7 @@ function DualPaneController:FadeSidebarOutAlpha(durationInS)
         local progress = math.min(elapsed / durationMs, 1.0)
 
         -- Calculate new Alpha
-        local currentAlpha = Animation.Lerp(startAlphaFactor, SIDEBAR_FADE_END_FACTOR, progress) *
-            self.windowOpacity
+        local currentAlpha = Animation.Lerp(startAlphaFactor, SIDEBAR_FADE_END_FACTOR, progress) * self.windowOpacity
         self.menuScrollChildWindow:SetStyle("Alpha", currentAlpha)
 
         if progress < 1.0 then
@@ -393,9 +392,7 @@ end
 -- Schedule auto-collapse after HOVER_DELAY_MS if not hovered and if the user has already interacted
 function DualPaneController:ScheduleAutoCollapse()
     local enabledAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
-    if not enabledAutoCollapse or (not self.userHasInteracted) then
-        return
-    end
+    if not enabledAutoCollapse or not self.userHasInteracted then return end
 
     -- Prevent auto-collapse if the right pane content is detached
     if self:_shouldSkipCollapseOrFade() then
@@ -518,8 +515,7 @@ end
 ---@param modUUID string The UUID of the mod to find the tab in
 ---@return boolean isSpecialPage Whether the page is rendered without a tab bar (hotkeys, profiles, etc)
 local function isTablessSpecialPage(modUUID)
-    return modUUID == ClientGlobals.MCM_HOTKEYS
-        or modUUID == ClientGlobals.MCM_PROFILES
+    return modUUID == ClientGlobals.MCM_HOTKEYS or modUUID == ClientGlobals.MCM_PROFILES
 end
 
 function DualPaneController:FindTab(modUUID, tabIdentifier)
@@ -549,18 +545,14 @@ function DualPaneController:ActivateTab(modUUID, targetTab, shouldOpenWindow)
     self.rightPane:FocusModContentChildWindow()
     ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
         modUUID = modUUID,
-        tabName = targetTab.UserData.tabName
+        tabName = targetTab.UserData.tabName,
     }, true)
-    if shouldOpenWindow ~= false then
-        IMGUIAPI:OpenMCMWindow(true)
-    end
+    if shouldOpenWindow ~= false then IMGUIAPI:OpenMCMWindow(true) end
 end
 
 -- Helper to handle sidebar expansion or collapse
 function DualPaneController:HandleSidebarStateChange(keepSidebarState)
-    if keepSidebarState == true then
-        return
-    end
+    if keepSidebarState == true then return end
     local enableAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
     if enableAutoCollapse then
         self:Collapse()
@@ -603,9 +595,7 @@ end
 function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
     if not hotkeysGroup or not hotkeysGroup.Children then return nil end
     for _, child in ipairs(hotkeysGroup.Children) do
-        if child and child.IDContext == "MCM Keybindings" then
-            return child
-        end
+        if child and child.IDContext == "MCM Keybindings" then return child end
     end
 
     for _, child in ipairs(hotkeysGroup.Children) do
@@ -640,9 +630,7 @@ end
 ---@param modUUID string|nil Optional mod UUID to focus in the Hotkeys page; defaults to current mod
 function DualPaneController:OpenKeybindingsPage(modUUID)
     -- Resolve target mod UUID
-    if not modUUID then
-        modUUID = self.rightPane.currentMod.modUUID
-    end
+    if not modUUID then modUUID = self.rightPane.currentMod.modUUID end
 
     IMGUIAPI:OpenMCMWindow(true)
 
@@ -663,9 +651,7 @@ function DualPaneController:OpenKeybindingsPage(modUUID)
 
     -- Compute target header and toggle the appropriate collapsing header
     local targetHeaderId = self:_computeTargetHeaderId(modUUID)
-    if not targetHeaderId then
-        return
-    end
+    if not targetHeaderId then return end
     self:_toggleCollapsingHeaders(mcmBindingsGroup, targetHeaderId)
 
     -- Respect auto-collapse/expand preferences for the sidebar

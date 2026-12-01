@@ -96,10 +96,18 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
             Type = "event_button",
             Options = options,
         })
-        setting.GetOptions = function() return options end
-        setting.GetHandles = function() return {} end
-        setting.GetLocaName = function() return "Setting name" end
-        setting.GetId = function() return "event-button-fixture" end
+        setting.GetOptions = function()
+            return options
+        end
+        setting.GetHandles = function()
+            return {}
+        end
+        setting.GetLocaName = function()
+            return "Setting name"
+        end
+        setting.GetId = function()
+            return "event-button-fixture"
+        end
         return setting
     end
 
@@ -228,7 +236,9 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
         local widget = FakeWidget(container, IconOptions())
 
         -- Expects the injected destroy error to reach the caller.
-        local ok, err = pcall(function() widget:CreateButton() end)
+        local ok, err = pcall(function()
+            widget:CreateButton()
+        end)
 
         D.expect(ok).toBe(false)
         assert(type(err) == "string")
@@ -253,7 +263,9 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
         local widget = FakeWidget(container, IconOptions())
         local clicks = 0
         widget.RegisterCallbackSub = function() end
-        widget.HandleButtonClick = function() clicks = clicks + 1 end
+        widget.HandleButtonClick = function()
+            clicks = clicks + 1
+        end
 
         widget:CreateWidgetElements()
         widget._actionSubscription:Unsubscribe()

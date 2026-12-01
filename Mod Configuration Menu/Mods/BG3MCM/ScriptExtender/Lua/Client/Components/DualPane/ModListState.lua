@@ -47,9 +47,7 @@
 ---@param mod unknown
 ---@return boolean
 local function validModChoice(mod)
-    if type(mod) ~= "table" then
-        return false
-    end
+    if type(mod) ~= "table" then return false end
     return (mod.HiddenFromList == nil or type(mod.HiddenFromList) == "boolean")
         and (mod.Pinned == nil or type(mod.Pinned) == "boolean")
         and (mod.Folder == nil or type(mod.Folder) == "string" or mod.Folder == false)
@@ -59,9 +57,7 @@ end
 ---@param folder unknown
 ---@return boolean
 local function validFolder(folder)
-    if type(folder) ~= "table" or type(folder.Name) ~= "string" then
-        return false
-    end
+    if type(folder) ~= "table" or type(folder.Name) ~= "string" then return false end
     return (folder.Suggested == nil or type(folder.Suggested) == "string")
         and (folder.Pinned == nil or type(folder.Pinned) == "boolean")
 end
@@ -70,14 +66,10 @@ end
 ---@param order unknown
 ---@return boolean
 local function validOrder(order)
-    if type(order) ~= "table" then
-        return false
-    end
+    if type(order) ~= "table" then return false end
     local count = 0
     for index, entry in pairs(order) do
-        if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(entry) ~= "string" then
-            return false
-        end
+        if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(entry) ~= "string" then return false end
         count = count + 1
     end
     return count == #order
@@ -87,35 +79,21 @@ end
 ---@param ui unknown
 ---@return boolean
 local function validSavedUI(ui)
-    if ui == nil then
-        return true
-    end
-    if type(ui) ~= "table" then
-        return false
-    end
+    if ui == nil then return true end
+    if type(ui) ~= "table" then return false end
     for _, key in ipairs({ "Mods", "Folders", "Order" }) do
-        if ui[key] ~= nil and type(ui[key]) ~= "table" then
-            return false
-        end
+        if ui[key] ~= nil and type(ui[key]) ~= "table" then return false end
     end
     local counter = ui.NextFolder
-    if counter ~= nil and (type(counter) ~= "number" or counter < 1 or counter % 1 ~= 0) then
-        return false
-    end
+    if counter ~= nil and (type(counter) ~= "number" or counter < 1 or counter % 1 ~= 0) then return false end
     for id, mod in pairs(ui.Mods or {}) do
-        if type(id) ~= "string" or not validModChoice(mod) then
-            return false
-        end
+        if type(id) ~= "string" or not validModChoice(mod) then return false end
     end
     for id, folder in pairs(ui.Folders or {}) do
-        if type(id) ~= "string" or not validFolder(folder) then
-            return false
-        end
+        if type(id) ~= "string" or not validFolder(folder) then return false end
     end
     for id, order in pairs(ui.Order or {}) do
-        if type(id) ~= "string" or not validOrder(order) then
-            return false
-        end
+        if type(id) ~= "string" or not validOrder(order) then return false end
     end
     return true
 end
@@ -156,9 +134,7 @@ end
 ---@return boolean|nil hidden The player's explicit choice, or nil when there is none
 function ModListState:getChoice(modUUID)
     local ui = self.store.Get("UI")
-    if not validSavedUI(ui) or not ui or not ui.Mods then
-        return nil
-    end
+    if not validSavedUI(ui) or not ui or not ui.Mods then return nil end
     local choice = ui.Mods[modUUID]
     return choice and choice.HiddenFromList
 end
@@ -197,9 +173,7 @@ end
 ---@return string folderId
 local function resolveSuggestedFolder(context, suggested)
     for id, folder in pairs(context.folders) do
-        if folder.suggested == suggested then
-            return id
-        end
+        if folder.suggested == suggested then return id end
     end
     for id, folder in pairs(context.folders) do
         if folder.name:lower() == suggested:lower() then
@@ -208,9 +182,7 @@ local function resolveSuggestedFolder(context, suggested)
         end
     end
     for id, folder in pairs(context.folders) do
-        if folder.suggested and folder.suggested:lower() == suggested:lower() then
-            return id
-        end
+        if folder.suggested and folder.suggested:lower() == suggested:lower() then return id end
     end
     local id = "suggested:" .. suggested:lower()
     local folder = {
@@ -239,17 +211,11 @@ local function assignMod(context, mod, choice, defaults)
         return
     end
     local folderId = choice.Folder
-    if folderId == nil and defaults.ListFolder then
-        folderId = resolveSuggestedFolder(context, defaults.ListFolder)
-    end
+    if folderId == nil and defaults.ListFolder then folderId = resolveSuggestedFolder(context, defaults.ListFolder) end
     local folder = context.folders[folderId]
-    if folder then
-        table.insert(folder.members, mod.id)
-    end
+    if folder then table.insert(folder.members, mod.id) end
     local hidden = choice.HiddenFromList
-    if hidden == nil then
-        hidden = defaults.HiddenFromList
-    end
+    if hidden == nil then hidden = defaults.HiddenFromList end
     local group = hidden and context.result.hidden or (context.groups[folderId] or context.result.main)
     table.insert(group, {
         kind = "mod",
@@ -295,12 +261,8 @@ end
 local function comparesFirst(a, b, mode, ranks)
     if mode == "manual" then
         local aPosition, bPosition = ranks.positions[a.id], ranks.positions[b.id]
-        if aPosition and bPosition then
-            return aPosition < bPosition
-        end
-        if aPosition or bPosition then
-            return aPosition ~= nil
-        end
+        if aPosition and bPosition then return aPosition < bPosition end
+        if aPosition or bPosition then return aPosition ~= nil end
     elseif mode == "frequent" and ranks.count[a.id] ~= ranks.count[b.id] then
         return ranks.count[a.id] > ranks.count[b.id]
     end
@@ -308,9 +270,7 @@ local function comparesFirst(a, b, mode, ranks)
         return ranks.last[a.id] > ranks.last[b.id]
     end
     local aName, bName = a.name:lower(), b.name:lower()
-    if aName == bName then
-        return a.id < b.id
-    end
+    if aName == bName then return a.id < b.id end
     return aName < bName
 end
 
@@ -331,12 +291,8 @@ local function sortResolvedGroup(items, order, view, foldersFirst)
         local aMCM = a.kind == "mod" and a.id == ModuleUUID
         local bMCM = b.kind == "mod" and b.id == ModuleUUID
         if aMCM ~= bMCM then return aMCM end
-        if (a.pinned == true) ~= (b.pinned == true) then
-            return a.pinned == true
-        end
-        if foldersFirst and a.kind ~= b.kind then
-            return a.kind == "folder"
-        end
+        if (a.pinned == true) ~= (b.pinned == true) then return a.pinned == true end
+        if foldersFirst and a.kind ~= b.kind then return a.kind == "folder" end
         return comparesFirst(a, b, view.mode, ranks)
     end)
 end
@@ -347,9 +303,7 @@ end
 ---@return ResolvedModList result
 function ModListState:Resolve(mods, authorDefaults)
     local ui = self.store.Get("UI")
-    if not validSavedUI(ui) then
-        ui = nil
-    end
+    if not validSavedUI(ui) then ui = nil end
     ui = ui or {}
     local choices = ui.Mods or {}
     local orders = ui.Order or {}
@@ -360,9 +314,7 @@ function ModListState:Resolve(mods, authorDefaults)
     end
     for index = #context.result.main, 1, -1 do
         local folder = context.result.main[index]
-        if folder.virtual and #folder.items == 0 then
-            table.remove(context.result.main, index)
-        end
+        if folder.virtual and #folder.items == 0 then table.remove(context.result.main, index) end
     end
     local view = self.preferences:GetView()
     for id, items in pairs(context.groups) do
@@ -396,14 +348,10 @@ end
 ---@return boolean saved False when the save was refused
 function ModListState:UseDefault(modUUID)
     if modUUID == ModuleUUID then return false end
-    if not self:HasChoice(modUUID) then
-        return true
-    end
+    if not self:HasChoice(modUUID) then return true end
     return self:change(function(ui)
         ui.Mods[modUUID].HiddenFromList = nil
-        if next(ui.Mods[modUUID]) == nil then
-            ui.Mods[modUUID] = nil
-        end
+        if next(ui.Mods[modUUID]) == nil then ui.Mods[modUUID] = nil end
     end)
 end
 
@@ -413,9 +361,7 @@ end
 ---@return boolean saved False when the document is invalid or Store refuses the write
 function ModListState:change(change)
     local saved = self.store.Get("UI")
-    if not validSavedUI(saved) then
-        return false
-    end
+    if not validSavedUI(saved) then return false end
     local ui = table.deepcopy(saved or {})
     ---@cast ui SavedModListUI
     change(ui)
@@ -428,9 +374,7 @@ end
 ---@return string|nil id Nil when the layout is invalid
 function ModListState:NextFolderId(resolved)
     local ui = self.store.Get("UI")
-    if not validSavedUI(ui) then
-        return nil
-    end
+    if not validSavedUI(ui) then return nil end
     ui = ui or {}
     local used = {}
     for _, folder in ipairs(resolved and resolved.main or {}) do
@@ -440,9 +384,7 @@ function ModListState:NextFolderId(resolved)
         used[id] = true
     end
     for _, choice in pairs(ui.Mods or {}) do
-        if choice.Folder then
-            used[choice.Folder] = true
-        end
+        if choice.Folder then used[choice.Folder] = true end
     end
     for group, order in pairs(ui.Order or {}) do
         used[group] = true
@@ -466,7 +408,8 @@ end
 local function applyPinnedChoice(ui, id, pinned, kind, folder)
     if kind == "folder" then
         ui.Folders = ui.Folders or {}
-        ui.Folders[id] = ui.Folders[id] or { Name = folder and folder.name or id, Suggested = folder and folder.suggested or nil }
+        ui.Folders[id] = ui.Folders[id]
+            or { Name = folder and folder.name or id, Suggested = folder and folder.suggested or nil }
         ui.Folders[id].Pinned = pinned and true or nil
     else
         ui.Mods = ui.Mods or {}
@@ -515,9 +458,7 @@ function ModListState:CreateFolder(id, name, suggested, modUUID)
     if modUUID == ModuleUUID then return false end
     return self:change(function(ui)
         local digits = id:sub(1, #FOLDER_ID_PREFIX) == FOLDER_ID_PREFIX and id:sub(#FOLDER_ID_PREFIX + 1):match("^%d+$")
-        if digits then
-            ui.NextFolder = math.max(ui.NextFolder or 1, tonumber(digits) + 1)
-        end
+        if digits then ui.NextFolder = math.max(ui.NextFolder or 1, tonumber(digits) + 1) end
         ui.Folders = (ui.Folders or {})
         ui.Folders[id] = { Name = name, Suggested = suggested }
         if modUUID then
@@ -542,9 +483,7 @@ function ModListState:RenameFolder(id, name, folder)
         local suggested = folder and folder.suggested
         ui.Folders[id] = ui.Folders[id] or { Suggested = suggested }
         ui.Folders[id].Name = name
-        if suggested then
-            ui.Folders[id].Suggested = suggested
-        end
+        if suggested then ui.Folders[id].Suggested = suggested end
     end)
 end
 
@@ -567,7 +506,9 @@ function ModListState:DeleteFolder(id, mods)
         if type(ui.Order) == "table" then
             ui.Order[id] = nil
             if type(ui.Order.Main) == "table" then
-                for i = #ui.Order.Main, 1, -1 do if ui.Order.Main[i] == id then table.remove(ui.Order.Main, i) end end
+                for i = #ui.Order.Main, 1, -1 do
+                    if ui.Order.Main[i] == id then table.remove(ui.Order.Main, i) end
+                end
             end
         end
     end)
@@ -579,16 +520,10 @@ end
 ---@return ResolvedModListEntry[]|nil items
 ---@return ResolvedModListEntry|nil folder
 local function destinationGroup(resolved, destination)
-    if destination == "Main" then
-        return resolved.main
-    end
-    if destination == "Hidden" then
-        return resolved.hidden
-    end
+    if destination == "Main" then return resolved.main end
+    if destination == "Hidden" then return resolved.hidden end
     for _, folder in ipairs(resolved.main) do
-        if folder.kind == "folder" and folder.id == destination then
-            return folder.items, folder
-        end
+        if folder.kind == "folder" and folder.id == destination then return folder.items, folder end
     end
 end
 
@@ -598,9 +533,7 @@ end
 ---@return integer|nil
 local function entryPosition(entries, wanted)
     for index, entry in ipairs(entries) do
-        if entry.id == wanted.id and entry.kind == wanted.kind then
-            return index
-        end
+        if entry.id == wanted.id and entry.kind == wanted.kind then return index end
     end
 end
 
@@ -623,16 +556,10 @@ end
 ---@return ModListMovePlan|nil plan
 ---@return ModListMoveFailure|nil reason
 local function planMove(item, source, destination, target, resolved)
-    if item.kind == "folder" and destination ~= "Main" then
-        return nil, "nested"
-    end
-    if source == destination and not target then
-        return nil, "unchanged"
-    end
+    if item.kind == "folder" and destination ~= "Main" then return nil, "nested" end
+    if source == destination and not target then return nil, "unchanged" end
     local entries, folder = destinationGroup(resolved, destination)
-    if not entries or (target and not entryPosition(entries, target)) then
-        return nil, "unavailable"
-    end
+    if not entries or (target and not entryPosition(entries, target)) then return nil, "unavailable" end
     local sameGroup = source == destination
     local pinned = item.pinned == true
     local changedPin
@@ -642,9 +569,7 @@ local function planMove(item, source, destination, target, resolved)
         -- Moving between groups preserves the source pin instead of adopting the target's section.
         target = nil
     end
-    if target and item.id == target.id then
-        return nil, "unchanged"
-    end
+    if target and item.id == target.id then return nil, "unchanged" end
     local sourcePosition = source == destination and entryPosition(entries, item)
     local targetPosition = target and entryPosition(entries, target)
     return {
@@ -670,14 +595,10 @@ local function applyMoveOrder(ui, plan)
         present[id] = true
     end
     for _, entry in ipairs(plan.entries) do
-        if not present[entry.id] then
-            table.insert(order, entry.id)
-        end
+        if not present[entry.id] then table.insert(order, entry.id) end
     end
     for index = #order, 1, -1 do
-        if order[index] == plan.item.id then
-            table.remove(order, index)
-        end
+        if order[index] == plan.item.id then table.remove(order, index) end
     end
     local insertionIndex = #order + 1
     if plan.target and plan.target.kind == "mod" and plan.target.id == ModuleUUID then
@@ -690,9 +611,7 @@ local function applyMoveOrder(ui, plan)
                 break
             end
         end
-        if plan.insertAfter then
-            insertionIndex = insertionIndex + 1
-        end
+        if plan.insertAfter then insertionIndex = insertionIndex + 1 end
     end
     table.insert(order, insertionIndex, plan.item.id)
     ui.Order[plan.destination] = order
@@ -708,16 +627,12 @@ local function applyMoveMembership(ui, plan)
         ui.Folders[plan.destination] = ui.Folders[plan.destination]
             or { Name = folder.name, Suggested = folder.suggested }
     end
-    if plan.item.kind ~= "mod" or plan.source == plan.destination then
-        return
-    end
+    if plan.item.kind ~= "mod" or plan.source == plan.destination then return end
     ui.Mods = ui.Mods or {}
     local choice = ui.Mods[plan.item.id] or {}
     ui.Mods[plan.item.id] = choice
     choice.HiddenFromList = plan.destination == "Hidden"
-    if plan.destination ~= "Hidden" then
-        choice.Folder = plan.destination ~= "Main" and plan.destination or false
-    end
+    if plan.destination ~= "Hidden" then choice.Folder = plan.destination ~= "Main" and plan.destination or false end
 end
 
 --- Save one group's displayed order, keeping references to unloaded entries after it.
@@ -731,13 +646,9 @@ local function snapshotGroupOrder(orders, groupId, entries)
         present[entry.id] = true
     end
     for _, id in ipairs(orders[groupId] or {}) do
-        if not present[id] then
-            table.insert(order, id)
-        end
+        if not present[id] then table.insert(order, id) end
     end
-    if #order > 0 then
-        orders[groupId] = order
-    end
+    if #order > 0 then orders[groupId] = order end
 end
 
 --- Make Manual show what is on screen, so the mode switch moves only the dragged entry.
@@ -748,9 +659,7 @@ local function snapshotDisplayedOrders(ui, resolved)
     snapshotGroupOrder(ui.Order, "Main", resolved.main)
     snapshotGroupOrder(ui.Order, "Hidden", resolved.hidden)
     for _, entry in ipairs(resolved.main) do
-        if entry.kind == "folder" then
-            snapshotGroupOrder(ui.Order, entry.id, entry.items)
-        end
+        if entry.kind == "folder" then snapshotGroupOrder(ui.Order, entry.id, entry.items) end
     end
 end
 
@@ -764,7 +673,10 @@ local function groupingHidesPlacement(plan, order, main)
     for _, entry in ipairs(main) do
         local pinned = entry.pinned
         if entry.id == plan.item.id and plan.pinned ~= nil then pinned = plan.pinned end
-        table.insert(entries, { kind = entry.kind, id = entry.id, name = entry.name, pinned = pinned, items = entry.items })
+        table.insert(
+            entries,
+            { kind = entry.kind, id = entry.id, name = entry.name, pinned = pinned, items = entry.items }
+        )
     end
     sortResolvedGroup(entries, order, { mode = "manual", foldersFirst = true, usage = {} }, true)
     local itemIndex, targetIndex
@@ -784,13 +696,12 @@ end
 ---@return boolean saved
 ---@return ModListMoveFailure|nil reason
 function ModListState:commitReorderView(previous, switchToManual, clearFoldersFirst)
-    if self.preferences:ApplyReorder(switchToManual, clearFoldersFirst) then
-        return true
-    end
-    if self.store.Set("UI", previous or {}) then
-        return false, "save"
-    end
-    MCMWarn(0, "ModListState: Saved the new mod list layout, but could not save its order settings or restore the earlier layout.")
+    if self.preferences:ApplyReorder(switchToManual, clearFoldersFirst) then return true end
+    if self.store.Set("UI", previous or {}) then return false, "save" end
+    MCMWarn(
+        0,
+        "ModListState: Saved the new mod list layout, but could not save its order settings or restore the earlier layout."
+    )
     return false, "partial"
 end
 
@@ -807,13 +718,13 @@ end
 function ModListState:Move(item, source, destination, target, resolved)
     if item.kind == "mod" and item.id == ModuleUUID then return false, "unavailable" end
     local plan, reason = planMove(item, source, destination, target, resolved)
-    if not plan then
-        return false, reason
-    end
+    if not plan then return false, reason end
     local sameGroup = source == destination
     local switchesToManual = sameGroup and self.preferences:GetSortMode() ~= "manual"
     -- Only Main groups kinds; a target of the other kind, or fixed-first MCM with folders after it, can hide the drop.
-    local mayConflict = sameGroup and destination == "Main" and plan.target ~= nil
+    local mayConflict = sameGroup
+        and destination == "Main"
+        and plan.target ~= nil
         and (plan.target.kind ~= item.kind or plan.target.id == ModuleUUID)
         and self.preferences:GetFoldersFirst()
     local clearsFoldersFirst = false
@@ -828,13 +739,9 @@ function ModListState:Move(item, source, destination, target, resolved)
         applyMoveOrder(ui, plan)
         clearsFoldersFirst = mayConflict and groupingHidesPlacement(plan, ui.Order.Main, resolved.main)
         applyMoveMembership(ui, plan)
-        if plan.pinned ~= nil then
-            applyPinnedChoice(ui, item.id, plan.pinned, item.kind, item)
-        end
+        if plan.pinned ~= nil then applyPinnedChoice(ui, item.id, plan.pinned, item.kind, item) end
     end)
-    if not saved then
-        return false, "save"
-    end
+    if not saved then return false, "save" end
     ---@cast previous SavedModListUI|nil
     return self:commitReorderView(previous, switchesToManual, clearsFoldersFirst)
 end

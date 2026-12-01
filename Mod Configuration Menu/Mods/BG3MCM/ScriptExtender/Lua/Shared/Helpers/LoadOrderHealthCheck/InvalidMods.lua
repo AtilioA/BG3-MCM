@@ -13,7 +13,8 @@ function InvalidMods:GetInvalidModsFromLoadOrder(modManagerInstance)
     local availableMods = modManagerInstance.AvailableMods or {}
 
     for _, mod in ipairs(availableMods) do
-        if mod
+        if
+            mod
             and mod.Info
             and (self:IsModInvalid(mod.Info.ModuleUUID) or self:IsModInvalid(mod.Info.ModuleUUIDString))
         then

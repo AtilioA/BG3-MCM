@@ -6,8 +6,8 @@ local function evaluateSingleCondition(modUUID, operator, expectedValue)
                 SettingId = "test-setting",
                 Operator = operator,
                 ExpectedValue = expectedValue,
-            }
-        }
+            },
+        },
     })
 end
 
@@ -89,7 +89,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
             Conditions = {
                 { SettingId = "test-setting", Operator = ">", ExpectedValue = 100 },
                 { SettingId = "test-setting", Operator = "<", ExpectedValue = 20 },
-            }
+            },
         })
         D.expect(result).toBe(true)
 
@@ -98,7 +98,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
             Conditions = {
                 { SettingId = "test-setting", Operator = ">", ExpectedValue = 100 },
                 { SettingId = "test-setting", Operator = "<", ExpectedValue = 0 },
-            }
+            },
         })
         D.expect(allFalse).toBe(false)
     end)
@@ -114,7 +114,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
             Conditions = {
                 { SettingId = "test-setting", Operator = ">", ExpectedValue = 5 },
                 { SettingId = "test-setting", Operator = "<", ExpectedValue = 5 },
-            }
+            },
         })
         D.expect(mixed).toBe(false)
     end)
@@ -148,7 +148,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
             LogicalOperator = "and",
             Conditions = {
                 { SettingId = settingId, Operator = "==", ExpectedValue = true },
-            }
+            },
         })
         D.expect(widget.Visible).toBe(false)
 
@@ -182,7 +182,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
 
         local result = VisibilityManager.evaluateGroup(modUUID, {
             LogicalOperator = "and",
-            Conditions = {}
+            Conditions = {},
         })
         D.expect(result).toBe(true)
     end)

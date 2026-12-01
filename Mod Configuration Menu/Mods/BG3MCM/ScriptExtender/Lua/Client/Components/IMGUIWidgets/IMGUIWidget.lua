@@ -17,7 +17,7 @@ IMGUIWidget = _Class:Create("IMGUIWidget", nil, {
     Widget = nil,
     _currentValue = nil,
     _defaultValue = nil,
-    _resetButton = nil
+    _resetButton = nil,
 })
 
 -- Function to estimate icon size based on viewport size
@@ -44,9 +44,7 @@ function IMGUIWidget:GetIconSizes(multiplier)
 
     if currentFontSize and Font and Font.GetSizeValue then
         local sizeValue = Font.GetSizeValue(currentFontSize)
-        if sizeValue then
-            fontSizeScaling = sizeValue / referenceSize
-        end
+        if sizeValue then fontSizeScaling = sizeValue / referenceSize end
     end
 
     local iconSize = referenceSize * fontSizeScaling * multiplier
@@ -61,7 +59,8 @@ end
 ---@return IMGUIWidget|nil
 function IMGUIWidget:new(group, setting, initialValue, modUUID)
     error(
-        "This is an abstract class and cannot be instantiated directly. IMGUIWidget:New() must be overridden in a derived class")
+        "This is an abstract class and cannot be instantiated directly. IMGUIWidget:New() must be overridden in a derived class"
+    )
 end
 
 -- TODO: add this annotation to all IMGUIWidget subclasses
@@ -74,9 +73,7 @@ end
 ---@return IMGUIWidget|nil widget The created widget instance
 function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     local widgetName = setting:GetLocaName()
-    if widgetName == nil or widgetName == "" then
-        widgetName = setting:GetId()
-    end
+    if widgetName == nil or widgetName == "" then widgetName = setting:GetId() end
 
     -- Kludge since class instantiation and rendering are coupled in the code;
     -- That prohibits knowing class details before rendering. This is a workaround to avoid a major refactoring.
@@ -85,30 +82,22 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     local title
     if settingType == "checkbox" then
         -- Only create normal title if InlineTitle is explicitly false
-        if options and options.InlineTitle == false then
-            title = self:CreateTitle(group, widgetName)
-        end
+        if options and options.InlineTitle == false then title = self:CreateTitle(group, widgetName) end
     elseif settingType == "event_button" then
         -- For event_button, avoid duplicate text: if neither Label nor Icon are provided, do not create a separate title.
         local hasLabel = EventButtonIMGUIWidget:HasLabel(setting)
         local hasIcon = EventButtonIMGUIWidget:HasIcon(setting)
-        if hasLabel or hasIcon then
-            title = self:CreateTitle(group, widgetName)
-        end
+        if hasLabel or hasIcon then title = self:CreateTitle(group, widgetName) end
     else
         title = self:CreateTitle(group, widgetName)
     end
 
     local widget = widgetClass:new(group, setting, initialValue, modUUID)
     ---@cast widget IMGUIWidget
-    if widget == nil then
-        return nil
-    end
+    if widget == nil then return nil end
 
     local inputStyleName = UIStyle.InputStyleByType[settingType]
-    if inputStyleName then
-        widget:ApplyWidgetStyle(inputStyleName)
-    end
+    if inputStyleName then widget:ApplyWidgetStyle(inputStyleName) end
 
     widget.Widget.IDContext = modUUID .. "_" .. setting:GetId()
 
@@ -217,31 +206,23 @@ end
 ---@param defaultValue unknown The default value
 ---@return boolean True if the values are equal
 function IMGUIWidget:IsValueEqualToDefault(currentValue, defaultValue)
-    if currentValue == nil or defaultValue == nil then
-        return currentValue == defaultValue
-    end
+    if currentValue == nil or defaultValue == nil then return currentValue == defaultValue end
 
     -- Handle different types
     local valueType = type(currentValue)
 
     if valueType == "table" then
         -- For tables, compare all values
-        if type(defaultValue) ~= "table" then
-            return false
-        end
+        if type(defaultValue) ~= "table" then return false end
 
         -- Check if all table keys/values match
         for k, v in pairs(currentValue) do
-            if defaultValue[k] == nil or not self:IsValueEqualToDefault(v, defaultValue[k]) then
-                return false
-            end
+            if defaultValue[k] == nil or not self:IsValueEqualToDefault(v, defaultValue[k]) then return false end
         end
 
         -- Check for extra keys in defaultValue
         for k, _ in pairs(defaultValue) do
-            if currentValue[k] == nil then
-                return false
-            end
+            if currentValue[k] == nil then return false end
         end
 
         return true
@@ -302,21 +283,25 @@ end
 function IMGUIWidget:AddResetButton(group, setting, modUUID)
     -- Create the reset button
     ---@type ExtuiButton|ExtuiImageButton
-    local resetButton = group:AddImageButton(Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479"),
+    local resetButton = group:AddImageButton(
+        Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479"),
         ClientGlobals.RESET_SETTING_BUTTON_ICON,
-        IMGUIWidget:GetIconSizes())
+        IMGUIWidget:GetIconSizes()
+    )
     if not resetButton.Image or resetButton.Image.Icon == "" then
         resetButton:Destroy()
-        resetButton = group:AddButton(Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459") or
-            Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479"))
+        resetButton = group:AddButton(
+            Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459")
+                or Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479")
+        )
     end
 
     resetButton.IDContext = modUUID .. "_" .. "ResetButton_" .. setting:GetId()
 
-    local tooltipText = VCString:InterpolateLocalizedMessage("h132d4b2d4cd044c8a3956a77f7e3499d0737", self._defaultValue)
+    local tooltipText =
+        VCString:InterpolateLocalizedMessage("h132d4b2d4cd044c8a3956a77f7e3499d0737", self._defaultValue)
 
-    IMGUIHelpers.AddTooltip(resetButton, tooltipText,
-        modUUID .. "_" .. "ResetButton_" .. setting:GetId() .. "_TOOLTIP")
+    IMGUIHelpers.AddTooltip(resetButton, tooltipText, modUUID .. "_" .. "ResetButton_" .. setting:GetId() .. "_TOOLTIP")
 
     -- Override the OnClick handler to update internal values after reset
     resetButton.OnClick = function()

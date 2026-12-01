@@ -19,9 +19,7 @@ function TextIMGUIWidget:new(group, setting, initialValue, modUUID)
     instance.Widget.AutoSelectAll = true
 
     local options = setting:GetOptions()
-    if options and options.Multiline then
-        instance.Widget.Multiline = true
-    end
+    if options and options.Multiline then instance.Widget.Multiline = true end
 
     return instance
 end
@@ -30,9 +28,7 @@ function TextIMGUIWidget:SetupTooltip(widget, setting)
     local tt = IMGUIWidget:SetupTooltip(widget, setting)
     ---@cast tt ExtuiTooltip|nil
 
-    if not tt then
-        return
-    end
+    if not tt then return end
 
     if not table.isEmpty(tt.Children) then
         local tooltipSeparator = tt:AddSeparator()

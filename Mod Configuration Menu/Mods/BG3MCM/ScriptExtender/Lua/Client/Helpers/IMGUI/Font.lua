@@ -8,7 +8,7 @@ Font.FONT_SIZE_OPTIONS = {
     Medium = 32.0,
     Default = 36.0,
     Large = 40.0,
-    Big = 44.0
+    Big = 44.0,
 }
 
 -- Stable order for stepping operations (smallest to largest)
@@ -41,9 +41,7 @@ local appliedFont = nil
 function Font.ApplyMCMFont(typeface, fontSize)
     local path = FONT_DEFINITIONS[typeface or ""]
     local size = Font.GetSizeValue(fontSize)
-    if not path or not size or not Font.GetSizeKey(fontSize) then
-        return false
-    end
+    if not path or not size or not Font.GetSizeKey(fontSize) then return false end
     return Ext.IMGUI.LoadFont("BG3MCM_Font", path, size)
 end
 
@@ -54,9 +52,7 @@ local function _normalizeSizeKey(fontSize)
     if t == "number" then
         -- If a raw number is provided, try to map it back to a key
         for k, v in pairs(Font.FONT_SIZE_OPTIONS) do
-            if v == fontSize then
-                return k
-            end
+            if v == fontSize then return k end
         end
         return nil
     end
@@ -80,29 +76,21 @@ end
 ---@return string|nil
 function Font.GetSizeKey(fontSize)
     local key = _normalizeSizeKey(fontSize)
-    if key and Font.FONT_SIZE_OPTIONS[key] then
-        return key
-    end
+    if key and Font.FONT_SIZE_OPTIONS[key] then return key end
     return nil
 end
 
 function Font.GetSizeValue(fontSize)
     local key = Font.GetSizeKey(fontSize)
-    if key then
-        return Font.FONT_SIZE_OPTIONS[key]
-    end
+    if key then return Font.FONT_SIZE_OPTIONS[key] end
 
-    if type(fontSize) == "number" then
-        return fontSize
-    end
+    if type(fontSize) == "number" then return fontSize end
     return nil
 end
 
 ---@return string[]
 local function getBuiltinSizeOrder()
-    if REDUCED_ATLAS_LANGUAGES[Ext.Utils.GetGlobalSwitches().Language] then
-        return REDUCED_ATLAS_SIZE_ORDER
-    end
+    if REDUCED_ATLAS_LANGUAGES[Ext.Utils.GetGlobalSwitches().Language] then return REDUCED_ATLAS_SIZE_ORDER end
     return FONT_SIZE_ORDER
 end
 
@@ -120,9 +108,7 @@ local function loadBuiltinEntries(font)
     local fontPath = FONT_DEFINITIONS[font.typeface]
     for _, builtinName in ipairs(getBuiltinSizeOrder()) do
         local sizeValue = Font.FONT_SIZE_OPTIONS[font.sizeKey or builtinName]
-        if not Ext.IMGUI.LoadFont(builtinName, fontPath, sizeValue) then
-            return builtinName
-        end
+        if not Ext.IMGUI.LoadFont(builtinName, fontPath, sizeValue) then return builtinName end
     end
     return nil
 end
@@ -157,8 +143,13 @@ function Font.ApplyGlobalFont(typeface, fontSize)
     local restoreFailedKey = loadBuiltinEntries(previousFont)
     if restoreFailedKey then
         appliedFont = nil
-        return false, string.format("%s; restoring font '%s' also failed at '%s'",
-            message, describeFont(previousFont), restoreFailedKey)
+        return false,
+            string.format(
+                "%s; restoring font '%s' also failed at '%s'",
+                message,
+                describeFont(previousFont),
+                restoreFailedKey
+            )
     end
 
     appliedFont = previousFont

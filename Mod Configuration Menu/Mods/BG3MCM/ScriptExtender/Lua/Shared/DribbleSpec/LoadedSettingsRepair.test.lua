@@ -23,9 +23,9 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Id = "setting2",
                     OldId = "setting1",
                     Type = "string",
-                    Default = "def"
-                }
-            }
+                    Default = "def",
+                },
+            },
         })
         local oldValue = "toto"
         local settings = {
@@ -46,9 +46,9 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Id = "setting2",
                     OldId = "setting1",
                     Type = "string",
-                    Default = "def"
-                }
-            }
+                    Default = "def",
+                },
+            },
         })
         local value = "titi"
         local oldValue = "toto"
@@ -65,9 +65,13 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldFlattenMigrateAndValidate", function(ctx)
         local notifications = {}
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_self, _id, _severity, _title, _message, options)
-            table.insert(notifications, options)
-        end)
+        ctx.stub(
+            NotificationManager,
+            "CreateIMGUINotification",
+            function(_self, _id, _severity, _title, _message, options)
+                table.insert(notifications, options)
+            end
+        )
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprint = Blueprint:New({
             ModUUID = modUUID,
@@ -78,22 +82,22 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Type = "list_v2",
                     Default = {
                         enabled = true,
-                        elements = {}
-                    }
+                        elements = {},
+                    },
                 },
                 {
                     Id = "int-setting",
                     Type = "int",
-                    Default = 42
-                }
-            }
+                    Default = 42,
+                },
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
             group = {
                 ["list-v2-setting"] = { "Alpha", "Beta" },
                 ["int-setting"] = "broken",
-            }
+            },
         })
 
         D.expect(repaired["list-v2-setting"].enabled).toBe(true)
@@ -112,7 +116,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             Settings = {
                 { Id = "list-v2-setting", Type = "list_v2", Default = { enabled = true, elements = {} } },
                 { Id = "enabled", Type = "checkbox", Default = false },
-            }
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
@@ -129,7 +133,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             SchemaVersion = 1,
             Settings = {
                 { Id = "new-id", OldId = "old-id", Type = "int", Default = 1 },
-            }
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, { ["old-id"] = 7, ["unknown"] = 3 })
@@ -143,7 +147,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             SchemaVersion = 1,
             Settings = {
                 { Id = "setting", OldId = "old-setting", Type = "int", Default = 5 },
-            }
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {})
@@ -154,13 +158,15 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldResetNonTableListV2WithoutMigration", function(ctx)
         local notified = false
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function() notified = true end)
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function()
+            notified = true
+        end)
         local default = { enabled = true, elements = {} }
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
                 { Id = "list-v2-setting", Type = "list_v2", Default = default },
-            }
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, { ["list-v2-setting"] = "legacy" })
@@ -181,9 +187,9 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                         Keyboard = { Key = "K", ModifierKeys = {} },
                         Enabled = true,
                         AllowConflict = false,
-                    }
-                }
-            }
+                    },
+                },
+            },
         })
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
@@ -191,7 +197,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                 Mouse = { Button = 5, ModifierKeys = { "LCTRL" } },
                 Enabled = false,
                 AllowConflict = true,
-            }
+            },
         })
 
         D.expect(repaired[settingId]).toEqual({
@@ -208,9 +214,9 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                 {
                     Id = "known-setting",
                     Type = "checkbox",
-                    Default = true
-                }
-            }
+                    Default = true,
+                },
+            },
         })
 
         local settings = {
@@ -228,11 +234,16 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     D.test("renamed legacy array and canonical list load", function(ctx)
         ctx.stub(NotificationManager, "CreateIMGUINotification", function() end)
         local blueprint = Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1], SchemaVersion = 1,
+            ModUUID = TestConstants.ModuleUUIDs[1],
+            SchemaVersion = 1,
             Settings = {
-                { Id = "list", OldId = "old-list", Type = "list_v2",
-                    Default = { enabled = true, elements = {} } },
-            }
+                {
+                    Id = "list",
+                    OldId = "old-list",
+                    Type = "list_v2",
+                    Default = { enabled = true, elements = {} },
+                },
+            },
         })
         local migrated = LoadedSettingsRepair:Repair(blueprint, { ["old-list"] = { "first", "second" } })
         D.expect(migrated.list.elements[1].name).toBe("first")
@@ -243,11 +254,18 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("section with list-shaped child setting IDs remains a section", function()
         local blueprint = Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1], SchemaVersion = 1,
-            Tabs = { { TabId = "group", TabName = "Group", Settings = {
-                { Id = "enabled", Type = "checkbox", Default = true },
-                { Id = "elements", Type = "checkbox", Default = true }
-            } } }
+            ModUUID = TestConstants.ModuleUUIDs[1],
+            SchemaVersion = 1,
+            Tabs = {
+                {
+                    TabId = "group",
+                    TabName = "Group",
+                    Settings = {
+                        { Id = "enabled", Type = "checkbox", Default = true },
+                        { Id = "elements", Type = "checkbox", Default = true },
+                    },
+                },
+            },
         })
         local result = LoadedSettingsRepair:Repair(blueprint, { group = { enabled = false, elements = true } })
         D.expect(result.enabled).toBe(false)
@@ -256,10 +274,13 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("object and mixed list values are not migrated as arrays", function(ctx)
         local notifications = 0
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function() notifications = notifications + 1 end)
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function()
+            notifications = notifications + 1
+        end)
         local blueprint = Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1], SchemaVersion = 1,
-            Settings = { { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } } }
+            ModUUID = TestConstants.ModuleUUIDs[1],
+            SchemaVersion = 1,
+            Settings = { { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } } },
         })
         LoadedSettingsRepair:Repair(blueprint, { list = { [1] = "a", extra = "metadata" } })
         LoadedSettingsRepair:Repair(blueprint, { list = { unexpected = "metadata" } })
@@ -269,23 +290,38 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     D.test("cross-branch list and section names load and save independently", function(ctx)
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprint = Blueprint:New({
-            ModUUID = modUUID, SchemaVersion = 1,
+            ModUUID = modUUID,
+            SchemaVersion = 1,
             Tabs = {
-                { TabId = "A", TabName = "A", Settings = {
-                    { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } }
-                } },
-                { TabId = "list", TabName = "List", Settings = {
-                    { Id = "enabled", Type = "checkbox", Default = true }
-                } },
+                {
+                    TabId = "A",
+                    TabName = "A",
+                    Settings = {
+                        { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } },
+                    },
+                },
+                {
+                    TabId = "list",
+                    TabName = "List",
+                    Settings = {
+                        { Id = "enabled", Type = "checkbox", Default = true },
+                    },
+                },
             },
         })
         local list = { enabled = true, elements = { { name = "kept", enabled = false } } }
         local values = LoadedSettingsRepair:Repair(blueprint, { A = { list = list }, list = { enabled = false } })
-        local config = setmetatable({ mods = { [modUUID] = { blueprint = blueprint, settingsValues = values } } },
-            { __index = ModConfig })
+        local config = setmetatable(
+            { mods = { [modUUID] = { blueprint = blueprint, settingsValues = values } } },
+            { __index = ModConfig }
+        )
         local saved
-        ctx.stub(config, "GetSettingsFilePath", function() return "mock/settings.json" end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, _, data) saved = data end)
+        ctx.stub(config, "GetSettingsFilePath", function()
+            return "mock/settings.json"
+        end)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_, _, data)
+            saved = data
+        end)
         ---@cast config ModConfig
         config:SaveSettingsForMod(modUUID)
         D.expect(saved.A.list).toEqual(list)
@@ -294,15 +330,24 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("removed list does not overwrite a setting that shares a child key", function()
         local blueprint = Blueprint:New({
-            ModUUID = TestConstants.ModuleUUIDs[1], SchemaVersion = 1,
-            Tabs = { { TabId = "T", TabName = "T", Settings = {
-                { Id = "enabled", Type = "checkbox", Default = true },
-            } } }
+            ModUUID = TestConstants.ModuleUUIDs[1],
+            SchemaVersion = 1,
+            Tabs = {
+                {
+                    TabId = "T",
+                    TabName = "T",
+                    Settings = {
+                        { Id = "enabled", Type = "checkbox", Default = true },
+                    },
+                },
+            },
         })
-        local result = LoadedSettingsRepair:Repair(blueprint, { T = {
-            enabled = false, gone = { enabled = true, elements = { { name = "a", enabled = true } } },
-        } })
+        local result = LoadedSettingsRepair:Repair(blueprint, {
+            T = {
+                enabled = false,
+                gone = { enabled = true, elements = { { name = "a", enabled = true } } },
+            },
+        })
         D.expect(result).toEqual({ enabled = false })
     end)
-
 end)

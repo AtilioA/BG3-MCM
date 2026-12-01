@@ -13,7 +13,7 @@ SDLKeys.Modifiers = {
     "Num",
     "Caps",
     "Mode",
-    "Scroll"
+    "Scroll",
 }
 
 SDLKeys.ScanCodes = {
@@ -142,7 +142,7 @@ SDLKeys.ScanCodes = {
     "RCTRL",
     "RSHIFT",
     "RALT",
-    "RGUI"
+    "RGUI",
 }
 
 SDLKeys.MouseButtons = {

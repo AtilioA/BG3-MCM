@@ -1,3 +1,3 @@
 RequireFiles("Client/Helpers/VisibilityManager/", {
-    "VisibilityManager"
+    "VisibilityManager",
 })

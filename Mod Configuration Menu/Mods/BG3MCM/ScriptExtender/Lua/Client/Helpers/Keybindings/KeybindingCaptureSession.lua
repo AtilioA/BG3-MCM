@@ -59,7 +59,7 @@ end
 local function claimRelease(device, input)
     releaseClaims[device] = {
         Input = input,
-        Expires = Ext.Timer.MonotonicTime() + RELEASE_CLAIM_TIMEOUT_MS
+        Expires = Ext.Timer.MonotonicTime() + RELEASE_CLAIM_TIMEOUT_MS,
     }
 end
 
@@ -78,7 +78,7 @@ function KeybindingCaptureSession.Start(options)
         Window = MCM_WINDOW,
         PreviousNoMouseInputs = MCM_WINDOW and MCM_WINDOW.NoMouseInputs == true or false,
         OnComplete = options.OnComplete,
-        OnModifiersChanged = options.OnModifiersChanged
+        OnModifiersChanged = options.OnModifiersChanged,
     }, KeybindingCaptureSession)
     activeSession = session
 
@@ -180,9 +180,7 @@ end
 ---Notifies the owner that held modifiers changed while listening.
 function KeybindingCaptureSession:NotifyModifiersChanged()
     if self.State ~= CaptureState.Listening then return end
-    if self.OnModifiersChanged then
-        self.OnModifiersChanged(InputCallbackManager.GetHeldModifiers())
-    end
+    if self.OnModifiersChanged then self.OnModifiersChanged(InputCallbackManager.GetHeldModifiers()) end
 end
 
 ---Handles keyboard capture and records one binding or cancellation outcome.
@@ -197,9 +195,7 @@ function KeybindingCaptureSession:HandleKeyInput(e)
     end
 
     if KeybindingManager:IsActiveModifier(key) then
-        if (e.Event == "KeyDown" or e.Event == "KeyUp") and not e.Repeat then
-            self:NotifyModifiersChanged()
-        end
+        if (e.Event == "KeyDown" or e.Event == "KeyUp") and not e.Repeat then self:NotifyModifiersChanged() end
         return
     end
 
@@ -211,8 +207,7 @@ function KeybindingCaptureSession:HandleKeyInput(e)
         return
     end
 
-    local binding = key == "BACKSPACE"
-        and { Key = "", ModifierKeys = {} }
+    local binding = key == "BACKSPACE" and { Key = "", ModifierKeys = {} }
         or { Key = key, ModifierKeys = InputCallbackManager.GetHeldModifiers() }
     self:AwaitRelease("Keyboard", key, { kind = "binding", binding = binding, reason = Reason.Selected })
 end
@@ -239,7 +234,7 @@ function KeybindingCaptureSession:HandleMouseInput(e)
     self:AwaitRelease("Mouse", e.Button, {
         kind = "binding",
         binding = { Button = e.Button, ModifierKeys = InputCallbackManager.GetHeldModifiers() },
-        reason = Reason.Selected
+        reason = Reason.Selected,
     })
 end
 

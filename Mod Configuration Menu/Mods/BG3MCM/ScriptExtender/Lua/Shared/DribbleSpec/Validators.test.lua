@@ -29,7 +29,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         local setting = BlueprintSetting:New({
             Id = "test-int",
             Type = "int",
-            Default = 42
+            Default = 42,
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, 42)).toBe(true)
@@ -65,7 +65,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Id = "test-float-epsilon",
             Type = "float",
             Default = 0.5,
-            Options = { Min = 0, Max = 1 }
+            Options = { Min = 0, Max = 1 },
         })
         local eps = FloatUtils.EPSILON
 
@@ -132,8 +132,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "enum",
             Default = "option-1",
             Options = {
-                Choices = { "option-1", "option-2", "option-3" }
-            }
+                Choices = { "option-1", "option-2", "option-3" },
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, "option-1")).toBe(true)
@@ -148,8 +148,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "enum",
             Default = "runtime-default",
             Options = {
-                Choices = {}
-            }
+                Choices = {},
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, "runtime-value")).toBe(true)
@@ -163,8 +163,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Default = "No change",
             Options = {
                 Dynamic = true,
-                Choices = { "No change" }
-            }
+                Choices = { "No change" },
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, "Karlach AEE")).toBe(true)
@@ -177,8 +177,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "radio",
             Default = "option-1",
             Options = {
-                Choices = { "option-1", "option-2", "option-3" }
-            }
+                Choices = { "option-1", "option-2", "option-3" },
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, "option-1")).toBe(true)
@@ -193,8 +193,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Default = 50,
             Options = {
                 Min = 0,
-                Max = 100
-            }
+                Max = 100,
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, 0)).toBe(true)
@@ -214,8 +214,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Default = 3.14,
             Options = {
                 Min = 0,
-                Max = 10
-            }
+                Max = 10,
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, 3.14)).toBe(true)
@@ -232,8 +232,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Default = 50,
             Options = {
                 Min = 0,
-                Max = 100
-            }
+                Max = 100,
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, 0)).toBe(true)
@@ -251,8 +251,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Default = 3.14,
             Options = {
                 Min = 0,
-                Max = 10
-            }
+                Max = 10,
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, 3.14)).toBe(true)
@@ -266,7 +266,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         local setting = BlueprintSetting:New({
             Id = "color-picker",
             Type = "color_picker",
-            Default = { 1, 0, 0, 1 }
+            Default = { 1, 0, 0, 1 },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
@@ -289,7 +289,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         local setting = BlueprintSetting:New({
             Id = "color-edit",
             Type = "color_edit",
-            Default = { 1, 0, 0, 1 }
+            Default = { 1, 0, 0, 1 },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
@@ -326,39 +326,39 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Keyboard = { Key = "INSERT", ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "INSERT", ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "A", ModifierKeys = { "LCTRL", "LSHIFT" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "P", ModifierKeys = { "LCtrl", "LShift" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "", ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "NOTAKEY", ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
 
         -- Scan codes are uppercase only
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "insert", ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
     end)
 
@@ -368,8 +368,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Keyboard = { Key = "INSERT", ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         local validModifierVariants = {
@@ -388,13 +388,13 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         for _, modifier in ipairs(validModifierVariants) do
             D.expect(KeybindingV2Validator.Validate(setting, {
                 Keyboard = { Key = "P", ModifierKeys = { modifier } },
-                Enabled = true
+                Enabled = true,
             })).toBe(true)
         end
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "P", ModifierKeys = { "lctrl", "LShift" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
     end)
 
@@ -404,8 +404,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Mouse = { Button = 3, ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         local validModifierVariants = {
@@ -424,7 +424,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         for _, modifier in ipairs(validModifierVariants) do
             D.expect(KeybindingV2Validator.Validate(setting, {
                 Mouse = { Button = 3, ModifierKeys = { modifier } },
-                Enabled = true
+                Enabled = true,
             })).toBe(true)
         end
     end)
@@ -435,19 +435,19 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Keyboard = { Key = "INSERT", ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "P", ModifierKeys = { "LCTRL_BAD" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
 
         -- Presence on a supported modifier
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "P", ModifierKeys = { "LCTRL" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
     end)
 
@@ -457,8 +457,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Keyboard = { Key = "INSERT", ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         local invalidModifierVariants = {
@@ -478,12 +478,12 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         for _, modifier in ipairs(invalidModifierVariants) do
             D.expect(KeybindingV2Validator.Validate(setting, {
                 Keyboard = { Key = "P", ModifierKeys = { modifier } },
-                Enabled = true
+                Enabled = true,
             })).toBe(false)
 
             D.expect(KeybindingV2Validator.Validate(setting, {
                 Mouse = { Button = 3, ModifierKeys = { modifier } },
-                Enabled = true
+                Enabled = true,
             })).toBe(false)
         end
     end)
@@ -494,46 +494,46 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Mouse = { Button = 1, ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 1, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 3, ModifierKeys = { "LCTRL" } },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 10, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         -- Button 0 means unassigned, which is a legal stored value
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 0, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 11, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             -- Pass a string mouse button.
             ---@diagnostic disable-next-line: assign-type-mismatch
             Mouse = { Button = "3", ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Mouse = { Button = 1.5, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
     end)
 
@@ -579,30 +579,30 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "keybinding_v2",
             Default = {
                 Keyboard = { Key = "INSERT", ModifierKeys = {} },
-                Enabled = true
-            }
+                Enabled = true,
+            },
         })
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "INSERT", ModifierKeys = {} },
             Mouse = { Button = 1, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "", ModifierKeys = {} },
             Mouse = { Button = 1, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
             Keyboard = { Key = "A", ModifierKeys = {} },
             Mouse = { Button = 0, ModifierKeys = {} },
-            Enabled = true
+            Enabled = true,
         })).toBe(true)
 
         D.expect(KeybindingV2Validator.Validate(setting, {
-            Enabled = true
+            Enabled = true,
         })).toBe(false)
     end)
 
@@ -612,8 +612,8 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             Type = "list_v2",
             Default = {
                 enabled = true,
-                elements = {}
-            }
+                elements = {},
+            },
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, {
@@ -621,14 +621,14 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             elements = {
                 {
                     name = "A",
-                    enabled = true
-                }
-            }
+                    enabled = true,
+                },
+            },
         })).toBe(true)
 
         D.expect(DataPreprocessing:ValidateSetting(setting, {
             enabled = "yes",
-            elements = {}
+            elements = {},
         })).toBe(false)
 
         D.expect(DataPreprocessing:ValidateSetting(setting, {
@@ -636,13 +636,13 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             elements = {
                 {
                     name = "",
-                    enabled = true
-                }
-            }
+                    enabled = true,
+                },
+            },
         })).toBe(false)
 
         D.expect(DataPreprocessing:ValidateSetting(setting, {
-            enabled = true
+            enabled = true,
         })).toBe(false)
     end)
 
@@ -658,16 +658,18 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         D.expect(ListV2Validator.Validate(nil, { enabled = true, elements = { 5 } })).toBe(false)
         -- Exercise invalid input without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
-        D.expect(ListV2Validator.Validate(nil, { enabled = true, elements = { { name = "A", enabled = "yes" } } })).toBe(false)
+        D.expect(ListV2Validator.Validate(nil, { enabled = true, elements = { { name = "A", enabled = "yes" } } }))
+            .toBe(false)
         -- Exercise invalid input without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
-        D.expect(ListV2Validator.Validate(nil, { enabled = true, elements = { { name = 5, enabled = true } } })).toBe(false)
+        D.expect(ListV2Validator.Validate(nil, { enabled = true, elements = { { name = 5, enabled = true } } }))
+            .toBe(false)
     end)
 
     D.test("TestValidateEventButtonSetting", function(ctx)
         local setting = BlueprintSetting:New({
             Id = "test-event-button-setting",
-            Type = "event_button"
+            Type = "event_button",
         })
 
         D.expect(DataPreprocessing:ValidateSetting(setting, nil)).toBe(true)

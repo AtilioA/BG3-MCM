@@ -52,7 +52,11 @@ function SettingsFile:Load()
         if ok and type(parsed) == "table" then
             self.Data = parsed
         else
-            MCMWarn(0, "JsonAdapter: Failed to parse JSON for: %s. MCM keeps the file unchanged and does not save values to it. Repair or delete the file, then reload.", self.FilePath)
+            MCMWarn(
+                0,
+                "JsonAdapter: Failed to parse JSON for: %s. MCM keeps the file unchanged and does not save values to it. Repair or delete the file, then reload.",
+                self.FilePath
+            )
             self.Unreadable = true
         end
     end
@@ -113,9 +117,7 @@ JsonStorageManager.DEFAULTS = {
 ---@return SettingsFile
 function JsonStorageManager:_getFileHandler(uuid, fileName)
     self._cache[uuid] = self._cache[uuid] or {}
-    if not self._cache[uuid][fileName] then
-        self._cache[uuid][fileName] = SettingsFile:new(uuid, fileName)
-    end
+    if not self._cache[uuid][fileName] then self._cache[uuid][fileName] = SettingsFile:new(uuid, fileName) end
     return self._cache[uuid][fileName]
 end
 
@@ -144,8 +146,13 @@ function JsonStorageManager:EnsureRegistered(key, moduleUUID, storageConfig)
         valid, reason = false, "must be a string"
     end
     if not valid then
-        local message = string.format("JsonAdapter: rejected '%s' (module %s): fileName '%s' is invalid: %s", key,
-            moduleUUID, tostring(fileName), reason)
+        local message = string.format(
+            "JsonAdapter: rejected '%s' (module %s): fileName '%s' is invalid: %s",
+            key,
+            moduleUUID,
+            tostring(fileName),
+            reason
+        )
         MCMWarn(0, "%s", message)
         return false, message
     end
@@ -153,8 +160,13 @@ function JsonStorageManager:EnsureRegistered(key, moduleUUID, storageConfig)
     self._fileNames[moduleUUID] = self._fileNames[moduleUUID] or {}
     local registeredFileName = self._fileNames[moduleUUID][key]
     if registeredFileName and registeredFileName ~= fileName then
-        local message = string.format("JsonAdapter: '%s' (module %s) is already registered in '%s'; ignoring fileName '%s'",
-            key, moduleUUID, registeredFileName, fileName)
+        local message = string.format(
+            "JsonAdapter: '%s' (module %s) is already registered in '%s'; ignoring fileName '%s'",
+            key,
+            moduleUUID,
+            registeredFileName,
+            fileName
+        )
         MCMWarn(0, "%s", message)
         return false, message
     end
@@ -179,9 +191,7 @@ end
 ---@return StorageValue
 function JsonStorageManager:GetValue(key, moduleUUID, storageConfig)
     local cached = StorageSyncService:GetCachedValue("json", moduleUUID, key)
-    if cached ~= nil then
-        return cached
-    end
+    if cached ~= nil then return cached end
 
     local handler = self:_getFileHandler(moduleUUID, self:_resolveFileName(moduleUUID, key))
     return handler:Get(key)
@@ -195,9 +205,7 @@ end
 ---@return boolean saved False when the variable's file is unreadable or the write fails
 function JsonStorageManager:SetValue(key, value, moduleUUID, storageConfig)
     local handler = self:_getFileHandler(moduleUUID, self:_resolveFileName(moduleUUID, key))
-    if not handler:Set(key, value) then
-        return false
-    end
+    if not handler:Set(key, value) then return false end
 
     StorageSyncService:OnLocalSet("json", moduleUUID, key, value, self:ResolveConfig(storageConfig))
     return true
@@ -213,9 +221,7 @@ function JsonStorageManager:GetAllValues()
             -- Every caller of _getFileHandler loads the file before GetAllValues can see the handler.
             for key, value in pairs(handler.Data) do
                 -- Skip stale keys left in a file the variable is not registered to.
-                if self:_resolveFileName(moduleUUID, key) == fileName then
-                    result[moduleUUID][key] = value
-                end
+                if self:_resolveFileName(moduleUUID, key) == fileName then result[moduleUUID][key] = value end
             end
         end
     end

@@ -1,4 +1,3 @@
-RequireFiles("Client/Helpers/EventButtons/",
-  {
+RequireFiles("Client/Helpers/EventButtons/", {
     "EventButtonRegistry",
-  })
+})

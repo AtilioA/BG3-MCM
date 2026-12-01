@@ -11,39 +11,56 @@ netEventsRegistry:register("MCM_Relay_To_Clients", NetCommand:new(EHandlers.OnRe
 netEventsRegistry:register("MCM_Emit_On_Server", NetCommand:new(EHandlers.OnEmitOnServer))
 netEventsRegistry:register("MCM_Ensure_ModVar_Registered", NetCommand:new(EHandlers.OnEnsureModVarRegistered))
 netEventsRegistry:register("MCM_Client_Set_Store_Value", NetCommand:new(EHandlers.OnClientSetStoreValue))
-netEventsRegistry:register("MCM_Client_Request_Store_Bootstrap", NetCommand:new(EHandlers.OnClientRequestStoreBootstrap))
+netEventsRegistry:register(
+    "MCM_Client_Request_Store_Bootstrap",
+    NetCommand:new(EHandlers.OnClientRequestStoreBootstrap)
+)
 
 --- Net message handlers for when the (IMGUI) client opens or closes the MCM window
 modEventRegistry:register(EventChannels.MCM_WINDOW_OPENED, EHandlers.OnUserOpenedWindow)
 modEventRegistry:register(EventChannels.MCM_WINDOW_CLOSED, EHandlers.OnUserClosedWindow)
 
 --- Net message handler for when the user spams the MCM button (the window is probably not open)
-netEventsRegistry:register("MCM_Client_Show_Troubleshooting_Notification",
-    NetCommand:new(EHandlers.OnUserSpamMCMButton))
+netEventsRegistry:register(
+    "MCM_Client_Show_Troubleshooting_Notification",
+    NetCommand:new(EHandlers.OnUserSpamMCMButton)
+)
 
 --- Authorized NetCommand interface (inherits from NetCommand, check if user can edit settings etc)
 --- Net message handler for when the (IMGUI) client requests a setting to be set
-netEventsRegistry:register("MCM_Client_Request_Set_Setting_Value",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetSettingValue))
-netEventsRegistry:register("MCM_Client_Request_Reset_Setting_Value",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestResetSettingValue))
-netEventsRegistry:register("MCM_Client_Request_Set_Enum_Choices",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetEnumChoices))
+netEventsRegistry:register(
+    "MCM_Client_Request_Set_Setting_Value",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetSettingValue)
+)
+netEventsRegistry:register(
+    "MCM_Client_Request_Reset_Setting_Value",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestResetSettingValue)
+)
+netEventsRegistry:register(
+    "MCM_Client_Request_Set_Enum_Choices",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetEnumChoices)
+)
 
 --- Net message handler for when the (IMGUI) client requests profiles data
 -- registry:register("MCM_Client_Request_Profiles", AuthorizedCommand:new(EHandlers.OnClientRequestProfiles))
 
 --- Net message handler for when the (IMGUI) client requests a profile to be set
-netEventsRegistry:register("MCM_Client_Request_Set_Profile",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetProfile))
+netEventsRegistry:register(
+    "MCM_Client_Request_Set_Profile",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestSetProfile)
+)
 
 --- Net message handler for when the (IMGUI) client requests a profile to be created
-netEventsRegistry:register("MCM_Client_Request_Create_Profile",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestCreateProfile))
+netEventsRegistry:register(
+    "MCM_Client_Request_Create_Profile",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestCreateProfile)
+)
 
 --- Net message handler for when the (IMGUI) client requests a profile to be deleted
-netEventsRegistry:register("MCM_Client_Request_Delete_Profile",
-    AuthorizedNetCommand:new(EHandlers.OnClientRequestDeleteProfile))
+netEventsRegistry:register(
+    "MCM_Client_Request_Delete_Profile",
+    AuthorizedNetCommand:new(EHandlers.OnClientRequestDeleteProfile)
+)
 
 -- Wire up NetChannel request handlers using the registry
 -- This replaces the old Ext.RegisterNetListener pattern
@@ -86,9 +103,7 @@ local function wireRequestHandlers()
                     return message
                 end)
 
-                if not ok then
-                    return { success = false, error = tostring(result) }
-                end
+                if not ok then return { success = false, error = tostring(result) } end
 
                 -- Ensure response has standard structure
                 if type(result) == "table" and result.success ~= nil then
@@ -132,9 +147,7 @@ function SubscribedEvents.SubscribeToEvents()
     end)
 
     MCMAPI.ConfigsLoaded:Subscribe(function(ConfigsLoaded)
-        if not ConfigsLoaded then
-            return
-        end
+        if not ConfigsLoaded then return end
         MCMPrinter:UpdateLogLevels()
     end)
 

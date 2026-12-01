@@ -47,19 +47,17 @@ end
 ---@param usage unknown
 ---@return boolean
 local function validUsage(usage)
-    if type(usage) ~= "table" then
-        return false
-    end
-    if usage.Sequence ~= nil and not validCounter(usage.Sequence) then
-        return false
-    end
-    if usage.Mods ~= nil and type(usage.Mods) ~= "table" then
-        return false
-    end
+    if type(usage) ~= "table" then return false end
+    if usage.Sequence ~= nil and not validCounter(usage.Sequence) then return false end
+    if usage.Mods ~= nil and type(usage.Mods) ~= "table" then return false end
     for id, record in pairs(usage.Mods or {}) do
-        if type(id) ~= "string" or type(record) ~= "table"
-            or not validCounter(record.Count) or not validCounter(record.Last)
-            or record.Last > (usage.Sequence or 0) then
+        if
+            type(id) ~= "string"
+            or type(record) ~= "table"
+            or not validCounter(record.Count)
+            or not validCounter(record.Last)
+            or record.Last > (usage.Sequence or 0)
+        then
             return false
         end
     end
@@ -70,13 +68,9 @@ end
 ---@param folders unknown
 ---@return boolean
 local function validCollapsedFolders(folders)
-    if type(folders) ~= "table" then
-        return false
-    end
+    if type(folders) ~= "table" then return false end
     for id, open in pairs(folders) do
-        if type(id) ~= "string" or open ~= true then
-            return false
-        end
+        if type(id) ~= "string" or open ~= true then return false end
     end
     return true
 end
@@ -85,12 +79,8 @@ end
 ---@param saved unknown
 ---@return boolean
 local function validPreferences(saved)
-    if saved == nil then
-        return true
-    end
-    if type(saved) ~= "table" then
-        return false
-    end
+    if saved == nil then return true end
+    if type(saved) ~= "table" then return false end
     return (saved.SortMode == nil or SORT_MODES[saved.SortMode] == true)
         and (saved.FoldersFirst == nil or type(saved.FoldersFirst) == "boolean")
         and (saved.Usage == nil or validUsage(saved.Usage))
@@ -135,8 +125,11 @@ function ModListPreferences:read()
     end
     if not self.warnedInvalid then
         self.warnedInvalid = true
-        MCMWarn(0, "ModListPreferences: %s has invalid values. MCM keeps the file unchanged and refuses changes. Repair or delete the file, then reload.",
-            VAR_OPTIONS.storageConfig.fileName)
+        MCMWarn(
+            0,
+            "ModListPreferences: %s has invalid values. MCM keeps the file unchanged and refuses changes. Repair or delete the file, then reload.",
+            VAR_OPTIONS.storageConfig.fileName
+        )
     end
     return {}
 end
@@ -147,9 +140,7 @@ end
 ---@return boolean saved False when the document is invalid or Store refuses the write
 function ModListPreferences:change(change)
     local saved = self.store.Get(VAR_NAME)
-    if not validPreferences(saved) then
-        return false
-    end
+    if not validPreferences(saved) then return false end
     local copy = table.deepcopy(saved or {})
     ---@cast copy SavedModListPreferences
     change(copy)
@@ -183,22 +174,24 @@ end
 ---@return boolean saved
 function ModListPreferences:changeView(change)
     local saved = self:change(change)
-    if saved then
-        self.frozenUsage = nil
-    end
+    if saved then self.frozenUsage = nil end
     return saved
 end
 
 ---@param mode ModListSortMode
 ---@return boolean saved
 function ModListPreferences:SetSortMode(mode)
-    return self:changeView(function(preferences) preferences.SortMode = mode end)
+    return self:changeView(function(preferences)
+        preferences.SortMode = mode
+    end)
 end
 
 ---@param enabled boolean
 ---@return boolean saved
 function ModListPreferences:SetFoldersFirst(enabled)
-    return self:changeView(function(preferences) preferences.FoldersFirst = enabled end)
+    return self:changeView(function(preferences)
+        preferences.FoldersFirst = enabled
+    end)
 end
 
 --- Save what a reorder changes in the view, in one write.
@@ -206,9 +199,7 @@ end
 ---@param clearFoldersFirst boolean
 ---@return boolean saved
 function ModListPreferences:ApplyReorder(switchToManual, clearFoldersFirst)
-    if not switchToManual and not clearFoldersFirst then
-        return true
-    end
+    if not switchToManual and not clearFoldersFirst then return true end
     return self:changeView(function(preferences)
         if switchToManual then preferences.SortMode = "manual" end
         if clearFoldersFirst then preferences.FoldersFirst = false end
@@ -218,7 +209,9 @@ end
 --- Remove only usage; the mode, grouping and layout stay.
 ---@return boolean saved
 function ModListPreferences:ClearUsage()
-    return self:changeView(function(preferences) preferences.Usage = nil end)
+    return self:changeView(function(preferences)
+        preferences.Usage = nil
+    end)
 end
 
 --- Folders open unless the player closed them, so new and author-suggested folders start open.
@@ -228,15 +221,12 @@ function ModListPreferences:IsFolderExpanded(folderId)
     return (self:read().CollapsedFolders or {})[folderId] ~= true
 end
 
-
 --- Save whether a folder is open; an unchanged state writes nothing.
 ---@param folderId string
 ---@param expanded boolean
 ---@return boolean saved
 function ModListPreferences:SetFolderExpanded(folderId, expanded)
-    if self:IsFolderExpanded(folderId) == expanded then
-        return true
-    end
+    if self:IsFolderExpanded(folderId) == expanded then return true end
     return self:change(function(preferences)
         preferences.CollapsedFolders = preferences.CollapsedFolders or {}
         preferences.CollapsedFolders[folderId] = (not expanded) or nil
@@ -266,8 +256,7 @@ function ModListPreferences:RefreshRanks()
     local preferences = self:read()
     local mode = preferences.SortMode
     local sequence = (preferences.Usage or {}).Sequence or 0
-    local changed = (mode == "recent" or mode == "frequent")
-        and sequence ~= ((self.frozenUsage or {}).Sequence or 0)
+    local changed = (mode == "recent" or mode == "frequent") and sequence ~= ((self.frozenUsage or {}).Sequence or 0)
     self.frozenUsage = nil
     return changed
 end

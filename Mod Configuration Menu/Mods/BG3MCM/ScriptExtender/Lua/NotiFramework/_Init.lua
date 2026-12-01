@@ -24,5 +24,5 @@ RequireFiles("NotiFramework/", {
     "NotificationPreferences",
     "NotificationStyles",
     "NotificationOptions",
-    "NotificationManager"
+    "NotificationManager",
 })
