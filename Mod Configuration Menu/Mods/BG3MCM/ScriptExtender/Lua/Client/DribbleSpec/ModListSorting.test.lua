@@ -919,8 +919,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         ---@type function
         local confirm
         local dialog = { SetOkLabel = function() end, SetCancelLabel = function() end, Show = function() end }
-        ctx.stub(DialogService, "Confirm", function(_, _, _, _, _, _, onOk)
-            confirm = onOk
+        ctx.stub(DialogService, "Confirm", function(_, options)
+            ---@cast options DialogConfirmOptions
+            confirm = options.onOk
             return dialog
         end)
         settings:ConfirmClearUsage()

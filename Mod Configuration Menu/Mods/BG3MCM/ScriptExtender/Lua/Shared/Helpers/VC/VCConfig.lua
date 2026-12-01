@@ -134,19 +134,19 @@ function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
     local updated = false
     for key, newValue in pairs(defaultConfig) do
         local oldValue = existingConfig[key]
-        if type(oldValue) ~= type(newValue) then
-            updated = true
-            if type(newValue) == "table" then
-                existingConfig[key] = { enabled = oldValue }
-                for subKey, subValue in pairs(newValue) do
-                    if existingConfig[key][subKey] == nil then existingConfig[key][subKey] = subValue end
-                end
-                VCPrint(0, "Updated config structure for: " .. tostring(key) .. " (" .. self.configFilePath .. ")")
-            else
-                existingConfig[key] = newValue
-                VCPrint(0, "Updated config value for: " .. tostring(key) .. " (" .. self.configFilePath .. ")")
+        if type(oldValue) == type(newValue) then goto continue end
+        updated = true
+        if type(newValue) == "table" then
+            existingConfig[key] = { enabled = oldValue }
+            for subKey, subValue in pairs(newValue) do
+                if existingConfig[key][subKey] == nil then existingConfig[key][subKey] = subValue end
             end
+            VCPrint(0, "Updated config structure for: " .. tostring(key) .. " (" .. self.configFilePath .. ")")
+        else
+            existingConfig[key] = newValue
+            VCPrint(0, "Updated config value for: " .. tostring(key) .. " (" .. self.configFilePath .. ")")
         end
+        ::continue::
     end
     return updated
 end

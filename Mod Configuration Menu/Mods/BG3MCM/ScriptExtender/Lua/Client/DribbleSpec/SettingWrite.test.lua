@@ -71,6 +71,7 @@ D.describe("setting write outcome", { tags = { "settings", "client", "unit" } },
         ---@type ForwardedSettingWrite|nil
         local forwarded = nil
         local uiCallback = function() end
+        -- bg3-lint: allow BG3-TOO-MANY-PARAMS -- stub matches MCMProxy:SetSettingValue method signature with explicit self
         ctx.stub(MCMProxy, "SetSettingValue", function(_, settingId, value, modUUID, setUIValue, shouldEmitEvent)
             forwarded = {
                 settingId = settingId,

@@ -197,19 +197,19 @@ function MCMRendering:EnsureWindowFocused()
         return
     end
 
-    NotificationManager:CreateIMGUINotification(
-        "mcm_gamepad_onboarding",
-        "info",
-        VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("h0309afa0d6ad410380557d1d911b61f4dg98")),
-        VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("hfd59a213843e4116a1d716a2a8840cd408dc")),
-        {
+    NotificationManager:CreateIMGUINotification({
+        id = "mcm_gamepad_onboarding",
+        severity = "info",
+        title = VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("h0309afa0d6ad410380557d1d911b61f4dg98")),
+        message = VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("hfd59a213843e4116a1d716a2a8840cd408dc")),
+        options = {
             displayOnceOnly = true,
             -- dontShowAgainButtonCountdownInSec = 5,
             dontShowAgainButton = false,
             duration = 20,
         },
-        ModuleUUID
-    )
+        modUUID = ModuleUUID,
+    })
     MCM_WINDOW:SetFocus()
 end
 

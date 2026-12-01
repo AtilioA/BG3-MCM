@@ -149,20 +149,20 @@ end
 --- Ask before clearing, using MCM's stacked confirmation dialog.
 function ModListSettings:ConfirmClearUsage()
     self:showFeedback(nil)
-    local dialog = DialogService:Confirm(
-        ModuleUUID,
-        "MCM_ClearModListUsage",
-        self.group,
-        Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717"),
-        Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a08b2c3"),
-        function()
+    local dialog = DialogService:Confirm({
+        modUUID = ModuleUUID,
+        key = "MCM_ClearModListUsage",
+        parentGroup = self.group,
+        title = Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717"),
+        message = Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a08b2c3"),
+        onOk = function()
             self:finishChange(
                 self.preferences:ClearUsage(),
                 Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a09b2c3")
             )
         end,
-        function() end
-    )
+        onCancel = function() end,
+    })
     dialog:SetOkLabel(Ext.Loca.GetTranslatedString("hf03356ba46684764b32d26ff28d3e709af5a"))
     dialog:SetCancelLabel(Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4"))
     dialog:Show(self.group)

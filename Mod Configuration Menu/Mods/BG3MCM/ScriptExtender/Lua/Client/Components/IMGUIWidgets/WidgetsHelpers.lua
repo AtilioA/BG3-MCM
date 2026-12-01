@@ -1,25 +1,26 @@
 WidgetHelpers = {}
 
+---@class SliderStepButtonOptions
+---@field settingId string The setting ID for unique ID context
+---@field increment number The increment value (positive for next, negative for previous)
+---@field tooltip string|nil The tooltip text
+---@field min number The minimum value for clamping
+---@field max number The maximum value for clamping
+---@field getCurrentValueCallback fun(): number Function to call to get the current widget value
+---@field setMCMValueCallback fun(value: number) Function to call to set the MCM setting value
+
 --- Create an increment/decrement button for slider widgets
 ---@param group ExtuiTreeParent The Widget group to add the button to
----@param settingId string The setting ID for unique ID context
----@param increment number The increment value (positive for next, negative for previous)
----@param tooltip string The tooltip text
----@param min number The minimum value for clamping
----@param max number The maximum value for clamping
----@param getCurrentValueCallback fun(): number Function to call to get the current widget value
----@param setMCMValueCallback fun(value: number) Function to call to set the MCM setting value
+---@param options SliderStepButtonOptions
 ---@return ExtuiButton|ExtuiImageButton The created button
-function WidgetHelpers.CreateSliderStepButton(
-    group,
-    settingId,
-    increment,
-    tooltip,
-    min,
-    max,
-    getCurrentValueCallback,
-    setMCMValueCallback
-)
+function WidgetHelpers.CreateSliderStepButton(group, options)
+    local settingId = options.settingId
+    local increment = options.increment
+    local tooltip = options.tooltip
+    local min = options.min
+    local max = options.max
+    local getCurrentValueCallback = options.getCurrentValueCallback
+    local setMCMValueCallback = options.setMCMValueCallback
     ---@type string|nil
     local label
     ---@type string|nil

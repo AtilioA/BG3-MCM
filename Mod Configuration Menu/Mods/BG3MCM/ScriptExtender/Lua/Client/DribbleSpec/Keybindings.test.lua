@@ -220,6 +220,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
     D.test("sends complete replacement values to the setting-write boundary", function(ctx)
         RegisterActions({ MouseAction("replace-device", { Button = 8, ModifierKeys = { "LCTRL" } }) })
         local writes = {}
+        -- bg3-lint: allow BG3-TOO-MANY-PARAMS -- stub matches MCMProxy:SetSettingValue method signature with explicit self
         ctx.stub(MCMProxy, "SetSettingValue", function(_, settingId, value, modUUID, setUIValue, shouldEmitEvent)
             table.insert(writes, {
                 settingId = settingId,
@@ -794,6 +795,7 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
         local writes = {}
         local button = { Label = "Assign", Disabled = false }
         ---@cast button ExtuiButton
+        -- bg3-lint: allow BG3-TOO-MANY-PARAMS -- stub matches MCMProxy:SetSettingValue method signature with explicit self
         ctx.stub(MCMProxy, "SetSettingValue", function(_, settingId, value, modUUID, setUIValue, shouldEmitEvent)
             table.insert(writes, {
                 settingId = settingId,

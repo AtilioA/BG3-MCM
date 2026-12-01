@@ -276,6 +276,20 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
     -- group:AddSeparator()
 end
 
+---@param action NativeKeybindingCategoryAction
+---@param searchText string
+---@return boolean
+local function actionMatchesSearch(action, searchText)
+    local nameUp = (action.ActionName or ""):upper()
+    local idUp = (action.ActionId or ""):upper()
+    if VCString:FuzzyMatch(nameUp, searchText) or VCString:FuzzyMatch(idUp, searchText) then return true end
+    if not action.Bindings then return false end
+    for _, b in ipairs(action.Bindings) do
+        if VCString:FuzzyMatch(tostring(b.InputId):upper(), searchText) then return true end
+    end
+    return false
+end
+
 --- filters native categories based on search text
 ---@param categories NativeKeybindingCategory[]
 ---@return NativeKeybindingCategory[]
@@ -290,17 +304,7 @@ function NativeKeybindingIMGUIWidget:FilterCategories(categories)
         else
             local filteredActions = {}
             for _, action in ipairs(category.Actions) do
-                local nameUp = (action.ActionName or ""):upper()
-                local idUp = (action.ActionId or ""):upper()
-                local matchesName = VCString:FuzzyMatch(nameUp, searchText)
-                local matchesId = VCString:FuzzyMatch(idUp, searchText)
-                local matchesBinding = false
-                if action.Bindings then
-                    for _, b in ipairs(action.Bindings) do
-                        matchesBinding = matchesBinding or VCString:FuzzyMatch(tostring(b.InputId):upper(), searchText)
-                    end
-                end
-                if matchesName or matchesId or matchesBinding then table.insert(filteredActions, action) end
+                if actionMatchesSearch(action, searchText) then table.insert(filteredActions, action) end
             end
             if #filteredActions > 0 then
                 table.insert(filtered, { CategoryName = category.CategoryName, Actions = filteredActions })

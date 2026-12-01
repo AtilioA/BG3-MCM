@@ -387,14 +387,14 @@ end
 function KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
     if not conflictTitle or conflictTitle == "" or not conflictStr or conflictStr == "" then return end
 
-    NotificationManager:CreateIMGUINotification(
-        "Keybinding_Conflict" .. Ext.Math.Random(),
-        "warning",
-        conflictTitle,
-        conflictStr,
-        { duration = 10, dontShowAgainButton = false },
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = "Keybinding_Conflict" .. Ext.Math.Random(),
+        severity = "warning",
+        title = conflictTitle,
+        message = conflictStr,
+        options = { duration = 10, dontShowAgainButton = false },
+        modUUID = ModuleUUID,
+    })
 end
 
 --- Determines if an action should be prevented based on the triggered bindings
@@ -458,31 +458,39 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
     dispatchCallbacks(e, triggered, e.Event)
 end
 
+---@param button integer
+---@param heldModifiers string[]
+---@return KeybindingRegistryEntry[]
+local function collectMatchingMouseBindings(button, heldModifiers)
+    local matched = {}
+    local inputBinding = { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(heldModifiers) }
+    for _modUUID, actions in pairs(registry) do
+        for _actionId, binding in pairs(actions) do
+            if type(binding) == "table" then
+                ---@cast binding KeybindingRegistryEntry
+                if
+                    KeybindingManager:IsMouseBindingAssigned(binding.mouseBinding)
+                    and KeybindingManager:AreBindingsEqual(inputBinding, binding.mouseBinding)
+                    and canTriggerBinding(binding)
+                then
+                    table.insert(matched, binding)
+                end
+            end
+        end
+    end
+    return matched
+end
+
 ---Dispatches a mouse press/release event using shared binding identity.
 ---@param e EclLuaMouseButtonEventParams
 ---@param heldModifiers string[]
 function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
     local button = e.Button
-    local matched = {}
+    ---@type KeybindingRegistryEntry[]
+    local matched
 
     if e.Pressed then
-        local inputBinding = { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(heldModifiers) }
-        for _modUUID, actions in pairs(registry) do
-            for _actionId, binding in
-                pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
-            do
-                if type(binding) == "table" then
-                    ---@cast binding KeybindingRegistryEntry
-                    if
-                        KeybindingManager:IsMouseBindingAssigned(binding.mouseBinding)
-                        and KeybindingManager:AreBindingsEqual(inputBinding, binding.mouseBinding)
-                        and canTriggerBinding(binding)
-                    then
-                        table.insert(matched, binding)
-                    end
-                end
-            end
-        end
+        matched = collectMatchingMouseBindings(button, heldModifiers)
         activeMouseBindings[button] = matched
     else
         matched = activeMouseBindings[button] or {}

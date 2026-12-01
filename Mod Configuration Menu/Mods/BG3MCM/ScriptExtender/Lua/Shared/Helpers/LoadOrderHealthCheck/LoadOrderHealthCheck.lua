@@ -13,14 +13,14 @@ function LoadOrderHealthCheck:WarnAboutModConflicts()
             issue.modName,
             issue.conflictName
         )
-        NotificationManager:CreateIMGUINotification(
-            issue.id,
-            issue.severity,
-            conflictTitle,
-            issue.resultMessage,
-            { dontShowAgainButton = true },
-            ModuleUUID
-        )
+        NotificationManager:CreateIMGUINotification({
+            id = issue.id,
+            severity = issue.severity,
+            title = conflictTitle,
+            message = issue.resultMessage,
+            options = { dontShowAgainButton = true },
+            modUUID = ModuleUUID,
+        })
     end
 end
 
@@ -40,14 +40,14 @@ end
 function LoadOrderHealthCheck:CreateNPAKMIMGUIWarning()
     if not self.NPAKMWarned then
         local id = "NPAKM_MCM_Compatibility_Patch_Missing"
-        NotificationManager:CreateIMGUINotification(
-            id,
-            "error",
-            VCString:InterpolateLocalizedMessage("h0967f545c53f4796bd25d550fe05e234c1ga"),
-            VCString:InterpolateLocalizedMessage("h41e2dbf1773848eca2001fde456cca4d0156"),
-            {},
-            ModuleUUID
-        )
+        NotificationManager:CreateIMGUINotification({
+            id = id,
+            severity = "error",
+            title = VCString:InterpolateLocalizedMessage("h0967f545c53f4796bd25d550fe05e234c1ga"),
+            message = VCString:InterpolateLocalizedMessage("h41e2dbf1773848eca2001fde456cca4d0156"),
+            options = {},
+            modUUID = ModuleUUID,
+        })
         self.NPAKMWarned = true
     end
 end
@@ -73,14 +73,14 @@ function LoadOrderHealthCheck:WarnAboutLoadOrderDependencies()
             issue.modName,
             issue.dependencyName
         )
-        NotificationManager:CreateIMGUINotification(
-            issue.id,
-            issue.severity,
-            dependencyIssueTitle,
-            issue.resultMessage,
-            { dontShowAgainButton = true },
-            ModuleUUID
-        )
+        NotificationManager:CreateIMGUINotification({
+            id = issue.id,
+            severity = issue.severity,
+            title = dependencyIssueTitle,
+            message = issue.resultMessage,
+            options = { dontShowAgainButton = true },
+            modUUID = ModuleUUID,
+        })
 
         MCMWarn(0, issue.resultMessage)
     end
@@ -106,14 +106,14 @@ function LoadOrderHealthCheck:WarnAboutInvalidUUIDs()
             mod.Info.ModuleUUID or mod.Info.ModuleUUIDString
         )
 
-        NotificationManager:CreateIMGUINotification(
-            "InvalidUUID_" .. modName,
-            "error",
-            title,
-            message,
-            { dontShowAgainButton = true },
-            ModuleUUID
-        )
+        NotificationManager:CreateIMGUINotification({
+            id = "InvalidUUID_" .. modName,
+            severity = "error",
+            title = title,
+            message = message,
+            options = { dontShowAgainButton = true },
+            modUUID = ModuleUUID,
+        })
 
         MCMWarn(0, message)
     end
@@ -128,35 +128,35 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
         dontShowAgainButtonCountdownInSec = math.random(2, 7),
         buttons = {
             ["More Info"] = function()
-                NotificationManager:CreateIMGUINotification(
-                    "Info_More_Info",
-                    "info",
-                    "More Info",
-                    "Here is more information about the notification.",
-                    {},
-                    ModuleUUID
-                )
+                NotificationManager:CreateIMGUINotification({
+                    id = "Info_More_Info",
+                    severity = "info",
+                    title = "More Info",
+                    message = "Here is more information about the notification.",
+                    options = {},
+                    modUUID = ModuleUUID,
+                })
             end,
             ["View Details"] = function()
-                NotificationManager:CreateIMGUINotification(
-                    "Success_View_Details",
-                    "success",
-                    "Details",
-                    "Here are the details of the success notification.",
-                    {},
-                    ModuleUUID
-                )
+                NotificationManager:CreateIMGUINotification({
+                    id = "Success_View_Details",
+                    severity = "success",
+                    title = "Details",
+                    message = "Here are the details of the success notification.",
+                    options = {},
+                    modUUID = ModuleUUID,
+                })
             end,
         },
     }
-    NotificationManager:CreateIMGUINotification(
-        infoId,
-        "info",
-        "Information",
-        "This is an informational notification.",
-        infoOptions,
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = infoId,
+        severity = "info",
+        title = "Information",
+        message = "This is an informational notification.",
+        options = infoOptions,
+        modUUID = ModuleUUID,
+    })
 
     -- Success
     local successId = "MCM_Dependency_Success"
@@ -165,14 +165,14 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
         dontShowAgainButton = (math.random(0, 1) == 1),
         dontShowAgainButtonCountdownInSec = math.random(2, 7),
     }
-    NotificationManager:CreateIMGUINotification(
-        successId,
-        "success",
-        "Success",
-        "This is a success notification.",
-        successOptions,
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = successId,
+        severity = "success",
+        title = "Success",
+        message = "This is a success notification.",
+        options = successOptions,
+        modUUID = ModuleUUID,
+    })
 
     -- Warning
     local warningId = "MCM_Dependency_Warning"
@@ -182,25 +182,25 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
         dontShowAgainButtonCountdownInSec = math.random(2, 7),
         buttons = {
             ["Take Action"] = function()
-                NotificationManager:CreateIMGUINotification(
-                    "Warning_Take_Action",
-                    "warning",
-                    "Action Required",
-                    "Please take action regarding this warning.",
-                    {},
-                    ModuleUUID
-                )
+                NotificationManager:CreateIMGUINotification({
+                    id = "Warning_Take_Action",
+                    severity = "warning",
+                    title = "Action Required",
+                    message = "Please take action regarding this warning.",
+                    options = {},
+                    modUUID = ModuleUUID,
+                })
             end,
         },
     }
-    NotificationManager:CreateIMGUINotification(
-        warningId,
-        "warning",
-        "Warning",
-        "This is a warning notification.",
-        warningOptions,
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = warningId,
+        severity = "warning",
+        title = "Warning",
+        message = "This is a warning notification.",
+        options = warningOptions,
+        modUUID = ModuleUUID,
+    })
 
     -- Error
     local errorId = "MCM_Dependency_Error"
@@ -214,14 +214,14 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
             end,
         },
     }
-    NotificationManager:CreateIMGUINotification(
-        errorId,
-        "error",
-        "Error",
-        "This is an error notification.",
-        errorOptions,
-        ModuleUUID
-    )
+    NotificationManager:CreateIMGUINotification({
+        id = errorId,
+        severity = "error",
+        title = "Error",
+        message = "This is an error notification.",
+        options = errorOptions,
+        modUUID = ModuleUUID,
+    })
 end
 
 function LoadOrderHealthCheck:WarnAboutMCMPrecedence()
@@ -236,14 +236,14 @@ function LoadOrderHealthCheck:WarnAboutMCMPrecedence()
             modInfo.Name,
             false
         )
-        NotificationManager:CreateIMGUINotification(
-            "MCM_PRECEDENCE_WARNING_" .. uuid,
-            "warning",
-            title,
-            message,
-            { dontShowAgainButton = true },
-            mcmUUID
-        )
+        NotificationManager:CreateIMGUINotification({
+            id = "MCM_PRECEDENCE_WARNING_" .. uuid,
+            severity = "warning",
+            title = title,
+            message = message,
+            options = { dontShowAgainButton = true },
+            modUUID = mcmUUID,
+        })
         MCMWarn(0, message)
     end
 end

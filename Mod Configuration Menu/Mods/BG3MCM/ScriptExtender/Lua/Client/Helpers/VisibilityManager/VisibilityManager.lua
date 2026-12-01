@@ -62,6 +62,22 @@ function VisibilityManager.evaluateGroup(modUUID, conditionGroup)
 end
 
 --- Evaluates a single condition for a mod using cached mod info.
+---@type table<string, fun(a: number, b: number): boolean>
+local NUMERIC_COMPARISONS = {
+    [">"] = function(a, b)
+        return a > b
+    end,
+    ["<"] = function(a, b)
+        return a < b
+    end,
+    [">="] = function(a, b)
+        return a >= b
+    end,
+    ["<="] = function(a, b)
+        return a <= b
+    end,
+}
+
 --- @param modName string - The mod's name.
 --- @param modAuthor string - The mod author's name.
 --- @param modUUID string - The mod's unique identifier.
@@ -81,11 +97,13 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
     end
 
     local op = cond.Operator
-    if op == "==" then
-        return tostring(currentValue) == tostring(cond.ExpectedValue)
-    elseif op == "!=" then
-        return tostring(currentValue) ~= tostring(cond.ExpectedValue)
-    elseif op == ">" or op == "<" or op == ">=" or op == "<=" then
+    if op == "==" or op == "!=" then
+        local isEqual = tostring(currentValue) == tostring(cond.ExpectedValue)
+        return op == "==" and isEqual or not isEqual
+    end
+
+    local numericCompare = NUMERIC_COMPARISONS[op]
+    if numericCompare then
         local numCurrent = tonumber(currentValue)
         local numExpected = tonumber(cond.ExpectedValue)
         if numCurrent == nil or numExpected == nil then
@@ -98,31 +116,22 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
             )
             return false
         end
-        if op == ">" then
-            return numCurrent > numExpected
-        elseif op == "<" then
-            return numCurrent < numExpected
-        elseif op == ">=" then
-            return numCurrent >= numExpected
-        elseif op == "<=" then
-            return numCurrent <= numExpected
-        end
-        return false
-    else
-        MCMWarn(
-            0,
-            "Invalid comparison operator: '"
-                .. op
-                .. "' for mod '"
-                .. modName
-                .. "' in setting '"
-                .. cond.SettingId
-                .. "'. Please contact "
-                .. modAuthor
-                .. "."
-        )
-        return false
+        return numericCompare(numCurrent, numExpected)
     end
+
+    MCMWarn(
+        0,
+        "Invalid comparison operator: '"
+            .. op
+            .. "' for mod '"
+            .. modName
+            .. "' in setting '"
+            .. cond.SettingId
+            .. "'. Please contact "
+            .. modAuthor
+            .. "."
+    )
+    return false
 end
 
 --- Handles a setting update event by re-evaluating all registered UI elements that depend on the updated setting.

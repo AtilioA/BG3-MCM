@@ -303,7 +303,15 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         ---@param onOk function|nil
         ---@return table
         local function Confirm(parent, onOk)
-            return DialogService:Confirm("mod", KEY, parent, "T", "M", onOk or function() end, function() end)
+            return DialogService:Confirm({
+                modUUID = "mod",
+                key = KEY,
+                parentGroup = parent,
+                title = "T",
+                message = "M",
+                onOk = onOk or function() end,
+                onCancel = function() end,
+            })
         end
 
         D.afterEach(function()

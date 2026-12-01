@@ -4,31 +4,34 @@ DialogService = {
     cache = {},
 }
 
+---@class DialogConfirmOptions
+---@field modUUID string
+---@field key string context key for caching
+---@field parentGroup ExtuiTreeParent|table
+---@field title string|nil
+---@field message string|nil
+---@field onOk function
+---@field onCancel function
+
 ---Show or re-open a confirmation dialog
----@param modUUID string
----@param key string context key for caching
----@param parentGroup ExtuiTreeParent|table
----@param title string
----@param message string
----@param onOk function
----@param onCancel function
+---@param options DialogConfirmOptions
 ---@return MessageBox MessageBox instance
-function DialogService:Confirm(modUUID, key, parentGroup, title, message, onOk, onCancel)
-    local id = modUUID .. "_" .. key
+function DialogService:Confirm(options)
+    local id = options.modUUID .. "_" .. options.key
     ---@type MessageBox|nil
     local box = self.cache[id]
     if not box then
         box = MessageBox:Create(
-            title or Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717") or "Confirm",
-            message or "",
+            options.title or Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717") or "Confirm",
+            options.message or "",
             MessageBoxMode.OkCancel,
-            modUUID,
-            key
+            options.modUUID,
+            options.key
         )
-        box:SetOkCallback(onOk):SetCancelCallback(onCancel)
+        box:SetOkCallback(options.onOk):SetCancelCallback(options.onCancel)
         self.cache[id] = box
     end
-    box:Show(parentGroup)
+    box:Show(options.parentGroup)
     return box
 end
 

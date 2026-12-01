@@ -491,12 +491,9 @@ function MCMAPI:SetEventButtonDisabled(modUUID, settingId, disabled, tooltipText
         MCMWarn(0, "Event buttons are client-only. Cannot set event button disabled state.")
         return false
     end
-    if not modUUID then
-        MCMWarn(0, "modUUID is nil. Cannot set event button disabled state.")
-        return false
-    end
-    if not settingId then
-        MCMWarn(0, "settingId is nil. Cannot set event button disabled state.")
+    if not modUUID or not settingId then
+        local missingParam = not modUUID and "modUUID" or "settingId"
+        MCMWarn(0, missingParam .. " is nil. Cannot set event button disabled state.")
         return false
     end
     if disabled == nil then

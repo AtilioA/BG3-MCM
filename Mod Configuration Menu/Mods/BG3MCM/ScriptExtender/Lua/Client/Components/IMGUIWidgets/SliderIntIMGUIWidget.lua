@@ -20,20 +20,23 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
     local step = options.Step or 1
 
     -- Decrement button
-    instance.PreviousButton = WidgetHelpers.CreateSliderStepButton(
-        group,
-        settingId,
-        -step,
-        VCString:InterpolateLocalizedMessage("h0dab893ad8cc4f1a93e417c7524addecggc4", setting:GetLocaName(), step),
-        options.Min,
-        options.Max,
-        function()
+    instance.PreviousButton = WidgetHelpers.CreateSliderStepButton(group, {
+        settingId = settingId,
+        increment = -step,
+        tooltip = VCString:InterpolateLocalizedMessage(
+            "h0dab893ad8cc4f1a93e417c7524addecggc4",
+            setting:GetLocaName(),
+            step
+        ),
+        min = options.Min,
+        max = options.Max,
+        getCurrentValueCallback = function()
             return instance.Widget.Value[1]
         end,
-        function(newValue)
+        setMCMValueCallback = function(newValue)
             IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
-        end
-    )
+        end,
+    })
 
     -- Actual slider
     instance.Widget = group:AddSliderInt("", initialValue, options.Min, options.Max)
@@ -45,20 +48,23 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
     instance.Widget.ClampOnInput = true
 
     -- Increment button
-    instance.NextButton = WidgetHelpers.CreateSliderStepButton(
-        group,
-        settingId,
-        step,
-        VCString:InterpolateLocalizedMessage("heed976f6e50046c2a583040d9abb6ce6c8g1", setting:GetLocaName(), step),
-        options.Min,
-        options.Max,
-        function()
+    instance.NextButton = WidgetHelpers.CreateSliderStepButton(group, {
+        settingId = settingId,
+        increment = step,
+        tooltip = VCString:InterpolateLocalizedMessage(
+            "heed976f6e50046c2a583040d9abb6ce6c8g1",
+            setting:GetLocaName(),
+            step
+        ),
+        min = options.Min,
+        max = options.Max,
+        getCurrentValueCallback = function()
             return instance.Widget.Value[1]
         end,
-        function(newValue)
+        setMCMValueCallback = function(newValue)
             IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
-        end
-    )
+        end,
+    })
     instance.NextButton.SameLine = true
 
     return instance
