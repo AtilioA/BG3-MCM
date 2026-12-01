@@ -25,10 +25,19 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         },
     }
 
+    ---@class NativeFakeNodeState
+    ---@field alive boolean
+    ---@field kind string
+    ---@field label string?
+    ---@field children NativeFakeNodeState[]
+    ---@field fields table<string, unknown>
+    ---@field parent NativeFakeNodeState?
+
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
     ---@return { deadAccesses: integer, log: string[], failAdd: table|nil, failDestroyKind: string|nil, onDestroy: (fun(kind: string))|nil, Root: fun(): { AddGroup: fun(self: table, label: string): table }, Children: fun(node: table): string[], Count: fun(node: table, kind: string): integer } tree
     local function NewTree()
         local tree = { deadAccesses = 0, log = {}, failAdd = nil, failDestroyKind = nil, onDestroy = nil }
+        ---@type table<table, NativeFakeNodeState>
         local states = {}
 
         local function deadAccess()
@@ -36,6 +45,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             error("IMGUI object no longer exists", 0)
         end
 
+        ---@param state NativeFakeNodeState
         local function retire(state)
             state.alive = false
             for _, child in ipairs(state.children) do
@@ -43,7 +53,12 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             end
         end
 
+        ---@param parentState NativeFakeNodeState?
+        ---@param kind string
+        ---@param label? string
+        ---@return table, NativeFakeNodeState
         local function newNode(parentState, kind, label)
+            ---@type NativeFakeNodeState
             local state = { alive = true, kind = kind, label = label, children = {}, fields = {}, parent = parentState }
             local node = {}
             local methods = {}
@@ -110,6 +125,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
 
         --- Counts live descendants of one kind
         function tree.Count(node, kind)
+            ---@param state NativeFakeNodeState
+            ---@return integer
             local function count(state)
                 local total = 0
                 for _, child in ipairs(state.children) do

@@ -1,13 +1,17 @@
+---@class ProfileListData
+---@field Profiles? string[]
+---@field CurrentProfile? string
+
 ---@class ProfileService
 ---@field currentProfile string
----@field profiles table
+---@field profiles ProfileListData
 ProfileService = {
     currentProfile = "Default",
     profiles = {},
 }
 
 ---Get all available profiles
----@return table profiles List of profile names
+---@return ProfileListData profiles List of profile names
 function ProfileService:GetProfiles()
     self.profiles = MCMAPI:GetProfiles()
     return self.profiles

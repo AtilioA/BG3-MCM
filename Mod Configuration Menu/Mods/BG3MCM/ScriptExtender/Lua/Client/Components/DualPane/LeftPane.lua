@@ -17,6 +17,7 @@
 ---@field mods table<string, ModSettings>|nil Mods from the last RebuildModEntries call
 ---@field visibility ModListState
 ---@field activeUUID string|nil UUID of the highlighted entry
+---@field entryButtons table<string, ExtuiButton>? Map of modUUID to sidebar entry button
 ---@field mainDropTargets table<string, ExtuiButton> Main-list destinations placed after their source groups
 ---@field newFolderId string|nil Folder created last; its header blinks once on the next render
 ---@field listSettings ModListSettings|nil Mod list section on MCM's Sidebar tab, once rendered

@@ -128,7 +128,7 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
         }, LeftPane)
         session.api = createAPI({ session.main })
         local previousWindow = MCM_WINDOW
-        MCM_WINDOW = session.main
+        MCM_WINDOW = session.main --[[@as ExtuiWindow]]
         ctx.sandbox:TrackRestore(function()
             MCM_WINDOW = previousWindow
         end)

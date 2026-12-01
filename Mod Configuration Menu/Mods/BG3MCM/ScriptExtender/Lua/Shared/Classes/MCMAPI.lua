@@ -1,3 +1,4 @@
+---@type { ReplaySubject: { Create: fun(bufferSize?: integer): ReplaySubject } }
 local RX = {
     ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
@@ -6,6 +7,7 @@ local RX = {
 ---@field private mods table<string, table> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field private profiles table<string, table> A table of profile data
 ---@field private ConfigsLoaded ReplaySubject
+---@field private _debouncedWarnings table<string, function>?
 
 ---@class MCMAPI
 --- The MCM (Mod Configuration Menu) class is the main entry point for interacting with the Mod Configuration Menu system.

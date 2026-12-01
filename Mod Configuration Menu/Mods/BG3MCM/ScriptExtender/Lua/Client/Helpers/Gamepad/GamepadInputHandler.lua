@@ -52,6 +52,16 @@ function GamepadInputHandler:GetCurrentModTabBar()
     return DualPane.rightPane:GetModTabBar(currentMod.modUUID)
 end
 
+---@class GamepadTabItem
+---@field SetSelected boolean
+---@field StatusFlags? string[]
+---@field OnActivate? fun()
+
+---@class GamepadTabBar
+---@field Children GamepadTabItem[]?
+
+---@param tabBar GamepadTabBar|ExtuiTabBar|nil
+---@return integer|nil, GamepadTabItem|ExtuiStyledRenderable|nil
 function GamepadInputHandler:GetActiveTabIndex(tabBar)
     -- FIXME: not working with subtab restoration
 
@@ -64,6 +74,9 @@ function GamepadInputHandler:GetActiveTabIndex(tabBar)
     return nil, nil
 end
 
+---@param tabBar GamepadTabBar|ExtuiTabBar|nil
+---@param newIndex integer
+---@return boolean
 function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
     if not tabBar or not tabBar.Children or newIndex < 1 or newIndex > #tabBar.Children then return false end
 

@@ -1,18 +1,18 @@
 ---@class DialogService
+---@field cache table<string, MessageBox>
 DialogService = {
-    ---@type table<string, MessageBox>
     cache = {},
 }
 
 ---Show or re-open a confirmation dialog
 ---@param modUUID string
 ---@param key string context key for caching
----@param parentGroup any
+---@param parentGroup ExtuiTreeParent|table
 ---@param title string
 ---@param message string
 ---@param onOk function
 ---@param onCancel function
----@return any MessageBox instance
+---@return MessageBox MessageBox instance
 function DialogService:Confirm(modUUID, key, parentGroup, title, message, onOk, onCancel)
     local id = modUUID .. "_" .. key
     ---@type MessageBox|nil

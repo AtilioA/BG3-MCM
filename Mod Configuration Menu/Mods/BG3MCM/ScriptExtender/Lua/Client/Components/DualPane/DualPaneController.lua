@@ -23,6 +23,7 @@
 ---@field lastExpandedWidth number
 ---@field animationGeneration number|nil Invalidates superseded width animations
 ---@field fadeGeneration number|nil Invalidates pending fade callbacks
+---@field sidebarHolds table<string, boolean>? Active sidebar hold keys
 ---@field windowOpacity number Base alpha of the sidebar when fully shown (window_opacity setting)
 DualPaneController = _Class:Create("DualPaneController", nil, {
     window = nil,
@@ -600,6 +601,14 @@ function DualPaneController:_getContentGroup(identifier)
     return self.rightPane.contentGroups[identifier]
 end
 
+---@class KeybindingsGroupNode
+---@field IDContext? string
+---@field Children? KeybindingsGroupNode[]
+---@field SetOpen? fun(self: unknown, open: boolean, cond?: string)
+---@field Selected? boolean
+
+---@param hotkeysGroup KeybindingsGroupNode|ExtuiGroup|nil
+---@return KeybindingsGroupNode|ExtuiStyledRenderable|nil
 function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
     if not hotkeysGroup or not hotkeysGroup.Children then return nil end
     for _, child in ipairs(hotkeysGroup.Children) do
@@ -622,6 +631,8 @@ function DualPaneController:_computeTargetHeaderId(modUUID)
     return modUUID and (modUUID .. "_CollapsingHeader") or nil
 end
 
+---@param group KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil
+---@param targetHeaderId string|nil
 function DualPaneController:_toggleCollapsingHeaders(group, targetHeaderId)
     if not group or not group.Children then return end
     for _, elem in ipairs(group.Children) do

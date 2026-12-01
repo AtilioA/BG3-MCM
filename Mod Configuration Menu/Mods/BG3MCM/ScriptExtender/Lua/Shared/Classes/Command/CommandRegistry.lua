@@ -1,17 +1,25 @@
 -- Command registry, used to register and execute commands
+---@class CommandRegistry
+---@field commands table
 CommandRegistry = {}
 CommandRegistry.__index = CommandRegistry
 
+---@return CommandRegistry
 function CommandRegistry:new()
     local registry = setmetatable({}, self)
     registry.commands = {}
     return registry
 end
 
+---@param channel string
+---@param command table|function
 function CommandRegistry:register(channel, command)
     self.commands[channel] = command
 end
 
+---@param channel string
+---@param payload table
+---@param peerId? integer
 function CommandRegistry:execute(channel, payload, peerId)
     if self.commands[channel] then self.commands[channel]:execute(channel, payload, peerId) end
 end

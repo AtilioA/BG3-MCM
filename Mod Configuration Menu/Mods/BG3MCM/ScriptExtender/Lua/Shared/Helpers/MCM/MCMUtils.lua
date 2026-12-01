@@ -16,8 +16,8 @@ function MCMUtils.IsClientMainMenu()
 end
 
 --- Sorts the mods by name and returns a sorted array of mod GUIDs, with MCM placed first
----@param mods table The table of mods to sort
----@return table The sorted array of mod GUIDs
+---@param mods table<string, unknown> The table of mods to sort
+---@return string[] The sorted array of mod GUIDs
 function MCMUtils.SortModsByName(mods)
     if not Ext.IsClient() then
         MCMWarn(0, "SortModsByName is client-only. Returning no mods.")

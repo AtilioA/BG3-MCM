@@ -2,8 +2,20 @@
 
 local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindings.lua")
 
+---@class KeybindingV2DynamicElements
+---@field ModHeaders ExtuiTree[]
+---@field NoResultsText ExtuiText?
+---@field ModPageHintText ExtuiText?
+
+---@class KeybindingV2WidgetState
+---@field Group ExtuiGroup
+---@field SearchText string
+---@field FilteredActions KeybindingUIMod[]
+---@field CollapsedMods table<string, boolean>
+---@field DynamicElements KeybindingV2DynamicElements
+
 ---@class KeybindingV2IMGUIWidget: IMGUIWidget
----@field Widget table
+---@field Widget KeybindingV2WidgetState
 ---@field SearchSubject ReplaySubject|nil
 ---@field _searchSubscription Subscription|nil
 ---@field _registrySubscription Subscription|nil
@@ -417,7 +429,7 @@ function KeybindingV2IMGUIWidget:RenderConflictWarning(kbCell, kbButton, mod, ac
 end
 
 ---Renders the keybinding table for a specific mod
----@param modGroup ExtuiGroup The IMGUI group to render the table in
+---@param modGroup ExtuiTreeParent The IMGUI group to render the table in
 ---@param mod KeybindingUIMod The mod data containing actions to render
 ---@param nativeData? NativeKeybindingsResult Shared catalog from the table refresh; fetched per row when nil
 function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData)

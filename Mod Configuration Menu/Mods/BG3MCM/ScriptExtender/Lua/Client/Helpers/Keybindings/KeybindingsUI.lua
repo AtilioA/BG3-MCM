@@ -31,7 +31,6 @@ local function resolveKeybindingBindings(setting, currentBinding)
 
     local keyboard =
         Fallback_Value(setting:GetDefault() and setting:GetDefault().Keyboard, { Key = "", ModifierKeys = {} })
-    ---@cast keyboard table|nil
     return keyboard, setting:GetDefault() and setting:GetDefault().Mouse
 end
 

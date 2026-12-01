@@ -1,5 +1,36 @@
 ---@alias ActionFilterOptions { includeDeveloper: boolean? }
 
+---@class KeybindingModActions : table<string, KeybindingRegistryEntry>
+---@field _keybindingSortMode string?
+
+---@class ModKeybindingActionInput
+---@field ActionId string
+---@field ActionName string
+---@field KeyboardMouseBinding KeybindingKeyboardBinding?
+---@field MouseBinding KeybindingMouseBinding?
+---@field Enabled boolean?
+---@field AllowConflict boolean?
+---@field DefaultKeyboardMouseBinding KeybindingKeyboardBinding?
+---@field DefaultMouseBinding KeybindingMouseBinding?
+---@field DefaultEnabled boolean?
+---@field DefaultAllowConflict boolean?
+---@field ShouldTriggerOnRepeat boolean?
+---@field ShouldTriggerOnKeyUp boolean?
+---@field ShouldTriggerOnKeyDown boolean?
+---@field BlockIfLevelNotStarted boolean?
+---@field PreventAction boolean?
+---@field Description string?
+---@field IsDeveloperOnly boolean?
+---@field Tooltip string?
+---@field SkipCallback boolean?
+---@field SortOrder integer?
+
+---@class ModKeybindingInput
+---@field ModUUID string
+---@field KeybindingSortMode string?
+---@field Actions ModKeybindingActionInput[]?
+
+---@type { BehaviorSubject: { Create: fun(value?: unknown): BehaviorSubject } }
 local RX = {
     BehaviorSubject = Ext.Require("Lib/reactivex/subjects/behaviorsubject.lua"),
 }
@@ -7,6 +38,7 @@ local RX = {
 KeybindingsRegistry = {}
 
 -- Internal registry: a table mapping mod UUID to its actions.
+---@type table<string, KeybindingModActions>
 local registry = {}
 
 -- A BehaviorSubject that always holds the current registry state.
@@ -93,6 +125,8 @@ end
 --- The options table can be used to parameterize filtering.
 --- This function always registers the actions (so that callbacks can be attached),
 --- but marks each action with a 'visible' flag for listing purposes.
+---@param modKeybindings ModKeybindingInput[]|nil
+---@param options ActionFilterOptions|nil
 function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
     options = options or { includeDeveloper = Ext.Debug.IsDeveloperMode() }
 
@@ -148,8 +182,11 @@ end
 --- Returns a filtered view of the registry (for listing in the UI) based on the provided options.
 --- Actions that are registered but not visible (for example, developer-only actions when not in developer mode)
 --- are omitted from this view.
+---@param options ActionFilterOptions|nil
+---@return table<string, KeybindingModActions>
 function KeybindingsRegistry.GetFilteredRegistry(options)
     options = options or { includeDeveloper = Ext.Debug.IsDeveloperMode() }
+    ---@type table<string, KeybindingModActions>
     local filtered = {}
     for modUUID, actions in pairs(registry) do
         local sortMode = actions._keybindingSortMode or KeybindingSortMode.DEFAULT

@@ -1,6 +1,7 @@
 local TableInjector = Ext.Require("Shared/Helpers/MCM/GlobalTable/TableInjector.lua")
 
 D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, function()
+    ---@type string, { enabled: boolean, elements: { name: string, enabled: boolean }[] }, Blueprint, ModConfigData
     local uuid, authorDefault, blueprint, mod
 
     D.beforeEach(function(ctx)
@@ -22,6 +23,8 @@ D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, fu
         MCMAPI.mods, ModConfig.mods = { [uuid] = mod }, { [uuid] = mod }
         ctx.stub(JsonLayer, "SaveJSONFile", function() end)
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, id, values)
+            ---@cast self { mods: table<string, ModConfigData> }
+            ---@cast id string
             self.mods[id].settingsValues = values
         end)
         ctx.stub(ModEventManager, "Emit", function() end)
@@ -74,12 +77,15 @@ D.describe("List enabled facade regression", { tags = { "list-enabled-facade" } 
         end)
         MCMAPI.mods, ModConfig.mods = { [uuid] = mod }, { [uuid] = mod }
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, id, values)
+            ---@cast self { mods: table<string, ModConfigData> }
+            ---@cast id string
             self.mods[id].settingsValues = values
         end)
         local events = {}
         ctx.stub(ModEventManager, "Emit", function(_, channel, data)
             if channel == EventChannels.MCM_SETTING_SAVED then table.insert(events, data) end
         end)
+        ---@type { List: { SetEnabled: fun(args: table): boolean } }
         local facade = TableInjector.injectSharedMCMTable({}, uuid)
         local before = table.deepcopy(mod.settingsValues.list)
         for _, args in ipairs({
