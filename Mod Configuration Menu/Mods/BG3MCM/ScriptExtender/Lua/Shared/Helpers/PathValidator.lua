@@ -31,6 +31,9 @@ PathValidator = _Class:Create("PathValidator", nil, {
     },
 })
 
+-- Longest filename a Windows path component may hold
+local MAX_PATH_COMPONENT_LENGTH = 255
+
 ---@param invalidChars string[]
 ---@param str string
 ---@return string|nil
@@ -79,7 +82,9 @@ local function validatePathFormat(self, str)
     if str:match("%.$") then return "Path cannot end with a period" end
 
     -- Check maximum length (255 bytes is a common limit for filenames)
-    if #str > 255 then return "Path component is too long (max 255 characters)" end
+    if #str > MAX_PATH_COMPONENT_LENGTH then
+        return "Path component is too long (max " .. MAX_PATH_COMPONENT_LENGTH .. " characters)"
+    end
 
     return nil
 end

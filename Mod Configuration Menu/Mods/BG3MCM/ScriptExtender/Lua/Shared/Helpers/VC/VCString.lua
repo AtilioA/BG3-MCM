@@ -5,6 +5,10 @@
 ---@class HelperString: nil
 VCString = _Class:Create("HelperString", nil)
 
+-- Longest name that never gets shortened to an acronym
+local MAX_ACRONYM_SOURCE_LENGTH = 5
+local DEBUG_LEVEL_DETAIL = 3
+
 ---Check if string contains a substring (Courtesy of Fararagi although fr I was just lazy)
 ---@param str string the string to check
 ---@param substr string the substring
@@ -243,7 +247,7 @@ end
 --- Add newlines after each period in a string
 function VCString:AddNewlinesAfterPeriods(description)
     if not description or description == "" then
-        MCMWarn(3, "Description is nil or empty.")
+        MCMWarn(DEBUG_LEVEL_DETAIL, "Description is nil or empty.")
         return nil
     end
 
@@ -356,7 +360,7 @@ function VCString:GenerateAcronym(name)
     local clean_name = name:gsub("[>']", ""):match("^%s*(.-)%s*$") or ""
 
     -- If the name is already short or fully uppercase (e.g. "CCEE", "REL_SE"), return as-is
-    if #clean_name <= 5 or clean_name == clean_name:upper() then return clean_name end
+    if #clean_name <= MAX_ACRONYM_SOURCE_LENGTH or clean_name == clean_name:upper() then return clean_name end
 
     -- Normalize separators
     clean_name = clean_name:gsub("[-_]", " ")

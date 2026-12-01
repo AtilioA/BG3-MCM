@@ -32,12 +32,15 @@ ChunkedNet = ChunkedNet or {}
 ChunkedNet.DIRECT_THRESHOLD_BYTES = 700 * 1024
 ChunkedNet.CHUNK_PAYLOAD_SIZE_BYTES = 700 * 1024
 
+local BYTES_PER_KB = 1024
+local TRANSFER_ID_RANDOM_MAX = 1000000000000
+
 ---Generate a transfer identifier.
 ---@return string
 local function _makeTransferId()
     ChunkedNet._counter = (ChunkedNet._counter or 0) + 1
     -- TODO: use a better random prefix (UUID?)
-    return tostring(math.random(1000000000000)) .. "-" .. tostring(ChunkedNet._counter)
+    return tostring(math.random(TRANSFER_ID_RANDOM_MAX)) .. "-" .. tostring(ChunkedNet._counter)
 end
 
 ---Convert a payload into a JSON string when needed.
@@ -98,8 +101,8 @@ end
 ---@return integer
 local function _computeAndLogChunking(targetChannelId, totalSize, chunkSize, isBroadcast)
     local totalChunks = math.ceil(totalSize / chunkSize)
-    local totalSizeKB = totalSize / 1024
-    local chunkSizeKB = chunkSize / 1024
+    local totalSizeKB = totalSize / BYTES_PER_KB
+    local chunkSizeKB = chunkSize / BYTES_PER_KB
 
     if isBroadcast then
         MCMDebug(

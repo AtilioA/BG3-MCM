@@ -4,6 +4,10 @@ LoadOrderHealthCheck = _Class:Create("LoadOrderHealthCheck", nil, {
     NPAKMWarned = false,
 })
 
+-- Upper bounds for the randomized example notification options
+local EXAMPLE_DURATION_MAX_SEC = 10
+local EXAMPLE_COUNTDOWN_MAX_SEC = 7
+
 -- Evaluates mod conflicts and shows notifications for any issues found.
 function LoadOrderHealthCheck:WarnAboutModConflicts()
     local issues = ConflictCheck:EvaluateLoadOrderConflicts() or {}
@@ -125,7 +129,7 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     local infoId = "MCM_Dependency_Info"
     local infoOptions = {
         dontShowAgainButton = (math.random(0, 1) == 1),
-        dontShowAgainButtonCountdownInSec = math.random(2, 7),
+        dontShowAgainButtonCountdownInSec = math.random(2, EXAMPLE_COUNTDOWN_MAX_SEC),
         buttons = {
             ["More Info"] = function()
                 NotificationManager:CreateIMGUINotification({
@@ -161,9 +165,9 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     -- Success
     local successId = "MCM_Dependency_Success"
     local successOptions = {
-        duration = math.random(2, 10),
+        duration = math.random(2, EXAMPLE_DURATION_MAX_SEC),
         dontShowAgainButton = (math.random(0, 1) == 1),
-        dontShowAgainButtonCountdownInSec = math.random(2, 7),
+        dontShowAgainButtonCountdownInSec = math.random(2, EXAMPLE_COUNTDOWN_MAX_SEC),
     }
     NotificationManager:CreateIMGUINotification({
         id = successId,
@@ -177,9 +181,9 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     -- Warning
     local warningId = "MCM_Dependency_Warning"
     local warningOptions = {
-        duration = math.random(2, 10),
+        duration = math.random(2, EXAMPLE_DURATION_MAX_SEC),
         dontShowAgainButton = (math.random(0, 1) == 1),
-        dontShowAgainButtonCountdownInSec = math.random(2, 7),
+        dontShowAgainButtonCountdownInSec = math.random(2, EXAMPLE_COUNTDOWN_MAX_SEC),
         buttons = {
             ["Take Action"] = function()
                 NotificationManager:CreateIMGUINotification({
@@ -205,9 +209,9 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     -- Error
     local errorId = "MCM_Dependency_Error"
     local errorOptions = {
-        duration = math.random(2, 10),
+        duration = math.random(2, EXAMPLE_DURATION_MAX_SEC),
         dontShowAgainButton = true,
-        dontShowAgainButtonCountdownInSec = math.random(2, 7),
+        dontShowAgainButtonCountdownInSec = math.random(2, EXAMPLE_COUNTDOWN_MAX_SEC),
         buttons = {
             ["Retry"] = function()
                 MCMDebug(1, "Retrying the operation related to the error.")

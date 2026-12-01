@@ -1,7 +1,10 @@
 -- Server-only operations extend the shared MCMUtils table.
 
+-- The host's user ID, derived from the host peer ID
+local HOST_USER_ID = 65537
+
 function MCMUtils:IsUserHost(userId)
-    if userId == 65537 then return true end
+    if userId == HOST_USER_ID then return true end
 
     local character = self:GetUserCharacter(userId)
     if Osi.GetHostCharacter() == character then return true end

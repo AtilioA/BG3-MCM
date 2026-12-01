@@ -3,6 +3,12 @@ local RX = {
     ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua"),
 }
 
+-- Delay before a repeated missing-setting warning is logged again
+local MISSING_SETTING_DEBOUNCE_MS = 500
+-- Settings names further apart than this are not suggested as a closest match
+local MAX_SUGGESTION_DISTANCE = 9
+local DEBUG_LEVEL_DETAIL = 3
+
 ---@class MCMAPI: MetaClass
 ---@field private mods table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field private profiles table<string, table> A table of profile data
@@ -284,11 +290,11 @@ function MCMAPI:HandleMissingSetting(settingId, modSettingsTable, modUUID)
 
     local warningKey = modUUID .. "_" .. settingId
     if not self._debouncedWarnings[warningKey] then
-        self._debouncedWarnings[warningKey] = VCTimer:Debounce(500, function()
+        self._debouncedWarnings[warningKey] = VCTimer:Debounce(MISSING_SETTING_DEBOUNCE_MS, function()
             local modInfo = Ext.Mod.GetMod(modUUID).Info
             local closestMatch, distance =
                 VCString:FindClosestMatch(settingId, self:GetSettingsIDs(modSettingsTable), false)
-            if closestMatch and distance < 9 then
+            if closestMatch and distance < MAX_SUGGESTION_DISTANCE then
                 MCMWarn(
                     0,
                     "Setting '%s' not found for mod '%s'. Did you mean '%s'? Please contact %s about this issue.",
@@ -537,7 +543,13 @@ function MCMAPI:IsEventButtonDisabled(modUUID, settingId)
     if isDisabled == nil then
         MCMDebug(2, "Button not found or error getting state: mod='%s', setting='%s'", modUUID, settingId)
     else
-        MCMDebug(3, "Current disabled state for mod '%s', setting '%s': %s", modUUID, settingId, isDisabled)
+        MCMDebug(
+            DEBUG_LEVEL_DETAIL,
+            "Current disabled state for mod '%s', setting '%s': %s",
+            modUUID,
+            settingId,
+            isDisabled
+        )
     end
 
     return isDisabled
@@ -577,7 +589,7 @@ function MCMAPI:ShowEventButtonFeedback(modUUID, settingId, message, feedbackTyp
         MCMDebug(1, "Failed to show feedback for button: mod='%s', setting='%s'", modUUID, settingId)
     else
         MCMDebug(
-            3,
+            DEBUG_LEVEL_DETAIL,
             "Showing %s feedback for mod '%s', setting '%s': %s",
             feedbackType or "info",
             modUUID,

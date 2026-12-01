@@ -24,6 +24,21 @@
     SOFTWARE.
 ]]
 
+-- Font colors for each log type, as RGB
+local FONT_COLORS = {
+    PRINT = { 0, 255, 255 },
+    TEST = { 100, 200, 150 },
+    DEBUG = { 200, 200, 0 },
+    WARN = { 200, 100, 50 },
+    ERROR = { 255, 38, 38 },
+    DUMP = { 190, 150, 225 },
+}
+
+local DEFAULT_LIMIT_ARRAY_ELEMENTS = 3
+local DEFAULT_FONT_COLOR = { 192, 192, 192 }
+local DEFAULT_BACKGROUND_COLOR = { 12, 12, 12 }
+local MAX_DUMP_DEPTH = 64
+
 ---@class Printer: MetaClass
 ---@field Authorship string
 ---@field Prefix string
@@ -46,10 +61,10 @@ Printer = _Class:Create("Printer", nil, {
     StringifyInternalTypes = true,
     IterateUserdata = true,
     AvoidRecursion = true,
-    LimitArrayElements = 3,
+    LimitArrayElements = DEFAULT_LIMIT_ARRAY_ELEMENTS,
     LimitDepth = 1,
-    FontColor = { 192, 192, 192 },
-    BackgroundColor = { 12, 12, 12 },
+    FontColor = DEFAULT_FONT_COLOR,
+    BackgroundColor = DEFAULT_BACKGROUND_COLOR,
     ApplyColor = false,
     DebugLevel = 0,
 })
@@ -210,7 +225,7 @@ function Printer:Dump(info, useOptions, includeTime)
                 AvoidRecursion = self.AvoidRecursion,
                 LimitArrayElements = self.LimitArrayElements,
                 LimitDepth = self.LimitDepth,
-                MaxDepth = 64,
+                MaxDepth = MAX_DUMP_DEPTH,
             })
         else
             infoString = Ext.DumpExport(info)
@@ -234,32 +249,32 @@ end
 
 VCPrinter = Printer:New({ Prefix = "VolitionCabinet", ApplyColor = true })
 function VCPrint(...)
-    VCPrinter:SetFontColor(0, 255, 255)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.PRINT))
     VCPrinter:Print(...)
 end
 
 function VCTest(...)
-    VCPrinter:SetFontColor(100, 200, 150)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.TEST))
     VCPrinter:PrintTest(...)
 end
 
 function VCDebug(...)
-    VCPrinter:SetFontColor(200, 200, 0)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.DEBUG))
     VCPrinter:PrintDebug(...)
 end
 
 function VCWarn(...)
-    VCPrinter:SetFontColor(200, 100, 50)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.WARN))
     VCPrinter:PrintWarning(...)
 end
 
 function VCError(...)
-    VCPrinter:SetFontColor(255, 38, 38)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.ERROR))
     VCPrinter:PrintError(...)
 end
 
 function VCDump(...)
-    VCPrinter:SetFontColor(190, 150, 225)
+    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.DUMP))
     VCPrinter:Dump(...)
 end
 

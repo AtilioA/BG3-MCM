@@ -14,6 +14,18 @@ MCMPrinter = Printer:New({
     },
 })
 
+-- Font colors for each log type, as RGB
+local FONT_COLORS = {
+    PRINT = { 0, 255, 255 }, -- Cyan
+    INFO = { 200, 200, 200 }, -- Light gray
+    SUCCESS = { 50, 255, 100 }, -- Green
+    DEBUG = { 200, 200, 0 }, -- Yellow
+    DEPRECATION = { 200, 80, 0 }, -- Orange
+    WARN = { 255, 100, 30 }, -- Orange-red
+    ERROR = { 255, 38, 38 }, -- Red
+    DUMP = { 190, 150, 225 }, -- Light purple
+}
+
 -- Update the Printer debug level when the setting is changed
 function Printer:UpdateLogLevels()
     if not MCMAPI then return end
@@ -50,7 +62,7 @@ end)
 
 function MCMPrint(debugLevel, ...)
     if not shouldLog("print") then return end
-    MCMPrinter:SetFontColor(0, 255, 255) -- Cyan
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.PRINT))
     MCMPrinter:Print(debugLevel, ...)
 end
 
@@ -58,19 +70,19 @@ end
 ---@param ... any Message parts to print
 function MCMInfo(debugLevel, ...)
     if not shouldLog("info") then return end
-    MCMPrinter:SetFontColor(200, 200, 200) -- Light gray
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.INFO))
     MCMPrinter:Print(debugLevel, ...)
 end
 
 function MCMSuccess(debugLevel, ...)
     if not shouldLog("success") then return end
-    MCMPrinter:SetFontColor(50, 255, 100) -- Green
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.SUCCESS))
     MCMPrinter:Print(debugLevel, ...)
 end
 
 function MCMDebug(debugLevel, ...)
     if not shouldLog("debug") then return end
-    MCMPrinter:SetFontColor(200, 200, 0) -- Yellow
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.DEBUG))
     MCMPrinter:PrintDebug(debugLevel, ...)
 end
 
@@ -78,25 +90,25 @@ function MCMDeprecation(debugLevel, ...)
     if not MCMAPI:GetSettingValue("print_deprecation_warnings", ModuleUUID) then return end
     if not Ext.Debug.IsDeveloperMode() then return end
 
-    MCMPrinter:SetFontColor(200, 80, 0) -- Orange
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.DEPRECATION))
     MCMPrinter:PrintDeprecation(debugLevel, ...)
 end
 
 function MCMWarn(debugLevel, ...)
     if not shouldLog("warn") then return end
-    MCMPrinter:SetFontColor(255, 100, 30) -- Orange-red
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.WARN))
     MCMPrinter:PrintWarning(debugLevel, ...)
 end
 
 function MCMError(debugLevel, ...)
     -- Errors are always shown regardless of log level settings
-    MCMPrinter:SetFontColor(255, 38, 38) -- Red
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.ERROR))
     MCMPrinter:PrintError(debugLevel, ...)
 end
 
 function MCMDump(debugLevel, ...)
     if not shouldLog("debug") then return end
-    MCMPrinter:SetFontColor(190, 150, 225) -- Light purple
+    MCMPrinter:SetFontColor(table.unpack(FONT_COLORS.DUMP))
     MCMPrinter:Dump(debugLevel, ...)
 end
 

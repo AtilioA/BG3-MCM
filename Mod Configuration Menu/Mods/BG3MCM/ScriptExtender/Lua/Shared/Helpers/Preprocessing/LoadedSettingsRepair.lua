@@ -1,6 +1,9 @@
 ---@class LoadedSettingsRepair
 LoadedSettingsRepair = _Class:Create("LoadedSettingsRepair", nil)
 
+-- How long the "setting migrated" notification stays on screen
+local MIGRATION_NOTIFICATION_DURATION_SEC = 10
+
 ---@param _key string
 ---@param value any
 ---@return boolean|nil
@@ -91,7 +94,7 @@ function LoadedSettingsRepair:HandleListV2SettingMigration(blueprint, setting, s
             blueprint:GetModUUID()
         ),
         options = {
-            duration = 10,
+            duration = MIGRATION_NOTIFICATION_DURATION_SEC,
             displayOnceOnly = true,
         },
         modUUID = ModuleUUID,
