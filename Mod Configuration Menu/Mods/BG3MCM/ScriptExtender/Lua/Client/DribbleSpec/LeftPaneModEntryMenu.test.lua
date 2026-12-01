@@ -37,7 +37,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     ---@field alpha number|nil
     ---@return FakePopup popup
     local function FakePopup()
-        local noop = function() end
+        ---Does nothing; stands in for a button callback.
+        local function noop() end
         local popup = { Children = {}, items = {} }
         function popup:AddText(label)
             local text = { Label = label, SetColor = noop }
@@ -602,7 +603,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             entryButtons = {},
             visibility = ModListState:New(store),
         }, LeftPane)
-        ctx.stub(DualPane, "SwitchVisibleContent", function(_, _, uuid)
+        ctx.stub(assert(DualPane), "SwitchVisibleContent", function(_, _, uuid)
             pane:SetActiveItem(uuid)
         end)
         pane:RebuildModEntries(mods)
@@ -1058,7 +1059,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("folder dialog only holds the sidebar while its input is active", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()
@@ -1112,10 +1113,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return true
         end)
         local toggled, switched = false, false
-        ctx.stub(DualPane, "SwitchVisibleContent", function()
+        ctx.stub(assert(DualPane), "SwitchVisibleContent", function()
             switched = true
         end)
-        ctx.stub(DualPane, "ToggleSidebar", function()
+        ctx.stub(assert(DualPane), "ToggleSidebar", function()
             toggled = true
         end)
         local button = { SetStyle = function() end, SetColor = function() end }
@@ -1134,7 +1135,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("folder and mod context titles hold the sidebar while hovered", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
             held = value
         end)
         -- ctx.stub replaces only functions; this field is a table, and the menu reads its detached windows.
@@ -1179,7 +1180,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("a popup row holds the sidebar until hover leave or click", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()

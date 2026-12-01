@@ -520,7 +520,8 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
 
             D.test("propagates a commit failure and keeps the popup open for a retry", function(ctx)
                 local fx = Mount(ctx, INITIAL)
-                local fail = function()
+                ---Clears the fake writers and fails the commit.
+                local function fail()
                     fx.onWrite, fx.onReset = nil, nil
                     error("commit failed", 0)
                 end

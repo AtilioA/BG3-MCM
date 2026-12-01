@@ -81,6 +81,7 @@ local isListening = false
 
 --- Calls fn(widgetName, button, buttonConfig) for each MCM button in the open menu widgets. Run inside Ext.UI.Defer.
 local function forEachMCMButton(fn)
+    -- bg3-lint: allow BG3-NOESIS-DEFER -- every caller runs inside an Ext.UI.Defer callback (bindMCMButtons)
     local root = Ext.UI.GetRoot()
     local contentRoot = root and root:Find("ContentRoot")
     if not contentRoot then return end
@@ -131,6 +132,7 @@ function Noesis:ListenForMCMButtons()
     if isSubscribing or isListening then return end
     isSubscribing = true
     local function subscribeWhenRootIsReady()
+        -- bg3-lint: allow BG3-NOESIS-DEFER -- only reached through Ext.UI.Defer; the retry is also deferred
         local root = Ext.UI.GetRoot()
         if not root then
             Ext.UI.Defer(subscribeWhenRootIsReady)

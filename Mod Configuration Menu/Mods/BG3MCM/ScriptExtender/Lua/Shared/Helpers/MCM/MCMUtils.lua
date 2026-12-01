@@ -19,6 +19,10 @@ end
 ---@param mods table The table of mods to sort
 ---@return table The sorted array of mod GUIDs
 function MCMUtils.SortModsByName(mods)
+    if not Ext.IsClient() then
+        MCMWarn(0, "SortModsByName is client-only. Returning no mods.")
+        return {}
+    end
     -- Create an array for the UUIDs, to be sorted
     local sortedUuids = {}
     for uuid in pairs(mods) do

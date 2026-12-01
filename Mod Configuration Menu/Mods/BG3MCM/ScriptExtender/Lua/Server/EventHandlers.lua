@@ -45,7 +45,7 @@ end
 
 --- Handle client request to set a setting value
 ---@param data table Request data with settingId, value, modUUID
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetSettingValue(data, _userID)
     local settingId = data.settingId
@@ -71,7 +71,7 @@ end
 
 --- Handle client request to reset a setting value
 ---@param data table Request data with settingId, modUUID
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestResetSettingValue(data, _userID)
     local settingId = data.settingId
@@ -88,7 +88,7 @@ end
 
 --- Handle client request to update enum choices.
 ---@param data table Request data with settingId, choices, modUUID, choicesHandles
----@param userID number The user ID of the requesting client
+---@param userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetEnumChoices(data, userID)
     local settingId = data.settingId
@@ -121,7 +121,7 @@ end
 
 --- Handle client request to set active profile
 ---@param data table Request data with profileName
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestSetProfile(data, _userID)
     local profileName = data.profileName
@@ -137,7 +137,7 @@ end
 
 --- Handle client request to create a new profile
 ---@param data table Request data with profileName
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestCreateProfile(data, _userID)
     local profileName = data.profileName
@@ -153,7 +153,7 @@ end
 
 --- Handle client request to delete a profile
 ---@param data table Request data with profileName
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnClientRequestDeleteProfile(data, _userID)
     local profileName = data.profileName
@@ -208,7 +208,7 @@ end
 
 --- Handle user spamming MCM button
 ---@param _data table Request data
----@param userID number The user ID of the requesting client
+---@param userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnUserSpamMCMButton(_data, userID)
     MCMDebug(1, "User is spamming MCM button; showing troubleshooting notification")
@@ -226,7 +226,7 @@ end
 
 --- Handle relay to clients (cross-context messaging)
 ---@param data table Request data with channel and payload
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnRelayToClients(data, _userID)
     if not data or not data.channel then return { success = false, error = "Invalid relay data: missing channel" } end
@@ -240,7 +240,7 @@ end
 
 --- Handle emit on server (cross-context event emission)
 ---@param data table Request data with eventName and eventData
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnEmitOnServer(data, _userID)
     if not data or not data.eventName then
@@ -265,7 +265,7 @@ end
 
 --- Handle synchronization of ModVar registration
 ---@param data table Request data with varName, moduleUUID, storageConfig
----@param _userID number The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
 function EHandlers.OnEnsureModVarRegistered(data, _userID)
     local varName = data.varName

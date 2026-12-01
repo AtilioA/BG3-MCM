@@ -1,5 +1,8 @@
 KeyPresentationMapping = {}
 
+-- Same localization key as ClientGlobals; shared code runs on the server too.
+local UNASSIGNED_KEYBOARD_MOUSE_STRING = Ext.Loca.GetTranslatedString("h08c75c996813442bb40fa085f1ecec07f14e")
+
 KeyPresentationMapping.Mapping = {
     -- Modifiers
     LALT = "Left Alt",
@@ -165,7 +168,7 @@ KeyPresentationMapping.Mapping = {
 function KeyPresentationMapping:GetViewKey(sdlKey)
     if not sdlKey then
         MCMWarn(1, "No SDL key provided. Defaulting to unassigned.")
-        return ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
+        return UNASSIGNED_KEYBOARD_MOUSE_STRING
     end
 
     return self.Mapping[sdlKey:upper()] or sdlKey
@@ -175,7 +178,7 @@ end
 --- @param keybinding table A table containing keyboard or mouse binding fields.
 --- @return string The view string; if no mapping is found, returns the original value.
 function KeyPresentationMapping:GetKBViewKey(keybinding)
-    if not keybinding then return ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING end
+    if not keybinding then return UNASSIGNED_KEYBOARD_MOUSE_STRING end
 
     if keybinding.Button then return self:GetMouseViewKey(keybinding) end
 
@@ -183,7 +186,7 @@ function KeyPresentationMapping:GetKBViewKey(keybinding)
         (not keybinding.Key and not keybinding.ModifierKeys)
         or (type(keybinding.Key) == "string" and keybinding.Key == "")
     then
-        return ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
+        return UNASSIGNED_KEYBOARD_MOUSE_STRING
     end
 
     local keyStr = ""
@@ -199,7 +202,7 @@ end
 
 function KeyPresentationMapping:GetMouseViewKey(mouseBinding)
     if not mouseBinding or not mouseBinding.Button or mouseBinding.Button == 0 then
-        return ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
+        return UNASSIGNED_KEYBOARD_MOUSE_STRING
     end
 
     local buttonName = "MOUSE_BUTTON_" .. tostring(mouseBinding.Button)
@@ -215,7 +218,7 @@ end
 
 function KeyPresentationMapping:GetViewKeyForSetting(settingId, modUUID)
     local keybinding = MCMAPI:GetSettingValue(settingId, modUUID)
-    if not keybinding then return ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING end
+    if not keybinding then return UNASSIGNED_KEYBOARD_MOUSE_STRING end
 
     local active = KeybindingManager:GetActiveV2Binding(keybinding)
     return self:GetKBViewKey(active)
