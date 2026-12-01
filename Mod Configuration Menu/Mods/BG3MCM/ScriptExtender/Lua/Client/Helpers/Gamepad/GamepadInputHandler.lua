@@ -15,7 +15,7 @@ function GamepadInputHandler:RegisterGamepadHandlers()
     Ext.Events.ControllerButtonInput:Subscribe(function(e)
         if not IMGUIAPI:IsMCMWindowOpen() then return end
 
-        if e.Event == "KeyDown" and e.Pressed then self:HandleGamepadInput(e) end
+        if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then self:HandleGamepadInput(e) end
     end)
 end
 

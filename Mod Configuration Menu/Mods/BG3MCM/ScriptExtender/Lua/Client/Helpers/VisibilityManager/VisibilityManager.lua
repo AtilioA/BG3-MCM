@@ -99,7 +99,8 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
     local op = cond.Operator
     if op == "==" or op == "!=" then
         local isEqual = tostring(currentValue) == tostring(cond.ExpectedValue)
-        return op == "==" and isEqual or not isEqual
+        if op == "==" then return isEqual end
+        return not isEqual
     end
 
     local numericCompare = NUMERIC_COMPARISONS[op]

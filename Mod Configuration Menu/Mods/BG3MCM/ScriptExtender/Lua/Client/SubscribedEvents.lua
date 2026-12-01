@@ -27,7 +27,7 @@ end
 
 local function handleControllerInput(e)
     -- NOTE: Hardcoded close MCM key
-    if e.Event == "KeyDown" and e.Pressed then
+    if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then
         -- Handle Start button for menu navigation
         if e.Button == "Start" then
             handleCloseMCMKey()
