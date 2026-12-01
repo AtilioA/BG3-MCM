@@ -1,5 +1,8 @@
 IMGUIHelpers = {}
 
+local TOOLTIP_WINDOW_PADDING = 15
+local TOOLTIP_BORDER_SHADOW = { 0, 0, 0, 0.4 }
+
 --- Set the font size for a window
 --- @param window ExtuiWindow|nil The window to set the font for
 --- @param size string|nil The font size
@@ -42,9 +45,9 @@ function IMGUIHelpers.AddTooltip(imguiObject, tooltipText, uuid)
         tt:AddText(preprocessedTooltip)
     end
     tt:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])
-    tt:SetStyle("WindowPadding", 15, 15)
+    tt:SetStyle("WindowPadding", TOOLTIP_WINDOW_PADDING, TOOLTIP_WINDOW_PADDING)
     tt:SetStyle("PopupBorderSize", 2)
-    tt:SetColor("BorderShadow", { 0, 0, 0, 0.4 })
+    tt:SetColor("BorderShadow", TOOLTIP_BORDER_SHADOW)
     return tt
 end
 

@@ -1,5 +1,10 @@
 Noesis = {}
 
+-- MCM button press tracker: this many presses inside the window open MCM.
+local BUTTON_PRESS_LIMIT = 4
+local BUTTON_PRESS_WINDOW_MS = 5000
+local BUTTON_PRESS_MESSAGE_REVERT_MS = 15000
+
 MCM_BUTTON_HANDLE_ORIGINAL_CONTENT = Ext.Loca.GetTranslatedString("h8e2c39a3f3c040aebfb9ad10339dd4ff89f7")
 
 Ext.UI.RegisterType("MCMButtonDC", { CustomEvent = { Type = "Command" } })
@@ -37,9 +42,6 @@ end
 ---@return function
 local function createMCMButtonPressTracker(hasServer)
     local pressCount = 0
-    local pressLimit = 4
-    local timeWindow = 5000
-    local revertTime = 15000
 
     local function resetPressCount()
         pressCount = 0
@@ -47,13 +49,16 @@ local function createMCMButtonPressTracker(hasServer)
 
     return function()
         pressCount = pressCount + 1
-        if pressCount == 1 then Ext.Timer.WaitFor(timeWindow, resetPressCount) end
-        if pressCount > pressLimit then
+        if pressCount == 1 then Ext.Timer.WaitFor(BUTTON_PRESS_WINDOW_MS, resetPressCount) end
+        if pressCount > BUTTON_PRESS_LIMIT then
             MCMWarn(
                 0,
                 "Trying to open MCM window. If you don't see it, please see the troubleshooting steps in the mod description."
             )
-            updateButtonMessage(Ext.Loca.GetTranslatedString("h354808a337024c99b6149d5d1b11934bd36e"), revertTime)
+            updateButtonMessage(
+                Ext.Loca.GetTranslatedString("h354808a337024c99b6149d5d1b11934bd36e"),
+                BUTTON_PRESS_MESSAGE_REVERT_MS
+            )
             if hasServer then NetChannels.MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION:SendToServer({}) end
         else
             MCMPrint(

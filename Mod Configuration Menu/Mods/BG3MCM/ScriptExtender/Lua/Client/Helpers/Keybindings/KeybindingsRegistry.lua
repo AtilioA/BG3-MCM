@@ -38,6 +38,9 @@ local RX = {
 
 ---@alias KeybindingEventType "KeyDown"|"KeyUp"
 
+-- Seconds the keybinding conflict notification stays on screen.
+local KEYBINDING_CONFLICT_NOTIFICATION_DURATION_SECONDS = 10
+
 KeybindingsRegistry = {}
 
 ---@type KeybindingEventType
@@ -400,7 +403,7 @@ function KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
         severity = "warning",
         title = conflictTitle,
         message = conflictStr,
-        options = { duration = 10, dontShowAgainButton = false },
+        options = { duration = KEYBINDING_CONFLICT_NOTIFICATION_DURATION_SECONDS, dontShowAgainButton = false },
         modUUID = ModuleUUID,
     })
 end
