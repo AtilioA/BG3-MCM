@@ -5,6 +5,9 @@ local INTERNAL_API_KEYS = {
     IMGUIAPI = true,
 }
 
+-- Stack level 3 is required because this helper is called from __index: 1=getCallingModUUID, 2=__index, 3=actual mod caller.
+local CALLER_STACK_LEVEL = 3
+
 local warningShown = {}
 
 ---@param modUUID GUIDSTRING|nil
@@ -38,11 +41,10 @@ local function warnOnce(modUUID, key)
     )
 end
 
--- Level 3 is required because this helper is called from __index: 1=getCallingModUUID, 2=__index, 3=actual mod caller.
 ---@param modUUIDsByDirectory table<string, GUIDSTRING>
 ---@return GUIDSTRING|nil
 local function getCallingModUUID(modUUIDsByDirectory)
-    local caller = debug.getinfo(3, "S")
+    local caller = debug.getinfo(CALLER_STACK_LEVEL, "S")
     if not caller or not caller.source then return nil end
 
     local source = caller.source:gsub("^@", "")

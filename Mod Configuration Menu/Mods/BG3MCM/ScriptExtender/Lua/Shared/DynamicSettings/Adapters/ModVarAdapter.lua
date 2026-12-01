@@ -4,6 +4,8 @@
 
 local IStorageAdapter = Ext.Require("Shared/DynamicSettings/Adapters/IStorageAdapter.lua")
 
+local DEBUG_LEVEL_DETAIL = 3
+
 ---@class ModVarAdapter : IStorageAdapter
 local ModVarAdapter = {}
 setmetatable(ModVarAdapter, { __index = IStorageAdapter })
@@ -133,7 +135,11 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
         if Ext.IsServer() then
             NetChannels.MCM_ENSURE_MODVAR_REGISTERED:Broadcast(payload)
         elseif MCMUtils.IsClientMainMenu() then
-            MCMDebug(3, "ModVarAdapter: Skipping server registration relay for '%s' while in main menu", varName)
+            MCMDebug(
+                DEBUG_LEVEL_DETAIL,
+                "ModVarAdapter: Skipping server registration relay for '%s' while in main menu",
+                varName
+            )
         else
             NetChannels.MCM_ENSURE_MODVAR_REGISTERED:SendToServer(payload)
         end

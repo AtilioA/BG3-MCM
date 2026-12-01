@@ -7,6 +7,10 @@
 ---@field issues DependencyCheckResult[] A list of issues with mod dependencies
 DependencyCheck = _Class:Create("DependencyCheck", nil, {})
 
+-- Mod versions are a vec4: major, minor, patch, build
+local VERSION_COMPONENT_COUNT = 4
+local DEBUG_LEVEL_DETAIL = 3
+
 ---@class DependencyCheckResult
 ---@field id string
 ---@field severity NotificationSeverity
@@ -19,7 +23,7 @@ DependencyCheck = _Class:Create("DependencyCheck", nil, {})
 ---@param requiredVersion vec4 The required mod version.
 ---@return boolean True if compatible, false otherwise.
 local function isDependencyVersionCompatible(loadedDependencyVersion, requiredVersion)
-    for i = 1, 4 do
+    for i = 1, VERSION_COMPONENT_COUNT do
         if loadedDependencyVersion[i] < requiredVersion[i] then
             return false
         elseif loadedDependencyVersion[i] > requiredVersion[i] then
@@ -34,7 +38,7 @@ end
 --- @param version2 vec4 The second version.
 --- @return boolean True if the versions are equal, false otherwise.
 local function areVersionsEqual(version1, version2)
-    for i = 1, 4 do
+    for i = 1, VERSION_COMPONENT_COUNT do
         if version1[i] ~= version2[i] then return false end
     end
 
@@ -83,28 +87,27 @@ local function checkVersionCompatibility(mod, dependency, loadedDependencyMod, i
     -- Necessary due to old/broken meta.lsx
     if checkIfDependencyHasVersionInfo() then return end
 
-    MCMDebug(3, "Checking version compatibility for mod '%s' with dependency '%s'.", mod.Info.Name, dependency.Name)
+    MCMDebug(
+        DEBUG_LEVEL_DETAIL,
+        "Checking version compatibility for mod '%s' with dependency '%s'.",
+        mod.Info.Name,
+        dependency.Name
+    )
 
     -- This is unfortunately necessary due to an MMT bug
     local versionsEqual = areVersionsEqual(mainModVersion, requiredVersion)
     local versionCompatible = isDependencyVersionCompatible(loadedDependencyVersion, requiredVersion)
 
     if not versionsEqual and not versionCompatible then
+        local requiredVersionStr = table.concat(requiredVersion, ".")
+        local loadedVersionStr = table.concat(loadedDependencyVersion, ".")
         local issueID = string.format(
             "Dependency_Version_Issue_%s_Requires_%s_%s_Loaded_%s",
             mod.Info.ModuleUUID,
             dependency.ModuleUUIDString,
-            requiredVersion[1] .. "." .. requiredVersion[2] .. "." .. requiredVersion[3] .. "." .. requiredVersion[4],
-            loadedDependencyVersion[1]
-                .. "."
-                .. loadedDependencyVersion[2]
-                .. "."
-                .. loadedDependencyVersion[3]
-                .. "."
-                .. loadedDependencyVersion[4]
+            requiredVersionStr,
+            loadedVersionStr
         )
-        local requiredVersionStr = table.concat(requiredVersion, ".")
-        local loadedVersionStr = table.concat(loadedDependencyVersion, ".")
         local resultMessage = VCString:InterpolateLocalizedMessage(
             "h1c39894da62148389dbf1bddaf761a4bf56f",
             mod.Info.Name,

@@ -5,6 +5,11 @@ BlueprintPreprocessing = _Class:Create("HelperBlueprintPreprocessing", nil)
 -- The UUID of the mod being currently processed
 BlueprintPreprocessing.currentmodUUID = nil
 
+-- Default step for float sliders and drags that do not define one
+local DEFAULT_FLOAT_STEP = 0.1
+-- A color is a table of four components: r, g, b and a
+local COLOR_COMPONENT_COUNT = 4
+
 --- Builds the standard contact-the-author sentence appended to validation warnings.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
 ---@return string
@@ -398,7 +403,7 @@ function BlueprintPreprocessing:SetDefaultStepForSlider(setting)
         if settingType == "slider_int" or settingType == "drag_int" then
             opts.Step = 1
         elseif settingType == "slider_float" or settingType == "drag_float" then
-            opts.Step = 0.1
+            opts.Step = DEFAULT_FLOAT_STEP
         end
     end
 end
@@ -1091,12 +1096,13 @@ end
 ---@param value unknown
 ---@return boolean
 local function isColorArray(value)
-    return type(value) == "table"
-        and #value == 4
-        and type(value[1]) == "number"
-        and type(value[2]) == "number"
-        and type(value[3]) == "number"
-        and type(value[4]) == "number"
+    if type(value) ~= "table" or #value ~= COLOR_COMPONENT_COUNT then return false end
+
+    for i = 1, COLOR_COMPONENT_COUNT do
+        if type(value[i]) ~= "number" then return false end
+    end
+
+    return true
 end
 
 --- Validates the key and modifier keys of a keybinding_v2 keyboard default.

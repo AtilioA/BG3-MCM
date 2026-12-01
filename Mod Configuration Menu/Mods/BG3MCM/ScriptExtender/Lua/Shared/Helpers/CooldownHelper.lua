@@ -1,6 +1,8 @@
 ---@class CooldownHelper
 CooldownHelper = {}
 
+local MS_PER_SECOND = 1000
+
 ---Start a countdown-based cooldown on an IMGUI element.
 ---@param element ExtuiStyledRenderable The IMGUI object (button, window, etc.)
 ---@param duration number Duration in seconds
@@ -24,7 +26,7 @@ function CooldownHelper:StartCooldown(element, duration, onTick, onComplete)
         end
         return false
     end
-    VCTimer:CallWithInterval(tick, 1000, duration * 1000)
+    VCTimer:CallWithInterval(tick, MS_PER_SECOND, duration * MS_PER_SECOND)
 end
 
 return CooldownHelper

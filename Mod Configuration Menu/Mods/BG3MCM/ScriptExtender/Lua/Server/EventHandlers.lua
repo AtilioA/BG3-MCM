@@ -42,6 +42,7 @@ local ModVarAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 
 local hasIssuedSessionWarnings = false
+local NPAKM_WARNING_DELAY_TICKS = 4
 
 local function warnAboutNPAKM()
     if LoadOrderHealthCheck:ShouldWarnAboutNPAKM() then
@@ -58,7 +59,7 @@ function EHandlers.IssueSessionWarningsOnce()
     if hasIssuedSessionWarnings then return end
     hasIssuedSessionWarnings = true
     ModEventManager:IssueDeprecationWarning()
-    VCTimer:OnTicks(4, warnAboutNPAKM)
+    VCTimer:OnTicks(NPAKM_WARNING_DELAY_TICKS, warnAboutNPAKM)
 end
 
 --- Handle client request for configs

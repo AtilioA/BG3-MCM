@@ -38,6 +38,8 @@ JsonLayer = _Class:Create("JsonLayer", nil, {})
 -- Pattern for the potential JSON blueprint file paths to be loaded
 JsonLayer.MCMBlueprintPathPattern = string.gsub("Mods/%s/MCM_blueprint.json", "'", "'")
 
+local DEBUG_LEVEL_TRACE = 4
+
 ---Loads a JSON file from the specified file path.
 ---@param filePath string The file path of the JSON file to load.
 ---@return table|nil data The parsed JSON data, or nil if the file could not be loaded or parsed.
@@ -76,7 +78,7 @@ function JsonLayer:TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
         return nil
     end
 
-    MCMDebug(4, "Entering TryParseModBlueprintJSON with parameters: %s, %s", blueprintJSONStr, modUUID)
+    MCMDebug(DEBUG_LEVEL_TRACE, "Entering TryParseModBlueprintJSON with parameters: %s, %s", blueprintJSONStr, modUUID)
 
     -- Expects Ext.Json.Parse to throw on malformed blueprint JSON; the warning below reports it.
     local success, data = pcall(Ext.Json.Parse, blueprintJSONStr)

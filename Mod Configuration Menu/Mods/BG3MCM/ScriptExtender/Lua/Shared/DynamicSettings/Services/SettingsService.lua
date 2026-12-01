@@ -2,6 +2,8 @@
 
 Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
 
+local DEBUG_LEVEL_DETAIL = 3
+
 ---@class VariableEntry
 ---@field type string|nil The type of the variable ("boolean", "number", "string", "table", or nil)
 ---@field default StorageValue The default value for the variable
@@ -280,7 +282,7 @@ function SettingsService.Set(moduleUUID, varName, newValue)
         value = result,
     }, true)
 
-    MCMDebug(3, "SettingsService: Set '%s' = %s for mod %s", varName, tostring(result), moduleUUID)
+    MCMDebug(DEBUG_LEVEL_DETAIL, "SettingsService: Set '%s' = %s for mod %s", varName, tostring(result), moduleUUID)
     return true
 end
 

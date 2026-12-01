@@ -4,6 +4,9 @@
 
 MCMUtils = {}
 
+-- Bits of a peer ID that are not part of the user ID
+local USER_ID_MASK = 0xffff0000
+
 MCMUtils.NPAKMWarned = false
 
 --- Returns true when running on the client while in the main menu, where net sends have no host to receive them
@@ -63,7 +66,7 @@ end
 -- Thanks to Aahz for this function
 function MCMUtils:PeerToUserID(u)
     -- all this for userid+1 usually smh
-    return (u & 0xffff0000) | 0x0001
+    return (u & USER_ID_MASK) | 0x0001
 end
 
 ---@param module? Guid

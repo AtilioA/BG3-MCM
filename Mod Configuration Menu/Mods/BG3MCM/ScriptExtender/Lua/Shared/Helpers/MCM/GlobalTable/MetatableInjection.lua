@@ -2,6 +2,8 @@
 
 local TableInjector = Ext.Require("Shared/Helpers/MCM/GlobalTable/TableInjector.lua")
 
+local DEBUG_LEVEL_DETAIL = 3
+
 -- Reverse lookup table for ModuleUUID to modTable
 ModUUIDToModTableName = {}
 
@@ -16,7 +18,7 @@ local function initializeReverseLookupTable(lookupTable)
             local modConfig = Ext.Json.Parse(config)
             if modConfig then lookupTable[mod.Info.ModuleUUID] = modConfig.ModTable end
         else
-            MCMWarn(3, "No config for %s at %s", mod.Info.Name, scriptExtenderConfigPath)
+            MCMWarn(DEBUG_LEVEL_DETAIL, "No config for %s at %s", mod.Info.Name, scriptExtenderConfigPath)
         end
     end
 end

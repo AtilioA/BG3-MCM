@@ -12,6 +12,15 @@ local FADE_OUT_DURATION = 2
 local FRAME_INTERVAL = 16
 local ICON_SIZE = 64
 
+local MS_PER_SECOND = 1000
+local BUTTON_SPACING = 10
+local BUTTON_GROUP_SPACING = 20
+local WINDOW_BG_GRAY = 18
+local COUNTDOWN_BUTTON_GRAY = 50
+local COUNTDOWN_BUTTON_ALPHA = 0.5
+local COLOR_CHANNEL_MAX = 255
+local DEBUG_LEVEL_DETAIL = 3
+
 ---@class NotificationManager : MetaClass
 ---@field IMGUIwindow ExtuiWindow|nil
 ---@field id string
@@ -124,7 +133,7 @@ function NotificationManager:CreateCustomButtons(buttons)
     local buttonCallbacksGroup = self.IMGUIwindow:AddGroup("button_callbacks_group")
 
     if hasDontShowAgainButton then
-        buttonCallbacksGroup:AddDummy(0, 20)
+        buttonCallbacksGroup:AddDummy(0, BUTTON_GROUP_SPACING)
         buttonCallbacksGroup.SameLine = true
     end
 
@@ -133,7 +142,7 @@ function NotificationManager:CreateCustomButtons(buttons)
         local button = self.IMGUIwindow:AddButton(label)
 
         if isFirstButton and not hasDontShowAgainButton then
-            buttonCallbacksGroup:AddDummy(0, 10)
+            buttonCallbacksGroup:AddDummy(0, BUTTON_SPACING)
             button.SameLine = false
         else
             button.SameLine = hasDontShowAgainButton ~= nil
@@ -200,7 +209,7 @@ function NotificationManager:StartFadeOutTimer()
     local function updateAlpha()
         -- TODO: update title with remaining duration?
         self._timer = Ext.Utils.MonotonicTime()
-        local timePassed = (self._timer - startTime) / 1000
+        local timePassed = (self._timer - startTime) / MS_PER_SECOND
 
         if timePassed >= fadeStartTime then
             local fadeRatio = (notificationDuration - timePassed) / FADE_OUT_DURATION
@@ -216,15 +225,15 @@ function NotificationManager:StartFadeOutTimer()
         return false
     end
 
-    VCTimer:CallWithInterval(updateAlpha, FRAME_INTERVAL, notificationDuration * 1000)
+    VCTimer:CallWithInterval(updateAlpha, FRAME_INTERVAL, notificationDuration * MS_PER_SECOND)
 end
 
 --- Configures the style of the notification window
 ---@return nil
 function NotificationManager:ConfigureWindowStyle()
     self.IMGUIwindow:SetStyle("Alpha", 1.0)
-    self.IMGUIwindow:SetColor("WindowBg", Color.NormalizedRGBA(18, 18, 18, 1))
-    self.IMGUIwindow:SetColor("Text", Color.NormalizedRGBA(255, 255, 255, 1))
+    self.IMGUIwindow:SetColor("WindowBg", Color.NormalizedRGBA(WINDOW_BG_GRAY, WINDOW_BG_GRAY, WINDOW_BG_GRAY, 1))
+    self.IMGUIwindow:SetColor("Text", Color.NormalizedRGBA(COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, 1))
     self.IMGUIwindow.AlwaysAutoResize = true
     -- self.IMGUIwindow:SetSize({500, 250})
     self.IMGUIwindow.Closeable = false
@@ -263,7 +272,7 @@ end
 function NotificationManager:CreateDontShowAgainButton(countdownTimeInSec)
     if self.options.dontShowAgainButton ~= true then return end
 
-    self.IMGUIwindow:AddDummy(0, 10)
+    self.IMGUIwindow:AddDummy(0, BUTTON_SPACING)
 
     local countdown = (countdownTimeInSec or self.options.dontShowAgainButtonCountdownInSec) + 1
     local dontShowAgainButtonLocalizedLabel = Ext.Loca.GetTranslatedString("h8fdf52dfb8b14895a479a2bb6bd2a4af9d4f")
@@ -314,7 +323,15 @@ function NotificationManager:StartButtonCountdown(button, countdown)
     ---@return boolean
     local function onTick(element, remaining)
         element.Disabled = true
-        element:SetColor("Button", Color.NormalizedRGBA(50, 50, 50, 0.5))
+        element:SetColor(
+            "Button",
+            Color.NormalizedRGBA(
+                COUNTDOWN_BUTTON_GRAY,
+                COUNTDOWN_BUTTON_GRAY,
+                COUNTDOWN_BUTTON_GRAY,
+                COUNTDOWN_BUTTON_ALPHA
+            )
+        )
         element.Label = localizedLabel .. " (" .. remaining .. ")"
         return false
     end
@@ -370,7 +387,7 @@ function NotificationManager:CreateIMGUINotification(id, severity, title, messag
     if newNotification then
         notificationRegistry:Add(newNotification)
         MCMDebug(
-            3,
+            DEBUG_LEVEL_DETAIL,
             "Created new notification (ID: %s, Title: %s, Active notifications: %d)",
             id,
             title,

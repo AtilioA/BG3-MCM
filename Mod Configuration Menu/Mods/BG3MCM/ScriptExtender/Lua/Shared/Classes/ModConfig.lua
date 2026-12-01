@@ -22,6 +22,11 @@ ModConfig = _Class:Create("ModConfig", nil, {
 
 ModConfig.MCMParamsFilename = "mcm_params.json"
 
+-- Mod versions are a vec4: major, minor, patch, build
+local VERSION_PATCH_INDEX = 3
+local VERSION_BUILD_INDEX = 4
+local DEBUG_LEVEL_DETAIL = 3
+
 -- -- NOTE: When introducing new (breaking) versions of the config file, add a new function to parse the new version and update the version number in the config file?
 -- -- local versionHandlers = {
 -- --   [1] = parseVersion1Config,
@@ -47,8 +52,8 @@ function ModConfig:CheckMCMDependency(modUUID, blueprint)
         "%d.%d.%d.%d",
         modData.Info.ModVersion[1],
         modData.Info.ModVersion[2],
-        modData.Info.ModVersion[3],
-        modData.Info.ModVersion[4]
+        modData.Info.ModVersion[VERSION_PATCH_INDEX],
+        modData.Info.ModVersion[VERSION_BUILD_INDEX]
     )
     if not modDependencies then
         MCMWarn(
@@ -345,7 +350,7 @@ end
 function ModConfig:LoadBlueprintForMod(uuid)
     local modData = Ext.Mod.GetMod(uuid)
     if not modData then return end
-    MCMDebug(3, "Checking mod: %s", modData.Info.Name)
+    MCMDebug(DEBUG_LEVEL_DETAIL, "Checking mod: %s", modData.Info.Name)
 
     -- Expects blueprint load and submit errors; HandleLoadBlueprintError reports them.
     local status, err = pcall(function()
@@ -374,7 +379,7 @@ function ModConfig:HandleLoadBlueprintError(modData, err)
     if err.code == "JSONParseError" then
         MCMWarn(0, err.message)
     elseif err.code == "FileNotFoundError" then
-        MCMWarn(3, err.message)
+        MCMWarn(DEBUG_LEVEL_DETAIL, err.message)
     else
         -- Handle other unexpected errors (which ones lol)
         MCMWarn(
