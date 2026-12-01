@@ -121,6 +121,7 @@ end
 
 ---Registers all temporary resources owned by this session.
 function KeybindingCaptureSession:RegisterSubscriptions()
+    ---@type table<string, integer|nil>
     local subscriptions = self.Subscriptions
     subscriptions.KeyInput = Ext.Events.KeyInput:Subscribe(function(e)
         ---@cast e EclLuaKeyInputEventParams
@@ -144,6 +145,7 @@ end
 
 ---Releases every temporary resource owned by this session.
 function KeybindingCaptureSession:UnregisterSubscriptions()
+    ---@type table<string, integer|nil>
     local subscriptions = self.Subscriptions
     if subscriptions.KeyInput then
         Ext.Events.KeyInput:Unsubscribe(subscriptions.KeyInput)

@@ -10,6 +10,7 @@ KeybindingsRegistry = {}
 local registry = {}
 
 -- A BehaviorSubject that always holds the current registry state.
+---@type BehaviorSubject
 local keybindingsSubject = RX.BehaviorSubject.Create(registry)
 
 ---@type table<integer, KeybindingRegistryEntry[]>
@@ -32,7 +33,9 @@ end
 ---@param currentAllowConflict? boolean
 ---@return KeybindingV2Value
 function KeybindingsRegistry.BuildKeyboardPayload(binding, currentEnabled, currentAllowConflict)
+    ---@type string|nil
     local key
+    ---@type string[]
     local modifierKeys
     if type(binding) == "string" then
         key = binding

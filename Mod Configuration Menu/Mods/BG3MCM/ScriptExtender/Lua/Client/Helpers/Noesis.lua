@@ -33,6 +33,8 @@ local function updateButtonMessage(newMessage, revertTime)
 end
 
 -- REFACTOR: remove hasServer
+---@param hasServer boolean
+---@return function
 local function createMCMButtonPressTracker(hasServer)
     local pressCount = 0
     local pressLimit = 4
@@ -147,6 +149,7 @@ function Noesis:ListenForMCMButtons()
 end
 
 ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(payload)
+    ---@type string
     local settingId = payload.settingId
     if
         payload.modUUID ~= ModuleUUID

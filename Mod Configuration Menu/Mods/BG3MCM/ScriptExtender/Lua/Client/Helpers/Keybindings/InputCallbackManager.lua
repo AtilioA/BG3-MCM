@@ -6,7 +6,9 @@ local RX = {
 InputCallbackManager = {}
 
 -- Create ReactiveX subjects to wrap input events.
+---@type Subject
 InputCallbackManager._KeyInputSubject = RX.Subject.Create()
+---@type Subject
 InputCallbackManager._MouseInputSubject = RX.Subject.Create()
 InputCallbackManager._HeldModifiers = {}
 local INPUT_CLEANUP_GAME_STATES = {
@@ -20,8 +22,10 @@ local INPUT_CLEANUP_GAME_STATES = {
 }
 
 -- Table to hold pending callback registrations.
+---@type { modUUID: string, actionId: string, callback: function, eventType: string|nil }[]
 InputCallbackManager._PendingKeybindingCallbacks = {}
 -- Emit once keybindings are loaded.
+---@type ReplaySubject
 InputCallbackManager.KeybindingsLoadedSubject = RX.ReplaySubject.Create(1)
 
 --- Registers a keybinding callback, queued for registration once keybindings are loaded.
@@ -166,6 +170,7 @@ end
 
 --- Unregisters the keyboard callback.
 function InputCallbackManager.UnregisterKeybinding(modUUID, actionId)
+    ---@type table<string, table<string, KeybindingRegistryEntry|string>>
     local reg = KeybindingsRegistry.GetRegistry()
     if reg[modUUID] and reg[modUUID][actionId] then
         reg[modUUID][actionId].keyboardCallback = nil
