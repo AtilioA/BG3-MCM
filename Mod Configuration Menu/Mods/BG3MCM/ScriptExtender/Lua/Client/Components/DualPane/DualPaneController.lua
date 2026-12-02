@@ -447,11 +447,16 @@ function DualPaneController:Expand()
         HeaderActionsInstance:UpdateToggleButtons(self.isCollapsed)
         self:AttachHoverListeners()
         self.currentAnimation = nil
+        -- self.mainLayoutTable.Resizable = true
     end)
 end
 
 function DualPaneController:Collapse()
     self:CancelAutoCollapse()
+    -- self.mainLayoutTable.Resizable = false
+
+    -- Store the current width before collapsing. Not working since Width is not updating correctly?
+    -- self.lastExpandedWidth = self.mainLayoutTable.ColumnDefs[1].Width
 
     self.currentAnimation = DualPaneController.ANIMATION_COLLAPSE
     HeaderActionsInstance:UpdateToggleButtons(true)

@@ -31,7 +31,15 @@ local function discoverModConfig(moduleUUID)
     -- When ScriptExtender adds ModConfig API, this function will be updated
     -- For now, it does nothing
 
-    -- Future implementation will read Ext.ModConfig.GetModConfigVariables and register each key with SettingsService.
+    -- Future implementation will look like this:
+    -- if Ext.ModConfig and Ext.ModConfig.GetModConfigVariables then
+    --   local cvars = Ext.ModConfig.GetModConfigVariables(moduleUUID)
+    --   if cvars then
+    --     for varName, _ in pairs(cvars) do
+    --       SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, "ModConfig")
+    --     end
+    --   end
+    -- end
 
     -- For now, just return without doing anything
     return

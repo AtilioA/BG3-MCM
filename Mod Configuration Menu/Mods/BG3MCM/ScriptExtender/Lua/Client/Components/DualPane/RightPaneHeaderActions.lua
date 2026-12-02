@@ -210,4 +210,13 @@ function HeaderActions:UpdateKeybindingIndicator(modUUID)
 
     -- If we have assigned hotkeys, show the indicator and ensure tooltip is informative
     self.keybindingsIndicator.Visible = true
+
+    -- Count assigned actions to enrich tooltip
+    -- local count = 0
+    -- local filtered = KeybindingsRegistry.GetFilteredRegistry and KeybindingsRegistry.GetFilteredRegistry() or {}
+    -- local nActions = #filtered[modUUID] or 0
+
+    -- local modName = (MCMClientState and MCMClientState.GetModName and MCMClientState:GetModName(modUUID)) or modUUID
+    -- local tooltip = string.format("%s has %d assigned hotkey%s. Click to open Hotkeys.", tostring(modName), nActions, nActions == 1 and "" or "s")
+    -- IMGUIHelpers.AddTooltip(self.keybindingsIndicator, tooltip, "HeaderAction_[Hotkeys]")
 end

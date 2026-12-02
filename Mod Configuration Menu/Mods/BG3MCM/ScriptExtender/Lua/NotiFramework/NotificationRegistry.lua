@@ -6,6 +6,19 @@ NotificationRegistry = _Class:Create("NotificationRegistry", nil, {
     _activeNotifications = {},
 })
 
+-- --- Finds an existing notification with the given title and message
+-- ---@param title string The title to search for
+-- ---@param message string The message to search for
+-- ---@return NotificationManager|nil
+-- function NotificationRegistry:FindExisting(title, message)
+--     for notification, _ in pairs(self._activeNotifications) do
+--         if notification and type(notification) == "table" and notification.title == title and notification.message == message then
+--             return notification
+--         end
+--     end
+--     return nil
+-- end
+
 --- Finds an existing notification with the given title
 ---@param title string The title to search for
 ---@return NotificationManager|nil

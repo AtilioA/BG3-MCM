@@ -112,7 +112,15 @@ function NotificationManager:InitializeNotificationWindow()
     self:CreateDontShowAgainButton()
     self:CreateCustomButtons(self.options.buttons)
 
-    -- SE IMGUI has no OnClose or hover event, so the fade timer cannot be reset while hovering.
+    -- Also missing from the SE IMGUI API
+    -- self.IMGUIwindow:OnClose(function()
+    --     -- or HandleDisplayOnceOnly?
+    --     self:Destroy()
+    -- end)
+
+    -- On hover or something like that. Can't be done with current API
+    -- self:ResetFadeOutTimer()
+
     self:StartFadeOutTimer()
 end
 
@@ -145,6 +153,7 @@ function NotificationManager:CreateCustomButtons(buttons)
 
         button.OnClick = function()
             callback()
+            -- self:Destroy()
         end
         isFirstButton = false
     end
@@ -229,6 +238,7 @@ function NotificationManager:ConfigureWindowStyle()
     self.IMGUIwindow:SetColor("WindowBg", Color.NormalizedRGBA(WINDOW_BG_GRAY, WINDOW_BG_GRAY, WINDOW_BG_GRAY, 1))
     self.IMGUIwindow:SetColor("Text", Color.NormalizedRGBA(COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, 1))
     self.IMGUIwindow.AlwaysAutoResize = true
+    -- self.IMGUIwindow:SetSize({500, 250})
     self.IMGUIwindow.Closeable = false
     self.IMGUIwindow.Visible = true
     self.IMGUIwindow.Open = true
@@ -256,6 +266,7 @@ function NotificationManager:CreateMessageGroup()
     local messageText = messageGroup:AddText(self.message)
     messageText:SetColor("Text", borderColor)
     messageText.SameLine = true
+    -- messageText.TextWrapPos = 0
 end
 
 --- Creates a "Don't show again" button in the notification window

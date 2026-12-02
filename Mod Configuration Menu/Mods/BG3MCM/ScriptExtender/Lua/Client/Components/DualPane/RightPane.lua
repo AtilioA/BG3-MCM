@@ -185,6 +185,8 @@ function RightPane:CreateTab(modUUID, tabName, tabId)
     tab.OnActivate = function()
         MCMDebug(LOG_LEVEL_VERBOSE, "Activating tab %s", tabName)
 
+        -- self:FocusModContentChildWindow()
+
         ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
             modUUID = modUUID,
             tabName = tabName,

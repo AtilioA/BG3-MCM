@@ -41,6 +41,9 @@ netEventsRegistry:register(
     AuthorizedNetCommand:new(EHandlers.OnClientRequestSetEnumChoices)
 )
 
+--- Net message handler for when the (IMGUI) client requests profiles data
+-- registry:register("MCM_Client_Request_Profiles", AuthorizedCommand:new(EHandlers.OnClientRequestProfiles))
+
 --- Net message handler for when the (IMGUI) client requests a profile to be set
 netEventsRegistry:register(
     "MCM_Client_Request_Set_Profile",
@@ -138,6 +141,9 @@ end
 
 -- Subscribe to events
 function SubscribedEvents.SubscribeToEvents()
+    -- When resetting Lua states
+    -- Ext.Events.ResetCompleted:Subscribe(EHandlers.OnReset)
+
     ---@param userID integer
     ---@param userName string
     ---@param userProfileID string

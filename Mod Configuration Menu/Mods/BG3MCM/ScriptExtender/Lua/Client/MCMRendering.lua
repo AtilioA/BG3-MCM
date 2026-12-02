@@ -297,6 +297,7 @@ function MCMRendering:LoadMods(mods)
     -- Apply before the window guard below, so other mods get the font even when MCM is never opened
     self:ApplyFontSettings()
 
+    -- if MCM_WINDOW then MCM_WINDOW:Destroy() end
     local createdWindow = self:CreateMainIMGUIWindow()
     if not createdWindow then return end
     self:ApplyWindowOpacity()
@@ -398,6 +399,8 @@ function MCMRendering:RenderMenuPageContent(modUUID)
         uiGroupMod.IDContext = modUUID .. "_FOOTER"
         local modAuthor = modInfo.Author
         local modVersion = table.concat(modInfo.ModVersion, ".")
+        -- local modDescription = modInfo.Description
+        -- local modName = modInfo.Name
 
         local infoText =
             VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor, modVersion)

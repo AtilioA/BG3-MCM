@@ -1,4 +1,6 @@
 -- REFACTOR: This file should be split into multiple files, and the functions should be moved to the appropriate files.
+-- ---@class HelperMCMUtils: Helper
+-- MCMUtils = _Class:Create("HelperMCMUtils", Helper)
 
 MCMUtils = {}
 

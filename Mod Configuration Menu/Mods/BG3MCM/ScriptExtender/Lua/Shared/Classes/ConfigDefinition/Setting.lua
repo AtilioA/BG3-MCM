@@ -186,6 +186,14 @@ function BlueprintSetting:SetHandles(value)
     self.Handles = value
 end
 
+-- --- Create a new BlueprintSetting instance
+-- ---@param settingData table The setting data from the MCM blueprint
+-- function BlueprintSetting:New(settingData)
+--     local obj = _Class:New(self)
+--     obj:Init(settingData)
+--     return obj
+-- end
+
 --- Get the current value of the setting
 ---@return MCMSettingValue
 function BlueprintSetting:GetValue()

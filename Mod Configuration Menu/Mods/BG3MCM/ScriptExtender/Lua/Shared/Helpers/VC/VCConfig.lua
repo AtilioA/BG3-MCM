@@ -63,6 +63,7 @@ function VCConfig:LoadConfig(filePath)
         return nil
     end
 
+    -- VCPrint(1, "Loaded config file: " .. filePath)
     -- Expects Ext.Json.Parse to throw on malformed JSON from a user-edited file.
     local success, parsed = pcall(Ext.Json.Parse, configFileContent)
     if not success then
@@ -98,6 +99,7 @@ function VCConfig:UpdateConfig(existingConfig, defaultConfig)
     if self:AddMissingKeys(existingConfig, defaultConfig) then updated = true end
     if self:UpdateTypesAndValues(existingConfig, defaultConfig) then updated = true end
     if self:RecursiveUpdateForNestedTables(existingConfig, defaultConfig) then updated = true end
+    -- if self:RemoveDeprecatedKeys(existingConfig, defaultConfig) then updated = true end
 
     return updated
 end
