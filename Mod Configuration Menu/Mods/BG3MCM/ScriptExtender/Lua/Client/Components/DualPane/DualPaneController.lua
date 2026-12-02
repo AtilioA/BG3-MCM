@@ -82,7 +82,7 @@ local DISCLAIMER_TEXT_COLOR = { 255, 165, 0, 1 }
 --- @type HeaderActions|nil
 HeaderActionsInstance = nil
 
----@type { TimerScheduler: { Create: fun(): RXTimerScheduler } }
+---@type { TimerScheduler: TimerScheduler }
 local RX = {
     TimerScheduler = Ext.Require("Lib/reactivex/schedulers/timerscheduler.lua"),
 }
