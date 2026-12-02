@@ -51,7 +51,7 @@ end
 ---@return ExtuiGroup
 function RightPane:CreateModGroup(modUUID, modName, modDescription, hasTabBar)
     local group = self.parent:AddGroup(modUUID)
-    local modNameWidget = group:AddSeparatorText(modName)
+    local modNameWidget = group:AddSeparatorText(modName or modUUID)
     group.UserData = group.UserData or {}
     group.UserData.modNameWidget = modNameWidget
     if modDescription and modDescription ~= "" then

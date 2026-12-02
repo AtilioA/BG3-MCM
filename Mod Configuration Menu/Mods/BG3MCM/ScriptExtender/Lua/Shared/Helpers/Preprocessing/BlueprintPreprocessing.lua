@@ -1569,6 +1569,7 @@ end
 --- Sanitizes blueprint data by validating structure, IDs, and settings.
 ---@param blueprint Blueprint The blueprint data to sanitize
 ---@param modUUID string The mod's unique identifier
+---@return Blueprint|nil blueprint Nil when the blueprint is invalid
 function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     self.currentmodUUID = modUUID
     if not self:HasSchemaVersionsEntry(blueprint) then return end

@@ -59,9 +59,15 @@ ICON_DETACH = "ico_popup_d"
 
 -- Get proportion of screen size based on working number for 4K
 -- TODO: Generate dynamic expanded target when SE adds support for calculating text width
+-- Blueprint defaults, used if a setting value is missing or not a number.
+local DEFAULT_SIDEBAR_WIDTH = 400
+local DEFAULT_ANIMATION_DURATION_MS = 200
+
 ---@return number
 TARGET_WIDTH_EXPANDED = function()
-    return MCM.Get("sidebar_width")
+    local width = MCM.Get("sidebar_width")
+    if type(width) ~= "number" then return DEFAULT_SIDEBAR_WIDTH end
+    return width
 end
 TARGET_WIDTH_COLLAPSED = 0
 HOVER_DELAY_MS = 5000
@@ -83,7 +89,9 @@ local RX = {
 
 ---@return number
 function GetAnimationDuration()
-    return MCM.Get("animation_duration")
+    local duration = MCM.Get("animation_duration")
+    if type(duration) ~= "number" then return DEFAULT_ANIMATION_DURATION_MS end
+    return duration
 end
 
 ---@return number

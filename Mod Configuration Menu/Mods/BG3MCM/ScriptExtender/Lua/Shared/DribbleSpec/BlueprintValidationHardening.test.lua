@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local function preprocessAndSanitize(rawData, modUUID)
@@ -14,6 +15,9 @@ end
 local function captureMCMWarnings(fn)
     local warnings = {}
     local originalWarn = MCMWarn
+    ---@param _level integer
+    ---@param fmt string
+    ---@param ... string|number|boolean|nil
     MCMWarn = function(_level, fmt, ...)
         local message = select("#", ...) > 0 and string.format(tostring(fmt), ...) or tostring(fmt)
         table.insert(warnings, message)
@@ -37,6 +41,7 @@ end
 
 D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "validators", "unit" } }, function()
     local sandbox = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
+    ---@type string|nil
     local previousModUUID
 
     D.beforeEach(function(ctx)
@@ -116,6 +121,7 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
 
     D.test("unknown setting Type warns only and keeps valid settings in the mod", function()
         local modUUID = TestConstants.ModuleUUIDs[1]
+        ---@type Blueprint|nil
         local sanitized
         local warnings = captureMCMWarnings(function()
             sanitized = preprocessAndSanitize({
@@ -137,6 +143,7 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
         "C9: legacy bool canonicalizes, soft float/color/keybinding warn only, event_button skips Default",
         function()
             local modUUID = TestConstants.ModuleUUIDs[1]
+            ---@type Blueprint|nil
             local sanitized
             local warnings = captureMCMWarnings(function()
                 sanitized = preprocessAndSanitize({
@@ -240,6 +247,7 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
 
     D.test("C11: unknown keys warn without rejecting and root $schema is silent", function()
         local modUUID = TestConstants.ModuleUUIDs[1]
+        ---@type Blueprint|nil
         local sanitized
         local warnings = captureMCMWarnings(function()
             sanitized = preprocessAndSanitize({

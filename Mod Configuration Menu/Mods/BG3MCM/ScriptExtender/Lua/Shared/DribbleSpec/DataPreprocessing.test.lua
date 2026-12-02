@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local function preprocessAndSanitize(rawData, modUUID)
@@ -1697,7 +1698,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         local setting = sanitizedBlueprint:GetSettings()[1]
         assert(setting)
-        local keyboardDefault = setting:GetDefault().Keyboard
+        local keyboardValue = setting:GetDefault()
+        ---@cast keyboardValue KeybindingV2KeyboardValue
+        local keyboardDefault = keyboardValue.Keyboard
         D.expect(keyboardDefault.ModifierKeys).toEqual({})
     end)
 
@@ -1726,7 +1729,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         local setting = sanitizedBlueprint:GetSettings()[1]
         assert(setting)
-        local mouseDefault = setting:GetDefault().Mouse
+        local mouseValue = setting:GetDefault()
+        ---@cast mouseValue KeybindingV2MouseValue
+        local mouseDefault = mouseValue.Mouse
         D.expect(mouseDefault.ModifierKeys).toEqual({})
     end)
 
@@ -1759,9 +1764,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         local invalidData1 = {}
 
-        local invalidData2 = Blueprint:New({
-            SchemaVersion = "1",
-        })
+        -- A string SchemaVersion is the invalid input under test.
+        local invalidOptions = { SchemaVersion = "1" }
+        ---@cast invalidOptions { SchemaVersion: number }
+        local invalidData2 = Blueprint:New(invalidOptions)
 
         D.expect(BlueprintPreprocessing:HasSchemaVersionsEntry(validData)).toBe(true)
         D.expect(BlueprintPreprocessing:HasSchemaVersionsEntry(invalidData1)).toBe(false)
@@ -2183,6 +2189,7 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
         assert(value)
+        ---@cast value { enabled: boolean, note: string, elements: { name: string, enabled: boolean, note?: string }[], Enabled?: boolean, Elements?: table }
         D.expect(value.enabled).toBe(false)
         D.expect(value.Enabled).toBeNil()
         D.expect(value.Elements).toBeNil()
@@ -2191,7 +2198,9 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(value.elements[2].note).toBe("kept")
         D.expect(value.note).toBe("kept")
         value.elements[1].enabled = false
-        D.expect(blueprint:RetrieveDefaultValueForSetting("list").elements[1].enabled).toBe(true)
+        local freshValue = blueprint:RetrieveDefaultValueForSetting("list")
+        ---@cast freshValue ListV2SettingValue
+        D.expect(freshValue.elements[1].enabled).toBe(true)
     end)
 
     D.test("uppercase aliases and string whole-list boolean", function()

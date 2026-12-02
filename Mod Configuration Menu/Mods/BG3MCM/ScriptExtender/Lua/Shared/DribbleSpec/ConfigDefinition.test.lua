@@ -1,10 +1,12 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewSandbox = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("Config definition fixtures", { tags = { "config-definition", "unit" } }, function()
     local sandbox = NewSandbox(StorageSyncService, JsonAdapter, SettingsService)
+    ---@type integer
     local invalidations
     D.beforeEach(function(ctx)
         sandbox:Isolate(ctx)
@@ -77,6 +79,7 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
         D.expect(setting:GetTooltip()).toBe("tip")
         D.expect(setting:GetSortOrder()).toBe(3)
         local copy = setting:GetDefault()
+        ---@cast copy string[]
         copy[1] = "changed"
         D.expect(setting:GetDefault()[1]).toBe("x")
         setting:SetId("new")

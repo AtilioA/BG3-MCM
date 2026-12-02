@@ -452,6 +452,7 @@ end
 function ModListState:NextFolderId(resolved)
     local ui = self.store.Get("UI")
     if not validSavedUI(ui) then return nil end
+    ---@cast ui SavedModListUI|nil
     ui = ui or {}
     local used = collectUsedIds(ui, resolved)
     local number = ui.NextFolder or 1
