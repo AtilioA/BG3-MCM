@@ -18,8 +18,8 @@ local deprecatedEventNameMap = {
 }
 
 local function postLegacyNetMessageToServerAndClients(channel, payload)
-    if not channel then
-        MCMWarn(0, "Cannot send legacy net message with nil channel")
+    if type(channel) ~= "string" then
+        MCMWarn(0, "Cannot send legacy net message with non-string channel")
         return false
     end
 
@@ -32,21 +32,15 @@ local function postLegacyNetMessageToServerAndClients(channel, payload)
         return false
     end
 
-    local sent = false
-    -- Expects a net API call to throw; the handler logs it and the event is not sent.
-    xpcall(function()
-        if Ext.IsServer() then
-            Ext.Net.BroadcastMessage(channel, payloadJson)
-            sent = true
-        elseif Ext.IsClient() and not MCMProxy.IsMainMenu() then
-            Ext.Net.PostMessageToServer(channel, payloadJson)
-            sent = true
-        end
-    end, function(err)
-        MCMWarn(0, "Error while broadcasting or posting net message: %s", err)
-    end)
+    if Ext.IsServer() then
+        Ext.Net.BroadcastMessage(channel, payloadJson)
+        return true
+    elseif Ext.IsClient() and not MCMProxy.IsMainMenu() then
+        Ext.Net.PostMessageToServer(channel, payloadJson)
+        return true
+    end
 
-    return sent
+    return false
 end
 
 --- Emits a mod event with the given data in the given event name. If bothContexts is true, the event will be emitted in both contexts.
