@@ -571,8 +571,12 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     end)
 
     D.test("move reports refusal reasons without changing state", function()
-        local store =
-            FakeStore({ UI = { Folders = { f = { Name = "Folder" } }, Mods = { [MOD_A] = { Pinned = true } } } })
+        local store = FakeStore({
+            UI = {
+                Folders = { f = { Name = "Folder" }, g = { Name = "Other" } },
+                Mods = { [MOD_A] = { Pinned = true } },
+            },
+        })
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } })
         local before = table.deepcopy(store.values)
@@ -580,7 +584,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(reason).toBe("unchanged")
         _, reason = state:Move(result.main[1], "Main", "Main", nil, result)
         D.expect(reason).toBe("unchanged")
-        _, reason = state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "Hidden", nil, result)
+        _, reason = state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "g", nil, result)
         D.expect(reason).toBe("nested")
         D.expect(store.values).toEqual(before)
     end)

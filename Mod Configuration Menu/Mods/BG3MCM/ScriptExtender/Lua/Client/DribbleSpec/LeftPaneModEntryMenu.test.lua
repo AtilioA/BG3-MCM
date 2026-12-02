@@ -61,6 +61,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return button
         end
         popup.Destroy = noop
+        function popup:RemoveAllChildren()
+            self.Children = {}
+            self.items = {}
+        end
         function popup:AddSeparator() end
         function popup:AddBulletText()
             local row = { SetColor = noop, SetStyle = noop }
