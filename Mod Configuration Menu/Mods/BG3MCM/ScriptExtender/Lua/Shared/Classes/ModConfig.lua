@@ -23,6 +23,8 @@ ModConfig = _Class:Create("ModConfig", nil, {
 ModConfig.MCMParamsFilename = "mcm_params.json"
 
 -- Mod versions are a vec4: major, minor, patch, build
+local VERSION_MAJOR_INDEX = 1
+local VERSION_MINOR_INDEX = 2
 local VERSION_PATCH_INDEX = 3
 local VERSION_BUILD_INDEX = 4
 local DEBUG_LEVEL_DETAIL = 3
@@ -46,8 +48,8 @@ function ModConfig:CheckMCMDependency(modUUID, blueprint)
     local modDependencies = modData.Dependencies
     local modVersion = string.format(
         "%d.%d.%d.%d",
-        modData.Info.ModVersion[1],
-        modData.Info.ModVersion[2],
+        modData.Info.ModVersion[VERSION_MAJOR_INDEX],
+        modData.Info.ModVersion[VERSION_MINOR_INDEX],
         modData.Info.ModVersion[VERSION_PATCH_INDEX],
         modData.Info.ModVersion[VERSION_BUILD_INDEX]
     )
