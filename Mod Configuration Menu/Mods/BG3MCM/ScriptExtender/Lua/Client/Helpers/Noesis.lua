@@ -81,6 +81,9 @@ local MCM_BUTTONS = {
 local isBindScheduled = false
 local isSubscribing = false
 local isListening = false
+-- Tracks widgets bound in this Lua VM generation so surviving widgets rebind after a client reset.
+---@type table<string, boolean>
+local boundWidgets = {}
 
 ---@class NoesisChildContainer : NoesisBaseComponent
 ---@field ChildrenCount integer
@@ -110,7 +113,9 @@ local function bindMCMButtons()
     isBindScheduled = false
     forEachMCMButton(function(widgetName, button, buttonConfig)
         setButtonHidden(button, MCM.Get(buttonConfig.hideSetting))
-        if button.DataContext and button.DataContext.Type == "se::MCMButtonDC" then return end
+        if boundWidgets[widgetName] and button.DataContext and button.DataContext.Type == "se::MCMButtonDC" then
+            return
+        end
 
         local ctx = Ext.UI.Instantiate("se::MCMButtonDC")
         if not ctx then return end
@@ -120,6 +125,7 @@ local function bindMCMButtons()
             IMGUIAPI:ToggleMCMWindow(false)
         end)
         button.DataContext = ctx
+        boundWidgets[widgetName] = true
         MCMDebug(1, "Bound MCM button in %s", widgetName)
     end)
 end
