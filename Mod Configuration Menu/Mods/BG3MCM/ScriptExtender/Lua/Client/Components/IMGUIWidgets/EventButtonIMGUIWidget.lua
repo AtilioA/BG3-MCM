@@ -28,7 +28,7 @@ local LOG_LEVEL_VERBOSE = 3
 ---@field _actionSubscription Subscription|nil
 ---@field _registrySubscription Subscription|Observer|nil
 ---@field _actionFeedbackLabel ExtuiText|nil
----@field _feedbackTooltip ExtuiStyledRenderable|nil
+---@field _feedbackTooltip ExtuiTooltip|nil
 ---@field _cooldownTimer unknown
 ---@field _cooldownEndTime number
 ---@field _isCooldownActive boolean
@@ -363,13 +363,14 @@ function EventButtonIMGUIWidget:DisableButton(button, tooltipText)
     self._feedbackTooltip = IMGUIHelpers.AddTooltip(button, tooltipText, self.Widget.ModUUID)
 end
 
---- Enables the button and removes any tooltip
+--- Enables the button and hides any disabled tooltip without destroying the widget's tooltip handle
 ---@param button ExtuiButton|ExtuiImageButton The button to enable
 function EventButtonIMGUIWidget:EnableButton(button)
     button.Disabled = false
     if button.SetColor then button:SetColor("Text", UIStyle.Colors.Text) end
     if self._feedbackTooltip then
-        self._feedbackTooltip:Destroy()
+        IMGUIHelpers.DestroyChildren(self._feedbackTooltip)
+        self._feedbackTooltip.Visible = false
         self._feedbackTooltip = nil
     end
 end

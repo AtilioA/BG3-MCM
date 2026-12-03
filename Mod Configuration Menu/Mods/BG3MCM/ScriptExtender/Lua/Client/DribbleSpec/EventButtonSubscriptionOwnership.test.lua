@@ -186,6 +186,69 @@ D.describe(
                 world.subject:OnNext(Entry(function() end, true))
                 D.expect(widget.Widget.Button.Disabled).toBe(true)
             end)
+
+            D.test("re-disabling after enable reuses the button tooltip without destroying it", function(ctx)
+                local realAddTooltip = IMGUIHelpers.AddTooltip
+                local world = IsolatedWorld(ctx)
+                local tooltipState = { dead = false }
+                local tooltip = FakeElement(tooltipState, { Kind = "tooltip", Visible = true })
+                tooltip.SetStyle = function() end
+                tooltip.RemoveAllChildren = function(self)
+                    for i = #self.Children, 1, -1 do
+                        self.Children[i] = nil
+                    end
+                end
+                tooltip.Destroy = function()
+                    tooltipState.dead = true
+                end
+
+                local widget = NewWidget()
+                widget.Widget.Button.Tooltip = function()
+                    return tooltip
+                end
+                ctx.stub(IMGUIHelpers, "AddTooltip", realAddTooltip)
+
+                -- Disable -> Enable -> Disable -> Disable with new text
+                world.subject:OnNext({
+                    [MOD_UUID] = {
+                        [SETTING_ID] = {
+                            eventButtonCallback = function() end,
+                            disabled = true,
+                            disabledTooltip = "First reason",
+                        },
+                    },
+                })
+                D.expect(tooltip.Visible).toBe(true)
+                D.expect(#tooltip.Children).toBe(1)
+
+                world.subject:OnNext(Entry(function() end, false))
+                D.expect(tooltipState.dead).toBe(false)
+                D.expect(tooltip.Visible).toBe(false)
+                D.expect(#tooltip.Children).toBe(0)
+
+                world.subject:OnNext({
+                    [MOD_UUID] = {
+                        [SETTING_ID] = {
+                            eventButtonCallback = function() end,
+                            disabled = true,
+                            disabledTooltip = "Second reason",
+                        },
+                    },
+                })
+                D.expect(tooltip.Visible).toBe(true)
+                D.expect(#tooltip.Children).toBe(1)
+
+                world.subject:OnNext({
+                    [MOD_UUID] = {
+                        [SETTING_ID] = {
+                            eventButtonCallback = function() end,
+                            disabled = true,
+                            disabledTooltip = "Third reason",
+                        },
+                    },
+                })
+                D.expect(#tooltip.Children).toBe(1)
+            end)
         end)
 
         D.test("propagates initial state errors without attaching an observer", function(ctx)
