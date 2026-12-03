@@ -14,9 +14,15 @@ Font.FONT_SIZE_OPTIONS = {
 -- Stable order for stepping operations (smallest to largest)
 local FONT_SIZE_ORDER = { "Tiny", "Small", "Medium", "Default", "Large", "Big" }
 
--- BG3SE loads only these built-in entries for languages with large glyph sets (IMGUIManager::InitializeUI)
+-- BG3SE < v34 loads only these built-in entries for languages with large glyph sets (IMGUIManager::InitializeUI)
 local REDUCED_ATLAS_SIZE_ORDER = { "Medium", "Default", "Large" }
 local REDUCED_ATLAS_LANGUAGES = { Japanese = true, Chinese = true, ChineseTraditional = true }
+
+-- BG3SE v34 (ImGui 1.93) rasterizes glyphs lazily and shares one ImFont per file. Older versions append full CJK glyph sets to a static atlas on every LoadFont("") call and overflow DX11's 16384px limit.
+local DYNAMIC_FONT_ATLAS_SE_VERSION = 34
+local LARGE_GLYPH_LANGUAGES = { Japanese = true, Chinese = true, ChineseTraditional = true, Korean = true }
+
+Font.CUSTOM_FONT_NAME = "BG3MCM_Font"
 
 -- Font definitions: typeface -> file path
 -- The empty typeface makes BG3SE load its native, language-specific font and glyph ranges.
@@ -38,11 +44,36 @@ local NATIVE_BASELINE = { typeface = "", sizeKey = nil }
 ---@type AppliedGlobalFont|nil
 local appliedFont = nil
 
+--- Returns true when BG3SE uses a static pre-baked atlas for a CJK language, where LoadFont("") overflows DX11.
+---@param language? string Defaults to the active game language
+---@param seVersion? integer Defaults to the active BG3SE version
+---@return boolean
+function Font.CouldCrashStaticLargeAtlas(language, seVersion)
+    local resolvedVersion = seVersion or Ext.Utils.Version()
+    local resolvedLanguage = language or Ext.Utils.GetGlobalSwitches().Language
+    return resolvedVersion < DYNAMIC_FONT_ATLAS_SE_VERSION and LARGE_GLYPH_LANGUAGES[resolvedLanguage] == true
+end
+
+--- Resolve the IMGUI font name MCM windows should use for the active settings.
+---@param typeface string|nil
+---@param fontSize string|number|nil
+---@param applyToAllMods boolean
+---@return string|nil fontName Built-in size name, "BG3MCM_Font", or nil if fontSize is unknown
+function Font.ResolveMCMFontName(typeface, fontSize, applyToAllMods)
+    local sizeKey = Font.GetSizeKey(fontSize)
+    if not sizeKey then return nil end
+    local resolvedTypeface = typeface or ""
+    if not applyToAllMods and resolvedTypeface ~= "" then return Font.CUSTOM_FONT_NAME end
+    return sizeKey
+end
+
 function Font.ApplyMCMFont(typeface, fontSize)
-    local path = FONT_DEFINITIONS[typeface or ""]
+    local resolvedTypeface = typeface or ""
+    local path = FONT_DEFINITIONS[resolvedTypeface]
     local size = Font.GetSizeValue(fontSize)
     if not path or not size or not Font.GetSizeKey(fontSize) then return false end
-    return Ext.IMGUI.LoadFont("BG3MCM_Font", path, size)
+    if resolvedTypeface == "" and Font.CouldCrashStaticLargeAtlas() then return true end
+    return Ext.IMGUI.LoadFont(Font.CUSTOM_FONT_NAME, path, size)
 end
 
 -- Helpers
@@ -91,7 +122,12 @@ end
 
 ---@return string[]
 local function getBuiltinSizeOrder()
-    if REDUCED_ATLAS_LANGUAGES[Ext.Utils.GetGlobalSwitches().Language] then return REDUCED_ATLAS_SIZE_ORDER end
+    if
+        Ext.Utils.Version() < DYNAMIC_FONT_ATLAS_SE_VERSION
+        and REDUCED_ATLAS_LANGUAGES[Ext.Utils.GetGlobalSwitches().Language]
+    then
+        return REDUCED_ATLAS_SIZE_ORDER
+    end
     return FONT_SIZE_ORDER
 end
 
@@ -114,6 +150,27 @@ local function loadBuiltinEntries(font)
     return nil
 end
 
+---@param message string
+---@return string
+local function restorePreviousFont(message)
+    local previousFont = appliedFont or NATIVE_BASELINE
+    if previousFont.typeface == "" and Font.CouldCrashStaticLargeAtlas() then return message end
+
+    local restoreFailedKey = loadBuiltinEntries(previousFont)
+    if restoreFailedKey then
+        appliedFont = nil
+        return string.format(
+            "%s; restoring font '%s' also failed at '%s'",
+            message,
+            describeFont(previousFont),
+            restoreFailedKey
+        )
+    end
+
+    appliedFont = previousFont
+    return string.format("%s; restored font '%s'", message, describeFont(previousFont))
+end
+
 --- Replace BG3SE's shared built-in fonts with one typeface, at one size or at each entry's own size.
 --- This reaches every IMGUI window that uses the built-in fonts, including other mods' windows.
 --- Fonts that other mods load under their own names are not changed.
@@ -132,6 +189,13 @@ function Font.ApplyGlobalFont(typeface, fontSize)
         return false, string.format("Unknown font size '%s'", tostring(fontSize))
     end
 
+    if typeface == "" and Font.CouldCrashStaticLargeAtlas() then
+        if appliedFont and appliedFont.typeface ~= "" then
+            return false, "Restoring the native CJK font requires restarting the game on BG3SE < v34"
+        end
+        return true, nil
+    end
+
     local font = { typeface = typeface, sizeKey = sizeKey }
     local failedKey = loadBuiltinEntries(font)
     if not failedKey then
@@ -140,19 +204,5 @@ function Font.ApplyGlobalFont(typeface, fontSize)
     end
 
     local message = string.format("Failed to load font '%s' for built-in font '%s'", describeFont(font), failedKey)
-    local previousFont = appliedFont or NATIVE_BASELINE
-    local restoreFailedKey = loadBuiltinEntries(previousFont)
-    if restoreFailedKey then
-        appliedFont = nil
-        return false,
-            string.format(
-                "%s; restoring font '%s' also failed at '%s'",
-                message,
-                describeFont(previousFont),
-                restoreFailedKey
-            )
-    end
-
-    appliedFont = previousFont
-    return false, string.format("%s; restored font '%s'", message, describeFont(previousFont))
+    return false, restorePreviousFont(message)
 end

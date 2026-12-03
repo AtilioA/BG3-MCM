@@ -77,6 +77,14 @@ function MCMRendering:GetMCMFontSize()
     return MCMClientState:GetClientStateValue("font_size", ModuleUUID)
 end
 
+---@return string|nil
+function MCMRendering:GetMCMFontName()
+    local typeface = MCMClientState:GetClientStateValue("typeface", ModuleUUID)
+    local fontSize = MCMClientState:GetClientStateValue("font_size", ModuleUUID)
+    local sizeAllMods = MCMClientState:GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
+    return Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
+end
+
 --- Applies the saved typeface to the built-in IMGUI fonts used by MCM and other mods, and the font size to MCM or to all of them
 function MCMRendering:ApplyFontSettings()
     local typeface = MCMClientState:GetClientStateValue("typeface", ModuleUUID)
@@ -93,10 +101,17 @@ function MCMRendering:ApplyFontSettings()
         )
     end
 
-    if Font.ApplyMCMFont(typeface, fontSize) then
-        IMGUIHelpers.SetFont(MCM_WINDOW, fontSize)
-    else
+    local targetFont = Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
+    if targetFont == Font.CUSTOM_FONT_NAME and not Font.ApplyMCMFont(typeface, fontSize) then
         MCMWarn(0, "Could not apply MCM font '%s' at size '%s'", tostring(typeface), tostring(fontSize))
+        return
+    end
+
+    IMGUIHelpers.SetFont(MCM_WINDOW, targetFont)
+    if DualPane and DualPane.rightPane then
+        for _, detachedWindow in pairs(DualPane.rightPane.detachedWindows) do
+            IMGUIHelpers.SetFont(detachedWindow, targetFont)
+        end
     end
 end
 
@@ -244,7 +259,7 @@ function MCMRendering:CreateMainIMGUIWindow()
     ---@type ExtuiWindow
     MCM_WINDOW = Ext.IMGUI.NewWindow(modMenuTitle .. " " .. modVersion)
     MCM_WINDOW.Scaling = "Scaled"
-    IMGUIHelpers.SetFont(MCM_WINDOW, self:GetMCMFontSize())
+    IMGUIHelpers.SetFont(MCM_WINDOW, self:GetMCMFontName())
 
     MCM_WINDOW.AlwaysAutoResize = false
 

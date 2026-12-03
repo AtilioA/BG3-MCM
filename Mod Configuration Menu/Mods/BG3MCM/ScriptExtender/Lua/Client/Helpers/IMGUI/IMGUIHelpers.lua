@@ -3,26 +3,31 @@ IMGUIHelpers = {}
 local TOOLTIP_WINDOW_PADDING = 15
 local TOOLTIP_BORDER_SHADOW = { 0, 0, 0, 0.4 }
 
---- Set the font size for a window
+--- Set the font for an MCM window (Font.CUSTOM_FONT_NAME or a built-in size key)
 --- @param window ExtuiWindow|nil The window to set the font for
---- @param size string|nil The font size
-function IMGUIHelpers.SetFont(window, size)
+--- @param fontOrSize string|nil Font.CUSTOM_FONT_NAME or a font size key
+function IMGUIHelpers.SetFont(window, fontOrSize)
     if not window then return end
 
-    local fontName = Font.GetSizeKey(size)
+    local fontName
+    if fontOrSize == Font.CUSTOM_FONT_NAME then
+        fontName = Font.CUSTOM_FONT_NAME
+    else
+        fontName = Font.GetSizeKey(fontOrSize)
+    end
     if not fontName then
-        MCMWarn(1, "Invalid font size '%s', skipping font setting.", tostring(size))
+        MCMWarn(1, "Invalid font '%s', skipping font setting.", tostring(fontOrSize))
         return
     end
 
-    window.Font = "BG3MCM_Font"
+    window.Font = fontName
 end
 
 --- Add a tooltip to a button
 ---@param imguiObject ExtuiStyledRenderable
 ---@param tooltipText string|nil Text to display; may be empty to create an unpopulated tooltip for callers that add children themselves
 ---@param uuid string
----@return ExtuiStyledRenderable | nil
+---@return ExtuiTooltip | nil
 function IMGUIHelpers.AddTooltip(imguiObject, tooltipText, uuid)
     if not imguiObject then
         MCMWarn(1, "Tried to add a tooltip to a nil object")
@@ -38,6 +43,8 @@ function IMGUIHelpers.AddTooltip(imguiObject, tooltipText, uuid)
     end
 
     local tt = imguiObject:Tooltip()
+    IMGUIHelpers.DestroyChildren(tt)
+    tt.Visible = true
     tt.IDContext = uuid .. "_TOOLTIP"
     if tooltipText and tooltipText ~= "" then
         -- Cursor offset, empty for now; raise to indent

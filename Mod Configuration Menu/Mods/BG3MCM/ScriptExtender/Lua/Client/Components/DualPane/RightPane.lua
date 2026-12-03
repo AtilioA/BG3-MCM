@@ -285,7 +285,7 @@ local function createDetachedWindow(name)
         minSize[1] / DETACHED_WINDOW_SIZE_DIVISOR,
         minSize[2] / DETACHED_WINDOW_SIZE_DIVISOR
     )
-    IMGUIHelpers.SetFont(detachedWindow, MCMRendering:GetMCMFontSize())
+    IMGUIHelpers.SetFont(detachedWindow, MCMRendering:GetMCMFontName())
 
     return detachedWindow
 end
