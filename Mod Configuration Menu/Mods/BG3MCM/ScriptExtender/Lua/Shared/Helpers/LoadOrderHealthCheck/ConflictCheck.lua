@@ -61,7 +61,9 @@ end
 function ConflictCheck:EvaluateLoadOrderConflicts()
     local issues = {}
 
-    local availableMods = Ext.Mod.GetModManager() and Ext.Mod.GetModManager().AvailableMods or {}
+    local modManager = Ext.Mod.GetModManager()
+    local availableMods = {}
+    if modManager and modManager.AvailableMods then availableMods = modManager.AvailableMods end
 
     MCMDebug(1, "Evaluating load order conflicts for available mods.")
     for _, mod in ipairs(availableMods) do

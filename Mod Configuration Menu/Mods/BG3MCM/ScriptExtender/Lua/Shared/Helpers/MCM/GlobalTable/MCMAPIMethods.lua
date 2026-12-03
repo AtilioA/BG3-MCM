@@ -51,7 +51,8 @@ end
 ---@param modTable? table Optional mod table to inject methods into directly
 ---@return table MCMInstance The table containing all API methods
 function MCMAPIMethods.createMCMAPIMethods(originalModUUID, modTable)
-    local MCMInstance = modTable and modTable.MCM or {}
+    local MCMInstance = {}
+    if modTable and modTable.MCM then MCMInstance = modTable.MCM end
 
     -- Initialize sub-tables
     MCMInstance.Enum = MCMInstance.Enum or {}

@@ -9,25 +9,18 @@ _MetaClass.__index = _MetaClass
 local _Index = {}
 local _DebugMetaTable = {
     __index = function(t, k)
-        Ext.Utils.Print(
-            string.format(
-                "Accessing key '%s' from table-class: '%s' '%s'",
-                k,
-                t[_Index],
-                _Class:GetClass(t[_Index]) ~= nil and _Class:GetClass(t[_Index])._ClassName or "N/A"
-            )
-        )
+        local cls = _Class:GetClass(t[_Index])
+        local className = "N/A"
+        if cls ~= nil and cls._ClassName then className = cls._ClassName end
+        Ext.Utils.Print(string.format("Accessing key '%s' from table-class: '%s' '%s'", k, t[_Index], className))
         return t[_Index][k]
     end,
     __newindex = function(t, k, v)
+        local cls = _Class:GetClass(t[_Index])
+        local className = "N/A"
+        if cls ~= nil and cls._ClassName then className = cls._ClassName end
         Ext.Utils.Print(
-            string.format(
-                "Writing key-value '%s' '%s' to table-class: '%s' '%s'",
-                k,
-                v,
-                t[_Index],
-                _Class:GetClass(t[_Index]) ~= nil and _Class:GetClass(t[_Index])._ClassName or "N/A"
-            )
+            string.format("Writing key-value '%s' '%s' to table-class: '%s' '%s'", k, v, t[_Index], className)
         )
         t[_Index][k] = v
     end,
@@ -102,7 +95,8 @@ function _Class:Create(class, parentClass, initial)
     if newClass == nil then
         newClass = initial or {}
         newClass._ClassName = class
-        local mt = parentClass ~= nil and self:GetClass(parentClass) or _MetaClass
+        local mt = _MetaClass
+        if parentClass ~= nil then mt = self:GetClass(parentClass) or _MetaClass end
         setmetatable(newClass, mt)
         newClass.__index = newClass
         _Class.Classes[class] = newClass

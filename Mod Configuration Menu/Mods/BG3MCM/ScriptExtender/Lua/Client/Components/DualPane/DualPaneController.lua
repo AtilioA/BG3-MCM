@@ -300,10 +300,13 @@ function DualPaneController:NormalizeTabName(str)
 end
 
 local function isMatchingTab(modUUID, identifier, tab)
-    local storedId = tab.UserData and tab.UserData.tabId or ""
+    ---@type { tabId?: string, tabName?: string }|nil
+    local userData = tab.UserData
+    local storedId = (userData and userData.tabId) or ""
     local normalizedIdentifier = DualPaneController:NormalizeTabName(identifier)
     local normalizedTabIdSuffix = storedId:sub(#modUUID + 2)
-    local normalizedStoredName = DualPaneController:NormalizeTabName(tab.UserData and tab.UserData.tabName or "")
+    local tabName = (userData and userData.tabName) or ""
+    local normalizedStoredName = DualPaneController:NormalizeTabName(tabName)
 
     return normalizedTabIdSuffix == normalizedIdentifier
         or normalizedStoredName == normalizedIdentifier
@@ -648,7 +651,8 @@ function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
 end
 
 function DualPaneController:_computeTargetHeaderId(modUUID)
-    return modUUID and (modUUID .. "_CollapsingHeader") or nil
+    if modUUID then return modUUID .. "_CollapsingHeader" end
+    return nil
 end
 
 ---@param group KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil

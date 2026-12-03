@@ -367,7 +367,12 @@ function RightPane:ReattachModGroup(modUUID)
     MCMDebug(1, "Reattaching mod group %s with handle %s", modUUID, group.Handle)
 
     -- Get the correct parent to reattach to
-    local targetParent = detachedWin.UserData and detachedWin.UserData.originalParent or self.parent
+    local targetParent = self.parent
+    if detachedWin.UserData and detachedWin.UserData.originalParent then
+        ---@type ExtuiChildWindow
+        local originalParent = detachedWin.UserData.originalParent
+        targetParent = originalParent
+    end
 
     -- Store children count before detaching
     local childrenBefore = #group.Children

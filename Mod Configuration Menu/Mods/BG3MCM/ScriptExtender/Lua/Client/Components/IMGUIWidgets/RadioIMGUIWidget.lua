@@ -91,7 +91,8 @@ end
 ---@param value { UserData: table?, Label: string }
 ---@return string
 function RadioIMGUIWidget:GetOnChangeValue(value)
-    return value.UserData and value.UserData.OriginalValue or value.Label
+    if value.UserData and value.UserData.OriginalValue then return value.UserData.OriginalValue end
+    return value.Label
 end
 
 ---@param widget ExtuiRadioButton[]

@@ -213,11 +213,13 @@ function MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, shou
     end
 
     if shouldEmitEvent ~= false then
+        local copiedHandles = nil
+        if choicesHandles then copiedHandles = EnumChoicesHelper.CopyChoices(choicesHandles) end
         ModEventManager:Emit(EventChannels.MCM_ENUM_CHOICES_UPDATED, {
             modUUID = modUUID,
             settingId = settingId,
             choices = EnumChoicesHelper.CopyChoices(choices),
-            choicesHandles = choicesHandles and EnumChoicesHelper.CopyChoices(choicesHandles) or nil,
+            choicesHandles = copiedHandles,
             value = resolvedValue,
         }, true)
     end
@@ -498,7 +500,8 @@ function MCMAPI:SetEventButtonDisabled(modUUID, settingId, disabled, tooltipText
         return false
     end
     if not modUUID or not settingId then
-        local missingParam = not modUUID and "modUUID" or "settingId"
+        local missingParam = "settingId"
+        if not modUUID then missingParam = "modUUID" end
         MCMWarn(0, missingParam .. " is nil. Cannot set event button disabled state.")
         return false
     end

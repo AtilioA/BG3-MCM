@@ -118,7 +118,11 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         function tree.Children(node)
             local result = {}
             for _, child in ipairs(states[node].children) do
-                table.insert(result, child.kind == "Text" and ("Text:" .. tostring(child.label)) or child.kind)
+                if child.kind == "Text" then
+                    table.insert(result, "Text:" .. tostring(child.label))
+                else
+                    table.insert(result, child.kind)
+                end
             end
             return result
         end
@@ -130,7 +134,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             local function count(state)
                 local total = 0
                 for _, child in ipairs(state.children) do
-                    total = total + (child.kind == kind and 1 or 0) + count(child)
+                    if child.kind == kind then total = total + 1 end
+                    total = total + count(child)
                 end
                 return total
             end

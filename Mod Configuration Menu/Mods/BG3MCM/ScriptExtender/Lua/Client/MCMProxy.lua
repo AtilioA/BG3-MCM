@@ -174,7 +174,13 @@ function MCMProxy:SetSettingValue(settingId, value, modUUID, setUIValue, shouldE
             return
         end
 
-        MCMWarn(0, "Failed to set setting %s: %s", settingId, response and response.error or "Unknown error")
+        local errorMessage = "Unknown error"
+        if response and response.error then
+            ---@type string
+            local responseError = response.error
+            errorMessage = responseError
+        end
+        MCMWarn(0, "Failed to set setting %s: %s", settingId, errorMessage)
     end)
 
     return { accepted = true, state = "queued", value = value }

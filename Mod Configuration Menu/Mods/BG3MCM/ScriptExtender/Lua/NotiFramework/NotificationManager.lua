@@ -216,7 +216,11 @@ function NotificationManager:StartFadeOutTimer()
 
         if timePassed >= fadeStartTime then
             local fadeRatio = (notificationDuration - timePassed) / FADE_OUT_DURATION
-            self._alpha = fadeRatio > 0 and fadeRatio or 0
+            if fadeRatio > 0 then
+                self._alpha = fadeRatio
+            else
+                self._alpha = 0
+            end
             if self.IMGUIwindow then self.IMGUIwindow:SetStyle("Alpha", self._alpha) end
         end
 

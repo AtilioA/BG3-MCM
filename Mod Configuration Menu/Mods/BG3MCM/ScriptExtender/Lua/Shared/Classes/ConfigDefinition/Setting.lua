@@ -116,7 +116,8 @@ end
 
 ---@return MCMSettingValue
 function BlueprintSetting:GetDefault()
-    return type(self.Default) == "table" and table.deepcopy(self.Default) or self.Default
+    if type(self.Default) == "table" then return table.deepcopy(self.Default) end
+    return self.Default
 end
 
 -- REVIEW: GetLoca- or just always use handle logic? I don't see a reason to offer a way to not use handles

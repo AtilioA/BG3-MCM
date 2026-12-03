@@ -224,8 +224,13 @@ function KeybindingCaptureSession:HandleKeyInput(e)
         return
     end
 
-    local binding = key == "BACKSPACE" and { Key = "", ModifierKeys = {} }
-        or { Key = key, ModifierKeys = InputCallbackManager.GetHeldModifiers() }
+    ---@type KeybindingKeyboardBinding
+    local binding
+    if key == "BACKSPACE" then
+        binding = { Key = "", ModifierKeys = {} }
+    else
+        binding = { Key = key, ModifierKeys = InputCallbackManager.GetHeldModifiers() }
+    end
     self:AwaitRelease(
         KeybindingCaptureSession.DEVICE_KEYBOARD,
         key,

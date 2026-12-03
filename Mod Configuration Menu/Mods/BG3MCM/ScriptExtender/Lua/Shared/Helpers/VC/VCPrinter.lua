@@ -53,10 +53,13 @@ local MAX_DUMP_DEPTH = 64
 ---@field BackgroundColor vec3
 ---@field ApplyColor boolean
 ---@field DebugLevel integer
+local MACHINE = "C"
+if Ext.IsServer() then MACHINE = "S" end
+
 Printer = _Class:Create("Printer", nil, {
     Authorship = "Volitio's",
     Prefix = "Printer",
-    Machine = Ext.IsServer() and "S" or "C",
+    Machine = MACHINE,
     Beautify = true,
     StringifyInternalTypes = true,
     IterateUserdata = true,
@@ -102,7 +105,9 @@ end
 
 ---@vararg any
 function Printer:Print(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s
         if self.DebugLevel > 0 then
             s = string.format("[%s][D%s][%s]: ", self.Prefix, debugLevel, self.Machine)
@@ -124,7 +129,9 @@ function Printer:Print(debugLevel, ...)
 end
 
 function Printer:PrintTest(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
@@ -141,7 +148,9 @@ function Printer:PrintTest(debugLevel, ...)
 end
 
 function Printer:PrintWarning(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
@@ -158,7 +167,9 @@ function Printer:PrintWarning(debugLevel, ...)
 end
 
 function Printer:PrintError(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
@@ -175,7 +186,9 @@ function Printer:PrintError(debugLevel, ...)
 end
 
 function Printer:PrintDeprecation(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end
@@ -192,7 +205,9 @@ function Printer:PrintDeprecation(debugLevel, ...)
 end
 
 function Printer:PrintDebug(debugLevel, ...)
-    if self.DebugLevel >= (debugLevel and tonumber(debugLevel) or 0) then
+    local level = 0
+    if debugLevel then level = tonumber(debugLevel) or 0 end
+    if self.DebugLevel >= level then
         local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
 
         if self.ApplyColor then s = self:Colorize(s) end

@@ -160,7 +160,9 @@ local function addStyledPopup(parent, id)
     local popup = parent:AddPopup(id)
     popup:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])
     -- Match the configured window opacity while avoiding the sidebar fade
-    popup:SetStyle("Alpha", DualPane and DualPane.windowOpacity or 1)
+    local alpha = 1
+    if DualPane and DualPane.windowOpacity then alpha = DualPane.windowOpacity end
+    popup:SetStyle("Alpha", alpha)
     popup:SetStyle("PopupBorderSize", 2)
     popup:SetStyle("WindowPadding", POPUP_STYLE.windowPaddingX, POPUP_STYLE.windowPaddingY)
     popup:SetStyle("ItemSpacing", POPUP_STYLE.itemSpacingX, POPUP_STYLE.itemSpacingY)
@@ -199,11 +201,9 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
             selectedFolder = folder
         end
     end
-    local title = popup:AddText(
-        Ext.Loca.GetTranslatedString(
-            folderId and "h24ca58cb5e534e658e3ff773c73b12c4e522" or "h3528e5d91a66432f89f8a43cf3c33feac579"
-        )
-    )
+    local titleHandle = "h3528e5d91a66432f89f8a43cf3c33feac579"
+    if folderId then titleHandle = "h24ca58cb5e534e658e3ff773c73b12c4e522" end
+    local title = popup:AddText(Ext.Loca.GetTranslatedString(titleHandle))
     title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
     popup:AddSeparator()
     popup:AddText(Ext.Loca.GetTranslatedString("h77a53621d61b4a3d92c841adaec0a86be116"))
@@ -276,7 +276,9 @@ function LeftPane:SaveFolderName(text, folderId, modUUID, selectedFolder)
             self.newFolderId = id
         end
     end
-    return saved, not saved and Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd") or nil
+    local err = nil
+    if not saved then err = Ext.Loca.GetTranslatedString("h3f26d5e1a4c74fd19a2b3c4d5e6f7890abcd") end
+    return saved, err
 end
 
 --- Return the shared right-click menu, emptied
@@ -360,30 +362,22 @@ function LeftPane:OpenFolderMenu(folder)
             return deleted
         end)
     end)
-    addMenuRow(
-        popup,
-        Ext.Loca.GetTranslatedString(
-            folder.pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or "h9a9e01f5b3e7445da14639b5f43a0416bf07"
-        ),
-        function()
-            change(function()
-                return self.visibility:SetPinned(folder.id, not folder.pinned, "folder", folder)
-            end)
-        end
-    )
-    addMenuRow(
-        popup,
-        Ext.Loca.GetTranslatedString(
-            folder.hidden and "h541de1bd8d8d4be8a188742c9011da27b110" or "h31655a10d04449dfb90946ebe22da383f8a2"
-        ),
-        function()
-            change(function()
-                local saved = self.visibility:SetHidden(folder.id, not folder.hidden, "folder", folder)
-                if saved and self.expandedGroups then self.expandedGroups[folder.id] = nil end
-                return saved
-            end)
-        end
-    )
+    local pinHandle = "h9a9e01f5b3e7445da14639b5f43a0416bf07"
+    if folder.pinned then pinHandle = "h145bc3f780224f429de5914b2c83fe2ef99b" end
+    addMenuRow(popup, Ext.Loca.GetTranslatedString(pinHandle), function()
+        change(function()
+            return self.visibility:SetPinned(folder.id, not folder.pinned, "folder", folder)
+        end)
+    end)
+    local hiddenHandle = "h31655a10d04449dfb90946ebe22da383f8a2"
+    if folder.hidden then hiddenHandle = "h541de1bd8d8d4be8a188742c9011da27b110" end
+    addMenuRow(popup, Ext.Loca.GetTranslatedString(hiddenHandle), function()
+        change(function()
+            local saved = self.visibility:SetHidden(folder.id, not folder.hidden, "folder", folder)
+            if saved and self.expandedGroups then self.expandedGroups[folder.id] = nil end
+            return saved
+        end)
+    end)
     popup:Open()
 end
 
@@ -397,18 +391,15 @@ function LeftPane:OpenModEntryMenu(modUUID, isHidden)
     holdSidebarWhileHovered(title)
     self.modEntryMenu:AddSeparator()
     local isDetached = DualPane.rightPane.detachedWindows[modUUID] ~= nil
-    self:AddModMenuAction(
-        Ext.Loca.GetTranslatedString(
-            isDetached and "h70c2cfe1a408491b8190b0bdfe7be9eb7116" or "hee272f8489fe4bc7a5591935c5710013efc0"
-        ),
-        function()
-            if isDetached then
-                DualPane.rightPane:ReattachModGroup(modUUID)
-            else
-                DualPane.rightPane:DetachModGroup(modUUID)
-            end
+    local detachHandle = "hee272f8489fe4bc7a5591935c5710013efc0"
+    if isDetached then detachHandle = "h70c2cfe1a408491b8190b0bdfe7be9eb7116" end
+    self:AddModMenuAction(Ext.Loca.GetTranslatedString(detachHandle), function()
+        if isDetached then
+            DualPane.rightPane:ReattachModGroup(modUUID)
+        else
+            DualPane.rightPane:DetachModGroup(modUUID)
         end
-    )
+    end)
     if modUUID ~= ModuleUUID then
         self.modEntryMenu:AddSeparator()
         self:AddVisibilityAction(modUUID, isHidden)
@@ -440,9 +431,9 @@ function LeftPane:AddVisibilityAction(modUUID, isHidden)
     local targetHidden = not isHidden
     local authorHidden = self.mods[modUUID].blueprint:GetHiddenFromList() == true
     local matchesDefault = targetHidden == authorHidden
-    local label = Ext.Loca.GetTranslatedString(
-        targetHidden and "h31655a10d04449dfb90946ebe22da383f8a2" or "h541de1bd8d8d4be8a188742c9011da27b110"
-    )
+    local visibilityHandle = "h541de1bd8d8d4be8a188742c9011da27b110"
+    if targetHidden then visibilityHandle = "h31655a10d04449dfb90946ebe22da383f8a2" end
+    local label = Ext.Loca.GetTranslatedString(visibilityHandle)
     if matchesDefault then label = VCString:InterpolateLocalizedMessage(DEFAULT_SUFFIX_HANDLE, label) end
     self:AddModMenuAction(label, function()
         if matchesDefault then
@@ -480,14 +471,11 @@ function LeftPane:AddOrganizationActions(modUUID, isHidden)
     local current, currentGroup = self:FindModGroup(modUUID)
     if not current and isHidden then currentGroup = ModListState.HIDDEN_GROUP end
     local pinned = current and current.pinned == true
-    self:AddModMenuAction(
-        Ext.Loca.GetTranslatedString(
-            pinned and "h145bc3f780224f429de5914b2c83fe2ef99b" or "h9a9e01f5b3e7445da14639b5f43a0416bf07"
-        ),
-        function()
-            return self.visibility:SetPinned(modUUID, not pinned)
-        end
-    )
+    local pinHandle = "h9a9e01f5b3e7445da14639b5f43a0416bf07"
+    if pinned then pinHandle = "h145bc3f780224f429de5914b2c83fe2ef99b" end
+    self:AddModMenuAction(Ext.Loca.GetTranslatedString(pinHandle), function()
+        return self.visibility:SetPinned(modUUID, not pinned)
+    end)
     self.modEntryMenu:AddText(Ext.Loca.GetTranslatedString("ha573c62e2a4a4da1889f6c01adcb3d18e044"))
     self:AddModMenuAction(Ext.Loca.GetTranslatedString("hb06aed8109a44f689d9351a1c469d09ae769"), function()
         return self.visibility:SetFolder(modUUID, false)
@@ -582,7 +570,8 @@ function LeftPane:FlashBorder(widget, color, generation)
         local progress = math.min((Ext.Timer.MonotonicTime() - startTime) / FLASH_DURATION_MS, 1)
         if progress < 1 then
             -- Ease in and out on each half
-            local half = progress < FLASH_HALF_PROGRESS and progress * 2 or (1 - progress) * 2
+            local half = (1 - progress) * 2
+            if progress < FLASH_HALF_PROGRESS then half = progress * 2 end
             widget:SetColor("Border", {
                 color[1],
                 color[2],
@@ -796,7 +785,9 @@ function LeftPane:RenderModListGroup(group, label, createdUUIDs, container)
     box.RowBg = true
     box:SetColor("TableBorderStrong", UIStyle.UnofficialColors["GroupBoxBorder"])
     box:SetColor("TableRowBg", UIStyle.UnofficialColors["GroupBoxBg"])
-    box:SetStyle("CellPadding", group.isHidden and 2 or GROUP_CELL_PADDING_X, GROUP_CELL_PADDING_Y)
+    local cellPaddingX = GROUP_CELL_PADDING_X
+    if group.isHidden then cellPaddingX = 2 end
+    box:SetStyle("CellPadding", cellPaddingX, GROUP_CELL_PADDING_Y)
     box.Visible = expanded
     header:SetOpen(expanded, "Always")
     header.OnExpand = function()

@@ -41,7 +41,9 @@ function WidgetHelpers.CreateSliderStepButton(group, options)
         button = group:AddButton(label)
     end
 
-    button.IDContext = (increment < 0 and "PreviousButton_" or "NextButton_") .. settingId
+    local buttonPrefix = "NextButton_"
+    if increment < 0 then buttonPrefix = "PreviousButton_" end
+    button.IDContext = buttonPrefix .. settingId
     button.OnClick = function()
         local currentValue = getCurrentValueCallback()
         local newValue = math.max(min, math.min(max, currentValue + increment))

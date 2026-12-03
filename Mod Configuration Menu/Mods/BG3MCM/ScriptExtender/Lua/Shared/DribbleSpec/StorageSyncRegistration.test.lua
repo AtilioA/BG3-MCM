@@ -5,7 +5,8 @@ local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
-local CONTEXT = Ext.IsServer() and "server" or "client"
+local CONTEXT = "client"
+if Ext.IsServer() then CONTEXT = "server" end
 local TEST_FILE_NAME = "mcm_dribblespec_sync_file_" .. CONTEXT .. ".json"
 local DEFAULT_FILE_NAME = "dynamic_settings.json"
 

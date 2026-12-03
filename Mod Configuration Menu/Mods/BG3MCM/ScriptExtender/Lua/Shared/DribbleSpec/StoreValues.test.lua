@@ -220,7 +220,12 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })
         register("local")
-        local sent = Ext.IsServer() and syncStateFixture.sentToClients or syncStateFixture.sentToServer
+        local sent
+        if Ext.IsServer() then
+            sent = syncStateFixture.sentToClients
+        else
+            sent = syncStateFixture.sentToServer
+        end
 
         MCM.Store.Set("local", 1)
         D.expect(#sent).toBe(0)
@@ -231,7 +236,12 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         else
             D.expect(#sent).toBe(1)
         end
-        local payload = Ext.IsServer() and sent[1].payload or sent[1]
+        local payload
+        if Ext.IsServer() then
+            payload = sent[1].payload
+        else
+            payload = sent[1]
+        end
         D.expect(payload.varName).toBe("synced")
         D.expect(payload.value).toBe(2)
     end)

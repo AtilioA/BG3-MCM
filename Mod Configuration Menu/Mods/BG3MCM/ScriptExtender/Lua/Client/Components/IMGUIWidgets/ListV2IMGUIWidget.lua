@@ -101,9 +101,13 @@ function ListV2IMGUIWidget:new(group, setting, initialValue, ModUUID)
         SearchText = "",
         HeaderGroup = group:AddGroup("ListHeaderGroup_" .. settingId),
         TableGroup = group:AddGroup("ListTableGroup_" .. settingId),
-        InputGroup = not readOnly and group:AddGroup("ListInputGroup_" .. settingId) or nil,
-        ResetGroup = not readOnly and group:AddGroup("ListResetGroup_" .. settingId) or nil,
+        InputGroup = nil,
+        ResetGroup = nil,
     }
+    if not readOnly then
+        instance.Widget.InputGroup = group:AddGroup("ListInputGroup_" .. settingId)
+        instance.Widget.ResetGroup = group:AddGroup("ListResetGroup_" .. settingId)
+    end
 
     instance:FilterElements()
     instance:RenderHeader()
@@ -353,9 +357,13 @@ function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
         self:RefreshList()
     end
 
-    local tooltipText = element.enabled
-            and VCString:InterpolateLocalizedMessage("h5fbaa1934264475183db962866b0ffdda1d4", element.name)
-        or VCString:InterpolateLocalizedMessage("h939aa7402ac94d3a914df12627e0fcf7g6dd", element.name)
+    ---@type string
+    local tooltipText
+    if element.enabled then
+        tooltipText = VCString:InterpolateLocalizedMessage("h5fbaa1934264475183db962866b0ffdda1d4", element.name)
+    else
+        tooltipText = VCString:InterpolateLocalizedMessage("h939aa7402ac94d3a914df12627e0fcf7g6dd", element.name)
+    end
     IMGUIHelpers.AddTooltip(
         enabledCheckbox,
         tooltipText,
@@ -587,9 +595,13 @@ end
 ---@return string The formatted page status text
 function ListV2IMGUIWidget:GetPageText()
     local isFiltered = self.Widget.SearchText and self.Widget.SearchText ~= ""
-    local totalElementCount = isFiltered and #self.Widget.FilteredElements or #self.Widget.Elements
+    local totalElementCount = #self.Widget.Elements
+    local filterText = ""
+    if isFiltered then
+        totalElementCount = #self.Widget.FilteredElements
+        filterText = Ext.Loca.GetTranslatedString("hb95bf2a27ec04873b561c53aa35066a75b83")
+    end
     local currentElementCount = math.min(self.Widget.CurrentPage * self.Widget.PageSize, totalElementCount)
-    local filterText = isFiltered and Ext.Loca.GetTranslatedString("hb95bf2a27ec04873b561c53aa35066a75b83") or ""
     local totalPages = math.ceil(totalElementCount / self.Widget.PageSize)
     self.Widget.CurrentPage = math.min(self.Widget.CurrentPage, totalPages)
 

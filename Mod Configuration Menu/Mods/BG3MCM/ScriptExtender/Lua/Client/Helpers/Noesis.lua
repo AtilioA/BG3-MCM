@@ -105,7 +105,9 @@ local function forEachMCMButton(fn)
 end
 
 local function setButtonHidden(button, isHidden)
-    button:SetProperty("Visibility", isHidden and "Collapsed" or "Visible")
+    local visibility = "Visible"
+    if isHidden then visibility = "Collapsed" end
+    button:SetProperty("Visibility", visibility)
 end
 
 --- Binds each MCM button that does not have MCM's DataContext yet and syncs its visibility.

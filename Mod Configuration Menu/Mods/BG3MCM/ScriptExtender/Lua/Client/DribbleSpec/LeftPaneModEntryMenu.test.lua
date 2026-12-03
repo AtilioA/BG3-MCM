@@ -1436,7 +1436,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             resolved = { main = {} },
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, nil)
-        D.expect(popup.alpha).toBe(DualPane and DualPane.windowOpacity or 1)
+        local expectedAlpha = 1
+        if DualPane and DualPane.windowOpacity then expectedAlpha = DualPane.windowOpacity end
+        D.expect(popup.alpha).toBe(expectedAlpha)
     end)
 
     D.test("folder destinations have unique IDs and mark the current folder", function()

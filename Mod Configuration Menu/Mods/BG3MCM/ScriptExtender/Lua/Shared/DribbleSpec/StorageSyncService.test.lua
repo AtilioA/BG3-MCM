@@ -2,7 +2,8 @@ local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageS
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
-local CONTEXT = Ext.IsServer() and "server" or "client"
+local CONTEXT = "client"
+if Ext.IsServer() then CONTEXT = "server" end
 
 --- Path of a named file in MCM's Store directory.
 ---@param fileName string
@@ -162,7 +163,12 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     end)
 
     D.test("TestBootstrapPayloadAppliesSyncedValues", function()
-        local syncsHere = Ext.IsServer() and { false, true } or { true, false }
+        local syncsHere
+        if Ext.IsServer() then
+            syncsHere = { false, true }
+        else
+            syncsHere = { true, false }
+        end
         register("boot_synced", syncsHere[1], syncsHere[2])
         register("boot_local", false, false)
 
@@ -176,7 +182,12 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     end)
 
     D.test("TestServerSyncPayloadAppliesValueWithoutOrigin", function()
-        local syncsHere = Ext.IsServer() and { false, true } or { true, false }
+        local syncsHere
+        if Ext.IsServer() then
+            syncsHere = { false, true }
+        else
+            syncsHere = { true, false }
+        end
         register("pushed", syncsHere[1], syncsHere[2])
 
         StorageSyncService:HandleServerSyncPayload(nil)

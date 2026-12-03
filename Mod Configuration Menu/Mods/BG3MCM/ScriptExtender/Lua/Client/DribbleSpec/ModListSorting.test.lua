@@ -631,7 +631,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     ---@return table session
     local function UsagePane(ctx, preferences, ui, refused)
         ctx.stub(DualPane, "SwitchVisibleContent", function() end)
-        local store = FakeStore({ [PREFERENCES] = preferences, UI = ui }, refused and { [PREFERENCES] = true } or nil)
+        local refusedFiles = nil
+        if refused then refusedFiles = { [PREFERENCES] = true } end
+        local store = FakeStore({ [PREFERENCES] = preferences, UI = ui }, refusedFiles)
         local session = { store = store, rebuilds = 0 }
         local buttons = {}
         local pane = setmetatable({

@@ -100,8 +100,8 @@ local function wireRequestHandlers()
                     local userID = MCMUtils:PeerToUserID(peerId)
                     return command:execute(data, userID)
                 end, function(err)
-                    local message = type(err) == "table" and err.message or err
-                    message = tostring(message)
+                    local message = tostring(err)
+                    if type(err) == "table" and err.message then message = tostring(err.message) end
                     MCMError(0, "NetChannel handler error for %s: %s", registryKey, message)
                     return message
                 end)

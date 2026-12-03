@@ -1,5 +1,6 @@
 -- Covers MCM.Store protection of JSON Store files that cannot be parsed (ADR 0003).
-local CONTEXT = Ext.IsServer() and "server" or "client"
+local CONTEXT = "client"
+if Ext.IsServer() then CONTEXT = "server" end
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")

@@ -42,8 +42,10 @@ local CONFLICT_COLUMN_WIDTH = 280
 ---@return KeybindingKeyboardBinding|KeybindingMouseBinding|nil
 local function getActiveActionBinding(action)
     local keyboard = action.KeyboardMouseBinding
+    local keyboardBinding = { Key = "", ModifierKeys = {} }
+    if type(keyboard) == "table" then keyboardBinding = keyboard end
     return KeybindingManager:GetActiveV2Binding({
-        Keyboard = type(keyboard) == "table" and keyboard or { Key = "", ModifierKeys = {} },
+        Keyboard = keyboardBinding,
         Mouse = action.MouseBinding,
     })
 end
@@ -317,9 +319,11 @@ function KeybindingV2IMGUIWidget:RenderActionNameCell(row, mod, action, isDisabl
 
     if isDisabled then self:ApplyDisabledStyle(nameText, row) end
 
+    local tooltipText = action.Description
+    if action.Tooltip ~= "" then tooltipText = action.Tooltip end
     IMGUIHelpers.AddTooltip(
         nameText,
-        VCString:ReplaceBrWithNewlines(action.Tooltip ~= "" and action.Tooltip or action.Description),
+        VCString:ReplaceBrWithNewlines(tooltipText),
         mod.ModUUID .. "_ActionName_" .. action.ActionId .. "_TOOLTIP"
     )
 end
@@ -593,10 +597,12 @@ end
 function KeybindingV2IMGUIWidget:NotifyAssignmentConflict(binding, modData, action, inputType)
     local registryAction = KeybindingsRegistry.GetRegistry()[modData.ModUUID]
         and KeybindingsRegistry.GetRegistry()[modData.ModUUID][action.ActionId]
+    local allowConflict = false
+    if registryAction and registryAction.allowConflict then allowConflict = registryAction.allowConflict end
     local effectiveAction = {
         ActionId = action.ActionId,
         ActionName = action.ActionName,
-        AllowConflict = registryAction and registryAction.allowConflict or false,
+        AllowConflict = allowConflict,
     }
     ---@cast effectiveAction KeybindingUIAction
     local conflictAction = KeybindingConflictService:CheckForConflicts(binding, modData, effectiveAction, inputType)

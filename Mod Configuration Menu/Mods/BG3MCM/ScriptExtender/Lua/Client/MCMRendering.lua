@@ -90,7 +90,13 @@ function MCMRendering:ApplyFontSettings()
     local typeface = MCMClientState:GetClientStateValue("typeface", ModuleUUID)
     local fontSize = MCMClientState:GetClientStateValue("font_size", ModuleUUID)
     local sizeAllMods = MCMClientState:GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
-    local success, errorMessage = Font.ApplyGlobalFont(sizeAllMods and typeface or "", sizeAllMods and fontSize or nil)
+    local globalTypeface = ""
+    local globalFontSize = nil
+    if sizeAllMods then
+        globalTypeface = typeface or ""
+        globalFontSize = fontSize
+    end
+    local success, errorMessage = Font.ApplyGlobalFont(globalTypeface, globalFontSize)
     if not success then
         MCMWarn(
             0,

@@ -102,7 +102,14 @@ function EventButtonIMGUIWidget:GetButtonLabel(setting)
     local hasLabel = self:HasLabel(setting)
     ---@type string|nil
     local labelHandle = handles.EventButtonHandles and handles.EventButtonHandles.LabelHandle
-    local label = VCString:ResolveBlueprintText(labelHandle, hasLabel and options.Label or nil)
+    ---@type string|nil
+    local fallbackOptionLabel = nil
+    if hasLabel then
+        ---@type string
+        local optionLabel = options.Label
+        fallbackOptionLabel = optionLabel
+    end
+    local label = VCString:ResolveBlueprintText(labelHandle, fallbackOptionLabel)
     if label ~= nil and label ~= "" then return label end
 
     -- Fallback label is the localized name or the setting ID if localization is missing
@@ -148,8 +155,10 @@ function EventButtonIMGUIWidget:CreateButton()
     local useIcon = options.Icon and options.Icon.Name and options.Icon.Name ~= ""
     local buttonContainer = self.Widget.Group
 
-    self.Widget.Button = useIcon and createImageButton(buttonContainer, buttonLabel, options.Icon, setting:GetId())
-        or buttonContainer:AddButton(buttonLabel)
+    local button = nil
+    if useIcon then button = createImageButton(buttonContainer, buttonLabel, options.Icon, setting:GetId()) end
+    if not button then button = buttonContainer:AddButton(buttonLabel) end
+    self.Widget.Button = button
 
     self.Widget.CooldownGroup = buttonContainer:AddGroup("CooldownGroup_" .. setting:GetId())
 end
@@ -336,7 +345,11 @@ function EventButtonIMGUIWidget:UpdateButtonState(registry)
 
     local modUUID = self.Widget.ModUUID
     local settingId = self.Widget.Setting:GetId()
-    local entry = registry[modUUID] and registry[modUUID][settingId] or {}
+    ---@type { disabled?: boolean, disabledTooltip?: string, eventButtonCallback?: function }
+    local entry = {}
+    ---@type table<string, { disabled?: boolean, disabledTooltip?: string, eventButtonCallback?: function }>|nil
+    local modEntries = registry[modUUID]
+    if modEntries and modEntries[settingId] then entry = modEntries[settingId] end
 
     -- If explicitly disabled via API
     if entry.disabled then

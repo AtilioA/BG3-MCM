@@ -197,7 +197,9 @@ function KeyPresentationMapping:GetKBViewKey(keybinding)
         table.insert(modifiers, "[" .. (self.Mapping[modifier] or modifier) .. "]")
     end
 
-    return table.concat(modifiers, " + ") .. (next(modifiers) and " + " or "") .. keyStr
+    local separator = ""
+    if next(modifiers) then separator = " + " end
+    return table.concat(modifiers, " + ") .. separator .. keyStr
 end
 
 function KeyPresentationMapping:GetMouseViewKey(mouseBinding)
@@ -213,7 +215,9 @@ function KeyPresentationMapping:GetMouseViewKey(mouseBinding)
         table.insert(modifiers, "[" .. (self.Mapping[modifier] or modifier) .. "]")
     end
 
-    return table.concat(modifiers, " + ") .. (next(modifiers) and " + " or "") .. buttonStr
+    local separator = ""
+    if next(modifiers) then separator = " + " end
+    return table.concat(modifiers, " + ") .. separator .. buttonStr
 end
 
 function KeyPresentationMapping:GetViewKeyForSetting(settingId, modUUID)

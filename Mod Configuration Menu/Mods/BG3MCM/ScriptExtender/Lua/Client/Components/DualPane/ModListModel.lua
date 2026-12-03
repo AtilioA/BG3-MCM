@@ -147,7 +147,13 @@ end
 ---@return integer count
 function ModListModEntry:UsageScore(records)
     local record = records[self.id]
-    return record and record.Last or 0, record and record.Count or 0
+    local last = 0
+    local count = 0
+    if record then
+        if record.Last then last = record.Last end
+        if record.Count then count = record.Count end
+    end
+    return last, count
 end
 
 ---@param ui SavedModListUI
@@ -155,7 +161,11 @@ end
 function ModListModEntry:ApplyPin(ui, pinned)
     ui.Mods = ui.Mods or {}
     ui.Mods[self.id] = ui.Mods[self.id] or {}
-    ui.Mods[self.id].Pinned = pinned and true or nil
+    if pinned then
+        ui.Mods[self.id].Pinned = true
+    else
+        ui.Mods[self.id].Pinned = nil
+    end
 end
 
 ---@param ui SavedModListUI
@@ -174,7 +184,13 @@ function ModListModEntry:ApplyMove(ui, destination)
     local choice = ui.Mods[self.id] or {}
     ui.Mods[self.id] = choice
     choice.HiddenFromList = destination.isHidden
-    if not destination.isHidden then choice.Folder = destination.folder and destination.id or false end
+    if not destination.isHidden then
+        if destination.folder then
+            choice.Folder = destination.id
+        else
+            choice.Folder = false
+        end
+    end
 end
 
 ---@class ModListFolderEntry : ModListEntry
@@ -263,13 +279,23 @@ end
 ---@param ui SavedModListUI
 ---@param pinned boolean
 function ModListFolderEntry:ApplyPin(ui, pinned)
-    self:EnsureSaved(ui).Pinned = pinned and true or nil
+    local saved = self:EnsureSaved(ui)
+    if pinned then
+        saved.Pinned = true
+    else
+        saved.Pinned = nil
+    end
 end
 
 ---@param ui SavedModListUI
 ---@param hidden boolean
 function ModListFolderEntry:ApplyHidden(ui, hidden)
-    self:EnsureSaved(ui).HiddenFromList = hidden and true or nil
+    local saved = self:EnsureSaved(ui)
+    if hidden then
+        saved.HiddenFromList = true
+    else
+        saved.HiddenFromList = nil
+    end
 end
 
 ---@param ui SavedModListUI

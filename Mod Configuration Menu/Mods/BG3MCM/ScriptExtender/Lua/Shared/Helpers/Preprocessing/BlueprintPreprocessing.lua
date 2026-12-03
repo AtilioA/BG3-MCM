@@ -3,6 +3,7 @@
 ---@class HelperBlueprintPreprocessing
 BlueprintPreprocessing = _Class:Create("HelperBlueprintPreprocessing", nil)
 -- The UUID of the mod being currently processed
+---@type string|nil
 BlueprintPreprocessing.currentmodUUID = nil
 
 -- Default step for float sliders and drags that do not define one
@@ -15,7 +16,8 @@ local COLOR_COMPONENT_COUNT = 4
 ---@return string
 local function contactAuthor(self)
     local mod = self.currentmodUUID and Ext.Mod.GetMod(self.currentmodUUID)
-    local author = mod and mod.Info and mod.Info.Author or "the mod author"
+    local author = "the mod author"
+    if mod and mod.Info and mod.Info.Author then author = mod.Info.Author end
     return "Please contact " .. author .. " about this issue."
 end
 
@@ -36,10 +38,9 @@ function BlueprintPreprocessing:CheckValidIDs(blueprint)
     BlueprintShape:ForEachElement(blueprint, function(element)
         if not hasValidID(element) then
             isValid = false
-            MCMWarn(
-                0,
-                "Missing ID in element: " .. (element and element.GetLocaName and element:GetLocaName() or "Unknown")
-            )
+            local elementName = "Unknown"
+            if element and element.GetLocaName then elementName = element:GetLocaName() or "Unknown" end
+            MCMWarn(0, "Missing ID in element: " .. elementName)
         end
     end)
 
@@ -337,7 +338,8 @@ end
 
 function BlueprintPreprocessing:ValidateCheckboxSetting(setting)
     local rawOpts = setting:GetOptions()
-    local opts = type(rawOpts) == "table" and rawOpts or {}
+    local opts = {}
+    if type(rawOpts) == "table" then opts = rawOpts end
     if opts["InlineTitle"] ~= nil and type(opts["InlineTitle"]) ~= "boolean" then
         MCMWarn(
             0,
@@ -1575,32 +1577,26 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     if not self:HasSchemaVersionsEntry(blueprint) then return end
 
     if self:HasIncorrectStructure(blueprint) then
-        MCMWarn(
-            0,
-            "Blueprint for mod '%s' has incorrect structure and can't be used. %s",
-            Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self)
-        )
+        local mod = Ext.Mod.GetMod(modUUID)
+        local modName = tostring(modUUID)
+        if mod and mod.Info.Name then modName = mod.Info.Name end
+        MCMWarn(0, "Blueprint for mod '%s' has incorrect structure and can't be used. %s", modName, contactAuthor(self))
         return
     end
 
     if not self:VerifyIDUniqueness(blueprint) then
-        MCMWarn(
-            0,
-            "Blueprint for mod '%s' has duplicate IDs and can't be used. %s",
-            Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self)
-        )
+        local mod = Ext.Mod.GetMod(modUUID)
+        local modName = tostring(modUUID)
+        if mod and mod.Info.Name then modName = mod.Info.Name end
+        MCMWarn(0, "Blueprint for mod '%s' has duplicate IDs and can't be used. %s", modName, contactAuthor(self))
         return
     end
 
     if not self:ValidateBlueprintSettings(blueprint) then
-        MCMWarn(
-            0,
-            "Blueprint for mod '%s' has invalid settings and can't be used. %s",
-            Ext.Mod.GetMod(modUUID) and Ext.Mod.GetMod(modUUID).Info.Name or tostring(modUUID),
-            contactAuthor(self)
-        )
+        local mod = Ext.Mod.GetMod(modUUID)
+        local modName = tostring(modUUID)
+        if mod and mod.Info.Name then modName = mod.Info.Name end
+        MCMWarn(0, "Blueprint for mod '%s' has invalid settings and can't be used. %s", modName, contactAuthor(self))
         return
     end
 
@@ -1616,8 +1612,12 @@ function BlueprintPreprocessing:SanitizeBlueprints(mods)
         if not ok or not sanitized then
             mods[modUUID] = nil
             local mod = Ext.Mod.GetMod(modUUID)
-            local modName = mod and mod.Info and mod.Info.Name or tostring(modUUID)
-            local modAuthor = mod and mod.Info and mod.Info.Author or "the mod author"
+            local modName = tostring(modUUID)
+            local modAuthor = "the mod author"
+            if mod and mod.Info then
+                if mod.Info.Name then modName = mod.Info.Name end
+                if mod.Info.Author then modAuthor = mod.Info.Author end
+            end
             if not ok then
                 MCMWarn(
                     0,

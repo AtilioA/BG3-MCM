@@ -118,9 +118,11 @@ function NativeKeybindingIMGUIWidget:SortActionsByTranslatedName(actions)
     ---@type SortedNativeAction[]
     local sortedActions = {}
     for _, action in ipairs(actions) do
+        local displayName = ""
+        if action.ActionName then displayName = NativeKeybindingsTranslator.GetEventString(action.ActionName) or "" end
         table.insert(sortedActions, {
             action = action,
-            displayName = action.ActionName and NativeKeybindingsTranslator.GetEventString(action.ActionName) or "",
+            displayName = displayName,
         })
     end
 
@@ -151,17 +153,20 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
         local bindingText = ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
 
         if binding.InputId then
-            local mouseButton = binding.InputType == "Mouse"
-                    and NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
-                or nil
+            local mouseButton = nil
+            if binding.InputType == "Mouse" then
+                mouseButton = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
+            end
             if mouseButton then
                 bindingText = KeyPresentationMapping:GetMouseViewKey({
                     Button = mouseButton,
                     ModifierKeys = binding.Modifiers,
                 })
             else
+                local keyPrefix = ""
+                if binding.InputType == "Mouse" then keyPrefix = "Mouse " end
                 bindingText = KeyPresentationMapping:GetKBViewKey({
-                    Key = (binding.InputType == "Mouse" and "Mouse " or "") .. tostring(binding.InputId),
+                    Key = keyPrefix .. tostring(binding.InputId),
                     ModifierKeys = binding.Modifiers,
                 })
             end
@@ -251,13 +256,14 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
 
     -- Show message if no keybindings found
     if not categories or #categories == 0 then
-        local msg = (self.Widget.SearchText and self.Widget.SearchText ~= "")
-                and VCString:InterpolateLocalizedMessage(
-                    "h57485812cafd494fb9760145f24a4545529e",
-                    self.Widget.SearchText
-                )
-            or Ext.Loca.GetTranslatedString("h8b7aadb821514fb2afdd0f2e6f5db0a4c17g")
-            or "No native keybindings found."
+        local msg = nil
+        if self.Widget.SearchText and self.Widget.SearchText ~= "" then
+            msg = VCString:InterpolateLocalizedMessage("h57485812cafd494fb9760145f24a4545529e", self.Widget.SearchText)
+        end
+        if not msg then
+            msg = Ext.Loca.GetTranslatedString("h8b7aadb821514fb2afdd0f2e6f5db0a4c17g")
+                or "No native keybindings found."
+        end
         local noResults = group:AddText(msg)
         self.Widget.DynamicElements.NoResultsText = noResults
         return

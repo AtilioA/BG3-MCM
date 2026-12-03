@@ -192,7 +192,11 @@ local function beginResolution(folders)
         })
         context.folders[id] = item
         context.groups[id] = item:ToGroup()
-        table.insert(item.hidden and result.hidden or result.main, item)
+        if item.hidden then
+            table.insert(result.hidden, item)
+        else
+            table.insert(result.main, item)
+        end
     end
     return context
 end
@@ -244,8 +248,8 @@ local function assignMod(context, mod, choice, defaults)
     if folder then table.insert(folder.members, mod.id) end
     local hidden = choice.HiddenFromList
     if hidden == nil then hidden = defaults.HiddenFromList end
-    local targetGroup = hidden and context.groups[ModListState.HIDDEN_GROUP]
-        or (context.groups[folderId] or context.groups[ModListState.MAIN_GROUP])
+    local targetGroup = context.groups[folderId] or context.groups[ModListState.MAIN_GROUP]
+    if hidden then targetGroup = context.groups[ModListState.HIDDEN_GROUP] end
     table.insert(
         targetGroup.items,
         ModListModEntry:New({
@@ -336,7 +340,8 @@ function ModListState:Resolve(mods, authorDefaults)
     local orders = ui.Order or {}
     local context = beginResolution(ui.Folders or {})
     for _, mod in ipairs(mods) do
-        local defaults = authorDefaults and authorDefaults[mod.id] or {}
+        local defaults = {}
+        if authorDefaults and authorDefaults[mod.id] then defaults = authorDefaults[mod.id] end
         assignMod(context, mod, choices[mod.id] or {}, defaults)
     end
     removeEmptyVirtualFolders(context)
@@ -353,10 +358,16 @@ end
 ---@param folder? ResolvedModListEntry
 ---@return ModListEntry
 local function entryForMutation(id, kind, folder)
+    local name = id
+    local suggested = nil
+    if folder then
+        if folder.name then name = folder.name end
+        suggested = folder.suggested
+    end
     return assert(ModListEntry.FromKind(kind, {
         id = id,
-        name = folder and folder.name or id,
-        suggested = folder and folder.suggested or nil,
+        name = name,
+        suggested = suggested,
     }))
 end
 
@@ -432,10 +443,16 @@ end
 local function collectUsedIds(ui, resolved)
     ---@type table<string, boolean>
     local used = {}
-    for _, folder in ipairs(resolved and resolved.main or {}) do
+    local mainEntries = {}
+    local hiddenEntries = {}
+    if resolved then
+        mainEntries = resolved.main or {}
+        hiddenEntries = resolved.hidden or {}
+    end
+    for _, folder in ipairs(mainEntries) do
         used[folder.id] = true
     end
-    for _, folder in ipairs(resolved and resolved.hidden or {}) do
+    for _, folder in ipairs(hiddenEntries) do
         used[folder.id] = true
     end
     for id in pairs(ui.Folders or {}) do
@@ -743,7 +760,9 @@ local function groupingHidesPlacement(plan, order)
     end
     -- MCM resolves first, so a drop that references it asks for the place after it.
     local after = plan.insertAfter or plan.target:IsFixed()
-    return itemIndex ~= targetIndex + (after and 1 or -1)
+    local offset = -1
+    if after then offset = 1 end
+    return itemIndex ~= targetIndex + offset
 end
 
 --- Save the view changes that belong to a saved reorder, or restore the layout when they fail.

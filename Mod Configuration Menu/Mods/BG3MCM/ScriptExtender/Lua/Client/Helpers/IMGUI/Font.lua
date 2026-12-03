@@ -72,6 +72,7 @@ function Font.ApplyMCMFont(typeface, fontSize)
     local path = FONT_DEFINITIONS[resolvedTypeface]
     local size = Font.GetSizeValue(fontSize)
     if not path or not size or not Font.GetSizeKey(fontSize) then return false end
+    -- Native CJK fonts are already loaded into BG3SE's built-in slots; loading a duplicate entry overflows DX11's static atlas.
     if resolvedTypeface == "" and Font.CouldCrashStaticLargeAtlas() then return true end
     return Ext.IMGUI.LoadFont(Font.CUSTOM_FONT_NAME, path, size)
 end
@@ -134,7 +135,8 @@ end
 ---@param font AppliedGlobalFont
 ---@return string
 local function describeFont(font)
-    local family = font.typeface == "" and "native" or font.typeface
+    local family = font.typeface
+    if font.typeface == "" then family = "native" end
     return string.format("%s/%s", family, font.sizeKey or "own sizes")
 end
 

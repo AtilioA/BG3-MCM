@@ -55,7 +55,8 @@ local function checkVersionCompatibility(mod, dependency, loadedDependencyMod, i
         if not areVersionsEqual(loadedDependencyMod.Info.ModVersion, { 0, 0, 0, 0 }) then return false end
 
         local depMod = Ext.Mod.GetMod(dependency.ModuleUUIDString)
-        local dependencyInfo = depMod and depMod.Info or {}
+        local dependencyInfo = {}
+        if depMod and depMod.Info then dependencyInfo = depMod.Info end
 
         local issueID = string.format(
             "Dependency_Missing_Version_Info_%s_Requires_%s",
@@ -185,7 +186,9 @@ end
 function DependencyCheck:EvaluateLoadOrderDependencies()
     local issues = {}
 
-    local availableMods = Ext.Mod.GetModManager() and Ext.Mod.GetModManager().AvailableMods or {}
+    local modManager = Ext.Mod.GetModManager()
+    local availableMods = {}
+    if modManager and modManager.AvailableMods then availableMods = modManager.AvailableMods end
 
     MCMPrint(1, "Evaluating load order dependencies for available mods.")
     for _, mod in ipairs(availableMods) do

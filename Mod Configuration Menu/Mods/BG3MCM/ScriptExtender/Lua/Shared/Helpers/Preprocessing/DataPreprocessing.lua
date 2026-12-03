@@ -129,12 +129,16 @@ end
 ---@return string modDisplayName
 ---@return string contactSuffix
 local function formatModAttribution(modUUID)
-    local mod = modUUID and Ext.Mod.GetMod(modUUID) or nil
-    local info = mod and mod.Info or nil
-    local modName = (info and info.Name and info.Name ~= "") and ("'" .. info.Name .. "'") or tostring(modUUID)
-    local contactSuffix = (info and info.Author and info.Author ~= "")
-            and (" Please contact " .. info.Author .. " about this issue.")
-        or ""
+    local mod = nil
+    if modUUID then mod = Ext.Mod.GetMod(modUUID) end
+    local info = nil
+    if mod then info = mod.Info end
+    local modName = tostring(modUUID)
+    if info and info.Name and info.Name ~= "" then modName = "'" .. info.Name .. "'" end
+    local contactSuffix = ""
+    if info and info.Author and info.Author ~= "" then
+        contactSuffix = " Please contact " .. info.Author .. " about this issue."
+    end
     return modName, contactSuffix
 end
 

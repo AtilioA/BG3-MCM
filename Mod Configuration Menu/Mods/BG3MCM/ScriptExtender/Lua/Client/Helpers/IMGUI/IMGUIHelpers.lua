@@ -9,6 +9,7 @@ local TOOLTIP_BORDER_SHADOW = { 0, 0, 0, 0.4 }
 function IMGUIHelpers.SetFont(window, fontOrSize)
     if not window then return end
 
+    ---@type string|nil
     local fontName
     if fontOrSize == Font.CUSTOM_FONT_NAME then
         fontName = Font.CUSTOM_FONT_NAME
@@ -106,7 +107,9 @@ function IMGUIHelpers.AddTooltipWithRange(widget, setting, numberFormat)
         string.format(numberFormat, setting:GetOptions().Min),
         string.format(numberFormat, setting:GetOptions().Max)
     )
-    tt:AddText((isFirstLine and "" or "") .. rangeText)
+    local prefix = ""
+    if isFirstLine then prefix = "" end
+    tt:AddText(prefix .. rangeText)
 
     if not table.isEmpty(tt.Children) then
         local tooltipSeparator = tt:AddSeparator()

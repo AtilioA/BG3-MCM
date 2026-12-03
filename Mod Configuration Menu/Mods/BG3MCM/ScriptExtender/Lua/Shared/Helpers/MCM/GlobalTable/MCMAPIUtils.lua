@@ -33,7 +33,11 @@ function MCMAPIUtils.NormalizeArgs(arg1, positionalNames, defaults, ...)
         local args = {}
         -- Apply defaults first
         for k, v in pairs(defaults or {}) do
-            args[k] = (arg1[k] ~= nil) and arg1[k] or v
+            if arg1[k] ~= nil then
+                args[k] = arg1[k]
+            else
+                args[k] = v
+            end
         end
         -- Override with provided values
         for k, v in pairs(arg1) do

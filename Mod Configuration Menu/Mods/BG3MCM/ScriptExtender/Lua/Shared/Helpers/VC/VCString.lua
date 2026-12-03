@@ -273,7 +273,8 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
     -- Gather all dynamic content values passed as varargs.
     local args = { ... }
     -- Extract optional settings from the last argument if it's a table.
-    local settings = type(args[#args]) == "table" and table.remove(args) or {}
+    local settings = {}
+    if type(args[#args]) == "table" then settings = table.remove(args) end
 
     for i, value in ipairs(args) do
         local safeValue = VCString:EscapeReplacement(tostring(value))

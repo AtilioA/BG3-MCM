@@ -19,7 +19,8 @@ local function captureMCMWarnings(fn)
     ---@param fmt string
     ---@param ... string|number|boolean|nil
     MCMWarn = function(_level, fmt, ...)
-        local message = select("#", ...) > 0 and string.format(tostring(fmt), ...) or tostring(fmt)
+        local message = tostring(fmt)
+        if select("#", ...) > 0 then message = string.format(tostring(fmt), ...) end
         table.insert(warnings, message)
     end
     -- Restore MCMWarn even if the test callback throws.

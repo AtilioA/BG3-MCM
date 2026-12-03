@@ -2,7 +2,8 @@
 local warnedDeprecation = {}
 
 local function warnDeprecation(deprecatedSettingType, modUUID, newType)
-    local key = modUUID and (modUUID .. deprecatedSettingType) or deprecatedSettingType
+    local key = deprecatedSettingType
+    if modUUID then key = modUUID .. deprecatedSettingType end
     if warnedDeprecation[key] then return end
 
     if modUUID then

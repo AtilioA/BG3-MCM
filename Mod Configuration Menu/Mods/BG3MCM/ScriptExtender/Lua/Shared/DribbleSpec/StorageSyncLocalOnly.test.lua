@@ -5,7 +5,8 @@ local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
-local CONTEXT = Ext.IsServer() and "server" or "client"
+local CONTEXT = "client"
+if Ext.IsServer() then CONTEXT = "server" end
 local TEST_FILE_NAME = "mcm_dribblespec_sync_local_only_" .. CONTEXT .. ".json"
 
 --- Parsed content of a Store file, or an empty table when it is missing or empty.

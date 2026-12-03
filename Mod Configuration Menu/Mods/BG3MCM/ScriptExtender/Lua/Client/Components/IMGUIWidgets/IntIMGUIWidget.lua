@@ -28,7 +28,9 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
             button = group:AddButton(label)
         end
 
-        button.IDContext = modUUID .. (increment < 0 and "PreviousButton_" or "NextButton_") .. settingId
+        local buttonPrefix = "NextButton_"
+        if increment < 0 then buttonPrefix = "PreviousButton_" end
+        button.IDContext = modUUID .. buttonPrefix .. settingId
         button.OnClick = function()
             local newValue = instance.Widget.Value[1] + increment
             instance:UpdateCurrentValue(newValue)

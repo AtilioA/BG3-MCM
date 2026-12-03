@@ -87,7 +87,10 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
 
     -- Get the last used subtab from config
     local config = Config:getCfg()
-    local tabName = config.lastUsedModSubTabs and config.lastUsedModSubTabs[modUUID] or ""
+    local tabName = ""
+    ---@type table<string, string>|nil
+    local lastUsedModSubTabs = config.lastUsedModSubTabs
+    if lastUsedModSubTabs and lastUsedModSubTabs[modUUID] then tabName = lastUsedModSubTabs[modUUID] end
 
     if tabName == "" then
         MCMDebug(2, "SubtabRestorationService: No previous subtab to restore for mod: %s", modUUID)

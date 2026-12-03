@@ -1214,7 +1214,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     D.test("TestBlueprintVisibleIfWarnsOnAdditionalGroupFields", function(ctx)
         local warnings = {}
         ctx.stub(_G, "MCMWarn", function(_, fmt, ...)
-            table.insert(warnings, select("#", ...) > 0 and string.format(fmt, ...) or tostring(fmt))
+            local message = tostring(fmt)
+            if select("#", ...) > 0 then message = string.format(tostring(fmt), ...) end
+            table.insert(warnings, message)
         end)
 
         local blueprint = Blueprint:New({
@@ -1251,7 +1253,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     D.test("TestBlueprintVisibleIfWarnsOnAdditionalConditionFields", function(ctx)
         local warnings = {}
         ctx.stub(_G, "MCMWarn", function(_, fmt, ...)
-            table.insert(warnings, select("#", ...) > 0 and string.format(fmt, ...) or tostring(fmt))
+            local message = tostring(fmt)
+            if select("#", ...) > 0 then message = string.format(tostring(fmt), ...) end
+            table.insert(warnings, message)
         end)
 
         local blueprint = Blueprint:New({

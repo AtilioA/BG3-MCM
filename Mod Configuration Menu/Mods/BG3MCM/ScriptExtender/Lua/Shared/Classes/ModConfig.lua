@@ -226,12 +226,9 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
         if ok and (not prepareOnly or type(result) == "table") then
             if prepareOnly then prepared[modUUID] = result end
         else
-            MCMWarn(
-                0,
-                "Failed to load settings for mod %s: %s",
-                modUUID,
-                ok and "invalid prepared settings" or tostring(result)
-            )
+            local errMsg = tostring(result)
+            if ok then errMsg = "invalid prepared settings" end
+            MCMWarn(0, "Failed to load settings for mod %s: %s", modUUID, errMsg)
             failed[#failed + 1] = modUUID
         end
     end

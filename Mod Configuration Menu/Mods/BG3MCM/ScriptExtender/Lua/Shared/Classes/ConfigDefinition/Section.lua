@@ -73,6 +73,7 @@ function BlueprintSection:GetTabs()
     return self.Tabs
 end
 
+---@return BlueprintSetting[] settings The settings of the section
 function BlueprintSection:GetSettings()
     return self.Settings
 end

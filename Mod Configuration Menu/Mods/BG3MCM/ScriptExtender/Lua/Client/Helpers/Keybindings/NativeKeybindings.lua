@@ -118,7 +118,8 @@ function NativeKeybindings.GetAll()
         if not def.EventDesc or type(def.EventDesc.Get) ~= "function" then return "" end
 
         local desc = def.EventDesc.Get(def.EventDesc)
-        return type(desc) == "string" and desc or ""
+        if type(desc) == "string" then return desc end
+        return ""
     end
 
     -- Get the input bindings

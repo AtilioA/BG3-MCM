@@ -51,13 +51,12 @@ end
 ---@param options KeybindingSettingOptions|nil The setting options
 ---@return table<string, boolean> The flag values
 local function resolveKeybindingFlags(setting, currentBinding, options)
+    local defaultAllowConflict = false
+    if options and options.AllowConflict then defaultAllowConflict = options.AllowConflict end
     return {
         Enabled = Fallback_Value(currentBinding and currentBinding.Enabled, true),
         DefaultEnabled = Fallback_Value(setting:GetDefault() and setting:GetDefault().Enabled, true),
-        AllowConflict = Fallback_Value(
-            currentBinding and currentBinding.AllowConflict,
-            options and options.AllowConflict or false
-        ),
+        AllowConflict = Fallback_Value(currentBinding and currentBinding.AllowConflict, defaultAllowConflict),
         DefaultAllowConflict = Fallback_Value(options and options.AllowConflict, false),
     }
 end
@@ -94,6 +93,11 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
         MCMDebug(1, "Falling back to default keybinding for setting: %s", settingId)
     end
 
+    local description = ""
+    if setting.GetDescription then description = setting:GetDescription() or "" end
+    local tooltip = ""
+    if setting.GetTooltip then tooltip = setting:GetTooltip() or "" end
+
     return {
         ActionId = settingId or "",
         ActionName = (setting.GetLocaName and setting:GetLocaName()) or "",
@@ -109,8 +113,8 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
             setting:GetDefault() and setting:GetDefault().Mouse,
             { Button = 0, ModifierKeys = {} }
         ),
-        Description = setting.GetDescription and setting:GetDescription() or "",
-        Tooltip = setting.GetTooltip and setting:GetTooltip() or "",
+        Description = description,
+        Tooltip = tooltip,
         ShouldTriggerOnRepeat = triggers.ShouldTriggerOnRepeat,
         ShouldTriggerOnKeyUp = triggers.ShouldTriggerOnKeyUp,
         ShouldTriggerOnKeyDown = triggers.ShouldTriggerOnKeyDown,

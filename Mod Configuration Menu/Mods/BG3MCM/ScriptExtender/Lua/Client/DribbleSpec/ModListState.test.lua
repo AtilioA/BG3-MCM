@@ -265,8 +265,11 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             end
             local state = ModListState:New(store)
             local result = state:Resolve(mods)
-            local dragged = pinDragged and result.main[2] or result.main[1]
-            local target = pinDragged and result.main[1] or result.main[2]
+            local dragged, target = result.main[1], result.main[2]
+            if pinDragged then
+                dragged = result.main[2]
+                target = result.main[1]
+            end
 
             D.expect(state:Move(dragged, "Main", "Main", target, result)).toBe(true)
             D.expect(store.values.UI.Mods[dragged.id].Pinned == true).toBe(pinDragged)
@@ -303,7 +306,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             D.expect(state:Move(dragged, "Main", "Main", target, result)).toBe(true)
             D.expect(store.values.UI.Folders.f.Pinned == true).toBe(targetPinned)
             D.expect(store.values.UI.Folders.f.Other).toBe("kept")
-            D.expect(store.values.UI.Order.Main).toEqual(targetPinned and { "f", "g" } or { "g", "f" })
+            local expectedOrder = { "g", "f" }
+            if targetPinned then expectedOrder = { "f", "g" } end
+            D.expect(store.values.UI.Order.Main).toEqual(expectedOrder)
         end
     end)
 
@@ -643,7 +648,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 state:Move(result.main[1], "Main", folder.id, nil, result)
             end
             D.expect(store.values.UI.Folders[folder.id].Suggested).toBe("Libraries")
-            D.expect(store.values.UI.Folders[folder.id].Name).toBe(action == "rename" and "Renamed" or "Libraries")
+            local expectedName = "Libraries"
+            if action == "rename" then expectedName = "Renamed" end
+            D.expect(store.values.UI.Folders[folder.id].Name).toBe(expectedName)
         end
     end)
 

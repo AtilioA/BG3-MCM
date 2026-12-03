@@ -343,6 +343,8 @@ local function invokeCallback(binding, e, eventType)
         local traceback = debug.traceback("", 2)
         local mod = Ext.Mod.GetMod(binding.modUUID)
         local modName = (mod and mod.Info and mod.Info.Name) or tostring(binding.modUUID)
+        local author = modName
+        if mod and mod.Info and mod.Info.Author then author = mod.Info.Author end
         MCMError(
             0,
             "Keybinding callback failed for mod '%s', action '%s': %s%s\nPlease contact %s about this issue.",
@@ -350,7 +352,7 @@ local function invokeCallback(binding, e, eventType)
             tostring(binding.actionName),
             tostring(err),
             traceback,
-            mod and mod.Info and mod.Info.Author or modName
+            author
         )
     end)
 end
@@ -371,7 +373,8 @@ local function shouldBlockConflictingCallbacks(triggered)
         Mouse = binding.mouseBinding,
         Keyboard = binding.keyboardBinding,
     })
-    local keybindingStr = activeBinding and KeyPresentationMapping:GetKBViewKey(activeBinding) or ""
+    local keybindingStr = ""
+    if activeBinding then keybindingStr = KeyPresentationMapping:GetKBViewKey(activeBinding) or "" end
     local actionNames = {}
     for _, triggeredBinding in ipairs(triggered) do
         table.insert(actionNames, string.format("'%s'", tostring(triggeredBinding.actionName)))
@@ -513,7 +516,8 @@ function KeybindingsRegistry.DispatchMouseEvent(e, heldModifiers)
 
     if #matched > 0 and KeybindingsRegistry.ShouldPreventAction(e, matched, false) then e:PreventAction() end
 
-    local eventType = e.Pressed and KeybindingsRegistry.EVENT_KEY_DOWN or KeybindingsRegistry.EVENT_KEY_UP
+    local eventType = KeybindingsRegistry.EVENT_KEY_UP
+    if e.Pressed then eventType = KeybindingsRegistry.EVENT_KEY_DOWN end
     local triggered = {}
     for _, binding in ipairs(matched) do
         if shouldTriggerEvent(binding, eventType, false) then table.insert(triggered, binding) end

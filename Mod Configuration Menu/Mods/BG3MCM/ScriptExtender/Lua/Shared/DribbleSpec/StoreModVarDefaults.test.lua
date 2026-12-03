@@ -53,7 +53,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
         for _, fn in ipairs(state.pending) do
             fn()
         end
-        D.expect(state.writes).toBe(Ext.IsServer() and 1 or 0)
+        local expectedWrites = 0
+        if Ext.IsServer() then expectedWrites = 1 end
+        D.expect(state.writes).toBe(expectedWrites)
         if Ext.IsServer() then
             D.expect(state.value).toBe(true)
         else
@@ -89,7 +91,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
         for _, fn in ipairs(state.pending) do
             fn()
         end
-        D.expect(state.writes).toBe(Ext.IsServer() and 0 or 1)
+        local expectedWrites = 1
+        if Ext.IsServer() then expectedWrites = 0 end
+        D.expect(state.writes).toBe(expectedWrites)
     end)
 
     D.test("register still seeds JSON defaults in both contexts", function(ctx)

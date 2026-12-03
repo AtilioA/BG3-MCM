@@ -122,7 +122,8 @@ end
 function SettingsService.GetStorageConfig(moduleUUID, varName)
     local storageType = SettingsService.GetStorageType(moduleUUID, varName)
     local entry = storageType and getStorageBucket(moduleUUID, storageType)[varName]
-    return entry and entry.storageConfig or nil
+    if entry then return entry.storageConfig end
+    return nil
 end
 
 --- Resolve the storage type of a variable, warning when it is not registered

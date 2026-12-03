@@ -1,6 +1,7 @@
 -- Covers MCM.Store JSON placement via storageConfig.fileName (ADR 0002).
 
-local CONTEXT = Ext.IsServer() and "server" or "client"
+local CONTEXT = "client"
+if Ext.IsServer() then CONTEXT = "server" end
 local TEST_FILE_NAME = "mcm_dribblespec_store_file_" .. CONTEXT .. ".json"
 local OTHER_FILE_NAME = "mcm_dribblespec_store_other_" .. CONTEXT .. ".json"
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")

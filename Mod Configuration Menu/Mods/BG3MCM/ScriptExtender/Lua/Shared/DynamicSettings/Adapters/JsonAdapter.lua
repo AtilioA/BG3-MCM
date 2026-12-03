@@ -128,7 +128,8 @@ end
 ---@return string fileName
 function JsonStorageManager:_resolveFileName(moduleUUID, key)
     local byMod = self._fileNames[moduleUUID]
-    return byMod and byMod[key] or DEFAULT_FILE_NAME
+    if byMod and byMod[key] then return byMod[key] end
+    return DEFAULT_FILE_NAME
 end
 
 --- Record the file that holds a variable. Re-registering with a different file name is rejected and keeps the first file.
@@ -138,7 +139,8 @@ end
 ---@return boolean success
 ---@return string? message
 function JsonStorageManager:EnsureRegistered(key, moduleUUID, storageConfig)
-    local fileName = storageConfig and storageConfig.fileName or DEFAULT_FILE_NAME
+    local fileName = DEFAULT_FILE_NAME
+    if storageConfig and storageConfig.fileName then fileName = storageConfig.fileName end
     -- Same rules as profile names (ProfileManager)
     local valid, reason
     if type(fileName) == "string" then
