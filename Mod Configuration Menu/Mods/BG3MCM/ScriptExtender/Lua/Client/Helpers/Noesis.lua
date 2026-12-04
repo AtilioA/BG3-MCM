@@ -10,6 +10,9 @@ MCM_BUTTON_HANDLE_ORIGINAL_CONTENT = Ext.Loca.GetTranslatedString("h8e2c39a3f3c0
 Ext.UI.RegisterType("MCMButtonDC", { CustomEvent = { Type = "Command" } })
 
 --- Thanks Norbyte for these!
+---@param element NoesisVisual|nil
+---@param name string
+---@return NoesisVisual|nil
 local function findNoesisElementByName(element, name)
     if not element then return nil end
 
@@ -85,11 +88,23 @@ local isListening = false
 ---@type table<string, boolean>
 local boundWidgets = {}
 
+local MARGIN_LEFT = 1
+local MARGIN_TOP = 2
+local MARGIN_BOTTOM = 4
+local MAIN_MENU_BUTTONS_VISIBLE_MARGIN = { Left = 458, Bottom = 280 }
+local MAIN_MENU_BUTTONS_HIDDEN_MARGIN = { Left = 480, Bottom = 380 }
+-- Negative top margin larger than CurrentGameInfo collapses its StackPanel desired height to 0.
+local CURRENT_GAME_INFO_OVERLAY_TOP_MARGIN = -600
+
+---@class NoesisMenuWidget : NoesisVisual
+---@field Name string
+
 ---@class NoesisChildContainer : NoesisBaseComponent
 ---@field ChildrenCount integer
----@field Child fun(self: NoesisChildContainer, index: integer): NoesisVisual
+---@field Child fun(self: NoesisChildContainer, index: integer): NoesisMenuWidget
 
---- Calls fn(widgetName, button, buttonConfig) for each MCM button in the open menu widgets. Run inside Ext.UI.Defer.
+--- Calls fn(widget, button, buttonConfig) for each MCM button in the open menu widgets. Run inside Ext.UI.Defer.
+---@param fn fun(widget: NoesisMenuWidget, button: NoesisVisual, buttonConfig: { name: string, hideSetting: string, hasServer: boolean })
 local function forEachMCMButton(fn)
     -- bg3-lint: allow BG3-NOESIS-DEFER -- every caller runs inside an Ext.UI.Defer callback (bindMCMButtons)
     local root = Ext.UI.GetRoot()
@@ -100,7 +115,7 @@ local function forEachMCMButton(fn)
         local widget = contentRoot:Child(i)
         local buttonConfig = MCM_BUTTONS[widget.Name]
         local button = buttonConfig and findNoesisElementByName(widget, buttonConfig.name)
-        if button then fn(widget.Name, button, buttonConfig) end
+        if button then fn(widget, button, buttonConfig) end
     end
 end
 
@@ -110,11 +125,55 @@ local function setButtonHidden(button, isHidden)
     button:SetProperty("Visibility", visibility)
 end
 
+--- Floats CurrentGameInfo upward with zero StackPanel height when a mod wraps MainButtons in a top-aligned container.
+---@param mainButtons NoesisVisual
+local function floatCurrentGameInfo(mainButtons)
+    local info = findNoesisElementByName(mainButtons, "CurrentGameInfo")
+    if not info then return end
+    ---@type number[]|nil
+    local margin = info:GetProperty("Margin")
+    if not margin or type(margin) ~= "table" then return end
+    if margin[MARGIN_TOP] ~= CURRENT_GAME_INFO_OVERLAY_TOP_MARGIN then
+        margin[MARGIN_TOP] = CURRENT_GAME_INFO_OVERLAY_TOP_MARGIN
+        info:SetProperty("Margin", margin)
+    end
+    info:SetProperty("VerticalAlignment", "Bottom")
+    info:SetProperty("IsHitTestVisible", false)
+end
+
+--- Applies MCM's main menu layout fixes at runtime for vanilla MainMenuGrid and top-anchored third-party layouts. For compatibility.
+---@param widget NoesisMenuWidget
+---@param isHidden boolean
+local function syncMainMenuLayout(widget, isHidden)
+    local mainButtons = findNoesisElementByName(widget, "MainButtons")
+    if not mainButtons then return end
+    local parent = mainButtons.VisualParent
+    if not parent then return end
+
+    if parent:GetProperty("Name") == "MainMenuGrid" then
+        ---@type number[]|nil
+        local margin = mainButtons:GetProperty("Margin")
+        if not margin or type(margin) ~= "table" then return end
+        local target = MAIN_MENU_BUTTONS_VISIBLE_MARGIN
+        if isHidden then target = MAIN_MENU_BUTTONS_HIDDEN_MARGIN end
+        if margin[MARGIN_LEFT] == target.Left and margin[MARGIN_BOTTOM] == target.Bottom then return end
+        margin[MARGIN_LEFT] = target.Left
+        margin[MARGIN_BOTTOM] = target.Bottom
+        mainButtons:SetProperty("Margin", margin)
+        return
+    end
+
+    if mainButtons:GetProperty("VerticalAlignment") ~= "Bottom" then floatCurrentGameInfo(mainButtons) end
+end
+
 --- Binds each MCM button that does not have MCM's DataContext yet and syncs its visibility.
 local function bindMCMButtons()
     isBindScheduled = false
-    forEachMCMButton(function(widgetName, button, buttonConfig)
-        setButtonHidden(button, MCM.Get(buttonConfig.hideSetting))
+    forEachMCMButton(function(widget, button, buttonConfig)
+        local widgetName = widget.Name
+        local isHidden = MCM.Get(buttonConfig.hideSetting) == true
+        setButtonHidden(button, isHidden)
+        if widgetName == "MainMenu" then syncMainMenuLayout(widget, isHidden) end
         if boundWidgets[widgetName] and button.DataContext and button.DataContext.Type == "se::MCMButtonDC" then
             return
         end
