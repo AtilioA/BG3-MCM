@@ -118,7 +118,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         end)
         ctx.stub(JsonLayer, "LoadJSONFile", function(_, path)
             if path:find(bad, 1, true) then return "not a settings table" end
-            return { enabled = false }
+            return { enabled = false, obsolete = true }
         end)
         ctx.stub(JsonLayer, "SaveJSONFile", function(_, path)
             writes[path] = true

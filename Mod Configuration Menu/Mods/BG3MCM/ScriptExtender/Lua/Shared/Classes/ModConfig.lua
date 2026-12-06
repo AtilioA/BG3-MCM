@@ -240,6 +240,22 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
     return #failed == 0, prepared
 end
 
+--- Recursively compares two decoded JSON values for structural equality.
+---@param a any
+---@param b any
+---@return boolean
+local function valuesEqual(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    for k, v in pairs(a) do
+        if not valuesEqual(v, b[k]) then return false end
+    end
+    for k in pairs(b) do
+        if a[k] == nil then return false end
+    end
+    return true
+end
+
 --- Load the blueprint for each mod and try to load the settings from the settings file.
 --- If the settings file does not exist, the default values from the blueprint are used and the settings file is created.
 ---@return table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> self.mods The settings for each mod
@@ -252,9 +268,6 @@ function ModConfig:GetSettings()
     self:LoadBlueprints()
     BlueprintPreprocessing:SanitizeBlueprints(self.mods)
     self:LoadSettings()
-
-    -- Save the sanitized and validated settings back to the JSON files
-    self:SaveAllSettings()
 
     return self.mods
 end
@@ -284,14 +297,16 @@ end
 ---@return table|nil
 function ModConfig:HandleLoadedSettings(modUUID, blueprint, settings, settingsFilePath, prepareOnly)
     MCMSuccess(1, "Loaded settings for mod: %s", modUUID)
-    settings = LoadedSettingsRepair:Repair(blueprint, settings)
-    assert(type(settings) == "table", string.format("Invalid loaded settings for mod %s.", modUUID))
-    if prepareOnly then return settings end
-    JsonLayer:SaveJSONFile(settingsFilePath, self:BuildSettingsJSON(blueprint, settings))
+    local repairedSettings = LoadedSettingsRepair:Repair(blueprint, settings)
+    assert(type(repairedSettings) == "table", string.format("Invalid loaded settings for mod %s.", modUUID))
+    if prepareOnly then return repairedSettings end
 
-    self.mods[modUUID].settingsValues = settings
+    local rebuiltSettings = self:BuildSettingsJSON(blueprint, repairedSettings)
+    if not valuesEqual(settings, rebuiltSettings) then JsonLayer:SaveJSONFile(settingsFilePath, rebuiltSettings) end
 
-    MCMSuccess(2, Ext.Json.Stringify(self.mods[modUUID].settingsValues))
+    self.mods[modUUID].settingsValues = repairedSettings
+
+    if MCMPrinter.DebugLevel >= 2 then MCMSuccess(2, Ext.Json.Stringify(self.mods[modUUID].settingsValues)) end
 end
 
 --- Handle the missing settings for a mod. If the settings file is missing, the default settings from the blueprint are saved to the file.
