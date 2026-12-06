@@ -20,3 +20,9 @@ repos:
         language: system
         pass_filenames: false
         files: '^(\.vscode/schema\.json|scripts/sync_blueprint_contract\.py|Mod Configuration Menu/Mods/BG3MCM/ScriptExtender/Lua/Shared/Helpers/Preprocessing/BlueprintContract\.lua)$'
+      - id: repo-invariants
+        name: repo-invariants
+        entry: python scripts/check_repo_invariants.py
+        language: system
+        pass_filenames: false
+        files: '(\.lua|\.vscode/schema\.json)$'
