@@ -74,6 +74,9 @@ function Font.ApplyMCMFont(typeface, fontSize)
     if not path or not size or not Font.GetSizeKey(fontSize) then return false end
     -- Native CJK fonts are already loaded into BG3SE's built-in slots; loading a duplicate entry overflows DX11's static atlas.
     if resolvedTypeface == "" and Font.CouldCrashStaticLargeAtlas() then return true end
+    -- BG3SE IMGUIManager::LoadFont returns true early when the name already has the same path and pixel size, so repeat calls need no Lua guard.
+    -- A new path or size appends an ImFont without removing the old one, so the atlas grows until UpdateStyle() clears it after a scale change.
+    -- Font reloads are flagged and run once on the next frame.
     return Ext.IMGUI.LoadFont(Font.CUSTOM_FONT_NAME, path, size)
 end
 

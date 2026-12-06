@@ -133,7 +133,7 @@ function JsonLayer:LoadBlueprintForMod(modData)
 
     checkIncorrectBlueprintPath(modData)
 
-    -- REVIEW: use LoadJSONFile instead, but it's not working for some reason
+    -- Ext.IO.LoadFile returns nil for Mods/<Directory>/... paths without the "data" root; LoadJSONFile reads the default user root.
     local blueprintFilepath = self.MCMBlueprintPathPattern:format(modData.Info.Directory)
     local config = Ext.IO.LoadFile(blueprintFilepath, "data")
     if config == nil or config == "" then
