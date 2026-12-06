@@ -54,18 +54,23 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
                 MCMClientState.UIReady:Subscribe(function(ready)
                     if not ready then return end
 
-                    if skipDisclaimer == true then
-                        DualPane:InsertModTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
-                    else
-                        -- Add temporary message to inform users that custom MCM tabs are not available in the main menu
-                        if disclaimerTab or disclaimerElement then return end
-                        disclaimerTab, disclaimerElement = DualPane:CreateTabWithDisclaimer(
-                            modUUID,
-                            tabName,
-                            "h99e6c7f6eb9c43238ca27a89bb45b9690607",
-                            tabId
-                        )
-                    end
+                    MCMClientState:RunWhenModPageRendered(modUUID, function()
+                        local dualPane = DualPane
+                        if not dualPane then return end
+                        ---@cast dualPane DualPaneController
+                        if skipDisclaimer == true then
+                            dualPane:InsertModTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
+                        else
+                            -- Add temporary message to inform users that custom MCM tabs are not available in the main menu
+                            if disclaimerTab or disclaimerElement then return end
+                            disclaimerTab, disclaimerElement = dualPane:CreateTabWithDisclaimer(
+                                modUUID,
+                                tabName,
+                                "h99e6c7f6eb9c43238ca27a89bb45b9690607",
+                                tabId
+                            )
+                        end
+                    end)
                 end)
             elseif gameState == "Running" then
                 if disclaimerElement then
@@ -77,8 +82,13 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
 
                 MCMClientState.UIReady:Subscribe(function(ready)
                     if ready then
-                        DualPane:InsertModTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
-                        inserted = true
+                        MCMClientState:RunWhenModPageRendered(modUUID, function()
+                            local dualPane = DualPane
+                            if not dualPane then return end
+                            ---@cast dualPane DualPaneController
+                            dualPane:InsertModTab(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
+                            inserted = true
+                        end)
                     end
                 end)
             end

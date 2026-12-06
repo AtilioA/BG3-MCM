@@ -15,6 +15,7 @@ local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
 local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
 local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
 local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
+local DEFERRED_MOD_PAGES_PER_TICK = 4
 
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
@@ -35,9 +36,19 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field mods table<string, ModSettings>
 ---@field UIReady ReplaySubject
 ---@field private profiles table<string, table>
+---@field _pendingModPages table<string, boolean>
+---@field _pendingModPageOrder string[]
+---@field _renderedModPages table<string, boolean>
+---@field _pendingModTabs table<string, fun()[]>
+---@field _backgroundRenderScheduled boolean
 MCMRendering = _Class:Create("MCMRendering", nil, {
     mods = {},
     UIReady = RX.ReplaySubject.Create(1),
+    _pendingModPages = {},
+    _pendingModPageOrder = {},
+    _renderedModPages = {},
+    _pendingModTabs = {},
+    _backgroundRenderScheduled = false,
 })
 
 -- Coupled logic :gladge:
@@ -365,21 +376,153 @@ function MCMRendering:CreateProfileManagementHeader()
     end
 end
 
---- Create the mod list entries and render each mod page once
+--- Returns whether a mod's right-pane page is queued for deferred rendering.
+---@param modUUID string|nil
+---@return boolean
+function MCMRendering:HasPendingModPage(modUUID)
+    return modUUID ~= nil and self._pendingModPages ~= nil and self._pendingModPages[modUUID] == true
+end
+
+--- Queues a callback to run once modUUID's deferred page is rendered, or runs it immediately if already rendered.
+---@param modUUID string
+---@param fn fun()
+---@return nil
+function MCMRendering:RunWhenModPageRendered(modUUID, fn)
+    if self:HasPendingModPage(modUUID) then
+        self._pendingModTabs = self._pendingModTabs or {}
+        self._pendingModTabs[modUUID] = self._pendingModTabs[modUUID] or {}
+        self._pendingModTabs[modUUID][#self._pendingModTabs[modUUID] + 1] = fn
+        return
+    end
+    fn()
+end
+
+--- Hides a newly rendered deferred page if another mod is active, and flushes its queued custom tabs.
+---@param rendering MCMRendering
+---@param modUUID string
+---@param rightPane RightPane|nil
+local function finalizeDeferredModPage(rendering, modUUID, rightPane)
+    if rightPane and rightPane.contentGroups then
+        local group = rightPane.contentGroups[modUUID]
+        ---@type { modUUID: string|nil }|nil
+        local currentMod = rightPane.currentMod
+        local currentUUID = currentMod and currentMod.modUUID
+        if group and currentUUID and currentUUID ~= modUUID and not rightPane.detachedWindows[modUUID] then
+            group.Visible = false
+        end
+    end
+
+    local pendingTabs = rendering._pendingModTabs
+    local queuedTabs = pendingTabs and pendingTabs[modUUID]
+    if not queuedTabs then return end
+
+    pendingTabs[modUUID] = nil
+    for _, tabFn in ipairs(queuedTabs) do
+        tabFn()
+    end
+end
+
+--- Ensures a mod's right-pane page is rendered, building it on demand if it was deferred.
+---@param modUUID string|nil
+---@return boolean rendered Whether the page was rendered by this call
+function MCMRendering:EnsureModPageRendered(modUUID)
+    if not modUUID or not self._pendingModPages or not self._pendingModPages[modUUID] then return false end
+
+    self._pendingModPages[modUUID] = nil
+    self._renderedModPages = self._renderedModPages or {}
+    if self._renderedModPages[modUUID] then return false end
+    self._renderedModPages[modUUID] = true
+
+    if not self.mods or not self.mods[modUUID] then return false end
+
+    -- Expects an error while rendering one mod's page; the traceback is logged and other mods still render.
+    local success, err = xpcall(function()
+        self.mods[modUUID].widgets = {}
+        self:RenderMenuPageContent(modUUID)
+    end, debug.traceback)
+    if not success then MCMWarn(0, "Error processing mod %s: %s", modUUID, err) end
+
+    local dualPane = DualPane --[[@as DualPaneController|nil]]
+    finalizeDeferredModPage(self, modUUID, dualPane and dualPane.rightPane)
+    return true
+end
+
+--- Schedules remaining deferred mod pages (and the hotkeys page) to render in small batches starting 1 tick after MCM opens.
+---@return nil
+function MCMRendering:ScheduleDeferredModPagesRender()
+    if self._backgroundRenderScheduled then return end
+    local hasPendingMods = self._pendingModPages ~= nil and next(self._pendingModPages) ~= nil
+    local hasPendingHotkeys = KeybindingsUI._pendingHotkeysGroup ~= nil
+    if not hasPendingMods and not hasPendingHotkeys then return end
+
+    self._backgroundRenderScheduled = true
+    local cursor = 1
+
+    local function renderNextBatch()
+        local renderedInBatch = 0
+        local order = self._pendingModPageOrder or {}
+        while cursor <= #order and renderedInBatch < DEFERRED_MOD_PAGES_PER_TICK do
+            local modUUID = order[cursor]
+            cursor = cursor + 1
+            if self:EnsureModPageRendered(modUUID) then renderedInBatch = renderedInBatch + 1 end
+        end
+
+        if cursor <= #order and next(self._pendingModPages) ~= nil then
+            VCTimer:OnTicks(1, renderNextBatch)
+        elseif KeybindingsUI._pendingHotkeysGroup ~= nil then
+            VCTimer:OnTicks(1, function()
+                KeybindingsUI.EnsurePopulated()
+                self._backgroundRenderScheduled = false
+            end)
+        else
+            self._backgroundRenderScheduled = false
+        end
+    end
+
+    VCTimer:OnTicks(1, renderNextBatch)
+end
+
+--- Returns the set of up to 2 mod UUIDs to render eagerly: MCM itself and the restored last-used page.
+---@param createdUUIDs table<string, boolean>
+---@return table<string, boolean>
+local function resolveEagerModUUIDs(createdUUIDs)
+    ---@type table<string, boolean>
+    local eager = {}
+    if createdUUIDs[ModuleUUID] then eager[ModuleUUID] = true end
+
+    if MCMAPI:GetSettingValue("restore_last_page", ModuleUUID) == true then
+        local cfg = Config:getCfg()
+        local lastPage = cfg and cfg.lastUsedPage
+        if type(lastPage) == "string" and lastPage ~= "" and createdUUIDs[lastPage] then eager[lastPage] = true end
+    end
+
+    return eager
+end
+
+--- Create the mod list entries and eagerly render at most 2 mod pages (MCM + last restored page).
 ---@return nil
 function MCMRendering:CreateMainTable()
     DualPane.leftPane:AddMenuSeparator(Ext.Loca.GetTranslatedString("h47d091e82e1a475b86bbe31555121a22eca7"))
     local createdUUIDs = DualPane.leftPane:RebuildModEntries(self.mods)
+
+    self._pendingModPages = {}
+    self._pendingModPageOrder = {}
+    self._renderedModPages = {}
+    self._pendingModTabs = {}
+    self._backgroundRenderScheduled = false
+
+    local eagerUUIDs = resolveEagerModUUIDs(createdUUIDs)
     for _, modUUID in ipairs(MCMUtils.SortModsByName(self.mods)) do
         if createdUUIDs[modUUID] then
-            -- Expects an error while rendering one mod's page; the traceback is logged and other mods still render.
-            local success, err = xpcall(function()
-                self.mods[modUUID].widgets = {}
-                self:RenderMenuPageContent(modUUID)
-            end, debug.traceback)
-            if not success then MCMWarn(0, "Error processing mod %s: %s", modUUID, err) end
+            self._pendingModPages[modUUID] = true
+            self._pendingModPageOrder[#self._pendingModPageOrder + 1] = modUUID
         end
     end
+
+    for modUUID in pairs(eagerUUIDs) do
+        self:EnsureModPageRendered(modUUID)
+    end
+
     DualPane:SetVisibleFrame(ModuleUUID)
 end
 
@@ -655,16 +798,20 @@ function MCMRendering:RegisterAndInitializeKeybindings()
     end
 end
 
---- Creates the keybindings page in the MCM UI
+--- Creates the keybindings page in the MCM UI (deferred unless Hotkeys is the restored last-used page)
 ---@return ExtuiGroup The created hotkeys group
 function MCMRendering:CreateKeybindingsPage()
     ---@type ExtuiGroup
     local hotkeysGroup
+    local shouldDefer = true
+    if MCMAPI:GetSettingValue("restore_last_page", ModuleUUID) == true then
+        if Config:getCfg().lastUsedPage == ClientGlobals.MCM_HOTKEYS then shouldDefer = false end
+    end
     -- KeybindingsRegistry:GetSubject() replays synchronously into FilterActions()/RefreshUI().
     local success, err = xpcall(function()
         local dualPane = DualPane
         ---@cast dualPane DualPaneController
-        hotkeysGroup = KeybindingsUI.CreateKeybindingsPage(dualPane)
+        hotkeysGroup = KeybindingsUI.CreateKeybindingsPage(dualPane, shouldDefer)
     end, debug.traceback)
     if not success then MCMError(0, "Failed to render keybindings page: %s", err) end
 

@@ -6,10 +6,13 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 
 ---@class KeybindingsUI
 ---@field GetAllKeybindings fun(self: KeybindingsUI): table<string, table>
----@field CreateKeybindingsPage fun(dualPane: DualPaneController): ExtuiGroup
+---@field CreateKeybindingsPage fun(dualPane: DualPaneController, deferPopulate?: boolean): ExtuiGroup
+---@field PopulateKeybindingsPage fun(hotkeysGroup: ExtuiGroup)
+---@field EnsurePopulated fun(): boolean
 ---@field GetNativeKeybindings fun(self: KeybindingsUI): table[]
 ---@field KeybindingWidget? KeybindingV2IMGUIWidget
 ---@field NativeKeybindingWidget? NativeKeybindingIMGUIWidget
+---@field _pendingHotkeysGroup? ExtuiGroup
 
 ---@class KeybindingsUI
 KeybindingsUI = {}
@@ -202,8 +205,10 @@ end
 
 --- Creates the keybindings page in the MCM UI
 ---@param dualPane DualPaneController The dual pane controller to add the keybindings to
+---@param deferPopulate? boolean When true, creates only the menu section and group shell until first access
 ---@return ExtuiGroup The created hotkeys group
-function KeybindingsUI.CreateKeybindingsPage(dualPane)
+function KeybindingsUI.CreateKeybindingsPage(dualPane, deferPopulate)
+    KeybindingsUI._pendingHotkeysGroup = nil
     if KeybindingsUI.KeybindingWidget then
         KeybindingsUI.KeybindingWidget:Destroy()
         KeybindingsUI.KeybindingWidget = nil
@@ -222,6 +227,18 @@ function KeybindingsUI.CreateKeybindingsPage(dualPane)
         ClientGlobals.MCM_HOTKEYS
     )
 
+    if deferPopulate == true then
+        KeybindingsUI._pendingHotkeysGroup = hotkeysGroup
+        return hotkeysGroup
+    end
+
+    KeybindingsUI.PopulateKeybindingsPage(hotkeysGroup)
+    return hotkeysGroup
+end
+
+--- Populates the hotkeys group with search bar, MCM keybindings, and native keybindings.
+---@param hotkeysGroup ExtuiGroup
+function KeybindingsUI.PopulateKeybindingsPage(hotkeysGroup)
     -- Create search bar group at the top
     local searchBarGroup = hotkeysGroup:AddGroup("Search Keybindings")
 
@@ -245,8 +262,21 @@ function KeybindingsUI.CreateKeybindingsPage(dualPane)
     -- Create native keybindings; own the widget before rendering so a failed render is still retired
     KeybindingsUI.NativeKeybindingWidget = NativeKeybindingIMGUIWidget:new(nativeHotkeysGroup)
     KeybindingsUI.NativeKeybindingWidget:RefreshUI()
+end
 
-    return hotkeysGroup
+--- Populates the deferred hotkeys page on first access if it was not populated eagerly.
+---@return boolean populated Whether this call populated the page
+function KeybindingsUI.EnsurePopulated()
+    local pendingGroup = KeybindingsUI._pendingHotkeysGroup
+    if not pendingGroup then return false end
+
+    KeybindingsUI._pendingHotkeysGroup = nil
+    -- Expects an error while rendering the hotkeys page; the traceback is logged so MCM stays usable.
+    local success, err = xpcall(function()
+        KeybindingsUI.PopulateKeybindingsPage(pendingGroup)
+    end, debug.traceback)
+    if not success then MCMError(0, "Failed to render keybindings page: %s", err) end
+    return true
 end
 
 return KeybindingsUI

@@ -27,6 +27,8 @@
 ---@field fadeGeneration number|nil Invalidates pending fade callbacks
 ---@field sidebarHolds table<string, boolean>? Active sidebar hold keys
 ---@field windowOpacity number Base alpha of the sidebar when fully shown (window_opacity setting)
+---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
+---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
 DualPaneController = _Class:Create("DualPaneController", nil, {
     window = nil,
     leftPane = nil,
@@ -506,6 +508,7 @@ end
 ---@param tabId? string Blueprint TabId of the target tab
 ---@return ExtuiTabItem|nil
 function DualPaneController:CreateModTab(modUUID, tabName, tabId)
+    if MCMClientState then MCMClientState:EnsureModPageRendered(modUUID) end
     return self.rightPane:CreateTab(modUUID, tabName, tabId)
 end
 
@@ -537,6 +540,7 @@ end
 ---@param tabId? string Blueprint TabId of the target tab
 ---@return ExtuiTabItem|nil
 function DualPaneController:InsertModTab(modUUID, tabName, callback, skipDisclaimer, tabId)
+    if MCMClientState then MCMClientState:EnsureModPageRendered(modUUID) end
     return self.rightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
 end
 
@@ -605,6 +609,7 @@ end
 ---@param keepSidebarState boolean|nil If true, retains current sidebar state (expanded/collapsed)
 ---@param shouldOpenWindow boolean|nil If true, opens the MCM window
 function DualPaneController:OpenModPage(modUUID, tabIdentifier, shouldEmitEvent, keepSidebarState, shouldOpenWindow)
+    if MCMClientState then MCMClientState:EnsureModPageRendered(modUUID) end
     local targetTab = self:FindTab(modUUID, tabIdentifier)
     if targetTab then
         self:ActivateTab(modUUID, targetTab, shouldOpenWindow)
@@ -678,6 +683,7 @@ function DualPaneController:OpenKeybindingsPage(modUUID)
     IMGUIAPI:OpenMCMWindow(true)
 
     self:OpenModPage(ClientGlobals.MCM_HOTKEYS, nil, false, nil, true)
+    KeybindingsUI.EnsurePopulated()
 
     -- Locate the Hotkeys content group and Keybindings group
     local hotkeysGroup = self:_getContentGroup(ClientGlobals.MCM_HOTKEYS)
@@ -706,6 +712,11 @@ end
 ---@param modUUID string The UUID of the mod to show
 ---@param shouldEmitEvent boolean|nil If true (default), will emit events; if false, won't emit events (prevents recursive loops)
 function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
+    if modUUID == ClientGlobals.MCM_HOTKEYS then
+        KeybindingsUI.EnsurePopulated()
+    elseif MCMClientState then
+        MCMClientState:EnsureModPageRendered(modUUID)
+    end
     -- Set the visible group in the right pane
     self.leftPane:SetActiveItem(modUUID)
     self.rightPane:SetVisibleGroup(modUUID)
@@ -728,7 +739,7 @@ end
 
 function DualPaneController:DoesModPageExist(ID)
     local modTabBar = self.rightPane:GetModTabBar(ID)
-    return modTabBar ~= nil
+    return modTabBar ~= nil or (MCMClientState ~= nil and MCMClientState:HasPendingModPage(ID))
 end
 
 --- Add a new menu section with a separator and button
