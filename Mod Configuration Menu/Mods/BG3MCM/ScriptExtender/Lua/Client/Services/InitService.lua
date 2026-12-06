@@ -47,10 +47,10 @@ end
 --- Initialize Client MCM once
 function InitClientMCM()
     if MCMProxy.IsMainMenu() then
-        -- Run load order checks when on main menu, then load local configs
+        -- Run load order checks when on main menu, then reuse bootstrap-loaded configs when present
         LoadOrderHealthCheckToggles:RunAllChecks()
 
-        MCMAPI:LoadConfigs()
+        if not MCMAPI._configsLoaded then MCMAPI:LoadConfigs() end
         MCMClientState:LoadMods(MCMAPI.mods)
     elseif _initialized then
         MCMDebug(1, "Client MCM already initialized, not reinitializing.")

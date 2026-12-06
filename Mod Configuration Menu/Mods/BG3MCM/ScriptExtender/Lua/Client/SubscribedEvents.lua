@@ -109,7 +109,7 @@ local function onConfigsReceived(mods, _profiles)
 
     _hasReceivedConfigPayload = true
 
-    MCMAPI:LoadConfigs()
+    if not MCMAPI._configsLoaded then MCMAPI:LoadConfigs() end
     MCMClientState:LoadMods(mods)
 end
 

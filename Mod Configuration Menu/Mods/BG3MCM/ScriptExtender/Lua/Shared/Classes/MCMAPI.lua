@@ -37,6 +37,7 @@ MCMAPI = _Class:Create("MCMAPI", nil, {
 function MCMAPI:LoadConfigs()
     self.mods = ModConfig:GetSettings()
     self.profiles = ModConfig:GetProfiles()
+    self._configsLoaded = true
     self.ConfigsLoaded:OnNext(true)
     MCMSuccess(0, "Finished loading MCM blueprints")
 end
