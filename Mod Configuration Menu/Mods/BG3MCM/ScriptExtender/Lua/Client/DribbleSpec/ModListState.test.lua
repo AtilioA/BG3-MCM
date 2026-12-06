@@ -8,6 +8,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     --- In-memory stand-in for MCM.Store, so tests never touch the player's MCM_state.json
     ---@class ModListStateFakeStore : MCMStoreAPI
     ---@field values table
+
     ---@param values? table<string, table|false> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return ModListStateFakeStore store

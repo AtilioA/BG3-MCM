@@ -2,7 +2,9 @@ param(
     # Repo-relative paths, or paths relative to the mod's Lua folder; comma-separated values are split.
     [string[]]$Files = @(),
     # Report only findings whose path contains this text.
-    [string]$Filter = ""
+    [string]$Filter = "",
+    # Report only findings on lines added or modified relative to HEAD (ignores pre-existing baseline noise).
+    [switch]$ChangedLinesOnly
 )
 
 # Strict type check through BG3-lint, so this, agent hooks and BG3-lint share one config: .bg3lint.toml (types = "strict") plus .luarc.json.
@@ -49,11 +51,44 @@ if ($start -lt 0) {
 }
 $data = $text.Substring($start) | ConvertFrom-Json
 
+$changedLines = @{}
+if ($ChangedLinesOnly) {
+    $diffLines = & git diff -U0 HEAD -- @targets 2>$null
+    $curFile = $null
+    foreach ($dl in $diffLines) {
+        if ($dl -match '^\+\+\+ b/(.+)$') {
+            $curFile = $Matches[1].Trim()
+            if (-not $changedLines.ContainsKey($curFile)) { $changedLines[$curFile] = @{} }
+        } elseif ($curFile -and $dl -match '@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@') {
+            $startLine = [int]$Matches[1]
+            $count = if ($Matches[2]) { [int]$Matches[2] } else { 1 }
+            for ($ln = $startLine; $ln -lt ($startLine + $count); $ln++) {
+                $changedLines[$curFile][$ln] = $true
+            }
+        }
+    }
+    $untracked = & git ls-files --others --exclude-standard -- @targets 2>$null
+    foreach ($uf in $untracked) {
+        $normUf = ($uf -replace '\\', '/').Trim()
+        if ($normUf -ne "" -and (Test-Path -LiteralPath (Join-Path $repoRoot $normUf) -PathType Leaf)) {
+            $changedLines[$normUf] = @{}
+            $lineCount = (Get-Content -LiteralPath (Join-Path $repoRoot $normUf)).Count
+            for ($ln = 1; $ln -le $lineCount; $ln++) { $changedLines[$normUf][$ln] = $true }
+        }
+    }
+}
+
 $total = 0
 $seenFiles = @{}
 foreach ($d in $data.diagnostics) {
     if ($d.rule -notmatch '^(EmmyLua|LuaLS)-') { continue }
     if ($Filter -ne "" -and $d.file.IndexOf($Filter, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+    if ($ChangedLinesOnly) {
+        $normDiag = ($d.file -replace '\\', '/')
+        if (-not $changedLines.ContainsKey($normDiag) -or -not $changedLines[$normDiag].ContainsKey([int]$d.line)) {
+            continue
+        }
+    }
     $total++
     $seenFiles[$d.file] = $true
     Write-Output "$($d.file):$($d.line):$($d.col) [$($d.rule)] $($d.message)"

@@ -77,6 +77,29 @@ def check_dribblespec_registration() -> list[str]:
     return errors
 
 
+ALLOWED_UI_WRITE_METHODS = {"change", "commitReorderView"}
+
+
+def check_modlist_single_write_seam() -> list[str]:
+    # ModListState must funnel normal UI writes through ModListState:change (only commitReorderView may rollback directly).
+    path = LUA_ROOT / "Client" / "Components" / "DualPane" / "ModListState.lua"
+    if not path.is_file():
+        return []
+    cleaned = strip_lua_comments(path.read_text(encoding="utf-8", errors="replace"))
+    current_method = "<top-level>"
+    violations: list[str] = []
+    rel = path.relative_to(REPO).as_posix()
+    for lineno, line in enumerate(cleaned.splitlines(), start=1):
+        m = re.match(r"^\s*function\s+ModListState[:.]([A-Za-z0-9_]+)\s*\(", line)
+        if m:
+            current_method = m.group(1)
+        if re.search(r"""\.store\.Set\(\s*["']UI["']""", line) and current_method not in ALLOWED_UI_WRITE_METHODS:
+            violations.append(
+                f"{rel}:{lineno}: `store.Set('UI', ...)` inside `{current_method}` bypasses `ModListState:change`."
+            )
+    return violations
+
+
 def check_blueprint_contract() -> list[str]:
     proc = subprocess.run(
         [sys.executable, str(REPO / "scripts" / "sync_blueprint_contract.py"), "--check"],
@@ -94,12 +117,13 @@ def main() -> int:
     errors = []
     errors.extend(check_no_class_new())
     errors.extend(check_dribblespec_registration())
+    errors.extend(check_modlist_single_write_seam())
     errors.extend(check_blueprint_contract())
     if errors:
         for err in errors:
             print(err, file=sys.stderr)
         return 1
-    print("OK: repo invariants passed (_Class:New, DribbleSpec _Init registration, BlueprintContract parity).")
+    print("OK: repo invariants passed (_Class:New, DribbleSpec _Init registration, ModListState write seam, BlueprintContract parity).")
     return 0
 
 

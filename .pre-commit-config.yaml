@@ -10,10 +10,16 @@ repos:
         exclude: '/DribbleSpec/Fixtures/'
       - id: luals-check
         name: luals-check
-        entry: powershell -NoProfile -File tools/luals/check.ps1
+        entry: powershell -NoProfile -File tools/luals/check.ps1 -ChangedLinesOnly
         language: system
         pass_filenames: false
         files: '\.lua$'
+      - id: offline-dribble-tests
+        name: offline-dribble-tests
+        entry: lua tools/run_offline_tests.lua
+        language: system
+        pass_filenames: false
+        files: 'ModList(State|Model|Preferences).*\.lua$'
       - id: sync-blueprint-contract
         name: sync-blueprint-contract
         entry: python scripts/sync_blueprint_contract.py --check
