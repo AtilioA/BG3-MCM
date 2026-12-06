@@ -7,27 +7,36 @@ local DEBUG_LEVEL_DETAIL = 3
 -- Reverse lookup table for ModuleUUID to modTable
 ModUUIDToModTableName = {}
 
--- Utility function to populate the reverse lookup table from existing Mods
--- Thanks to LaughingLeader for this!
+-- Utility function to populate the reverse lookup table from already-loaded Mods
 local function initializeReverseLookupTable(lookupTable)
-    for _, modUUID in pairs(Ext.Mod.GetLoadOrder()) do
-        local mod = Ext.Mod.GetMod(modUUID)
-        local scriptExtenderConfigPath = string.format("Mods/%s/ScriptExtender/Config.json", mod.Info.Directory)
-        local config = Ext.IO.LoadFile(scriptExtenderConfigPath, "data")
-        if config then
-            local modConfig = Ext.Json.Parse(config)
-            if modConfig then lookupTable[mod.Info.ModuleUUID] = modConfig.ModTable end
-        else
-            MCMWarn(DEBUG_LEVEL_DETAIL, "No config for %s at %s", mod.Info.Name, scriptExtenderConfigPath)
-        end
+    for modTableName, modTable in pairs(Mods) do
+        if type(modTable) == "table" and modTable.ModuleUUID then lookupTable[modTable.ModuleUUID] = modTableName end
     end
 end
 
 -- Utility function to get ModTable name by ModuleUUID using reverse lookup
 ---@param modUUID GUIDSTRING The UUID of the mod
----@return string ModTable - The ModTable key string in the Mods table for the given modUUID
+---@return string|nil ModTable - The ModTable key string in the Mods table for the given modUUID
 local function getModTableNameByUUID(modUUID)
-    return ModUUIDToModTableName[modUUID]
+    local cached = ModUUIDToModTableName[modUUID]
+    if cached ~= nil then return cached end
+
+    local mod = Ext.Mod.GetMod(modUUID)
+    if not mod or not mod.Info or not mod.Info.Directory then return nil end
+
+    local scriptExtenderConfigPath = string.format("Mods/%s/ScriptExtender/Config.json", mod.Info.Directory)
+    local config = Ext.IO.LoadFile(scriptExtenderConfigPath, "data")
+    if not config then
+        MCMWarn(DEBUG_LEVEL_DETAIL, "No config for %s at %s", mod.Info.Name, scriptExtenderConfigPath)
+        return nil
+    end
+
+    local modConfig = Ext.Json.Parse(config)
+    if type(modConfig) == "table" and modConfig.ModTable then
+        ModUUIDToModTableName[modUUID] = modConfig.ModTable
+        return modConfig.ModTable
+    end
+    return nil
 end
 
 -- Helper: Get and validate the mod table for a given modUUID.
