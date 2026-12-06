@@ -1,3 +1,4 @@
+---@type boolean|nil
 local _hasReceivedConfigPayload = nil
 local _hasRequestedStoreBootstrap = nil
 
@@ -50,6 +51,7 @@ end
 --- SECTION: Ext events
 Ext.Events.GameStateChanged:Subscribe(function(e)
     if e.ToState == Ext.Enums.ClientGameState["Menu"] then
+        if _hasReceivedConfigPayload then MCMAPI._configsLoaded = false end
         invalidateConfigPayloadCache()
         invalidateStoreBootstrapState()
         Noesis:ListenForMCMButtons()

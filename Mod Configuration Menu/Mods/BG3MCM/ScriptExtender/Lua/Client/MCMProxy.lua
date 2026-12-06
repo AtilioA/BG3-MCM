@@ -44,6 +44,7 @@ end
 function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipDisclaimer, tabId)
     ---@type ExtuiTabItem|nil, ExtuiText|nil
     local disclaimerTab, disclaimerElement
+    ---@type boolean
     local inserted = false
     return function(gameState)
         if inserted then return end
@@ -55,6 +56,7 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
                     if not ready then return end
 
                     MCMClientState:RunWhenModPageRendered(modUUID, function()
+                        if inserted or not MCMProxy.IsMainMenu() then return end
                         local dualPane = DualPane
                         if not dualPane then return end
                         ---@cast dualPane DualPaneController
@@ -83,6 +85,7 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
                 MCMClientState.UIReady:Subscribe(function(ready)
                     if ready then
                         MCMClientState:RunWhenModPageRendered(modUUID, function()
+                            if inserted then return end
                             local dualPane = DualPane
                             if not dualPane then return end
                             ---@cast dualPane DualPaneController

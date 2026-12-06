@@ -508,7 +508,9 @@ function MCMRendering:CreateMainTable()
     self._pendingModPages = {}
     self._pendingModPageOrder = {}
     self._renderedModPages = {}
-    self._pendingModTabs = {}
+    for modUUID in pairs(self._pendingModTabs) do
+        if not createdUUIDs[modUUID] then self._pendingModTabs[modUUID] = nil end
+    end
     self._backgroundRenderScheduled = false
 
     local eagerUUIDs = resolveEagerModUUIDs(createdUUIDs)
