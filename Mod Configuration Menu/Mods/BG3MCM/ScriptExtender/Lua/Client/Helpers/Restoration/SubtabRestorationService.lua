@@ -14,23 +14,22 @@ SubtabRestorationService = {
     tabInsertionHandlerId = nil,
 }
 
--- Initialize the SubtabRestorationService
+-- Initialize the SubtabRestorationService (or re-apply restoration on menu rebuild)
 ---@param manager StateRestorationManager The state restoration manager
 function SubtabRestorationService:Initialize(manager)
-    if self.isInitialized then return end
+    if not self.isInitialized then
+        MCMDebug(2, "SubtabRestorationService: Initializing...")
 
-    MCMDebug(2, "SubtabRestorationService: Initializing...")
+        -- Store reference to the manager
+        self.manager = manager
 
-    -- Store reference to the manager
-    self.manager = manager
+        -- Register event listeners to record tab/subtab activations (for JSON persistence)
+        self:RegisterEventListenersForPersistence()
+    end
 
-    -- Register event listeners to record tab/subtab activations (for JSON persistence)
-    self:RegisterEventListenersForPersistence()
-
-    -- Restore last used subtab (also listens for tab insertions for dynamic tabs)
     self:RestoreLastUsedSubtab()
 
-    MCMDebug(2, "SubtabRestorationService: Initialized")
+    if not self.isInitialized then MCMDebug(2, "SubtabRestorationService: Initialized") end
     self.isInitialized = true
 end
 
@@ -47,6 +46,30 @@ function SubtabRestorationService:RegisterEventListenersForPersistence()
     ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ACTIVATED, function(payload)
         if payload and payload.modUUID then self:RestoreLastUsedSubtab(payload.modUUID) end
     end)
+end
+
+--- Returns whether tabName matches a blueprint-defined subtab of modUUID (non-dynamic).
+---@param modUUID string
+---@param tabName string
+---@return boolean
+function SubtabRestorationService.HasBlueprintSubtab(modUUID, tabName)
+    local mod = MCMClientState and MCMClientState.mods and MCMClientState.mods[modUUID]
+    local blueprint = mod and mod.blueprint
+    if not blueprint or type(blueprint.GetTabs) ~= "function" then return false end
+
+    local target = DualPaneController:NormalizeTabName(tabName)
+    if target == "" then return false end
+
+    for _, tab in ipairs(blueprint:GetTabs() or {}) do
+        if
+            DualPaneController:NormalizeTabName(tab:GetTabName()) == target
+            or DualPaneController:NormalizeTabName(tab:GetLocaName()) == target
+            or DualPaneController:NormalizeTabName(tab:GetId()) == target
+        then
+            return true
+        end
+    end
+    return false
 end
 
 -- Restore the last used subtab for a mod page
@@ -97,6 +120,14 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
         return
     end
 
+    -- Dynamic/custom tabs are not available on the Main Menu; only restore blueprint subtabs there.
+    ---@cast modUUID string
+    local isMainMenu = MCMProxy.IsMainMenu()
+    if isMainMenu and not SubtabRestorationService.HasBlueprintSubtab(modUUID, tabName) then
+        MCMDebug(2, "SubtabRestorationService: Skipping non-blueprint subtab '%s' on Main Menu", tabName)
+        return
+    end
+
     -- During initialization, respect open_on_start setting
     local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper:ShouldOpenOnStart()
     MCMDebug(
@@ -110,8 +141,8 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
     -- Let DualPaneController handle sidebar state based on settings
     DualPane:OpenModPage(modUUID, tabName, false, true, shouldOpenWindow)
 
-    -- Set up a listener for when tabs are inserted - this is needed for dynamic tabs
-    self:SetupTabInsertionListener(modUUID, tabName, shouldOpenWindow)
+    -- Set up a listener for when tabs are inserted - this is needed for dynamic tabs in-game
+    if not isMainMenu then self:SetupTabInsertionListener(modUUID, tabName, shouldOpenWindow) end
 end
 
 -- Update the last used subtab for a mod page

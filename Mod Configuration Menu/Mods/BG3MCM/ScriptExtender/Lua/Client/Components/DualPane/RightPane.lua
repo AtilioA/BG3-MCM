@@ -8,6 +8,8 @@
 ---@field contentGroups table<string, ExtuiGroup>
 ---@field detachedWindows table<string, ExtuiWindow>
 ---@field currentMod table<string, any>
+---@field FocusModContentChildWindow fun(self: RightPane): boolean
+---@field GetModGroup fun(self: RightPane, modUUID: string): ExtuiGroup|nil
 RightPane = _Class:Create("RightPane", nil, {
     parent = nil,
     contentGroups = nil,

@@ -348,6 +348,7 @@ function MCMRendering:CreateModMenu()
     self:CreateKeybindingsPage()
     self:CreateMainTable()
 
+    StateRestorationManager:InitializeServices()
     MCMClientState.UIReady:OnNext(true)
 end
 
@@ -397,18 +398,18 @@ function MCMRendering:RunWhenModPageRendered(modUUID, fn)
     fn()
 end
 
---- Hides a newly rendered deferred page if another mod is active, and flushes its queued custom tabs.
+--- Hides a newly rendered deferred page if another mod is active, restores currentMod, and flushes queued custom tabs.
 ---@param rendering MCMRendering
 ---@param modUUID string
 ---@param rightPane RightPane|nil
-local function finalizeDeferredModPage(rendering, modUUID, rightPane)
+---@param prevCurrentMod { group: ExtuiGroup|nil, modUUID: string|nil }|nil
+local function finalizeDeferredModPage(rendering, modUUID, rightPane, prevCurrentMod)
     if rightPane and rightPane.contentGroups then
         local group = rightPane.contentGroups[modUUID]
-        ---@type { modUUID: string|nil }|nil
-        local currentMod = rightPane.currentMod
-        local currentUUID = currentMod and currentMod.modUUID
-        if group and currentUUID and currentUUID ~= modUUID and not rightPane.detachedWindows[modUUID] then
-            group.Visible = false
+        if prevCurrentMod and prevCurrentMod.modUUID and prevCurrentMod.modUUID ~= modUUID then
+            -- CreateModGroup overwrites rightPane.currentMod; restore the previously active page.
+            rightPane.currentMod = prevCurrentMod
+            if group and not rightPane.detachedWindows[modUUID] then group.Visible = false end
         end
     end
 
@@ -435,6 +436,10 @@ function MCMRendering:EnsureModPageRendered(modUUID)
 
     if not self.mods or not self.mods[modUUID] then return false end
 
+    local dualPane = DualPane --[[@as DualPaneController|nil]]
+    local rightPane = dualPane and dualPane.rightPane
+    local prevCurrentMod = rightPane and rightPane.currentMod
+
     -- Expects an error while rendering one mod's page; the traceback is logged and other mods still render.
     local success, err = xpcall(function()
         self.mods[modUUID].widgets = {}
@@ -442,8 +447,7 @@ function MCMRendering:EnsureModPageRendered(modUUID)
     end, debug.traceback)
     if not success then MCMWarn(0, "Error processing mod %s: %s", modUUID, err) end
 
-    local dualPane = DualPane --[[@as DualPaneController|nil]]
-    finalizeDeferredModPage(self, modUUID, dualPane and dualPane.rightPane)
+    finalizeDeferredModPage(self, modUUID, rightPane, prevCurrentMod)
     return true
 end
 
@@ -525,7 +529,8 @@ function MCMRendering:CreateMainTable()
         self:EnsureModPageRendered(modUUID)
     end
 
-    DualPane:SetVisibleFrame(ModuleUUID)
+    local dualPane = DualPane --[[@as DualPaneController|nil]]
+    if dualPane then dualPane:SetVisibleFrame(ModuleUUID, false) end
 end
 
 --- Add a spacing dummy that is hidden when its visibility condition fails

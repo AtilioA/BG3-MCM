@@ -11,23 +11,18 @@ PageRestorationService = {
     manager = nil, ---@type StateRestorationManager
 }
 
--- Initialize the PageRestorationService
+-- Initialize the PageRestorationService (or re-apply restoration on menu rebuild)
 ---@param manager StateRestorationManager The state restoration manager
 function PageRestorationService:Initialize(manager)
-    if self.isInitialized then return end
+    if not self.isInitialized then
+        MCMDebug(2, "PageRestorationService: Initializing...")
+        self.manager = manager
+        self:RegisterEventListeners()
+    end
 
-    MCMDebug(2, "PageRestorationService: Initializing...")
-
-    -- Store reference to the manager
-    self.manager = manager
-
-    -- Register event listeners
-    self:RegisterEventListeners()
-
-    -- Attempt to restore the page (if we have one stored)
     self:RestoreLastModPage()
 
-    MCMDebug(2, "PageRestorationService: Initialized")
+    if not self.isInitialized then MCMDebug(2, "PageRestorationService: Initialized") end
     self.isInitialized = true
 end
 
@@ -70,11 +65,14 @@ function PageRestorationService:RestoreLastModPage()
         return
     end
 
-    -- Only defer to subtab restoration if it's enabled AND we have a valid subtab saved for this mod
+    -- Only defer to subtab restoration if it's enabled AND we have a valid restorable subtab for this mod
     local restoreLastSubtabEnabled = MCMAPI:GetSettingValue("restore_last_subtab", ModuleUUID)
-    local hasValidSubtab = config.lastUsedModSubTabs
-        and config.lastUsedModSubTabs[lastModUUID]
-        and config.lastUsedModSubTabs[lastModUUID] ~= ""
+    local savedSubtab = config.lastUsedModSubTabs and config.lastUsedModSubTabs[lastModUUID]
+    local hasValidSubtab = false
+    if type(savedSubtab) == "string" and savedSubtab ~= "" then
+        hasValidSubtab = not MCMProxy.IsMainMenu()
+            or SubtabRestorationService.HasBlueprintSubtab(lastModUUID, savedSubtab)
+    end
 
     if restoreLastSubtabEnabled == true and hasValidSubtab then
         MCMDebug(

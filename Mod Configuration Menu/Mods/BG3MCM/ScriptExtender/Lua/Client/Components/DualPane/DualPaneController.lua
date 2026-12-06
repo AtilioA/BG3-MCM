@@ -29,6 +29,7 @@
 ---@field windowOpacity number Base alpha of the sidebar when fully shown (window_opacity setting)
 ---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
+---@field SetVisibleFrame fun(self: DualPaneController, modUUID: string, shouldEmitEvent?: boolean)
 DualPaneController = _Class:Create("DualPaneController", nil, {
     window = nil,
     leftPane = nil,
@@ -575,7 +576,7 @@ end
 ---@param shouldOpenWindow boolean|nil If true, opens the MCM window
 function DualPaneController:ActivateTab(modUUID, targetTab, shouldOpenWindow)
     targetTab.SetSelected = true
-    self.rightPane:FocusModContentChildWindow()
+    if MCM_WINDOW and MCM_WINDOW.Visible then self.rightPane:FocusModContentChildWindow() end
     ModEventManager:Emit(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, {
         modUUID = modUUID,
         tabName = targetTab.UserData.tabName --[[@as string|nil]],
@@ -724,11 +725,9 @@ function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
     -- Default to true if not specified
     if shouldEmitEvent == nil then shouldEmitEvent = true end
 
-    if shouldEmitEvent and (not MCMProxy.IsMainMenu() or modUUID == ModuleUUID) then
-        ModEventManager:Emit(EventChannels.MCM_MOD_TAB_ACTIVATED, { modUUID = modUUID }, true)
-    end
+    if shouldEmitEvent then ModEventManager:Emit(EventChannels.MCM_MOD_TAB_ACTIVATED, { modUUID = modUUID }, true) end
 
-    self.rightPane:FocusModContentChildWindow()
+    if MCM_WINDOW and MCM_WINDOW.Visible then self.rightPane:FocusModContentChildWindow() end
 end
 
 -- Helper called from LeftPane buttons.

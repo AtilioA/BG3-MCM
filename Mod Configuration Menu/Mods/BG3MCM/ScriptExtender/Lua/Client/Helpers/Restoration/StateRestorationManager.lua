@@ -5,11 +5,9 @@
 
 ---@class StateRestorationManager
 ---@field isInitialized boolean Whether the manager has been initialized
----@field isSubscribed boolean Whether the manager has subscribed to MCMClientState.UIReady
 ---@field services table<string, any> Table of registered restoration services
 StateRestorationManager = {
     isInitialized = false,
-    isSubscribed = false,
     services = {},
 }
 
@@ -18,7 +16,11 @@ function StateRestorationManager:CheckModExists(pageId)
     if not pageId or pageId == "" then return false end
 
     -- Check special pages first
-    if pageId == ClientGlobals.MCM_HOTKEYS or pageId == ClientGlobals.MCM_PROFILES then return true end
+    if pageId == ClientGlobals.MCM_HOTKEYS then return true end
+    if pageId == ClientGlobals.MCM_PROFILES then
+        local dualPane = DualPane --[[@as DualPaneController|nil]]
+        return dualPane ~= nil and dualPane.rightPane ~= nil and dualPane.rightPane:GetModGroup(pageId) ~= nil
+    end
 
     -- Then check for actual mods
     if MCMClientState and MCMClientState.mods and MCMClientState.mods[pageId] then return true end
@@ -39,7 +41,7 @@ function StateRestorationManager:RegisterService(name, service)
     MCMDebug(2, "StateRestorationManager: Registered service: %s", name)
 end
 
--- Initialize all registered services
+-- Initialize or re-apply all registered restoration services
 function StateRestorationManager:InitializeServices()
     for name, service in pairs(self.services) do
         if service.Initialize then
@@ -49,36 +51,6 @@ function StateRestorationManager:InitializeServices()
     end
 
     self.isInitialized = true
-end
-
--- Setup the manager subscription to MCMClientState.UIReady
-function StateRestorationManager:Setup()
-    if self.isSubscribed then return end
-
-    MCMDebug(2, "StateRestorationManager: Setting up...")
-
-    -- Wait until MCMClientState is ready before initializing services
-    Ext.Events.SessionLoaded:Subscribe(function()
-        -- Small delay to ensure MCMClientState is properly initialized
-        VCTimer:OnTicks(1, function()
-            if MCMClientState and MCMClientState.UIReady then
-                -- Subscribe to UIReady to know when the UI is fully loaded
-                -- TODO: Use an observable to wait for custom tabs to be inserted
-                MCMClientState.UIReady:Subscribe(function(ready)
-                    if ready then
-                        MCMDebug(1, "StateRestorationManager: MCM UI is ready, initializing services")
-                        self:InitializeServices()
-                    end
-                end)
-
-                self.isSubscribed = true
-            else
-                MCMWarn(0, "StateRestorationManager: MCMClientState not found or UIReady not available")
-            end
-        end)
-    end)
-
-    return self
 end
 
 return StateRestorationManager
