@@ -1,12 +1,12 @@
----@type boolean|nil
-local _hasReceivedConfigPayload = nil
+---@type boolean
+local _hasReceivedServerConfigs = false
 local _hasRequestedStoreBootstrap = nil
 
 local ModVarAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 
-local function invalidateConfigPayloadCache()
-    _hasReceivedConfigPayload = nil
+local function resetServerConfigsState()
+    _hasReceivedServerConfigs = false
 end
 
 local function invalidateStoreBootstrapState()
@@ -51,8 +51,9 @@ end
 --- SECTION: Ext events
 Ext.Events.GameStateChanged:Subscribe(function(e)
     if e.ToState == Ext.Enums.ClientGameState["Menu"] then
-        if _hasReceivedConfigPayload then MCMAPI._configsLoaded = false end
-        invalidateConfigPayloadCache()
+        -- Reload local settings when returning from a server session where MCMAPI.mods may have host values.
+        if _hasReceivedServerConfigs then MCMAPI._configsLoaded = false end
+        resetServerConfigsState()
         invalidateStoreBootstrapState()
         Noesis:ListenForMCMButtons()
         InitClientMCM()
@@ -104,12 +105,12 @@ Ext.Events.ControllerButtonInput:Subscribe(handleControllerInput)
 ---@param mods table<string, ModSettings> Mod configs keyed by mod UUID
 ---@param _profiles table<string, any> Saved profiles keyed by profile name
 local function onConfigsReceived(mods, _profiles)
-    if _hasReceivedConfigPayload and _hasReceivedConfigPayload == true then
+    if _hasReceivedServerConfigs then
         MCMDebug(1, "Received duplicate MCM config payload; skipping redundant client initialization")
         return
     end
 
-    _hasReceivedConfigPayload = true
+    _hasReceivedServerConfigs = true
 
     if not MCMAPI._configsLoaded then MCMAPI:LoadConfigs() end
     MCMClientState:LoadMods(mods)
@@ -162,7 +163,7 @@ if ChunkedNet and ChunkedNet.Client and ChunkedNet.Client.RegisterNetListeners t
 end
 
 Ext.Events.ResetCompleted:Subscribe(function()
-    invalidateConfigPayloadCache()
+    resetServerConfigsState()
     invalidateStoreBootstrapState()
     Noesis:ListenForMCMButtons()
     InitClientMCM()
