@@ -22,7 +22,9 @@ LUA_ROOT = REPO / "Mod Configuration Menu" / "Mods" / "BG3MCM" / "ScriptExtender
 LUA_BLOCK_COMMENT = re.compile(r"--\[(=*)\[.*?\]\1\]", re.S)
 LUA_LINE_COMMENT = re.compile(r"""^((?:[^"'-]|"[^"]*"|'[^']*'|-(?!-))*)--.*$""", re.M)
 CLASS_NEW_CALL = re.compile(r"\b_Class\s*[:.]\s*New\s*\(")
-REQUIRE_TEST = re.compile(r"""Ext\.Require\(\s*["']((?:Shared|Client|Server)/DribbleSpec/[^"']+\.test\.lua)["']\s*\)""")
+REQUIRE_TEST = re.compile(
+    r"""(?:Ext\.Require|requireTest)\(\s*["']((?:Shared|Client|Server)/DribbleSpec/[^"']+\.test\.lua)["']\s*\)"""
+)
 
 
 def strip_lua_comments(text: str) -> str:

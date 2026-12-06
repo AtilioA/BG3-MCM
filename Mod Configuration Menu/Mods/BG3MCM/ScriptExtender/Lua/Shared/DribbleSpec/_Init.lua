@@ -1,7 +1,62 @@
 if Mods.Dribbles then
+    local modEnv = _ENV
+    local modDir = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    ---@type table<string, any>
+    local loadedTestModules = {}
+
+    ---@type fun(requireTest: fun(path: string): any)[]
+    local testLoaders = {}
+    ---@type boolean
+    local testsLoaded = false
+
+    ---@param relPath string
+    ---@return any
+    local function loadInModEnv(relPath)
+        if loadedTestModules[relPath] ~= nil then return loadedTestModules[relPath] end
+        local fullPath = string.format("Mods/%s/ScriptExtender/Lua/%s", modDir, relPath)
+        local source = Ext.IO.LoadFile(fullPath, "data")
+        assert(source, "Failed to load DribbleSpec file: " .. fullPath)
+        local testExt = setmetatable({
+            Require = function(a, b)
+                if b ~= nil then return Ext.Require(a, b) end
+                if type(a) == "string" and a:find("DribbleSpec/", 1, true) then return loadInModEnv(a) end
+                return Ext.Require(ModuleUUID, a)
+            end,
+        }, { __index = Ext })
+        local testEnv = setmetatable({ Ext = testExt }, { __index = modEnv, __newindex = modEnv })
+        ---@diagnostic disable-next-line: param-type-mismatch -- BG3SE sandboxed load() takes (chunk, env).
+        local chunk, err = load(source, testEnv)
+        if not chunk then error(err) end
+        local result = chunk()
+        if result ~= nil then
+            loadedTestModules[relPath] = result
+        else
+            loadedTestModules[relPath] = true
+        end
+        return result
+    end
+
+    ---@param loader fun(requireTest: fun(path: string): any)
+    function RegisterMCMDribbleSpecLoader(loader)
+        if testsLoaded then
+            loader(loadInModEnv)
+            return
+        end
+        testLoaders[#testLoaders + 1] = loader
+    end
+
+    local function ensureTestsLoaded()
+        if testsLoaded then return end
+        testsLoaded = true
+        for _, loader in ipairs(testLoaders) do
+            loader(loadInModEnv)
+        end
+    end
+
     ---@param _options table
     ---@return fun()
     local function SuppressMCMTestLogs(_options)
+        ensureTestsLoaded()
         local previousDebugLevel = MCMPrinter.DebugLevel
         MCMPrinter.DebugLevel = -1
 
@@ -16,31 +71,33 @@ if Mods.Dribbles then
         beforeRun = SuppressMCMTestLogs,
     })
 
-    Ext.Require("Shared/DribbleSpec/BlueprintShape.test.lua")
-    Ext.Require("Shared/DribbleSpec/BlueprintContractParity.test.lua")
-    Ext.Require("Shared/DribbleSpec/BlueprintValidationHardening.test.lua")
-    Ext.Require("Shared/DribbleSpec/EnumChoicesHelper.test.lua")
-    Ext.Require("Shared/DribbleSpec/ConfigDefinition.test.lua")
-    Ext.Require("Shared/DribbleSpec/BlueprintCache.test.lua")
-    Ext.Require("Shared/DribbleSpec/DataPreprocessing.test.lua")
-    Ext.Require("Shared/DribbleSpec/BlueprintHiddenFromList.test.lua")
-    Ext.Require("Shared/DribbleSpec/JsonLayer.test.lua")
-    Ext.Require("Shared/DribbleSpec/Validators.test.lua")
-    Ext.Require("Shared/DribbleSpec/PathValidator.test.lua")
-    Ext.Require("Shared/DribbleSpec/ValidateAndFixSettings.test.lua")
-    Ext.Require("Shared/DribbleSpec/MCMAPI.test.lua")
-    Ext.Require("Shared/DribbleSpec/ModConfig.test.lua")
-    Ext.Require("Shared/DribbleSpec/LoadedSettingsRepair.test.lua")
-    Ext.Require("Shared/DribbleSpec/EventButton.test.lua")
-    Ext.Require("Shared/DribbleSpec/StorageSyncService.test.lua")
-    Ext.Require("Shared/DribbleSpec/StoreFileName.test.lua")
-    Ext.Require("Shared/DribbleSpec/StoreUnreadableFile.test.lua")
-    Ext.Require("Shared/DribbleSpec/StoreSaveFailure.test.lua")
-    Ext.Require("Shared/DribbleSpec/StorageSyncRegistration.test.lua")
-    Ext.Require("Shared/DribbleSpec/StorageSyncLocalOnly.test.lua")
-    Ext.Require("Shared/DribbleSpec/StoreModVarDefaults.test.lua")
-    Ext.Require("Shared/DribbleSpec/StoreValues.test.lua")
-    Ext.Require("Shared/DribbleSpec/SettingsServiceValidation.test.lua")
-    Ext.Require("Shared/DribbleSpec/InternalAPIGuard.test.lua")
-    Ext.Require("Shared/DribbleSpec/ResolveBlueprintText.test.lua")
+    RegisterMCMDribbleSpecLoader(function(requireTest)
+        requireTest("Shared/DribbleSpec/BlueprintShape.test.lua")
+        requireTest("Shared/DribbleSpec/BlueprintContractParity.test.lua")
+        requireTest("Shared/DribbleSpec/BlueprintValidationHardening.test.lua")
+        requireTest("Shared/DribbleSpec/EnumChoicesHelper.test.lua")
+        requireTest("Shared/DribbleSpec/ConfigDefinition.test.lua")
+        requireTest("Shared/DribbleSpec/BlueprintCache.test.lua")
+        requireTest("Shared/DribbleSpec/DataPreprocessing.test.lua")
+        requireTest("Shared/DribbleSpec/BlueprintHiddenFromList.test.lua")
+        requireTest("Shared/DribbleSpec/JsonLayer.test.lua")
+        requireTest("Shared/DribbleSpec/Validators.test.lua")
+        requireTest("Shared/DribbleSpec/PathValidator.test.lua")
+        requireTest("Shared/DribbleSpec/ValidateAndFixSettings.test.lua")
+        requireTest("Shared/DribbleSpec/MCMAPI.test.lua")
+        requireTest("Shared/DribbleSpec/ModConfig.test.lua")
+        requireTest("Shared/DribbleSpec/LoadedSettingsRepair.test.lua")
+        requireTest("Shared/DribbleSpec/EventButton.test.lua")
+        requireTest("Shared/DribbleSpec/StorageSyncService.test.lua")
+        requireTest("Shared/DribbleSpec/StoreFileName.test.lua")
+        requireTest("Shared/DribbleSpec/StoreUnreadableFile.test.lua")
+        requireTest("Shared/DribbleSpec/StoreSaveFailure.test.lua")
+        requireTest("Shared/DribbleSpec/StorageSyncRegistration.test.lua")
+        requireTest("Shared/DribbleSpec/StorageSyncLocalOnly.test.lua")
+        requireTest("Shared/DribbleSpec/StoreModVarDefaults.test.lua")
+        requireTest("Shared/DribbleSpec/StoreValues.test.lua")
+        requireTest("Shared/DribbleSpec/SettingsServiceValidation.test.lua")
+        requireTest("Shared/DribbleSpec/InternalAPIGuard.test.lua")
+        requireTest("Shared/DribbleSpec/ResolveBlueprintText.test.lua")
+    end)
 end
