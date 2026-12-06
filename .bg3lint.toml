@@ -1,2 +1,2 @@
 optional_apis = ["Ext.IMGUI"]
-luals = "strict"
+types = "strict"
