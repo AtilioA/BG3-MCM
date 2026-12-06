@@ -153,7 +153,9 @@ function VCString:UpdateLocalizedMessage(handle, dynamicContent)
     local updatedMessage = string.gsub(originalMessage, "%[1%]", safeContent)
 
     -- Update the translated string with the new content during runtime
-    Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    if Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
+        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    end
 
     return VCString:ReplaceBrWithNewlines(updatedMessage)
 end
@@ -281,7 +283,9 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
         updatedMessage = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
     end
 
-    if settings.updateHandle then Ext.Loca.UpdateTranslatedString(handle, updatedMessage) end
+    if settings.updateHandle and Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
+        Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
+    end
 
     return self:ReplaceBrWithNewlines(updatedMessage)
 end

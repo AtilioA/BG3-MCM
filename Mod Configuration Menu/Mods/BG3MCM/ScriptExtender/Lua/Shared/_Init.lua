@@ -25,7 +25,7 @@ local function updateLoca()
                     ["&lt;"] = "<",
                     ["&gt;"] = ">",
                 })
-                Ext.Loca.UpdateTranslatedString(handle, value)
+                if Ext.Loca.GetTranslatedString(handle) ~= value then Ext.Loca.UpdateTranslatedString(handle, value) end
             end
         end
     end
