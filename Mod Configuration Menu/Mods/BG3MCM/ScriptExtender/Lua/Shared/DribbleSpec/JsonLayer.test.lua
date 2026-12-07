@@ -71,6 +71,19 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
         D.expect(err.message).toBe("Blueprint file not found for mod: DribbleSpec Fixture Mod")
     end)
 
+    D.test("LoadBlueprintForMod returns nil instead of throwing for a missing fixture when requested", function()
+        D.expect(JsonLayer:LoadBlueprintForMod(fixtureModData("Missing"), true)).toBeNil()
+
+        -- Expects LoadBlueprintForMod to still throw for a malformed fixture; the test checks its code.
+        local ok, err = pcall(function()
+            JsonLayer:LoadBlueprintForMod(fixtureModData("Malformed"), true)
+        end)
+
+        D.expect(ok).toBe(false)
+        assert(err)
+        D.expect(err.code).toBe("JSONParseError")
+    end)
+
     D.test("LoadBlueprintForMod reports malformed fixture with mod and author context", function()
         -- Expects LoadBlueprintForMod to throw for a malformed fixture; the test checks its message.
         local ok, err = pcall(function()
@@ -147,14 +160,24 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
             ctx.stub(Mods.BG3MCM, "MCMWarn", function(_level, message)
                 table.insert(warnings, message)
             end)
+            -- bg3-lint: allow BG3-ENGINE-WRITE -- the misplaced-blueprint check is gated on developer mode; the test needs that gate open
+            ctx.stub(Ext.Debug, "IsDeveloperMode", function()
+                return true
+            end)
         end)
 
         D.test("warns when a blueprint is in the ScriptExtender folder", function()
-            local modData = fixtureModData("Valid")
+            local modData = fixtureModData("Missing")
             syncStateFixture.files["Mods/" .. modData.Info.Directory .. "/ScriptExtender/MCM_blueprint.json"] = "{}"
 
-            JsonLayer:LoadBlueprintForMod(modData)
+            -- Expects LoadBlueprintForMod to throw for the missing valid blueprint; the test checks the warning.
+            local ok, err = pcall(function()
+                JsonLayer:LoadBlueprintForMod(modData)
+            end)
 
+            D.expect(ok).toBe(false)
+            assert(err)
+            D.expect(err.code).toBe("FileNotFoundError")
             D.expect(warnings).toEqual({
                 "MCM_blueprint.json found in incorrect location for mod %s. Please move it alongside the mod's meta.lsx file.",
             })

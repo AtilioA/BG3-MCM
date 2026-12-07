@@ -33,10 +33,12 @@
 --- Saving Lua tables as JSON configuration files
 --- Trying to load a JSON configuration file for a specific mod, handling errors and providing feedback to the user
 ---@class JsonLayer
-JsonLayer = _Class:Create("JsonLayer", nil, {})
+---@field MCMBlueprintPathPattern string
+JsonLayer = _Class:Create("JsonLayer", nil, {
+    MCMBlueprintPathPattern = "Mods/%s/MCM_blueprint.json",
+})
 
--- Pattern for the potential JSON blueprint file paths to be loaded
-JsonLayer.MCMBlueprintPathPattern = string.gsub("Mods/%s/MCM_blueprint.json", "'", "'")
+local SE_MCM_BLUEPRINT_PATH_PATTERN = "Mods/%s/ScriptExtender/MCM_blueprint.json"
 
 local DEBUG_LEVEL_TRACE = 4
 
@@ -108,35 +110,37 @@ function JsonLayer:JSONParseError(message, ...)
     error({ code = "JSONParseError", message = string.format(message, ...) })
 end
 
+---@param modData table
+local function checkIncorrectBlueprintPath(modData)
+    local incorrectBlueprintFilepath = SE_MCM_BLUEPRINT_PATH_PATTERN:format(modData.Info.Directory)
+    local incorrectConfig = JsonLayer:LoadJSONFile(incorrectBlueprintFilepath)
+    if incorrectConfig ~= nil then
+        MCMWarn(
+            0,
+            "MCM_blueprint.json found in incorrect location for mod %s. Please move it alongside the mod's meta.lsx file.",
+            modData.Info.Name
+        )
+    end
+end
+
 --- Load settings files for each mod in the load order, if they exist. The settings file should be named "MCM_blueprint.json" and be located in the mod's directory, alongside the mod's meta.lsx file.
 --- If the file is found, the data is submitted to the ModConfig instance.
 --- If the file is not found, a warning is logged. If the file is found but cannot be parsed, an error is logged.
 ---@param modData table
+---@param returnNilOnMissing? boolean When true, a missing blueprint returns nil instead of throwing FileNotFoundError; malformed blueprints still throw JSONParseError.
 ---@return table|nil data The blueprint data, or an error message if the blueprint could not be loaded
-function JsonLayer:LoadBlueprintForMod(modData)
+function JsonLayer:LoadBlueprintForMod(modData, returnNilOnMissing)
     if modData == nil or modData.Info == nil or modData.Info.Directory == nil then
+        if returnNilOnMissing then return nil end
         return self:FileNotFoundError("Invalid mod meta.lsx file data. Cannot load into MCM.")
     end
-
-    local function checkIncorrectBlueprintPath(modData)
-        local SEMCMBlueprintPathPattern = string.gsub("Mods/%s/ScriptExtender/MCM_blueprint.json", "'", "'")
-        local incorrectBlueprintFilepath = SEMCMBlueprintPathPattern:format(modData.Info.Directory)
-        local incorrectConfig = self:LoadJSONFile(incorrectBlueprintFilepath)
-        if incorrectConfig ~= nil then
-            MCMWarn(
-                0,
-                "MCM_blueprint.json found in incorrect location for mod %s. Please move it alongside the mod's meta.lsx file.",
-                modData.Info.Name
-            )
-        end
-    end
-
-    checkIncorrectBlueprintPath(modData)
 
     -- Ext.IO.LoadFile returns nil for Mods/<Directory>/... paths without the "data" root; LoadJSONFile reads the default user root.
     local blueprintFilepath = self.MCMBlueprintPathPattern:format(modData.Info.Directory)
     local config = Ext.IO.LoadFile(blueprintFilepath, "data")
     if config == nil or config == "" then
+        if Ext.Debug.IsDeveloperMode() then checkIncorrectBlueprintPath(modData) end
+        if returnNilOnMissing then return nil end
         return self:FileNotFoundError("Blueprint file not found for mod: %s", modData.Info.Name)
     end
 

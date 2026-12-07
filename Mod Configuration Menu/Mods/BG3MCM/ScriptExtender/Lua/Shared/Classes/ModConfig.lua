@@ -364,7 +364,11 @@ function ModConfig:LoadBlueprintForMod(uuid)
 
     -- Expects blueprint load and submit errors; HandleLoadBlueprintError reports them.
     local status, err = pcall(function()
-        local blueprintData = JsonLayer:LoadBlueprintForMod(modData)
+        local blueprintData = JsonLayer:LoadBlueprintForMod(modData, true)
+        if blueprintData == nil then
+            MCMWarn(DEBUG_LEVEL_DETAIL, "Blueprint file not found for mod: %s", modData.Info.Name)
+            return
+        end
         ---@cast blueprintData table
         self:SubmitBlueprint(blueprintData, modData.Info.ModuleUUID)
     end)
