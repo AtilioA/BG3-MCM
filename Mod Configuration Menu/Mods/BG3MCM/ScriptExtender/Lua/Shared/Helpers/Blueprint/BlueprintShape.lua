@@ -6,11 +6,13 @@
 ---@class BlueprintShape
 BlueprintShape = _Class:Create("BlueprintShape", nil)
 
+local EMPTY_LIST = {}
+
 ---@param values BlueprintSettingPath|nil
 ---@return BlueprintSettingPath
 local function copyPath(values)
     local copy = {}
-    for index, value in ipairs(values or {}) do
+    for index, value in ipairs(values or EMPTY_LIST) do
         copy[index] = value
     end
     return copy
@@ -38,31 +40,31 @@ end
 ---@param element any
 ---@return BlueprintTab[]
 function BlueprintShape:GetTabs(element)
-    if not element then return {} end
+    if not element then return EMPTY_LIST end
 
-    if element.GetTabs then return element:GetTabs() or {} end
+    if element.GetTabs then return element:GetTabs() or EMPTY_LIST end
 
-    return element.Tabs or {}
+    return element.Tabs or EMPTY_LIST
 end
 
 ---@param element any
 ---@return BlueprintSection[]
 function BlueprintShape:GetSections(element)
-    if not element then return {} end
+    if not element then return EMPTY_LIST end
 
-    if element.GetSections then return element:GetSections() or {} end
+    if element.GetSections then return element:GetSections() or EMPTY_LIST end
 
-    return element.Sections or {}
+    return element.Sections or EMPTY_LIST
 end
 
 ---@param element any
 ---@return BlueprintSetting[]
 function BlueprintShape:GetSettings(element)
-    if not element then return {} end
+    if not element then return EMPTY_LIST end
 
-    if element.GetSettings then return element:GetSettings() or {} end
+    if element.GetSettings then return element:GetSettings() or EMPTY_LIST end
 
-    return element.Settings or {}
+    return element.Settings or EMPTY_LIST
 end
 
 ---@param blueprint Blueprint
@@ -140,15 +142,14 @@ function BlueprintShape:_BuildIndex(blueprint)
     local function visitElement(element, path)
         for _, setting in ipairs(self:GetSettings(element)) do
             local settingId = getElementId(setting)
-            local containerPath = copyPath(path)
             if settingId then
                 index.byId[settingId] = setting
-                index.containerPathById[settingId] = containerPath
+                index.containerPathById[settingId] = path
             end
             table.insert(index.entries, {
                 id = settingId,
                 setting = setting,
-                containerPath = containerPath,
+                containerPath = path,
             })
             index.hasAnySettings = true
         end
@@ -166,13 +167,16 @@ function BlueprintShape:_BuildIndex(blueprint)
     return index
 end
 
+---@param root Blueprint|BlueprintTab|BlueprintSection
+---@return BlueprintCacheIndex
+local function buildIndexForRoot(root)
+    return BlueprintShape:_BuildIndex(root)
+end
+
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection
 ---@return BlueprintCacheIndex
 function BlueprintShape:GetIndex(blueprint)
-    return BlueprintCache:GetOrBuild(blueprint, function(root)
-        ---@cast root Blueprint|BlueprintTab|BlueprintSection
-        return self:_BuildIndex(root)
-    end)
+    return BlueprintCache:GetOrBuild(blueprint, buildIndexForRoot)
 end
 
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection

@@ -18,6 +18,15 @@ BlueprintSection = _Class:Create("BlueprintSection", nil, {
     Handles = {},
 })
 
+--- Returns an existing class instance as-is, or constructs one from a raw options table.
+---@param item table
+---@param class any
+---@return any
+local function reuseInstanceOrNew(item, class)
+    if getmetatable(item) == class then return item end
+    return class:New(item)
+end
+
 --- Constructor for the BlueprintSection class.
 ---@param options { SectionId?: string, SectionName?: string, SectionDescription?: string, VisibleIf?: VisibleIfDefinition|string, Options?: table, Tabs?: table[], Settings?: table[], Handles?: table }
 --- @return BlueprintSection
@@ -35,15 +44,13 @@ function BlueprintSection:New(options)
 
     if options.Tabs then
         for _, tabOptions in ipairs(options.Tabs) do
-            local tab = BlueprintTab:New(tabOptions)
-            table.insert(self.Tabs, tab)
+            table.insert(self.Tabs, reuseInstanceOrNew(tabOptions, BlueprintTab))
         end
     end
 
     if options.Settings then
         for _, settingOptions in ipairs(options.Settings) do
-            local setting = BlueprintSetting:New(settingOptions)
-            table.insert(self.Settings, setting)
+            table.insert(self.Settings, reuseInstanceOrNew(settingOptions, BlueprintSetting))
         end
     end
 

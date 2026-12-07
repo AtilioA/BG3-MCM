@@ -128,6 +128,15 @@ function Blueprint:SetSettings(value)
     BlueprintShape:InvalidateCache()
 end
 
+--- Returns an existing class instance as-is, or constructs one from a raw options table.
+---@param item table
+---@param class any
+---@return any
+local function reuseInstanceOrNew(item, class)
+    if getmetatable(item) == class then return item end
+    return class:New(item)
+end
+
 --- Constructor for the Blueprint class.
 ---@param options { ModUUID?: string, SchemaVersion?: number, Optional?: boolean, ModName?: string, ModDescription?: string, Tabs?: table[], Sections?: table[], Settings?: table[], Handles?: table, KeybindingSortMode?: string, ListFolder?: string, HiddenFromList?: boolean }
 --- @return Blueprint
@@ -150,24 +159,21 @@ function Blueprint:New(options)
 
     if options.Tabs then
         for _, tabOptions in ipairs(options.Tabs) do
-            local tab = BlueprintTab:New(tabOptions)
-            table.insert(self.Tabs, tab)
+            table.insert(self.Tabs, reuseInstanceOrNew(tabOptions, BlueprintTab))
         end
     end
 
     if options.Settings then
         self.Settings = {}
         for _, settingOptions in ipairs(options.Settings) do
-            local setting = BlueprintSetting:New(settingOptions)
-            table.insert(self.Settings, setting)
+            table.insert(self.Settings, reuseInstanceOrNew(settingOptions, BlueprintSetting))
         end
     end
 
     if options.Sections then
         self.Sections = {}
         for _, sectionOptions in ipairs(options.Sections) do
-            local section = BlueprintSection:New(sectionOptions)
-            table.insert(self.Sections, section)
+            table.insert(self.Sections, reuseInstanceOrNew(sectionOptions, BlueprintSection))
         end
     end
 
