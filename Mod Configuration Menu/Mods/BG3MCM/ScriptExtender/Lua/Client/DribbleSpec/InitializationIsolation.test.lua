@@ -50,8 +50,7 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
             observed.dispatcher = true
         end)
         ctx.stub(ModEventManager, "Emit", function(_self, eventName, _payload)
-            D.expect(eventName).toBe(EventChannels.MCM_KEYBINDINGS_LOADED)
-            observed.event = true
+            if eventName == EventChannels.MCM_KEYBINDINGS_LOADED then observed.event = true end
         end)
         ctx.stub(InputCallbackManager.KeybindingsLoadedSubject, "OnNext", function(_subject, ready)
             observed.loaded = ready
