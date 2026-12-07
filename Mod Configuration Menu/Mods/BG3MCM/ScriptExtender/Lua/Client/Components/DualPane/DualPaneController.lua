@@ -553,6 +553,11 @@ local function isTablessSpecialPage(modUUID)
 end
 
 function DualPaneController:FindTab(modUUID, tabIdentifier)
+    if modUUID == ClientGlobals.MCM_HOTKEYS then
+        KeybindingsUI.EnsurePopulated()
+    elseif MCMClientState then
+        MCMClientState:EnsureModPageRendered(modUUID)
+    end
     local modTabBar = self.rightPane:GetModTabBar(modUUID)
     if not modTabBar then
         if tabIdentifier and tabIdentifier ~= "" and not isTablessSpecialPage(modUUID) then

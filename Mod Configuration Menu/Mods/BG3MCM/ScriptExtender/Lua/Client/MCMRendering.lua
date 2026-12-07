@@ -15,8 +15,6 @@ local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
 local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
 local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
 local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
-local DEFERRED_MOD_PAGES_PER_TICK = 4
-
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
 ---@field settingsValues table<string, any> A table of settings for the mod
@@ -37,18 +35,14 @@ local DEFERRED_MOD_PAGES_PER_TICK = 4
 ---@field UIReady ReplaySubject
 ---@field private profiles table<string, table>
 ---@field _pendingModPages table<string, boolean>
----@field _pendingModPageOrder string[]
 ---@field _renderedModPages table<string, boolean>
 ---@field _pendingModTabs table<string, fun()[]>
----@field _backgroundRenderScheduled boolean
 MCMRendering = _Class:Create("MCMRendering", nil, {
     mods = {},
     UIReady = RX.ReplaySubject.Create(1),
     _pendingModPages = {},
-    _pendingModPageOrder = {},
     _renderedModPages = {},
     _pendingModTabs = {},
-    _backgroundRenderScheduled = false,
 })
 
 -- Coupled logic :gladge:
@@ -451,41 +445,6 @@ function MCMRendering:EnsureModPageRendered(modUUID)
     return true
 end
 
---- Schedules remaining deferred mod pages (and the hotkeys page) to render in small batches starting 1 tick after MCM opens.
----@return nil
-function MCMRendering:ScheduleDeferredModPagesRender()
-    if self._backgroundRenderScheduled then return end
-    local hasPendingMods = self._pendingModPages ~= nil and next(self._pendingModPages) ~= nil
-    local hasPendingHotkeys = KeybindingsUI._pendingHotkeysGroup ~= nil
-    if not hasPendingMods and not hasPendingHotkeys then return end
-
-    self._backgroundRenderScheduled = true
-    local cursor = 1
-
-    local function renderNextBatch()
-        local renderedInBatch = 0
-        local order = self._pendingModPageOrder or {}
-        while cursor <= #order and renderedInBatch < DEFERRED_MOD_PAGES_PER_TICK do
-            local modUUID = order[cursor]
-            cursor = cursor + 1
-            if self:EnsureModPageRendered(modUUID) then renderedInBatch = renderedInBatch + 1 end
-        end
-
-        if cursor <= #order and next(self._pendingModPages) ~= nil then
-            VCTimer:OnTicks(1, renderNextBatch)
-        elseif KeybindingsUI._pendingHotkeysGroup ~= nil then
-            VCTimer:OnTicks(1, function()
-                KeybindingsUI.EnsurePopulated()
-                self._backgroundRenderScheduled = false
-            end)
-        else
-            self._backgroundRenderScheduled = false
-        end
-    end
-
-    VCTimer:OnTicks(1, renderNextBatch)
-end
-
 --- Returns the set of up to 2 mod UUIDs to render eagerly: MCM itself and the restored last-used page.
 ---@param createdUUIDs table<string, boolean>
 ---@return table<string, boolean>
@@ -504,25 +463,21 @@ local function resolveEagerModUUIDs(createdUUIDs)
 end
 
 --- Create the mod list entries and eagerly render at most 2 mod pages (MCM + last restored page).
+--- All other pages stay pending and render on first access via EnsureModPageRendered.
 ---@return nil
 function MCMRendering:CreateMainTable()
     DualPane.leftPane:AddMenuSeparator(Ext.Loca.GetTranslatedString("h47d091e82e1a475b86bbe31555121a22eca7"))
     local createdUUIDs = DualPane.leftPane:RebuildModEntries(self.mods)
 
     self._pendingModPages = {}
-    self._pendingModPageOrder = {}
     self._renderedModPages = {}
     for modUUID in pairs(self._pendingModTabs) do
         if not createdUUIDs[modUUID] then self._pendingModTabs[modUUID] = nil end
     end
-    self._backgroundRenderScheduled = false
 
     local eagerUUIDs = resolveEagerModUUIDs(createdUUIDs)
-    for _, modUUID in ipairs(MCMUtils.SortModsByName(self.mods)) do
-        if createdUUIDs[modUUID] then
-            self._pendingModPages[modUUID] = true
-            self._pendingModPageOrder[#self._pendingModPageOrder + 1] = modUUID
-        end
+    for modUUID in pairs(createdUUIDs) do
+        self._pendingModPages[modUUID] = true
     end
 
     for modUUID in pairs(eagerUUIDs) do

@@ -325,10 +325,6 @@ ModEventManager:Subscribe(EventChannels.MCM_PROFILE_ACTIVATED, function(data)
     end
 end)
 
-ModEventManager:Subscribe(EventChannels.MCM_WINDOW_OPENED, function()
-    MCMClientState:ScheduleDeferredModPagesRender()
-end)
-
 MCMAPI.ConfigsLoaded:Subscribe(function(ConfigsLoaded)
     if not ConfigsLoaded then return end
 
