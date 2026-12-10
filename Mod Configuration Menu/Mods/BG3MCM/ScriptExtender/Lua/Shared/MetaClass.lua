@@ -33,6 +33,7 @@ local _DebugMetaTable = {
 --- @param o any -- The initial set of parameters for the new instance.
 --- @return T -- The new instance.
 function _MetaClass.New(class, o)
+    ---@cast class table
     o = o or {}
     setmetatable(o, class)
     class.__index = class
@@ -62,7 +63,7 @@ function _MetaClass.FromList(class, items)
     return list
 end
 
-function _MetaClass:Init() end
+function _MetaClass.Init() end
 
 --- Set the return to the original object, e.g. someObj = someObj:_Debug()
 ---@private
@@ -99,7 +100,7 @@ end
 
 ---@param object table
 ---@return string|nil
-function _Class:GetClassName(object)
+function _Class.GetClassName(object)
     return object._ClassName
 end
 
