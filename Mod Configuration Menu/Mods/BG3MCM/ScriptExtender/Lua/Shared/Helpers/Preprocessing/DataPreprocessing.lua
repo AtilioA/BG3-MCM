@@ -24,15 +24,7 @@ end
 ---@return boolean True if the setting is valid, false otherwise
 function DataPreprocessing:ValidateSetting(setting, value)
     local validator = SettingValidators[setting:GetType()]
-    if MCMPrinter:IsEnabled("debug", 2) then
-        MCMDebug(
-            2,
-            "Validating setting: %s with value: %s using validator: %s",
-            setting:GetId(),
-            value,
-            setting:GetType()
-        )
-    end
+    MCMDebug(2, "Validating setting: %s with value: %s using validator: %s", setting:GetId(), value, setting:GetType())
 
     if not validator then
         MCMWarn(

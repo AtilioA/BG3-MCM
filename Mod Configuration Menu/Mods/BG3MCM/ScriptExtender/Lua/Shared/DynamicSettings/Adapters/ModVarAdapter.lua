@@ -117,15 +117,7 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
     Ext.Vars.RegisterModVariable(moduleUUID, varName, modVarConfig)
     self._registered[moduleUUID][varName] = true
 
-    if MCMPrinter:IsEnabled("debug", 2) then
-        MCMDebug(
-            2,
-            "ModVarAdapter: Registered '%s' for module %s with config: %s",
-            varName,
-            moduleUUID,
-            Ext.Json.Stringify(config)
-        )
-    end
+    MCMDebug(2, "ModVarAdapter: Registered '%s' for module %s with config: %s", varName, moduleUUID, config)
 
     -- Broadcast registration to other contexts.
     if not skipBroadcast and self._sessionLoaded and NetChannels and NetChannels.MCM_ENSURE_MODVAR_REGISTERED then

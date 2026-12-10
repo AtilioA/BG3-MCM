@@ -367,9 +367,7 @@ end
 ---@return ExtuiText|nil
 function IMGUIWidget:SetupDescription(widget, group, setting)
     if not setting:GetDescription() or setting:GetDescription() == "" then
-        if MCMPrinter:IsEnabled("debug", 2) then
-            MCMDebug(2, "No description found for setting: %s", setting:GetId())
-        end
+        MCMDebug(2, "No description found for setting: %s", setting:GetId())
         return
     end
 

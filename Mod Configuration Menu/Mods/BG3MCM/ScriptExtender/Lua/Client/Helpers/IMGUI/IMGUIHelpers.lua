@@ -74,7 +74,7 @@ end
 function IMGUIHelpers.AddSettingTooltip(widget, setting)
     local tooltipText = setting:GetTooltip()
     if tooltipText == nil or tooltipText == "" then
-        if MCMPrinter:IsEnabled("debug", 2) then MCMDebug(2, "No tooltip found for setting: %s", setting:GetId()) end
+        MCMDebug(2, "No tooltip found for setting: %s", setting:GetId())
         return
     end
 

@@ -93,9 +93,7 @@ function EHandlers.OnClientRequestSetSettingValue(data, _userID)
     end
 
     if type(value) == "table" then
-        if MCMPrinter:IsEnabled("debug", 2) then
-            MCMDebug(2, "Will set %s to %s for mod %s", settingId, Ext.Json.Stringify(value), modUUID)
-        end
+        MCMDebug(2, "Will set %s to %s for mod %s", settingId, value, modUUID)
     else
         MCMDebug(1, "Will set %s to %s for mod %s", settingId, value, modUUID)
     end

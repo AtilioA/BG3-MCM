@@ -125,8 +125,24 @@ end
 local function render(...)
     local n = select("#", ...)
     if n == 0 then return "" end
-    if n == 1 then return tostring((...)) end
-    return string.format(...)
+    if n == 1 then
+        local value = (...)
+        if type(value) == "table" then return Ext.Json.Stringify(value) end
+        return tostring(value)
+    end
+    local hasTable = false
+    for i = 1, n do
+        if type(select(i, ...)) == "table" then
+            hasTable = true
+            break
+        end
+    end
+    if not hasTable then return string.format(...) end
+    local args = { ... }
+    for i = 1, n do
+        if type(args[i]) == "table" then args[i] = Ext.Json.Stringify(args[i]) end
+    end
+    return string.format(table.unpack(args, 1, n))
 end
 
 ---@param self Printer

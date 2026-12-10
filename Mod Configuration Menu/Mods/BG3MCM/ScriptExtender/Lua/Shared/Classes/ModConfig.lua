@@ -306,7 +306,7 @@ function ModConfig:HandleLoadedSettings(modUUID, blueprint, settings, settingsFi
 
     self.mods[modUUID].settingsValues = repairedSettings
 
-    if MCMPrinter.DebugLevel >= 2 then MCMSuccess(2, Ext.Json.Stringify(self.mods[modUUID].settingsValues)) end
+    MCMSuccess(2, self.mods[modUUID].settingsValues)
 end
 
 --- Handle the missing settings for a mod. If the settings file is missing, the default settings from the blueprint are saved to the file.

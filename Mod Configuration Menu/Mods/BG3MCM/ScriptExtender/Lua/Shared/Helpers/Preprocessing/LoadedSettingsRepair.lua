@@ -63,9 +63,7 @@ end
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
 function LoadedSettingsRepair:MigrateDeprecatedKeys(blueprint, settings)
-    if MCMPrinter:IsEnabled("debug", 2) then
-        MCMDebug(2, "Migrating deprecated keys for blueprint: %s", blueprint:GetModUUID())
-    end
+    MCMDebug(2, "Migrating deprecated keys for blueprint: %s", blueprint:GetModUUID())
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)
         self:HandleListV2SettingMigration(blueprint, setting, settings)
@@ -108,17 +106,15 @@ end
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
 function LoadedSettingsRepair:AddKeysMissingFromBlueprint(blueprint, settings)
-    local debug1Enabled = MCMPrinter:IsEnabled("debug", 1)
-    local debug2Enabled = MCMPrinter:IsEnabled("debug", 2)
     BlueprintShape:ForEachSetting(blueprint, function(setting)
         if settings[setting:GetId()] == nil then
-            if debug2Enabled then MCMDebug(2, "Setting missing: %s", setting:GetId()) end
+            MCMDebug(2, "Setting missing: %s", setting:GetId())
             if settings[setting:GetOldId()] ~= nil then
                 settings[setting:GetId()] = settings[setting:GetOldId()]
-                if debug1Enabled then MCMDebug(1, "Using old setting value for: %s", setting:GetId()) end
+                MCMDebug(1, "Using old setting value for: %s", setting:GetId())
             else
                 settings[setting:GetId()] = setting:GetDefault()
-                if debug2Enabled then MCMDebug(2, "Setting default value for: %s", setting:GetId()) end
+                MCMDebug(2, "Setting default value for: %s", setting:GetId())
             end
         end
     end)

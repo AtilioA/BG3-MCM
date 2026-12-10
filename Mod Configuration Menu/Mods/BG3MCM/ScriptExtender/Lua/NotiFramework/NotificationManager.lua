@@ -400,15 +400,13 @@ function NotificationManager:CreateIMGUINotification(spec)
     })
     if newNotification then
         notificationRegistry:Add(newNotification)
-        if MCMPrinter:IsEnabled("debug", DEBUG_LEVEL_DETAIL) then
-            MCMDebug(
-                DEBUG_LEVEL_DETAIL,
-                "Created new notification (ID: %s, Title: %s, Active notifications: %d)",
-                id,
-                title,
-                notificationRegistry:Count()
-            )
-        end
+        MCMDebug(
+            DEBUG_LEVEL_DETAIL,
+            "Created new notification (ID: %s, Title: %s, Active notifications: %d)",
+            id,
+            title,
+            notificationRegistry:Count()
+        )
     end
 
     return newNotification
