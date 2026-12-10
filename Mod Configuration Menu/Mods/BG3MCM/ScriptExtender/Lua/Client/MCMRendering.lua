@@ -351,9 +351,9 @@ end
 function MCMRendering:ConvertModTablesToBlueprints()
     for modUUID, config in pairs(self.mods) do
         if type(config) ~= "table" then
-            MCMWarn(1, "Skipping blueprint conversion for mod '%s': mod config is not a table", tostring(modUUID))
+            MCMWarn(1, "Skipping blueprint conversion for mod '%s': mod config is not a table", modUUID)
         elseif type(config.blueprint) ~= "table" then
-            MCMWarn(1, "Skipping blueprint conversion for mod '%s': blueprint is missing or invalid", tostring(modUUID))
+            MCMWarn(1, "Skipping blueprint conversion for mod '%s': blueprint is missing or invalid", modUUID)
         elseif
             _Class:GetClassName(config.blueprint) ~= "Blueprint" or type(config.blueprint.GetModName) ~= "function"
         then

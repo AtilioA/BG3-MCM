@@ -189,13 +189,15 @@ function StorageSyncService:ApplyRemoteValue(storageType, moduleUUID, varName, v
     local syncsHere = registeredConfig.SyncToClient
     if Ext.IsServer() then syncsHere = registeredConfig.SyncToServer end
     if syncsHere ~= true then
-        MCMDebug(
-            1,
-            "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable does not sync to this context",
-            normalizeStorageType(storageType),
-            varName,
-            moduleUUID
-        )
+        if MCMPrinter:IsEnabled("debug", 1) then
+            MCMDebug(
+                1,
+                "StorageSyncService: ignored synced %s value '%s' for mod %s: the variable does not sync to this context",
+                normalizeStorageType(storageType),
+                varName,
+                moduleUUID
+            )
+        end
         return false
     end
 

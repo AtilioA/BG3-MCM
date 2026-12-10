@@ -200,7 +200,7 @@ function ModEventManager:IssueDeprecationWarning()
             end
         end
 
-        if #warningMessages > 0 then
+        if #warningMessages > 0 and MCMPrinter:IsEnabled("deprecation", 0) then
             MCMDeprecation(0, "%s%s%s", header, table.concat(warningMessages, "\n"), footer)
         end
     end

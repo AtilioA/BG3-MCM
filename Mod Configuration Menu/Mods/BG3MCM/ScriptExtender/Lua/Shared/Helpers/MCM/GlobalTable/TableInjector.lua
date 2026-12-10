@@ -53,12 +53,14 @@ local function injectMCMToModTable(originalModUUID)
         MetatableInjection = Ext.Require("Shared/Helpers/MCM/GlobalTable/MetatableInjection.lua")
     end
 
-    MCMPrint(
-        2,
-        "Injecting MCM to mod table for modUUID: %s (%s)",
-        originalModUUID,
-        Ext.Mod.GetMod(originalModUUID).Info.Name
-    )
+    if MCMPrinter:IsEnabled("print", 2) then
+        MCMPrint(
+            2,
+            "Injecting MCM to mod table for modUUID: %s (%s)",
+            originalModUUID,
+            Ext.Mod.GetMod(originalModUUID).Info.Name
+        )
+    end
 
     local modTable, modTableName = MetatableInjection.getModTableForUUID(originalModUUID)
     if not modTable then return end

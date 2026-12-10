@@ -11,6 +11,8 @@
 ---@field private Options table
 ---@field private Handles table
 ---@field private ModUUID string|nil UUID of the mod that owns this setting; added by the Blueprint at construction
+---@field GetId fun(self: BlueprintSetting): string
+---@field GetType fun(self: BlueprintSetting): string
 BlueprintSetting = _Class:Create("BlueprintSetting", nil, {
     Id = "",
     OldId = "",

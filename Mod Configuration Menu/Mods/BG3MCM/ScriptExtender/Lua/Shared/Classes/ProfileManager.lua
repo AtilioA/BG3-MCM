@@ -97,7 +97,14 @@ function ProfileManager:SetCurrentProfile(profileName)
     end
 
     if not table.contains(self.Profiles, profileName) then
-        MCMWarn(1, "Profile %s does not exist. Available profiles: %s", profileName, table.concat(self.Profiles, ", "))
+        if MCMPrinter:IsEnabled("warn", 1) then
+            MCMWarn(
+                1,
+                "Profile %s does not exist. Available profiles: %s",
+                profileName,
+                table.concat(self.Profiles, ", ")
+            )
+        end
         return false
     end
 
@@ -184,7 +191,7 @@ function ProfileManager:DeleteProfile(profileName)
     end
 
     if not table.contains(self.Profiles, profileName) then
-        MCMWarn(1, "Profile " .. profileName .. " does not exist and cannot be deleted.")
+        MCMWarn(1, "Profile %s does not exist and cannot be deleted.", profileName)
         return false
     end
 

@@ -71,13 +71,15 @@ local function setupModsMetatable()
             if value.ModuleUUID then
                 -- Update the reverse lookup table
                 ModUUIDToModTableName[value.ModuleUUID] = key
-                MCMPrint(
-                    2,
-                    "Added to reverse lookup: %s -> %s (%s)",
-                    value.ModuleUUID,
-                    key,
-                    Ext.Mod.GetMod(value.ModuleUUID).Info.Name
-                )
+                if MCMPrinter:IsEnabled("print", 2) then
+                    MCMPrint(
+                        2,
+                        "Added to reverse lookup: %s -> %s (%s)",
+                        value.ModuleUUID,
+                        key,
+                        Ext.Mod.GetMod(value.ModuleUUID).Info.Name
+                    )
+                end
 
                 -- Inject MCM for all mods and always inject the NotificationManager.
                 TableInjector.injectMCMToModTable(value.ModuleUUID)

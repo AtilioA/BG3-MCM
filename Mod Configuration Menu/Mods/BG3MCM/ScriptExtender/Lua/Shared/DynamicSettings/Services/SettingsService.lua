@@ -283,7 +283,7 @@ function SettingsService.Set(moduleUUID, varName, newValue)
         value = result,
     }, true)
 
-    MCMDebug(DEBUG_LEVEL_DETAIL, "SettingsService: Set '%s' = %s for mod %s", varName, tostring(result), moduleUUID)
+    MCMDebug(DEBUG_LEVEL_DETAIL, "SettingsService: Set '%s' = %s for mod %s", varName, result, moduleUUID)
     return true
 end
 

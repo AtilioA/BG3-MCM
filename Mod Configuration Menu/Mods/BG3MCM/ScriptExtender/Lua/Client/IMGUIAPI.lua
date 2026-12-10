@@ -243,7 +243,7 @@ function IMGUIAPI:UpdateSettingUIValue(settingId, value, modUUID)
     -- Find the widget corresponding to the setting and update its value
     local widget = self:findWidgetForSetting(settingId, modUUID)
     if not widget then
-        MCMWarn(2, "No widget found for setting " .. settingId)
+        MCMWarn(2, "No widget found for setting %s", settingId)
         return
     end
     widget:UpdateCurrentValue(value)

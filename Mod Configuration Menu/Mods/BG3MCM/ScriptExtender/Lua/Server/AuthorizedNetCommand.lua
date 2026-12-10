@@ -14,7 +14,7 @@ function AuthorizedNetCommand:new(callback)
 end
 
 --- Checks if the user is authorized to execute the command.
----@param userId number The user ID.
+---@param userId integer The user ID.
 ---@return boolean True if the user is authorized, false otherwise.
 function AuthorizedNetCommand:IsUserAuthorized(userId)
     local onlyAllowHost = MCMAPI:GetSettingValue("host-only_mode", ModuleUUID)
@@ -26,7 +26,9 @@ function AuthorizedNetCommand:IsUserAuthorized(userId)
 
     local isHost = MCMUtils:IsUserHost(userId)
     if isHost then
-        MCMDebug(2, "Host user %s is authorized to send requests.", Osi.GetUserName(userId))
+        if MCMPrinter:IsEnabled("debug", 2) then
+            MCMDebug(2, "Host user %s is authorized to send requests.", Osi.GetUserName(userId))
+        end
         return true
     end
 

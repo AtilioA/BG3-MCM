@@ -504,24 +504,28 @@ end
 function EventButtonIMGUIWidget:UpdateFeedback(message, feedbackType, duration)
     if not self.Widget or not self.Widget.Button then return end
     if not message or message == "" then return end
-    MCMDebug(
-        LOG_LEVEL_VERBOSE,
-        "Updating feedback for %s:%s - %s",
-        self.Widget.ModUUID,
-        self.Widget.Setting:GetId(),
-        message
-    )
+    if MCMPrinter:IsEnabled("debug", LOG_LEVEL_VERBOSE) then
+        MCMDebug(
+            LOG_LEVEL_VERBOSE,
+            "Updating feedback for %s:%s - %s",
+            self.Widget.ModUUID,
+            self.Widget.Setting:GetId(),
+            message
+        )
+    end
 
     -- Clear previous feedback if any
     if self._actionFeedbackLabel then
         self._actionFeedbackLabel:Destroy()
         self._actionFeedbackLabel = nil
-        MCMDebug(
-            LOG_LEVEL_VERBOSE,
-            "Cleared previous feedback for %s:%s",
-            self.Widget.ModUUID,
-            self.Widget.Setting:GetId()
-        )
+        if MCMPrinter:IsEnabled("debug", LOG_LEVEL_VERBOSE) then
+            MCMDebug(
+                LOG_LEVEL_VERBOSE,
+                "Cleared previous feedback for %s:%s",
+                self.Widget.ModUUID,
+                self.Widget.Setting:GetId()
+            )
+        end
     end
 
     -- Create and display the feedback label

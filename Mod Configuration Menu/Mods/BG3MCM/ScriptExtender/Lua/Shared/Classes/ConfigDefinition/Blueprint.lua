@@ -22,6 +22,7 @@ KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 ---@field private KeybindingSortMode? string
 ---@field private ListFolder? string
 ---@field private HiddenFromList boolean
+---@field GetModUUID fun(self: Blueprint): string|nil
 Blueprint = _Class:Create("Blueprint", nil, {
     ModUUID = nil,
     ModName = nil,

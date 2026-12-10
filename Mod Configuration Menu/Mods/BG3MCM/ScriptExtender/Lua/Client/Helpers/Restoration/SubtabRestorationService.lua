@@ -203,7 +203,7 @@ end
 --- Clean up tab insertion listener and timer
 function SubtabRestorationService:CleanupTabInsertionListener()
     -- Remove event handler if it exists
-    MCMDebug(2, "Cleaning up tab insertion listener with handler ID: %s", tostring(self.tabInsertionHandlerId))
+    MCMDebug(2, "Cleaning up tab insertion listener with handler ID: %s", self.tabInsertionHandlerId)
     if self.tabInsertionHandlerId then
         ModEventManager:Unsubscribe(EventChannels.MCM_MOD_TAB_ADDED, self.tabInsertionHandlerId)
         self.tabInsertionHandlerId = nil

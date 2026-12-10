@@ -319,12 +319,14 @@ function ModConfig:HandleMissingSettings(modUUID, blueprint, settingsFilePath, p
     local defaultSettingsJSON = Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
     if prepareOnly then return defaultSettingsJSON end
     self.mods[modUUID].settingsValues = defaultSettingsJSON
-    MCMWarn(
-        1,
-        "Settings file not found for mod '%s', trying to save default settings to JSON file '%s'",
-        Ext.Mod.GetMod(modUUID).Info.Name,
-        settingsFilePath
-    )
+    if MCMPrinter:IsEnabled("warn", 1) then
+        MCMWarn(
+            1,
+            "Settings file not found for mod '%s', trying to save default settings to JSON file '%s'",
+            Ext.Mod.GetMod(modUUID).Info.Name,
+            settingsFilePath
+        )
+    end
     JsonLayer:SaveJSONFile(settingsFilePath, self:BuildSettingsJSON(blueprint, defaultSettingsJSON))
 end
 
@@ -341,7 +343,9 @@ function ModConfig:SubmitBlueprint(data, modUUID)
     local modBlueprint = self.mods[modUUID].blueprint
     ModConfig:CheckMCMDependency(modUUID, modBlueprint)
 
-    MCMSuccess(2, "Blueprint for mod '%s' is ready to be used.", Ext.Mod.GetMod(modUUID).Info.Name)
+    if MCMPrinter:IsEnabled("success", 2) then
+        MCMSuccess(2, "Blueprint for mod '%s' is ready to be used.", Ext.Mod.GetMod(modUUID).Info.Name)
+    end
 end
 
 --- Load settings files for each mod in the load order, if they exist. The settings file should be named "MCM_blueprint.json" and be located in the mod's directory, alongside the mod's meta.lsx file.

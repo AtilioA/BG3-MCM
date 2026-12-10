@@ -280,6 +280,7 @@ end
 ---@param blueprint Blueprint The blueprint data to validate
 function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
     local isValid = true
+    local warnEnabled = MCMPrinter:IsEnabled("warn", 1)
 
     if BlueprintShape:HasAnySettings(blueprint) then
         BlueprintShape:ForEachSetting(blueprint, function(setting)
@@ -288,14 +289,16 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
             local settingType = setting:GetType()
             if LegacyCompat.CanonicalTypeAliases[settingType] then
                 local canonicalType = LegacyCompat.CanonicalTypeAliases[settingType]
-                MCMWarn(
-                    1,
-                    "Setting '%s' uses deprecated type '%s'; treating it as '%s'. %s",
-                    setting:GetId(),
-                    settingType,
-                    canonicalType,
-                    contactAuthor(self)
-                )
+                if warnEnabled then
+                    MCMWarn(
+                        1,
+                        "Setting '%s' uses deprecated type '%s'; treating it as '%s'. %s",
+                        setting:GetId(),
+                        settingType,
+                        canonicalType,
+                        contactAuthor(self)
+                    )
+                end
                 setting.Type = canonicalType
                 settingType = canonicalType
             end
@@ -1332,12 +1335,14 @@ local function validateDefaultByType(self, setting, settingType, default)
     end
     if settingType == "keybinding" then
         if not SettingValidators.keybinding(setting, default) then
-            MCMWarn(
-                1,
-                "Legacy keybinding setting '%s' has an invalid default value. %s",
-                setting:GetId(),
-                contactAuthor(self)
-            )
+            if MCMPrinter:IsEnabled("warn", 1) then
+                MCMWarn(
+                    1,
+                    "Legacy keybinding setting '%s' has an invalid default value. %s",
+                    setting:GetId(),
+                    contactAuthor(self)
+                )
+            end
         end
     elseif
         settingType ~= "list"

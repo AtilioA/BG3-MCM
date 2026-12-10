@@ -203,7 +203,7 @@ end
 --- Load configs and send to a specific user (for new clients)
 ---@param userID integer The ID of the user to send settings to
 function MCMServer:LoadAndSendSettingsToUser(userID)
-    MCMDebug(1, "Sending MCM configs to user: " .. userID)
+    MCMDebug(1, "Sending MCM configs to user: %s", userID)
     if not MCMAPI.mods or next(MCMAPI.mods) == nil or not MCMAPI.profiles or next(MCMAPI.profiles) == nil then
         MCMError(0, "MCM has not loaded configs yet. Cannot send settings to user: %s", userID)
         MCMWarn(0, "Loading configs...")

@@ -117,13 +117,15 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
     Ext.Vars.RegisterModVariable(moduleUUID, varName, modVarConfig)
     self._registered[moduleUUID][varName] = true
 
-    MCMDebug(
-        2,
-        "ModVarAdapter: Registered '%s' for module %s with config: %s",
-        varName,
-        moduleUUID,
-        Ext.Json.Stringify(config)
-    )
+    if MCMPrinter:IsEnabled("debug", 2) then
+        MCMDebug(
+            2,
+            "ModVarAdapter: Registered '%s' for module %s with config: %s",
+            varName,
+            moduleUUID,
+            Ext.Json.Stringify(config)
+        )
+    end
 
     -- Broadcast registration to other contexts.
     if not skipBroadcast and self._sessionLoaded and NetChannels and NetChannels.MCM_ENSURE_MODVAR_REGISTERED then
@@ -217,13 +219,7 @@ function ModVarAdapter:_doSetValue(key, value, moduleUUID, storageConfig)
         local syncOnWrite = storageConfig and storageConfig.SyncOnWrite
         if syncOnWrite then Ext.Vars.SyncModVariables() end
         -- Otherwise sync happens on next tick (SyncOnTick = true by default)
-        MCMDebug(
-            1,
-            "ModVarAdapter:SetValue() - Set value for '%s' to '%s' for module %s",
-            key,
-            tostring(value),
-            moduleUUID
-        )
+        MCMDebug(1, "ModVarAdapter:SetValue() - Set value for '%s' to '%s' for module %s", key, value, moduleUUID)
     end)
 
     if not ok then MCMWarn(0, "ModVarAdapter:SetValue() failed: %s", err) end

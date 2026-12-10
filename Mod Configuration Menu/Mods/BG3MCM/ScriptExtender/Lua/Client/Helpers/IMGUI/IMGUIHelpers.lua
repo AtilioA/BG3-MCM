@@ -17,7 +17,7 @@ function IMGUIHelpers.SetFont(window, fontOrSize)
         fontName = Font.GetSizeKey(fontOrSize)
     end
     if not fontName then
-        MCMWarn(1, "Invalid font '%s', skipping font setting.", tostring(fontOrSize))
+        MCMWarn(1, "Invalid font '%s', skipping font setting.", fontOrSize)
         return
     end
 
@@ -74,7 +74,7 @@ end
 function IMGUIHelpers.AddSettingTooltip(widget, setting)
     local tooltipText = setting:GetTooltip()
     if tooltipText == nil or tooltipText == "" then
-        MCMDebug(2, "No tooltip found for setting: " .. setting:GetId())
+        if MCMPrinter:IsEnabled("debug", 2) then MCMDebug(2, "No tooltip found for setting: %s", setting:GetId()) end
         return
     end
 

@@ -93,9 +93,11 @@ function EHandlers.OnClientRequestSetSettingValue(data, _userID)
     end
 
     if type(value) == "table" then
-        MCMDebug(2, "Will set " .. settingId .. " to " .. Ext.Json.Stringify(value) .. " for mod " .. modUUID)
+        if MCMPrinter:IsEnabled("debug", 2) then
+            MCMDebug(2, "Will set %s to %s for mod %s", settingId, Ext.Json.Stringify(value), modUUID)
+        end
     else
-        MCMDebug(1, "Will set " .. settingId .. " to " .. tostring(value) .. " for mod " .. modUUID)
+        MCMDebug(1, "Will set %s to %s for mod %s", settingId, value, modUUID)
     end
 
     local result = MCMServer:SetSettingValue(settingId, value, modUUID)
@@ -164,7 +166,7 @@ function EHandlers.OnClientRequestSetProfile(data, _userID)
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
-    MCMDebug(1, "Will set profile to " .. profileName)
+    MCMDebug(1, "Will set profile to %s", profileName)
 
     local result = MCMServer:SetProfile(profileName)
 
@@ -180,7 +182,7 @@ function EHandlers.OnClientRequestCreateProfile(data, _userID)
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
-    MCMDebug(1, "Will create profile " .. profileName)
+    MCMDebug(1, "Will create profile %s", profileName)
 
     local result = MCMServer:CreateProfile(profileName)
 
@@ -196,7 +198,7 @@ function EHandlers.OnClientRequestDeleteProfile(data, _userID)
 
     if not profileName then return { success = false, error = "Missing required field: profileName" } end
 
-    MCMDebug(1, "Will delete profile " .. profileName)
+    MCMDebug(1, "Will delete profile %s", profileName)
 
     local result = MCMServer:DeleteProfile(profileName)
 
