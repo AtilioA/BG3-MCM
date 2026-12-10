@@ -355,7 +355,7 @@ function MCMRendering:ConvertModTablesToBlueprints()
         elseif type(config.blueprint) ~= "table" then
             MCMWarn(1, "Skipping blueprint conversion for mod '%s': blueprint is missing or invalid", modUUID)
         elseif getmetatable(config.blueprint) ~= Blueprint then
-            config.blueprint = Blueprint:New(config.blueprint)
+            config.blueprint = Blueprint:New(config.blueprint --[[@as table]])
         end
     end
 end
