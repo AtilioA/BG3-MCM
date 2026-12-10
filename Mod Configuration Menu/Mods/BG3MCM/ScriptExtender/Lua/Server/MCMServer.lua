@@ -1,4 +1,14 @@
 ---@class MCMServer
+---@field LoadConfigs fun(self: MCMServer): nil
+---@field GetAllModSettings fun(self: MCMServer, modUUID: GUIDSTRING): table<string, boolean|string|number|table|nil>
+---@field SetSettingValue fun(self: MCMServer, settingId: string, value: any, modUUID: GUIDSTRING): boolean
+---@field ResetSettingValue fun(self: MCMServer, settingId: string, modUUID?: GUIDSTRING)
+---@field CreateProfile fun(self: MCMServer, profileName: string): boolean
+---@field SetProfile fun(self: MCMServer, profileName: string): boolean
+---@field DeleteProfile fun(self: MCMServer, profileName: string): boolean
+---@field LoadAndSendSettings fun(self: MCMServer)
+---@field LoadAndSendSettingsToUser fun(self: MCMServer, userID: integer)
+---@field GetSettingValue fun(self: MCMServer, settingId: string, modUUID: string): any
 MCMServer = _Class:Create("MCMServer", nil, {})
 
 --- Loads the profile manager and the configurations for all mods.
@@ -11,7 +21,7 @@ end
 
 --- Get the settings table for a mod
 ---@param modUUID GUIDSTRING The UUID of the mod to retrieve settings from
----@return table<string, boolean|string|number|table|nil> - The settings table for the mod
+---@return table<string, boolean|string|number|table|nil> The settings table for the mod
 function MCMServer:GetAllModSettings(modUUID)
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get mod settings.")

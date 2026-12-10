@@ -23,6 +23,29 @@ KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 ---@field private ListFolder? string
 ---@field private HiddenFromList boolean
 ---@field GetModUUID fun(self: Blueprint): string|nil
+---@field GetSchemaVersion fun(self: Blueprint): number|nil
+---@field GetOptional fun(self: Blueprint): boolean
+---@field GetKeybindingSortMode fun(self: Blueprint): string|nil
+---@field GetHiddenFromList fun(self: Blueprint): boolean
+---@field GetListFolder fun(self: Blueprint): string|nil
+---@field GetModName fun(self: Blueprint): string|nil
+---@field SetModName fun(self: Blueprint, value: unknown)
+---@field GetModDescription fun(self: Blueprint): string|nil
+---@field GetHandles fun(self: Blueprint): table|nil
+---@field GetTabs fun(self: Blueprint): BlueprintTab[]
+---@field SetTabs fun(self: Blueprint, value: unknown)
+---@field GetSettings fun(self: Blueprint): BlueprintSetting[]
+---@field GetSections fun(self: Blueprint): BlueprintSection[]
+---@field SetSections fun(self: Blueprint, value: unknown)
+---@field SetSettings fun(self: Blueprint, value: unknown)
+---@field New fun(self: Blueprint, options: PreprocessedBlueprintData|table): Blueprint
+---@field AddSection fun(self: Blueprint, name: string, description: string): BlueprintSection
+---@field AddSetting fun(self: Blueprint, settingOptions: table): Blueprint
+---@field GetAllSettings fun(self: Blueprint): table<BlueprintSettingId, BlueprintSetting>
+---@field GetAllSettingsOrdered fun(self: Blueprint): BlueprintSetting[]
+---@field GetSettingById fun(self: Blueprint, settingId: string): BlueprintSetting|nil
+---@field RetrieveDefaultValueForSetting fun(self: Blueprint, settingId: string): MCMSettingValue
+---@field GetDefaultSettingsFromBlueprint fun(self: Blueprint, blueprint: Blueprint): table<string, any>
 Blueprint = _Class:Create("Blueprint", nil, {
     ModUUID = nil,
     ModName = nil,
@@ -130,7 +153,7 @@ function Blueprint:SetSettings(value)
 end
 
 --- Constructor for the Blueprint class.
----@param options { ModUUID?: string, SchemaVersion?: number, Optional?: boolean, ModName?: string, ModDescription?: string, Tabs?: table[], Sections?: table[], Settings?: table[], Handles?: table, KeybindingSortMode?: string, ListFolder?: string, HiddenFromList?: boolean }
+---@param options PreprocessedBlueprintData|table
 --- @return Blueprint
 function Blueprint:New(options)
     local self = setmetatable({}, Blueprint)

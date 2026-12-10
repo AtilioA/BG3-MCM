@@ -12,9 +12,9 @@ VisibilityManager.registered = {}
 
 --- Registers a UI element with its associated visibility condition group.
 --- Immediately evaluates and sets the initial visibility.
---- @param modUUID string - The mod's unique identifier.
---- @param uiElement table - The UI element to control visibility.
---- @param conditionGroup VisibleIfDefinition|string - The VisibleIf group; "" means no condition.
+--- @param modUUID string The mod's unique identifier.
+--- @param uiElement table The UI element to control visibility.
+--- @param conditionGroup VisibleIfDefinition|string The VisibleIf group; "" means no condition.
 function VisibilityManager.registerCondition(modUUID, uiElement, conditionGroup)
     if not modUUID or not uiElement or not conditionGroup then
         MCMWarn(0, "Failed to register visibility condition: missing modUUID, UI element, or condition group.")
@@ -30,8 +30,8 @@ end
 
 --- Evaluates an entire group of conditions for a mod.
 --- Caches mod info for all conditions in the group.
---- @param modUUID string - The mod's unique identifier.
---- @param conditionGroup VisibleIfConditionGroup|string - The VisibleIf group; "" means no condition.
+--- @param modUUID string The mod's unique identifier.
+--- @param conditionGroup VisibleIfConditionGroup|string The VisibleIf group; "" means no condition.
 --- @return boolean True if the conditions pass (combined per LogicalOperator), false otherwise.
 function VisibilityManager.evaluateGroup(modUUID, conditionGroup)
     local modInfo = Ext.Mod.GetMod(modUUID).Info
@@ -78,10 +78,10 @@ local NUMERIC_COMPARISONS = {
     end,
 }
 
---- @param modName string - The mod's name.
---- @param modAuthor string - The mod author's name.
---- @param modUUID string - The mod's unique identifier.
---- @param cond VisibleIfCondition - A condition object with 'SettingId', 'Operator', and 'ExpectedValue'.
+--- @param modName string The mod's name.
+--- @param modAuthor string The mod author's name.
+--- @param modUUID string The mod's unique identifier.
+--- @param cond VisibleIfCondition A condition object with 'SettingId', 'Operator', and 'ExpectedValue'.
 --- @return boolean True if the condition passes, false otherwise.
 function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond)
     local currentValue = MCMRendering:GetClientStateValue(cond.SettingId, modUUID)
@@ -136,9 +136,9 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
 end
 
 --- Handles a setting update event by re-evaluating all registered UI elements that depend on the updated setting.
---- @param modUUID string - The mod's unique identifier.
---- @param settingId string - The ID of the setting that was updated.
---- @param _value any - The new value (evaluation still uses MCMRendering to fetch the current value).
+--- @param modUUID string The mod's unique identifier.
+--- @param settingId string The ID of the setting that was updated.
+--- @param _value any The new value (evaluation still uses MCMRendering to fetch the current value).
 function VisibilityManager.handleSettingUpdate(modUUID, settingId, _value)
     --- Defer evaluation by one tick to ensure MCMRendering is up-to-date.
     VCTimer:OnTicks(1, function()

@@ -2,9 +2,9 @@
 ---@field private Id string
 ---@field private OldId string
 ---@field private Name string
----@field private Type string
+---@field Type string
 ---@field private VisibleIf VisibleIfDefinition|string
----@field private Default MCMSettingValue
+---@field Default MCMSettingValue
 ---@field private Description string
 ---@field private Tooltip string
 ---@field private Section string
@@ -13,6 +13,33 @@
 ---@field private ModUUID string|nil UUID of the mod that owns this setting; added by the Blueprint at construction
 ---@field GetId fun(self: BlueprintSetting): string
 ---@field GetType fun(self: BlueprintSetting): string
+---@field New fun(self: BlueprintSetting, options: table): BlueprintSetting
+---@field GetName fun(self: BlueprintSetting): string
+---@field GetLocaName fun(self: BlueprintSetting): string|nil
+---@field GetModUUID fun(self: BlueprintSetting): string|nil
+---@field SetModUUID fun(self: BlueprintSetting, modUUID: unknown)
+---@field GetOldId fun(self: BlueprintSetting): string
+---@field GetVisibleIf fun(self: BlueprintSetting): VisibleIfDefinition|string
+---@field GetDefault fun(self: BlueprintSetting): MCMSettingValue
+---@field GetDescription fun(self: BlueprintSetting): string|nil
+---@field GetTooltip fun(self: BlueprintSetting): string|nil
+---@field GetSection fun(self: BlueprintSetting): string
+---@field GetOptions fun(self: BlueprintSetting): table
+---@field GetHandles fun(self: BlueprintSetting): table
+---@field GetSortOrder fun(self: BlueprintSetting): unknown
+---@field SetSortOrder fun(self: BlueprintSetting, value: unknown)
+---@field SetName fun(self: BlueprintSetting, value: unknown)
+---@field SetId fun(self: BlueprintSetting, value: unknown)
+---@field SetType fun(self: BlueprintSetting, value: unknown)
+---@field SetDefault fun(self: BlueprintSetting, value: unknown)
+---@field SetDescription fun(self: BlueprintSetting, value: unknown)
+---@field SetTooltip fun(self: BlueprintSetting, value: unknown)
+---@field SetSection fun(self: BlueprintSetting, value: unknown)
+---@field SetOptions fun(self: BlueprintSetting, value: unknown)
+---@field SetHandles fun(self: BlueprintSetting, value: unknown)
+---@field GetValue fun(self: BlueprintSetting): MCMSettingValue
+---@field SetValue fun(self: BlueprintSetting, _value: MCMSettingValue)
+---@field ResetToDefault fun(self: BlueprintSetting)
 BlueprintSetting = _Class:Create("BlueprintSetting", nil, {
     Id = "",
     OldId = "",

@@ -21,6 +21,18 @@
 ---@field PreviousNoMouseInputs boolean
 ---@field OnComplete? fun(outcome: KeybindingCaptureOutcome)
 ---@field OnModifiersChanged? fun(held: string[])
+---@field Start fun(options: KeybindingCaptureOptions): KeybindingCaptureSession|nil
+---@field IsActive fun(): boolean
+---@field ConsumeClaimedRelease fun(device: KeybindingCaptureDevice, input: string|integer, isRelease: boolean): boolean
+---@field Reset fun(reason?: KeybindingCaptureReason)
+---@field RegisterSubscriptions fun(self: KeybindingCaptureSession)
+---@field UnregisterSubscriptions fun(self: KeybindingCaptureSession)
+---@field AwaitRelease fun(self: KeybindingCaptureSession, device: KeybindingCaptureDevice, input: string|integer, outcome: KeybindingCaptureOutcome)
+---@field NotifyModifiersChanged fun(self: KeybindingCaptureSession)
+---@field HandleKeyInput fun(self: KeybindingCaptureSession, e: EclLuaKeyInputEventParams)
+---@field HandleMouseInput fun(self: KeybindingCaptureSession, e: EclLuaMouseButtonEventParams)
+---@field Close fun(self: KeybindingCaptureSession, reason: KeybindingCaptureReason): boolean
+---@field Cancel fun(self: KeybindingCaptureSession, reason?: KeybindingCaptureReason)
 KeybindingCaptureSession = {}
 KeybindingCaptureSession.__index = KeybindingCaptureSession
 

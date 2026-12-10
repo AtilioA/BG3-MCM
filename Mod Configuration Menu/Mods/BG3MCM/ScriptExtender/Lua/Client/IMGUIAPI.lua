@@ -1,5 +1,23 @@
 ---@class IMGUIAPI: MetaClass
 ---@field private _hiddenWindowVisibility table<ExtuiWindow, boolean>?
+---@field GetMCMWindows fun(self: IMGUIAPI): ExtuiWindow[]
+---@field HideMCMWindows fun(self: IMGUIAPI): nil
+---@field ToggleMCMWindowsVisibility fun(self: IMGUIAPI): nil
+---@field UpdateMCMWindowValues fun(self: IMGUIAPI, settingId: string, _value: any, modUUID: string)
+---@field InsertModMenuTab fun(self: IMGUIAPI, modUUID: string, tabName: string|nil, tabCallback: function, skipDisclaimer?: boolean, tabId?: string): nil
+---@field InsertListV2Suggestions fun(self: IMGUIAPI, settingId: string, suggestions: table, modUUID: string): nil
+---@field SetSettingValue fun(self: IMGUIAPI, settingId: string, value: any, modUUID: string, setUIValue?: fun(value: any), shouldEmitEvent?: boolean): SettingWriteReceipt
+---@field ResetSettingValue fun(self: IMGUIAPI, settingId: string, modUUID: string): nil
+---@field IsMCMWindowOpen fun(self: IMGUIAPI)
+---@field OpenMCMWindow fun(self: IMGUIAPI, playSound: boolean)
+---@field CloseMCMWindow fun(self: IMGUIAPI, _playSound: boolean)
+---@field ToggleMCMWindow fun(self: IMGUIAPI, playSound: boolean)
+---@field OpenModPage fun(self: IMGUIAPI, tabName: unknown, modUUID: unknown, shouldEmitEvent: unknown)
+---@field UpdateSettingUIValue fun(self: IMGUIAPI, settingId: unknown, value: unknown, modUUID: unknown)
+---@field UpdateEnumSettingChoices fun(self: IMGUIAPI, settingId: string, value: any, modUUID: string)
+---@field findWidgetForSetting fun(self: IMGUIAPI, settingId: string, modUUID: string): any | nil
+---@field GetModWidgets fun(self: IMGUIAPI, modUUID: string): table<string, any> | nil
+---@field ToggleMCMSidebar fun(self: IMGUIAPI)
 IMGUIAPI = _Class:Create("IMGUIAPI", nil, {})
 
 ---@type table<string, function[]>
@@ -238,7 +256,6 @@ end
 -- end
 
 --- TODO: move somewhere else probably
----@private lmao
 function IMGUIAPI:UpdateSettingUIValue(settingId, value, modUUID)
     -- Find the widget corresponding to the setting and update its value
     local widget = self:findWidgetForSetting(settingId, modUUID)
@@ -266,7 +283,7 @@ end
 ---@private
 ---@param modUUID string The UUID of the mod
 ---@param settingId string The ID of the setting to find the widget for
----@return any | nil - The widget corresponding to the setting, or nil if no widget was found
+---@return any | nil The widget corresponding to the setting, or nil if no widget was found
 function IMGUIAPI:findWidgetForSetting(settingId, modUUID)
     -- Check if the mod has any registered widgets
     local widgets = self:GetModWidgets(modUUID)
@@ -276,7 +293,7 @@ end
 --- Get the widgets for a mod
 ---@private
 ---@param modUUID string The UUID of the mod
----@return table<string, any> | nil - widgets for the mod (keyed by setting ID), or nil if the mod has no widgets
+---@return table<string, any>|nil widgets for the mod (keyed by setting ID), or nil if the mod has no widgets
 function IMGUIAPI:GetModWidgets(modUUID)
     if not MCMClientState.mods then return nil end
     if not MCMClientState.mods[modUUID] then return nil end

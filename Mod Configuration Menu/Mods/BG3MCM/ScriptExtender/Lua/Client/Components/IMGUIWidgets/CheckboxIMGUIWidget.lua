@@ -1,5 +1,10 @@
 ---@class CheckboxIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiCheckbox
+---@field new fun(self: CheckboxIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: boolean, modUUID: string): CheckboxIMGUIWidget
+---@field _addLabelWidget fun(self: CheckboxIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, modUUID: string)
+---@field UpdateCurrentValue fun(self: CheckboxIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: CheckboxIMGUIWidget, value: unknown): boolean
+---@field SetupTooltip fun(self: CheckboxIMGUIWidget, widget: unknown, setting: unknown)
 CheckboxIMGUIWidget = _Class:Create("CheckboxIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

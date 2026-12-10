@@ -6,6 +6,7 @@ local RX = {
 
 ---@class EventButtonRegistry
 ---@field Registry table<string, table<string, EventButtonRegistryEntry>>
+---@field Widgets table<string, table<string, table>>
 EventButtonRegistry = {
     Registry = {},
     ---@type table<string, table<string, table>>

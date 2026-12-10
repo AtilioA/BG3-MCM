@@ -13,6 +13,23 @@
 ---@field _originalUpdateCurrentValue (fun(self: IMGUIWidget, value: MCMSettingValue))|nil The original UpdateCurrentValue method before interception
 ---@field _needsOnChangeIntercept boolean|nil Whether OnChange should be intercepted after initialization
 ---@field UserData table|nil Optional metadata attached by widget subclasses
+---@field EstimateIconSize fun(self: IMGUIWidget, height: integer): number
+---@field GetIconSizes fun(self: IMGUIWidget, multiplier?: number): vec2
+---@field new fun(self: IMGUIWidget, _group: ExtuiTreeParent, _setting: BlueprintSetting, _initialValue: MCMSettingValue, _modUUID: string): IMGUIWidget|nil
+---@field Create fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, initialValue: MCMSettingValue, modUUID: string, widgetClass: IMGUIWidget): IMGUIWidget|nil
+---@field UpdateCurrentValue fun(self: IMGUIWidget, _value: unknown)
+---@field ApplyWidgetStyle fun(self: IMGUIWidget, styleName: string)
+---@field GetOnChangeValue fun(self: IMGUIWidget, _value: unknown): MCMSettingValue
+---@field ExtractValueFromWidgetEvent fun(self: IMGUIWidget, widget: IMGUIWidget, eventValue: unknown): MCMSettingValue
+---@field UpdateResetButtonVisibility fun(self: IMGUIWidget)
+---@field IsValueEqualToDefault fun(self: IMGUIWidget, currentValue: unknown, defaultValue: unknown): boolean
+---@field CreateTitle fun(self: IMGUIWidget, group: ExtuiTreeParent, titleText: string): ExtuiText|nil
+---@field InitializeWidget fun(self: IMGUIWidget, widget: unknown, group: unknown, setting: unknown)
+---@field BindTitleHover fun(self: IMGUIWidget, group: ExtuiTreeParent, title: ExtuiText|nil, description: ExtuiText|nil)
+---@field AddResetButton fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, modUUID: string): nil
+---@field SetupTooltip fun(self: IMGUIWidget, widget: unknown, setting: unknown)
+---@field SetupDescription fun(self: IMGUIWidget, widget: ExtuiStyledRenderable, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
+---@field ApplyDisabledStyle fun(self: IMGUIWidget, element: ExtuiStyledRenderable): nil
 IMGUIWidget = _Class:Create("IMGUIWidget", nil, {
     Widget = nil,
     _currentValue = nil,
@@ -42,7 +59,7 @@ end
 --- Get the icon sizes for the widget, taking font size into account
 --- This is used to set the size of the icon for the widget
 --- @param multiplier? number The multiplier to apply to the icon size
----@return vec2 - A table containing the icon sizes, e.g. { 32, 32 }
+---@return vec2 A table containing the icon sizes, e.g. { 32, 32 }
 function IMGUIWidget:GetIconSizes(multiplier)
     multiplier = multiplier or 1
     -- Calculate font size scaling

@@ -11,6 +11,11 @@
 ---@field reattachBtn ExtuiButton|ExtuiImageButton
 ---@field keybindingsIndicator ExtuiButton|ExtuiImageButton
 ---@field _kbSubscription any
+---@field New fun(self: HeaderActions, parent: unknown)
+---@field CreateActionButton fun(self: HeaderActions, text: string, icon: string|nil, tooltip: string|nil, multiplier: number): ExtuiButton|ExtuiImageButton
+---@field UpdateToggleButtons fun(self: HeaderActions, isCollapsed: unknown)
+---@field UpdateDetachButtons fun(self: HeaderActions, modUUID: unknown)
+---@field UpdateKeybindingIndicator fun(self: HeaderActions, modUUID: string|nil)
 HeaderActions = {}
 HeaderActions.__index = HeaderActions
 

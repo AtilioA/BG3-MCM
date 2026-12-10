@@ -1,5 +1,9 @@
 ---@class TextIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiInputText
+---@field new fun(self: TextIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): TextIMGUIWidget
+---@field SetupTooltip fun(self: TextIMGUIWidget, widget: unknown, setting: unknown)
+---@field UpdateCurrentValue fun(self: TextIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: TextIMGUIWidget, value: unknown): string
 TextIMGUIWidget = _Class:Create("TextIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

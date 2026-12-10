@@ -358,7 +358,7 @@ end
 
 --- Generates an acronym/abbreviation from a mod name.
 ---@param name string The mod name to shorten
----@return string - The generated acronym
+---@return string The generated acronym
 function VCString:GenerateAcronym(name)
     if not name or name == "" then return "" end
 

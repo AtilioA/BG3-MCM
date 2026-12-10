@@ -30,6 +30,44 @@
 ---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
 ---@field SetVisibleFrame fun(self: DualPaneController, modUUID: string, shouldEmitEvent?: boolean)
+---@field _shouldSkipCollapseOrFade fun(self: DualPaneController)
+---@field HoldSidebar fun(self: DualPaneController, key: string, held: boolean)
+---@field _isPointerInSidebar fun(self: DualPaneController): boolean
+---@field _afterPointerLeaves fun(self: DualPaneController, onLeft: fun())
+---@field _startLeaveCountdown fun(self: DualPaneController)
+---@field animateSidebar fun(self: DualPaneController, targetWidth: number, targetAlphaFactor: number, expectedState: SidebarAnimation, onComplete: fun()|nil): nil
+---@field SetWindowOpacity fun(self: DualPaneController, opacity: number): nil
+---@field setupHoverHandlers fun(self: DualPaneController, targetWindow: unknown, onEnter: unknown, onLeave: unknown)
+---@field InitWithWindow fun(self: DualPaneController, window: unknown)
+---@field initLayout fun(self: DualPaneController)
+---@field NormalizeTabName fun(self: DualPaneController, str: unknown)
+---@field GenerateTabId fun(self: DualPaneController, modUUID: string, tabName: string|nil): string
+---@field AttachHoverListeners fun(self: DualPaneController)
+---@field FadeSidebarOutAlpha fun(self: DualPaneController, durationInS: number): nil
+---@field CancelAutoCollapse fun(self: DualPaneController)
+---@field ScheduleAutoCollapse fun(self: DualPaneController)
+---@field Expand fun(self: DualPaneController)
+---@field Collapse fun(self: DualPaneController)
+---@field ToggleSidebar fun(self: DualPaneController)
+---@field CreateModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
+---@field FindTab fun(self: DualPaneController, modUUID: unknown, tabIdentifier: unknown)
+---@field ActivateTab fun(self: DualPaneController, modUUID: string, targetTab: ExtuiTabItem, shouldOpenWindow: boolean|nil)
+---@field HandleSidebarStateChange fun(self: DualPaneController, keepSidebarState: unknown)
+---@field UnselectTabAfterDelay fun(self: DualPaneController, targetTab: unknown)
+---@field OpenModPage fun(self: DualPaneController, modUUID: string, tabIdentifier: string|nil, shouldEmitEvent: boolean|nil, keepSidebarState: boolean|nil, shouldOpenWindow: boolean|nil)
+---@field _getContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup|nil
+---@field _findKeybindingsGroup fun(self: DualPaneController, hotkeysGroup: KeybindingsGroupNode|ExtuiGroup|nil): KeybindingsGroupNode|ExtuiStyledRenderable|nil
+---@field _computeTargetHeaderId fun(self: DualPaneController, modUUID: unknown)
+---@field _toggleCollapsingHeaders fun(self: DualPaneController, group: KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil, targetHeaderId: string|nil)
+---@field OpenKeybindingsPage fun(self: DualPaneController, modUUID: string|nil)
+---@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: unknown)
+---@field DoesModPageExist fun(self: DualPaneController, ID: unknown)
+---@field AddMenuSection fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string)
+---@field CreateContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup
+---@field AddMenuSectionWithContent fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string): ExtuiGroup
+---@field ANIMATION_EXPAND SidebarAnimation
+---@field ANIMATION_COLLAPSE SidebarAnimation
+---@field __index DualPaneController
 DualPaneController = _Class:Create("DualPaneController", nil, {
     window = nil,
     leftPane = nil,
@@ -82,8 +120,8 @@ local LOG_LEVEL_VERBOSE = 3
 -- Orange text that marks the disclaimer of a mod tab.
 local DISCLAIMER_TEXT_COLOR = { 255, 165, 0, 1 }
 
---- @type HeaderActions|nil
-HeaderActionsInstance = nil
+--- @type HeaderActions
+HeaderActionsInstance = nil --[[@as HeaderActions]]
 
 ---@type { TimerScheduler: TimerScheduler }
 local RX = {

@@ -8,6 +8,12 @@
 
 ---@class ListIMGUIWidget: IMGUIWidget
 ---@field Widget ListWidgetState
+---@field new fun(self: ListIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string[]|nil, modUUID: string): ListIMGUIWidget
+---@field RenderList fun(self: ListIMGUIWidget)
+---@field AddInputAndAddButton fun(self: ListIMGUIWidget)
+---@field Refresh fun(self: ListIMGUIWidget)
+---@field UpdateCurrentValue fun(self: ListIMGUIWidget, value: unknown)
+---@field AddResetButton fun(self: ListIMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, modUUID: string): nil
 ListIMGUIWidget = _Class:Create("ListIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

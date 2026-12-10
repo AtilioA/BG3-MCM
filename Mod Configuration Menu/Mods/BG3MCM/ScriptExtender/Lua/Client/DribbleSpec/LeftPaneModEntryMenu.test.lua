@@ -5,6 +5,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     --- In-memory stand-in for MCM.Store, so tests never touch the player's MCM_state.json
     ---@class LeftPaneMenuFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
+
     ---@param values? table<string, table|false|nil> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return LeftPaneMenuFakeStore store
@@ -36,6 +37,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     ---@field buttons table[]|nil
     ---@field input table|nil
     ---@field alpha number|nil
+
     ---@return FakePopup popup
     local function FakePopup()
         ---Does nothing; stands in for a button callback.

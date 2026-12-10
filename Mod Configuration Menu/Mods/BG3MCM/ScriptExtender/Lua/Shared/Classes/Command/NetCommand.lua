@@ -1,5 +1,8 @@
 --- @class NetCommand
 --- @field callback fun(data: table, peerId: integer): table|nil
+--- @field __index table
+--- @field new fun(self: NetCommand, callback: function): NetCommand
+--- @field execute fun(self: NetCommand, data: table, peerId: any): table
 --- Represents a (net) command that can be executed.
 --- Modernized for NetChannel API - uses SetRequestHandler pattern
 NetCommand = {}

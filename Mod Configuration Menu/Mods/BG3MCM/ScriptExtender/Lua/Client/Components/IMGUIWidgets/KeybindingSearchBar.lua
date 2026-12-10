@@ -5,6 +5,10 @@ local ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
 ---@field SearchSubject ReplaySubject
 ---@field _searchText string
 ---@field _debounceTimer any
+---@field new fun(self: KeybindingSearchBar, onSearchChanged?: function): KeybindingSearchBar
+---@field GetSearchText fun(self: KeybindingSearchBar): string
+---@field SetSearchText fun(self: KeybindingSearchBar, text: string)
+---@field Render fun(self: KeybindingSearchBar, group: ExtuiGroup): ExtuiInputText
 KeybindingSearchBar = _Class:Create("KeybindingSearchBar", {})
 
 -- Wait for this long after the last keystroke before filtering the list.

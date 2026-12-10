@@ -56,7 +56,7 @@ end
 ---@param blueprint Blueprint The blueprint data
 ---@param config table<string, any> All the settings for the mod as a flat table of settingId -> value pairs
 ---@param invalidSettings string[] The IDs of the settings
----@return nil - The config table is updated in place
+---@return nil The config table is updated in place
 function DataPreprocessing:FixInvalidSettings(blueprint, config, invalidSettings)
     for _, settingID in ipairs(invalidSettings) do
         local setting = BlueprintShape:GetSettingById(blueprint, settingID)

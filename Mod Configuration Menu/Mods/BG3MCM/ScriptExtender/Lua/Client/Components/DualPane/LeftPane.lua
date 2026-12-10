@@ -21,6 +21,48 @@
 ---@field mainDropTargets table<string, ExtuiButton> Main-list destinations placed after their source groups
 ---@field newFolderId string|nil Folder created last; its header blinks once on the next render
 ---@field listSettings ModListSettings|nil Mod list section on MCM's Sidebar tab, once rendered
+---@field namePopup ExtuiPopup|nil Folder name popup while it is open
+---@field resolved ResolvedModList|nil Last resolved mod list
+---@field listGeneration integer|nil Bumped on every rebuild so stale drag callbacks can tell
+---@field New fun(self: LeftPane, parent: unknown)
+---@field AddMenuSeparator fun(self: LeftPane, text: unknown)
+---@field CreateMenuButton fun(self: LeftPane, text: string, description: string|nil, uuid: string, parent: ExtuiTreeParent|nil): ExtuiButton
+---@field OpenFromList fun(self: LeftPane, button: ExtuiButton, uuid: string)
+---@field StartRankingSession fun(self: LeftPane)
+---@field OpenFolderNamePopup fun(self: LeftPane, folderId: string|nil, modUUID: string|nil)
+---@field SaveFolderName fun(self: LeftPane, text: string, folderId: string|nil, modUUID: string|nil, selectedFolder: ResolvedModListEntry|nil): boolean, string|nil
+---@field resetEntryMenu fun(self: LeftPane): ExtuiPopup
+---@field FinishModListChange fun(self: LeftPane, saved: boolean|nil)
+---@field beginMenuPopup fun(self: LeftPane, titleText: string): ExtuiPopup
+---@field OpenBlankSpaceMenu fun(self: LeftPane)
+---@field OpenFolderMenu fun(self: LeftPane, folder: ResolvedModListEntry)
+---@field OpenModEntryMenu fun(self: LeftPane, modUUID: string, isHidden: boolean)
+---@field AddModMenuAction fun(self: LeftPane, label: string, action: fun(), selected: boolean|nil)
+---@field AddVisibilityAction fun(self: LeftPane, modUUID: string, isHidden: boolean)
+---@field FindModGroup fun(self: LeftPane, modUUID: string): ResolvedModListEntry|nil, string
+---@field AddOrganizationActions fun(self: LeftPane, modUUID: string, isHidden: boolean)
+---@field ConfigureModListDrag fun(self: LeftPane, widget: ExtuiStyledRenderable, kind: "mod"|"folder"|"group", id: string, groupId: string, entry?: ModListEntry)
+---@field ConfigureModListDropTarget fun(self: LeftPane, widget: ExtuiStyledRenderable, kind: string, id: string, groupId: string, section: boolean|nil)
+---@field FlashBorder fun(self: LeftPane, widget: ExtuiStyledRenderable, color: vec4, generation: integer|nil)
+---@field RefuseModListDrop fun(self: LeftPane, widget: ExtuiStyledRenderable, generation: integer, reason: ModListMoveFailure)
+---@field FindDropEntry fun(self: LeftPane, data: ModListDragPayload): ResolvedModListEntry|nil
+---@field ApplyModListDrop fun(self: LeftPane, widget: ExtuiStyledRenderable, source: ModListDragPayload, generation: integer)
+---@field createModEntries fun(self: LeftPane, modUUIDs: string[], container: ExtuiTreeParent, isHidden: boolean, createdUUIDs: table<string, boolean>, groupId: string)
+---@field ResolveModEntries fun(self: LeftPane, mods: table<string, ModSettings>): ResolvedModList
+---@field RebuildModEntries fun(self: LeftPane, mods: table<string, ModSettings>): table<string, boolean>
+---@field resolveGroup fun(self: LeftPane, groupOrId: ModListGroup|string): ModListGroup
+---@field isGroupExpanded fun(self: LeftPane, groupOrId: ModListGroup|string): boolean
+---@field setGroupExpanded fun(self: LeftPane, groupOrId: ModListGroup|string, expanded: boolean)
+---@field RenderModListGroup fun(self: LeftPane, group: ModListGroup, label: string, createdUUIDs: table<string, boolean>, container?: ExtuiTreeParent): ExtuiTree
+---@field CreateEmptyFolderDropTarget fun(self: LeftPane, cell: ExtuiTreeParent, folderId: string)
+---@field renderFolderEntry fun(self: LeftPane, item: ResolvedModListEntry, container: ExtuiTreeParent, group: ModListGroup, createdUUIDs: table<string, boolean>)
+---@field renderModEntry fun(self: LeftPane, item: ResolvedModListEntry, container: ExtuiTreeParent, group: ModListGroup, createdUUIDs: table<string, boolean>)
+---@field RenderModListItems fun(self: LeftPane, container: ExtuiTreeParent, group: ModListGroup, createdUUIDs: table<string, boolean>)
+---@field CreateMainDropTarget fun(self: LeftPane, sourceGroup: string, container?: ExtuiTreeParent)
+---@field RenderHiddenGroup fun(self: LeftPane, group: ModListGroup, createdUUIDs: table<string, boolean>)
+---@field CreateBlankSpaceMenuTarget fun(self: LeftPane)
+---@field SetActiveItem fun(self: LeftPane, uuid: string)
+---@field __index LeftPane
 LeftPane = _Class:Create("LeftPane", nil, {
     parent = nil,
     modEntriesGroup = nil,

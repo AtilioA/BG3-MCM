@@ -3,8 +3,27 @@
 ---@field settingsValues? table<string, unknown>
 
 ---@class ModConfig
----@field private mods table<string, ModConfigData> Blueprint and settings values for each mod, keyed by modUUID
----@field private profileManager ProfileManager A table of profile data
+---@field mods table<string, ModConfigData> Blueprint and settings values for each mod, keyed by modUUID
+---@field profileManager ProfileManager A table of profile data
+---@field MCMParamsFilename string
+---@field CheckMCMDependency fun(self: ModConfig, modUUID: unknown, blueprint: unknown)
+---@field GetSettingsFilePath fun(self: ModConfig, modUUID: GUIDSTRING, profileName?: string): string
+---@field BuildSettingsJSON fun(self: ModConfig, blueprint: Blueprint, settings: table<string, any>): table
+---@field SaveSettingsForMod fun(self: ModConfig, modUUID: GUIDSTRING)
+---@field SaveAllSettings fun(self: ModConfig)
+---@field UpdateAllSettingsForMod fun(self: ModConfig, modUUID: unknown, settings: unknown)
+---@field GetMCMParamsFilePath fun(self: ModConfig)
+---@field LoadMCMParams fun(self: ModConfig): table
+---@field GetProfiles fun(self: ModConfig): ProfileManager
+---@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean
+---@field GetSettings fun(self: ModConfig): table
+---@field LoadSettingsForMod fun(self: ModConfig, modUUID: string, blueprint: Blueprint, prepareOnly?: boolean, profileName?: string): table|nil
+---@field HandleLoadedSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settings: table, settingsFilePath: string, prepareOnly?: boolean): table|nil
+---@field HandleMissingSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settingsFilePath: string, prepareOnly?: boolean): table|nil
+---@field SubmitBlueprint fun(self: ModConfig, data: table, modUUID: string): nil
+---@field LoadBlueprints fun(self: ModConfig): nil
+---@field LoadBlueprintForMod fun(self: ModConfig, uuid: string): nil
+---@field HandleLoadBlueprintError fun(self: ModConfig, modData: Module, err: unknown|nil)
 -- The ModConfig class orchestrates the management of mod configuration values within MCM.
 -- It provides methods for loading settings, saving settings, updating settings, calling validation, and managing the overall configuration *state* of the mods.
 -- It relies on helper classes such as the JsonLayer and ProfileManager to handle the details of working with JSON files and managing user profiles.

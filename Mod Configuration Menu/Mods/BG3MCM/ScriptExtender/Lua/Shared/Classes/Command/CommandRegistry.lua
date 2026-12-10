@@ -1,6 +1,9 @@
 -- Command registry, used to register and execute commands
 ---@class CommandRegistry
 ---@field commands table<string, table|function>
+---@field new fun(self: CommandRegistry): CommandRegistry
+---@field register fun(self: CommandRegistry, channel: string, command: table|function)
+---@field execute fun(self: CommandRegistry, channel: string, payload: table, peerId?: integer)
 CommandRegistry = {}
 CommandRegistry.__index = CommandRegistry
 

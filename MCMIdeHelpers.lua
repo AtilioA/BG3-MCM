@@ -182,6 +182,7 @@
 --- @field WriteableOnServer? boolean Allow writes on server
 --- @field WriteableOnClient? boolean Allow writes on client
 --- @field Persistent? boolean Persist values to disk/mod storage
+--- @field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.
 
 --- @class MCMStoreGetArgs
 --- @field var string The name/key of the variable to retrieve

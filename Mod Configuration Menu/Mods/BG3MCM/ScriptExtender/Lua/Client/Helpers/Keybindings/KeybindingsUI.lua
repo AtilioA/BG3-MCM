@@ -3,8 +3,6 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 
 ---@class KeybindingsUI
 --- Handles UI-related functionality for keybindings in MCM
-
----@class KeybindingsUI
 ---@field GetAllKeybindings fun(self: KeybindingsUI): table<string, table>
 ---@field CreateKeybindingsPage fun(dualPane: DualPaneController, deferPopulate?: boolean): ExtuiGroup
 ---@field PopulateKeybindingsPage fun(hotkeysGroup: ExtuiGroup)
@@ -13,8 +11,7 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 ---@field KeybindingWidget? KeybindingV2IMGUIWidget
 ---@field NativeKeybindingWidget? NativeKeybindingIMGUIWidget
 ---@field _pendingHotkeysGroup? ExtuiGroup
-
----@class KeybindingsUI
+---@field SearchBar? KeybindingSearchBar
 KeybindingsUI = {}
 
 KeybindingsUI.SearchBar = nil

@@ -93,6 +93,26 @@ end
 ---@field private store MCMStoreAPI MCM.Store, or an in-memory stand-in in tests
 ---@field private frozenUsage ModListUsage|nil
 ---@field private warnedInvalid boolean
+---@field New fun(self: ModListPreferences, store: MCMStoreAPI): ModListPreferences
+---@field IsInvalid fun(self: ModListPreferences): boolean
+---@field read fun(self: ModListPreferences): SavedModListPreferences
+---@field change fun(self: ModListPreferences, change: fun(saved: SavedModListPreferences)): boolean
+---@field GetSortMode fun(self: ModListPreferences): ModListSortMode
+---@field GetFoldersFirst fun(self: ModListPreferences): boolean
+---@field GetView fun(self: ModListPreferences): ModListView
+---@field changeView fun(self: ModListPreferences, change: fun(saved: SavedModListPreferences)): boolean
+---@field SetSortMode fun(self: ModListPreferences, mode: ModListSortMode): boolean
+---@field SetFoldersFirst fun(self: ModListPreferences, enabled: boolean): boolean
+---@field ApplyReorder fun(self: ModListPreferences, switchToManual: boolean, clearFoldersFirst: boolean): boolean
+---@field ClearUsage fun(self: ModListPreferences): boolean
+---@field IsFolderExpanded fun(self: ModListPreferences, folderId: string): boolean
+---@field SetFolderExpanded fun(self: ModListPreferences, folderId: string, expanded: boolean): boolean
+---@field RecordOpen fun(self: ModListPreferences, modUUID: string): boolean
+---@field RefreshRanks fun(self: ModListPreferences): boolean
+---@field SORT_ALPHABETICAL ModListSortMode
+---@field SORT_MANUAL ModListSortMode
+---@field SORT_RECENT ModListSortMode
+---@field SORT_FREQUENT ModListSortMode
 ModListPreferences = _Class:Create("ModListPreferences", nil, {
     store = nil,
     frozenUsage = nil,

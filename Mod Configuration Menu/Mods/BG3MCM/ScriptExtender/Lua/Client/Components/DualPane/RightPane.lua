@@ -10,6 +10,17 @@
 ---@field currentMod table<string, any>
 ---@field FocusModContentChildWindow fun(self: RightPane): boolean
 ---@field GetModGroup fun(self: RightPane, modUUID: string): ExtuiGroup|nil
+---@field New fun(self: RightPane, parent: unknown)
+---@field CreateModGroup fun(self: RightPane, modUUID: string, modName: string|nil, modDescription?: string, hasTabBar?: boolean): ExtuiGroup
+---@field GetModTabBar fun(self: RightPane, modUUID: string): nil|ExtuiTabBar
+---@field CreateTab fun(self: RightPane, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
+---@field InsertTab fun(self: RightPane, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
+---@field SetVisibleGroup fun(self: RightPane, modUUID: string)
+---@field DetachModGroup fun(self: RightPane, modUUID: string)
+---@field ReattachModGroup fun(self: RightPane, modUUID: string)
+---@field IsCurrentModDetached fun(self: RightPane): boolean
+---@field UpdateDetachButtons fun(self: RightPane)
+---@field __index RightPane
 RightPane = _Class:Create("RightPane", nil, {
     parent = nil,
     contentGroups = nil,

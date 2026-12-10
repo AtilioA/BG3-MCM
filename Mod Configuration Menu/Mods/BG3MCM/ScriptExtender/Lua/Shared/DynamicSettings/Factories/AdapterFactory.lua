@@ -5,6 +5,11 @@ local ModConfigAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModConfigA
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 
 ---@class AdapterFactory
+---@field adapters table<string, IStorageAdapter>
+---@field StorageType table<string, string>
+---@field GetAdapter fun(storage: string): IStorageAdapter|nil
+---@field IsKnown fun(storage: StorageType): boolean
+---@field KnownTypesList fun(): string
 AdapterFactory = {
     ---@enum StorageType
     StorageType = {

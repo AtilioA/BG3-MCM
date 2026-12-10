@@ -203,7 +203,7 @@ end
 
 --- Gets the input type string for a given device ID
 ---@param deviceId integer The device ID to check
----@return string - The input type as a string ("Keyboard", "Mouse", "Controller", "Unassigned", or "Unknown")
+---@return string The input type as a string ("Keyboard", "Mouse", "Controller", "Unassigned", or "Unknown")
 function NativeKeybindings.GetInputTypeForDevice(deviceId)
     if deviceId == nil then return "Unknown" end
 

@@ -37,6 +37,34 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field _pendingModPages table<string, boolean>
 ---@field _renderedModPages table<string, boolean>
 ---@field _pendingModTabs table<string, fun()[]>
+---@field SetClientStateValue fun(self: MCMRendering, settingId: unknown, value: unknown, modUUID: unknown)
+---@field UpdateSettingValue fun(self: MCMRendering, mod: ModSettings, settingId: string, value: any, modUUID: string)
+---@field GetMCMFontSize fun(self: MCMRendering)
+---@field GetMCMFontName fun(self: MCMRendering): string|nil
+---@field ApplyFontSettings fun(self: MCMRendering)
+---@field ApplyWindowOpacity fun(self: MCMRendering): nil
+---@field GetModName fun(self: MCMRendering, modUUID: string): string|nil
+---@field GetClientStateValue fun(self: MCMRendering, settingId: unknown, modUUID: unknown)
+---@field GetMCMWindowSizeConstraints fun(self: MCMRendering)
+---@field EnsureWindowIsWithinViewport fun(self: MCMRendering): boolean
+---@field EnsureWindowFocused fun(self: MCMRendering)
+---@field CreateMainIMGUIWindow fun(self: MCMRendering)
+---@field NotifyMCMWindowReady fun(self: MCMRendering)
+---@field LoadMods fun(self: MCMRendering, mods: unknown)
+---@field CreateModMenu fun(self: MCMRendering): nil
+---@field ConvertModTablesToBlueprints fun(self: MCMRendering): nil
+---@field CreateProfileManagementHeader fun(self: MCMRendering): nil
+---@field HasPendingModPage fun(self: MCMRendering, modUUID: string|nil): boolean
+---@field RunWhenModPageRendered fun(self: MCMRendering, modUUID: string, fn: fun()): nil
+---@field EnsureModPageRendered fun(self: MCMRendering, modUUID: string|nil): boolean
+---@field CreateMainTable fun(self: MCMRendering): nil
+---@field RenderMenuPageContent fun(self: MCMRendering, modUUID: unknown)
+---@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, table>, modUUID: string): nil
+---@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, table>, modUUID: string): nil
+---@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, table>, modUUID: string): ExtuiGroup|nil
+---@field GetAllKeybindings fun(self: MCMRendering): table<string, table>
+---@field RegisterAndInitializeKeybindings fun(self: MCMRendering): nil
+---@field CreateKeybindingsPage fun(self: MCMRendering): ExtuiGroup
 MCMRendering = _Class:Create("MCMRendering", nil, {
     mods = {},
     UIReady = RX.ReplaySubject.Create(1),
@@ -48,8 +76,8 @@ MCMRendering = _Class:Create("MCMRendering", nil, {
 -- Coupled logic :gladge:
 MCMClientState = MCMRendering:New()
 
----@type DualPaneController|nil
-DualPane = nil -- will be assigned in CreateMainIMGUIWindow
+---@type DualPaneController
+DualPane = nil --[[@as DualPaneController]] -- will be assigned in CreateMainIMGUIWindow
 
 function MCMRendering:SetClientStateValue(settingId, value, modUUID)
     modUUID = modUUID or ModuleUUID

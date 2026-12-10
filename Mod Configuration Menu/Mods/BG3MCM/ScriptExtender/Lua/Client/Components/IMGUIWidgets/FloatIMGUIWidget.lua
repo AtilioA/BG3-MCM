@@ -1,5 +1,8 @@
 ---@class FloatIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiInputScalar
+---@field new fun(self: FloatIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: number, modUUID: string): FloatIMGUIWidget
+---@field UpdateCurrentValue fun(self: FloatIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: FloatIMGUIWidget, value: unknown): number
 FloatIMGUIWidget = _Class:Create("FloatIMGUIWidget", IMGUIWidget)
 
 -- Wait for this long after the last keystroke before saving the typed value.

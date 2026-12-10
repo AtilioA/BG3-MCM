@@ -1,5 +1,14 @@
 ---@class RadioIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiRadioButton[]
+---@field new fun(self: RadioIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): RadioIMGUIWidget|nil
+---@field ApplyWidgetStyle fun(self: RadioIMGUIWidget, styleName: string)
+---@field CreateRadioButtons fun(self: RadioIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: any): ExtuiRadioButton[]
+---@field getLocalizedValue fun(self: RadioIMGUIWidget, setting: BlueprintSetting, index: integer): string|nil
+---@field SetRadioButtonCallbacks fun(self: RadioIMGUIWidget, buttons: ExtuiRadioButton[], setting: BlueprintSetting, modUUID: string)
+---@field UncheckOtherRadioButtons fun(self: RadioIMGUIWidget, buttons: ExtuiRadioButton[], activeButton: any)
+---@field UpdateCurrentValue fun(self: RadioIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: RadioIMGUIWidget, value: unknown): string
+---@field SetupTooltip fun(self: RadioIMGUIWidget, widget: ExtuiRadioButton[], setting: BlueprintSetting)
 RadioIMGUIWidget = _Class:Create("RadioIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

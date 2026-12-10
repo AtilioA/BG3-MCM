@@ -10,6 +10,11 @@ local DEFAULT_FILE_NAME = "dynamic_settings.json"
 ---@field Data table<string, StorageValue>
 ---@field Loaded boolean
 ---@field Unreadable boolean The file failed to parse; MCM keeps it unchanged and refuses writes
+---@field new fun(self: SettingsFile, moduleUUID: string, fileName: string): SettingsFile
+---@field _generatePath fun(self: SettingsFile): string
+---@field Load fun(self: SettingsFile)
+---@field Get fun(self: SettingsFile, key: string): StorageValue
+---@field Set fun(self: SettingsFile, key: string, value: StorageValue): boolean
 SettingsFile = {}
 SettingsFile.__index = SettingsFile
 

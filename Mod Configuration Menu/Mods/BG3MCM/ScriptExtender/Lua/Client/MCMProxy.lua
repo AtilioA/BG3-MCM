@@ -1,6 +1,18 @@
 --- MCMProxy ensures that mod settings can be managed and updated from the main menu if necessary, or from the server if the game is running.
 
 ---@class MCMProxy
+---@field IsMainMenu fun(): boolean
+---@field LoadConfigs fun(self: MCMProxy)
+---@field CreateTabInsertionHandler fun(self: MCMProxy, modUUID: string, tabName: string|nil, tabCallback: function, skipDisclaimer?: boolean, tabId?: string): fun(gameState: any)
+---@field InsertModMenuTab fun(self: MCMProxy, modUUID: string, tabName: string|nil, tabCallback: function, skipDisclaimer?: boolean, tabId?: string): nil
+---@field GetSettingValue fun(self: MCMProxy, settingId: string, modUUID: string): any
+---@field SetEnumChoices fun(self: MCMProxy, settingId: string, choices: string[], choicesHandles?: string[], modUUID: string): boolean
+---@field SetSettingValue fun(self: MCMProxy, settingId: string, value: any, modUUID: string, setUIValue: fun(value: any)|nil, shouldEmitEvent?: boolean): SettingWriteReceipt
+---@field ResetSettingValue fun(self: MCMProxy, settingId: string, modUUID: string)
+---@field CreateProfile fun(self: MCMProxy, profileName: string)
+---@field SetProfile fun(self: MCMProxy, profileName: string)
+---@field DeleteProfile fun(self: MCMProxy, profileName: string)
+---@field RegisterMCMKeybindings fun(self: MCMProxy)
 MCMProxy = _Class:Create("MCMProxy", nil, {})
 
 ---Check if the game is in the main menu
@@ -117,7 +129,7 @@ end
 --- Get a setting value
 ---@param settingId string The ID of the setting to get
 ---@param modUUID string The UUID of the mod to get the setting for
----@return any - The value of the setting
+---@return any The value of the setting
 function MCMProxy:GetSettingValue(settingId, modUUID)
     if MCMProxy.IsMainMenu() then
         return MCMAPI:GetSettingValue(settingId, modUUID)

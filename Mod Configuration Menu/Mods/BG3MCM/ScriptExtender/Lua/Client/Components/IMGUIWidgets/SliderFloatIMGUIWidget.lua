@@ -2,6 +2,10 @@
 ---@field Widget ExtuiSliderScalar
 ---@field PreviousButton ExtuiButton|ExtuiImageButton
 ---@field NextButton ExtuiButton|ExtuiImageButton
+---@field new fun(self: SliderFloatIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: number, modUUID: string): SliderFloatIMGUIWidget
+---@field UpdateCurrentValue fun(self: SliderFloatIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: SliderFloatIMGUIWidget, value: unknown): number
+---@field SetupTooltip fun(self: SliderFloatIMGUIWidget, widget: unknown, setting: unknown)
 SliderFloatIMGUIWidget = _Class:Create("SliderFloatIMGUIWidget", IMGUIWidget)
 
 -- Shortest interval between change callbacks while the user drags.

@@ -1,5 +1,8 @@
 ---@class ColorPickerIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiColorPicker
+---@field new fun(self: ColorPickerIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: RGBAColor, modUUID: string): ColorPickerIMGUIWidget
+---@field UpdateCurrentValue fun(self: ColorPickerIMGUIWidget, value: vec4)
+---@field GetOnChangeValue fun(self: ColorPickerIMGUIWidget, value: unknown): vec4
 ColorPickerIMGUIWidget = _Class:Create("ColorPickerIMGUIWidget", IMGUIWidget)
 
 -- Colour pickers take the red, green and blue components only; blue is the third.

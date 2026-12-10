@@ -36,6 +36,16 @@ local CATEGORY_HEADER_PADDING = 5
 ---@class NativeKeybindingIMGUIWidget: IMGUIWidget
 ---@field Widget NativeKeybindingWidgetState
 ---@field private _searchSubscription? Subscription
+---@field new fun(self: NativeKeybindingIMGUIWidget, group: ExtuiGroup): NativeKeybindingIMGUIWidget
+---@field ClearDynamicElements fun(self: NativeKeybindingIMGUIWidget)
+---@field Destroy fun(self: NativeKeybindingIMGUIWidget)
+---@field RefreshUI fun(self: NativeKeybindingIMGUIWidget)
+---@field SortCategoriesByTranslatedName fun(self: NativeKeybindingIMGUIWidget, categories: NativeKeybindingCategory[]): SortedNativeCategory[]
+---@field SortActionsByTranslatedName fun(self: NativeKeybindingIMGUIWidget, actions: NativeKeybindingCategoryAction[]): SortedNativeAction[]
+---@field RenderKeybindingCell fun(self: NativeKeybindingIMGUIWidget, cell: ExtuiTableCell, action: NativeKeybindingCategoryAction)
+---@field RenderCategory fun(self: NativeKeybindingIMGUIWidget, nativeHeader: ExtuiCollapsingHeader, categoryItem: SortedNativeCategory)
+---@field RenderKeybindingTables fun(self: NativeKeybindingIMGUIWidget)
+---@field FilterCategories fun(self: NativeKeybindingIMGUIWidget, categories: NativeKeybindingCategory[]): NativeKeybindingCategory[]
 NativeKeybindingIMGUIWidget = _Class:Create("NativeKeybindingIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup The IMGUI group to attach this widget to

@@ -4,7 +4,7 @@ local MCMAPIUtils = {}
 local warnedDeprecation = {}
 
 --- Helper function to show a deprecation warning once per mod and method
----@param modUUID string - The UUID of the mod showing the warning
+---@param modUUID string The UUID of the mod showing the warning
 ---@param methodName string The name of the deprecated method
 ---@param message string The deprecation message
 function MCMAPIUtils.WarnOnce(modUUID, methodName, message)

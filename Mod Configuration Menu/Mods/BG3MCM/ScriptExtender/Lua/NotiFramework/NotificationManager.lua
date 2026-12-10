@@ -31,6 +31,24 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field private _alpha number
 ---@field private _timer number|nil
 ---@field modUUID string
+---@field GetWindows fun(self: NotificationManager): ExtuiWindow[]
+---@field GetAvailableNotificationOptions fun(self: NotificationManager): table<string, string>
+---@field new fun(self: NotificationManager, spec: NotificationSpec): NotificationManager
+---@field InitializeNotificationWindow fun(self: NotificationManager)
+---@field CreateCustomButtons fun(self: NotificationManager, buttons: table<string, function>): nil
+---@field Destroy fun(self: NotificationManager): nil, nil
+---@field HandleDisplayOnceOnly fun(self: NotificationManager): nil
+---@field ResetFadeOutTimer fun(self: NotificationManager): nil, nil
+---@field StartFadeOutTimer fun(self: NotificationManager): nil
+---@field ConfigureWindowStyle fun(self: NotificationManager): nil
+---@field CreateMessageGroup fun(self: NotificationManager): nil
+---@field CreateDontShowAgainButton fun(self: NotificationManager, countdownTimeInSec: number?): nil
+---@field CreateIMGUIDontShowAgainButton fun(self: NotificationManager, countdown: number, label: string): ExtuiButton
+---@field SetupDontShowAgainButtonOnClick fun(self: NotificationManager, button: ExtuiButton): nil
+---@field StartButtonCountdown fun(self: NotificationManager, button: unknown, countdown: unknown)
+---@field CreateIMGUINotification fun(self: NotificationManager, spec: unknown)
+---@field InjectNotificationManagerToModTable fun(self: NotificationManager, modUUID: unknown)
+---@field CreateNotificationFunctions fun(self: NotificationManager, modUUID: unknown)
 NotificationManager = _Class:Create("NotificationManager", nil, {
     IMGUIwindow = nil,
     notificationSeverity = "info",

@@ -1,6 +1,9 @@
 ---@class MetaClass
 ---@field private _ClassName string
 ---@field New fun<T>(self: T, o?: table): T
+---@field FromList fun<T>(class: T, items?: unknown): T[]
+---@field Init fun()
+---@field _Debug fun<T>(object: T): T
 _MetaClass = {
     _ClassName = "VolitionCabinetMetaClass",
 }
@@ -66,7 +69,6 @@ end
 function _MetaClass.Init() end
 
 --- Set the return to the original object, e.g. someObj = someObj:_Debug()
----@private
 ---@nodiscard
 ---@generic T
 ---@param object T

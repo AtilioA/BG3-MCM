@@ -1,5 +1,8 @@
 ---@class ColorEditIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiColorEdit
+---@field new fun(self: ColorEditIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: RGBAColor, modUUID: string): ColorEditIMGUIWidget
+---@field UpdateCurrentValue fun(self: ColorEditIMGUIWidget, value: vec4)
+---@field GetOnChangeValue fun(self: ColorEditIMGUIWidget, value: unknown): RGBAColor
 ColorEditIMGUIWidget = _Class:Create("ColorEditIMGUIWidget", IMGUIWidget)
 
 -- Colour edits take the red, green and blue components only; blue is the third.

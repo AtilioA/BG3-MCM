@@ -1,7 +1,7 @@
 --- Utility function to check if a table contains a value
 ---@param tbl table The table to search
 ---@param element any The element to find
----@return boolean - Whether the table contains the element
+---@return boolean Whether the table contains the element
 function table.contains(tbl, element)
     if type(tbl) ~= "table" then return false end
 

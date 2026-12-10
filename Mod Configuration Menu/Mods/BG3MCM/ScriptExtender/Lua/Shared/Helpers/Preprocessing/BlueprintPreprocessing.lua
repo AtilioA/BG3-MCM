@@ -1,6 +1,10 @@
 --- TODO: add exception handling
 
 ---@class HelperBlueprintPreprocessing
+---@field currentmodUUID string|nil
+---@field IsSliderSetting fun(self: HelperBlueprintPreprocessing, settingType: string): boolean
+---@field ValidateSliderSetting fun(self: HelperBlueprintPreprocessing, setting: BlueprintSetting): boolean
+---@field ValidateVisibilityCondition fun(self: HelperBlueprintPreprocessing, condition: table, blueprint: Blueprint, elementType: string, elementId: string, conditionIndex: number): boolean
 BlueprintPreprocessing = _Class:Create("HelperBlueprintPreprocessing", nil)
 -- The UUID of the mod being currently processed
 ---@type string|nil

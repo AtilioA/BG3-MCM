@@ -1,4 +1,7 @@
 ---@class LegacyCompat
+---@field Types table<string, boolean>
+---@field CanonicalTypeAliases table<string, string>
+---@field CoercedBooleanFields table<string, boolean>
 LegacyCompat = {
     Types = {
         list = true,

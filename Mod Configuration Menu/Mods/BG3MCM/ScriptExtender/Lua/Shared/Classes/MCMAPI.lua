@@ -10,12 +10,33 @@ local MAX_SUGGESTION_DISTANCE = 9
 local DEBUG_LEVEL_DETAIL = 3
 
 ---@class MCMAPI: MetaClass
----@field private mods table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> A table of modUUIDs that has a table of blueprints and settings for each mod
+---@field mods table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field private profiles table<string, table> A table of profile data
----@field private ConfigsLoaded ReplaySubject
+---@field ConfigsLoaded ReplaySubject
 ---@field private _debouncedWarnings table<string, function>?
+---@field LoadConfigs fun(self: MCMAPI): nil
+---@field CreateProfile fun(self: MCMAPI, profileName: string): boolean, string|nil
+---@field GetProfiles fun(self: MCMAPI): table<string, table>
+---@field GetCurrentProfile fun(self: MCMAPI): string
+---@field SetProfile fun(self: MCMAPI, profileName: string): boolean
+---@field DeleteProfile fun(self: MCMAPI, profileName: string): boolean
+---@field GetAllModSettings fun(self: MCMAPI, modUUID: GUIDSTRING): table<string, MCMSettingValue>
+---@field GetModBlueprint fun(self: MCMAPI, modUUID: GUIDSTRING): Blueprint|nil
+---@field GetBlueprintSetting fun(self: MCMAPI, settingId: string, modUUID: GUIDSTRING): BlueprintSetting|nil
+---@field ApplyEnumChoices fun(self: MCMAPI, settingId: string, choices: string[], choicesHandles?: string[], modUUID: GUIDSTRING): BlueprintSetting|nil
+---@field SetEnumChoices fun(self: MCMAPI, settingId: string, choices: string[], choicesHandles?: string[], modUUID: GUIDSTRING, shouldEmitEvent?: boolean): boolean
+---@field IsSettingValueValid fun(self: MCMAPI, settingId: string, value: MCMSettingValue, modUUID: string): boolean
+---@field GetSettingValue fun(self: MCMAPI, settingId: string, modUUID: string): MCMSettingValue
+---@field GetSettingsIDs fun(self: MCMAPI, modSettingsTable: table<string, MCMSettingValue>): string[]
+---@field HandleMissingSetting fun(self: MCMAPI, settingId: string, modSettingsTable: table, modUUID: string)
+---@field SetSettingValue fun(self: MCMAPI, settingId: string, value: MCMSettingValue, modUUID: string, shouldEmitEvent?: boolean): boolean
+---@field ResetSettingValue fun(self: MCMAPI, settingId: string, modUUID?: GUIDSTRING, clientRequest?: boolean)
+---@field RegisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, callback: unknown)
+---@field UnregisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
+---@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown)
+---@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
+---@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown)
 
----@class MCMAPI
 --- The MCM (Mod Configuration Menu) class is the main entry point for interacting with the Mod Configuration Menu system.
 -- It acts as a high-level interface to the underlying ModConfig and ProfileManager classes, which handle the low-level details of loading, saving, and managing the mod configurations and user profiles, as well as JSON file handling from the JsonLayer class.
 --
@@ -108,7 +129,7 @@ end
 
 --- Get the settings table for a mod
 ---@param modUUID GUIDSTRING The UUID of the mod to retrieve settings from
----@return table<string, MCMSettingValue> - The settings table for the mod
+---@return table<string, MCMSettingValue> The settings table for the mod
 function MCMAPI:GetAllModSettings(modUUID)
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get mod settings.")
@@ -131,7 +152,7 @@ end
 
 --- Get the Blueprint table for a mod
 ---@param modUUID GUIDSTRING The UUID of the mod.
----@return Blueprint|nil - The Blueprint for the mod, or nil if the mod was not found
+---@return Blueprint|nil The Blueprint for the mod, or nil if the mod was not found
 function MCMAPI:GetModBlueprint(modUUID)
     if modUUID and self.mods and self.mods[modUUID] then
         return self.mods[modUUID].blueprint
@@ -250,7 +271,7 @@ end
 --- Get the value of a configuration setting
 ---@param settingId string The id of the setting
 ---@param modUUID string The UUID of the mod that has the setting
----@return MCMSettingValue - The value of the setting
+---@return MCMSettingValue The value of the setting
 function MCMAPI:GetSettingValue(settingId, modUUID)
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get setting value.")

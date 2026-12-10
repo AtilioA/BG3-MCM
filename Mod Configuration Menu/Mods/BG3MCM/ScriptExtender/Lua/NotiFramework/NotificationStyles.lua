@@ -18,7 +18,12 @@ local TITLE_BG_COLORS = {
 ---@field borderColor RGBAColor The RGBA color of the border
 ---@field titleBgActive RGBAColor The RGBA color of the active title background
 ---@field titleBg RGBAColor The RGBA color of the title background
----@type table<string, NotificationStyle>
+---@class NotificationStyles
+---@field [string] NotificationStyle
+---@field GetStyleBorderColor fun(self: NotificationStyles, severity: NotificationSeverity): RGBAColor
+---@field GetStyleIcon fun(self: NotificationStyles, severity: NotificationSeverity): string
+---@field GetStyleTitleBg fun(self: NotificationStyles, severity: NotificationSeverity): RGBAColor
+---@field GetStyleTitleBgActive fun(self: NotificationStyles, severity: NotificationSeverity): RGBAColor
 NotificationStyles = {
     error = {
         icon = "ico_exclamation_01",

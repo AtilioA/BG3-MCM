@@ -13,6 +13,20 @@
 ---@field virtual? boolean
 ---@field items? ModListEntry[]
 ---@field members? string[]
+---@field KIND_MOD "mod"
+---@field KIND_FOLDER "folder"
+---@field IsFixed fun(self: ModListEntry): boolean
+---@field CanDrag fun(self: ModListEntry): boolean
+---@field IsContainer fun(self: ModListEntry): boolean
+---@field CanEnterFolder fun(self: ModListEntry): boolean
+---@field HasEscapeTarget fun(self: ModListEntry, _group: ModListGroup|nil): boolean
+---@field CloneWithPinned fun(self: ModListEntry, _pinned: boolean): ModListEntry
+---@field CountMods fun(self: ModListEntry): integer
+---@field UsageScore fun(self: ModListEntry, _records: table<string, ModListUsageRecord>): integer, integer
+---@field ApplyPin fun(self: ModListEntry, _ui: SavedModListUI, _pinned: boolean)
+---@field ApplyHidden fun(self: ModListEntry, _ui: SavedModListUI, _hidden: boolean)
+---@field ApplyMove fun(self: ModListEntry, _ui: SavedModListUI, _destination: ModListGroup)
+---@field FromKind fun(kind: string|nil, props: table): ModListEntry|nil
 ModListEntry = _Class:Create("ModListEntry", nil, {
     kind = "mod",
     id = "",
@@ -93,6 +107,17 @@ function ModListEntry:ApplyHidden(_ui, _hidden) end
 function ModListEntry:ApplyMove(_ui, _destination) end
 
 ---@class ModListModEntry : ModListEntry
+---@field New fun(self: ModListModEntry, props: table): ModListModEntry
+---@field IsFixed fun(self: ModListModEntry): boolean
+---@field CanDrag fun(self: ModListModEntry): boolean
+---@field CanEnterFolder fun(self: ModListModEntry): boolean
+---@field HasEscapeTarget fun(self: ModListModEntry, _group: ModListGroup|nil): boolean
+---@field CloneWithPinned fun(self: ModListModEntry, pinned: boolean): ModListModEntry
+---@field CountMods fun(self: ModListModEntry): integer
+---@field UsageScore fun(self: ModListModEntry, records: table<string, ModListUsageRecord>): integer, integer
+---@field ApplyPin fun(self: ModListModEntry, ui: SavedModListUI, pinned: boolean)
+---@field ApplyHidden fun(self: ModListModEntry, ui: SavedModListUI, hidden: boolean)
+---@field ApplyMove fun(self: ModListModEntry, ui: SavedModListUI, destination: ModListGroup)
 ModListModEntry = _Class:Create("ModListModEntry", ModListEntry, {
     kind = "mod",
 })
@@ -199,6 +224,17 @@ end
 ---@field virtual? boolean
 ---@field items ModListEntry[]
 ---@field members string[]
+---@field New fun(self: ModListFolderEntry, props: table): ModListFolderEntry
+---@field EnsureSaved fun(self: ModListFolderEntry, ui: SavedModListUI): SavedModListFolder
+---@field CountMods fun(self: ModListFolderEntry): integer
+---@field IsContainer fun(self: ModListFolderEntry): boolean
+---@field HasEscapeTarget fun(self: ModListFolderEntry, group: ModListGroup|nil): boolean
+---@field CloneWithPinned fun(self: ModListFolderEntry, pinned: boolean): ModListFolderEntry
+---@field UsageScore fun(self: ModListFolderEntry, records: table<string, ModListUsageRecord>): integer, integer
+---@field ApplyPin fun(self: ModListFolderEntry, ui: SavedModListUI, pinned: boolean)
+---@field ApplyHidden fun(self: ModListFolderEntry, ui: SavedModListUI, hidden: boolean)
+---@field ApplyMove fun(self: ModListFolderEntry, ui: SavedModListUI, destination: ModListGroup)
+---@field ToGroup fun(self: ModListFolderEntry): ModListGroup
 ModListFolderEntry = _Class:Create("ModListFolderEntry", ModListEntry, {
     kind = "folder",
     hidden = false,
@@ -327,6 +363,13 @@ end
 ---@field persistExpanded boolean
 ---@field isHidden boolean
 ---@field folder? ModListFolderEntry
+---@field KIND_GROUP "group"
+---@field New fun(self: ModListGroup, props: table): ModListGroup
+---@field CanAccept fun(self: ModListGroup, entry: ModListEntry): boolean, ModListMoveFailure|nil
+---@field CountMods fun(self: ModListGroup): integer
+---@field FindEntry fun(self: ModListGroup, id: string, kind?: string): ModListEntry|nil, integer|nil
+---@field IsExpanded fun(self: ModListGroup, windowState: table<string, boolean>, preferences: ModListPreferences): boolean
+---@field SetExpanded fun(self: ModListGroup, expanded: boolean, windowState: table<string, boolean>, preferences: ModListPreferences): boolean
 ModListGroup = _Class:Create("ModListGroup", nil, {
     id = "",
     items = nil,

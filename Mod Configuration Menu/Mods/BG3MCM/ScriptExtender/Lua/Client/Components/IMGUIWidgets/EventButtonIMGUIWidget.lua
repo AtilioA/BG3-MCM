@@ -32,6 +32,26 @@ local LOG_LEVEL_VERBOSE = 3
 ---@field _cooldownTimer unknown
 ---@field _cooldownEndTime number
 ---@field _isCooldownActive boolean
+---@field HasLabel fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): boolean
+---@field HasIcon fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): boolean|nil
+---@field GetButtonLabel fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): string
+---@field CreateButton fun(self: EventButtonIMGUIWidget)
+---@field new fun(self: EventButtonIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, _currentValue: MCMSettingValue, modUUID: string): EventButtonIMGUIWidget
+---@field CreateWidgetElements fun(self: EventButtonIMGUIWidget)
+---@field GetCooldown fun(self: EventButtonIMGUIWidget)
+---@field HandleButtonClick fun(self: EventButtonIMGUIWidget)
+---@field TriggerCallback fun(self: EventButtonIMGUIWidget)
+---@field UpdateButtonState fun(self: EventButtonIMGUIWidget, registry: table|nil)
+---@field DisableButton fun(self: EventButtonIMGUIWidget, button: ExtuiButton|ExtuiImageButton, tooltipText: string)
+---@field EnableButton fun(self: EventButtonIMGUIWidget, button: ExtuiButton|ExtuiImageButton)
+---@field RegisterCallbackSub fun(self: EventButtonIMGUIWidget)
+---@field UpdateCurrentValue fun(self: EventButtonIMGUIWidget, _value: unknown)
+---@field Destroy fun(self: EventButtonIMGUIWidget)
+---@field InitActionStream fun(self: EventButtonIMGUIWidget)
+---@field _HandleActionFeedback fun(self: EventButtonIMGUIWidget, event: unknown)
+---@field _HandleActionCooldown fun(self: EventButtonIMGUIWidget, event: unknown)
+---@field UpdateFeedback fun(self: EventButtonIMGUIWidget, message: string, feedbackType?: string, duration?: number)
+---@field SetupTooltip fun(self: EventButtonIMGUIWidget)
 EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
     FEEDBACK_TYPE = {
         SUCCESS = "success",

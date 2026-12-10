@@ -8,6 +8,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     --- In-memory stand-in for MCM.Store; `refused` names variables whose writes fail
     ---@class ModListSortingFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
+
     ---@param values? table<string, table|false|nil>
     ---@param refused? table<string, boolean>
     ---@return ModListSortingFakeStore store

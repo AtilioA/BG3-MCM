@@ -22,6 +22,21 @@ MessageBoxMode = {
 ---@field NoLabel string|nil The text for the No button
 ---@field ModUUID string|nil The UUID of the mod that owns this message box (for context ID generation)
 ---@field ContextId string|nil A custom context ID for this message box
+---@field Create fun(self: MessageBox, title: string, message: string, mode: MessageBoxMode, modUUID: string|nil, contextId: string|nil): MessageBox
+---@field SetOkCallback fun(self: MessageBox, callback: function): MessageBox
+---@field SetCancelCallback fun(self: MessageBox, callback: function): MessageBox
+---@field SetYesCallback fun(self: MessageBox, callback: function): MessageBox
+---@field SetNoCallback fun(self: MessageBox, callback: function): MessageBox
+---@field SetOkLabel fun(self: MessageBox, label: string): MessageBox
+---@field SetCancelLabel fun(self: MessageBox, label: string): MessageBox
+---@field SetYesLabel fun(self: MessageBox, label: string): MessageBox
+---@field SetNoLabel fun(self: MessageBox, label: string): MessageBox
+---@field Show fun(self: MessageBox, parentGroup: any|nil): MessageBox|nil
+---@field AddOkButton fun(self: MessageBox): ExtuiButton
+---@field AddCancelButton fun(self: MessageBox): ExtuiButton
+---@field AddYesButton fun(self: MessageBox): ExtuiButton
+---@field AddNoButton fun(self: MessageBox): ExtuiButton
+---@field Close fun(self: MessageBox)
 MessageBox = {}
 
 -- Largest side of the popup; the message text wraps inside it.

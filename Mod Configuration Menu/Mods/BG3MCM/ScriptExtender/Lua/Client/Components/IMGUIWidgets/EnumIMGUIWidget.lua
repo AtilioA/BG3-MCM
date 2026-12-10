@@ -5,6 +5,14 @@
 ---@field Widget EnumIMGUIWidgetCombo
 ---@field Setting BlueprintSetting
 ---@field optionsLabels string[]
+---@field new fun(self: EnumIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): EnumIMGUIWidget
+---@field createOptionLabels fun(self: EnumIMGUIWidget, setting: unknown)
+---@field getLocalizedValue fun(self: EnumIMGUIWidget, setting: BlueprintSetting, index: integer): string
+---@field setInitialSelection fun(self: EnumIMGUIWidget, initialValue: unknown)
+---@field setOnChangeCallback fun(self: EnumIMGUIWidget, setting: unknown, modUUID: unknown)
+---@field UpdateCurrentValue fun(self: EnumIMGUIWidget, value: unknown)
+---@field RefreshChoices fun(self: EnumIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: EnumIMGUIWidget, value: unknown): MCMSettingValue
 EnumIMGUIWidget = _Class:Create("EnumIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

@@ -5,8 +5,22 @@
 ---@field private VisibleIf VisibleIfDefinition|string
 ---@field private Tabs? BlueprintTab[]
 ---@field private Sections? BlueprintSection[]
----@field private Settings? BlueprintSetting[]
+---@field Settings? BlueprintSetting[]
 ---@field private Handles? table
+---@field New fun(self: BlueprintTab, options: table): BlueprintTab
+---@field GetId fun(self: BlueprintTab): string
+---@field GetTabName fun(self: BlueprintTab): string
+---@field GetLocaName fun(self: BlueprintTab): string|nil
+---@field GetTabDescription fun(self: BlueprintTab): string|nil
+---@field GetVisibleIf fun(self: BlueprintTab): VisibleIfDefinition|string
+---@field GetTabs fun(self: BlueprintTab): BlueprintTab[]
+---@field GetSections fun(self: BlueprintTab): BlueprintSection[]
+---@field GetSettings fun(self: BlueprintTab): BlueprintSetting[]
+---@field AddSection fun(self: BlueprintTab, sectionOptions: table): BlueprintTab
+---@field AddSetting fun(self: BlueprintTab, settingOptions: table): BlueprintTab
+---@field GetHandles fun(self: BlueprintTab): table
+---@field SetHandles fun(self: BlueprintTab, handles: table)
+---@field GetAllSettings fun(self: BlueprintTab): BlueprintSetting[]
 BlueprintTab = _Class:Create("BlueprintTab", nil, {
     TabId = "",
     TabName = "",

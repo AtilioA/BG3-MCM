@@ -2,6 +2,9 @@
 ---@field Widget ExtuiInputInt
 ---@field PreviousButton ExtuiButton|ExtuiImageButton
 ---@field NextButton ExtuiButton|ExtuiImageButton
+---@field new fun(self: IntIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: integer, modUUID: string): IntIMGUIWidget
+---@field UpdateCurrentValue fun(self: IntIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: IntIMGUIWidget, value: unknown): integer
 IntIMGUIWidget = _Class:Create("IntIMGUIWidget", IMGUIWidget)
 
 -- Wait for this long after the last keystroke before saving the typed value.

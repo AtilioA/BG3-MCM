@@ -1,4 +1,6 @@
 ---@class FloatUtils
+---@field EPSILON number
+---@field isWithinEpsilon fun(value: number, min?: number, max?: number, epsilon?: number): boolean
 FloatUtils = _Class:Create("FloatUtils", nil)
 
 -- TODO: make this configurable in a setting-by-setting basis, since some settings may be more sensitive than others

@@ -20,6 +20,14 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@class SettingsService
 ---@field schema table<string, ModuleSchema> Map of module UUIDs to their schemas
 ---@field varToStorageType table<string, table<string, string>> Map UUID -> varName -> storageType for quick lookup
+---@field Register fun(moduleUUID: string, varName: string, storageType: string, definition: table): boolean
+---@field GetStorageType fun(moduleUUID: string, varName: string): string|nil
+---@field GetStorageConfig fun(moduleUUID: string, varName: string): StorageConfig|nil
+---@field ResolveStorageType fun(moduleUUID: string, varName: string, methodName: string): string?
+---@field RegisterDiscoveredVariable fun(moduleUUID: string, varName: string, storageType: string)
+---@field Get fun(moduleUUID: string, varName: string): StorageValue
+---@field GetAllForStorageType fun(moduleUUID: string, storageType: string): table<string, any>
+---@field Set fun(moduleUUID: string, varName: string, newValue: any): boolean
 SettingsService = {
     schema = {},
     varToStorageType = {},
@@ -46,7 +54,7 @@ end
 --- INTERNAL: Check rawValue against the declared type (if any) and the validator, then return it.
 ---@param entry VariableEntry The entry for the mod variable
 ---@param rawValue any The mod variable's raw value to validate
----@return StorageValue - rawValue, when it is valid
+---@return StorageValue The validated raw value
 local function coerceAndValidate(entry, rawValue)
     local declared = entry.type
     if declared and declared ~= "boolean" and declared ~= "number" and declared ~= "string" and declared ~= "table" then
@@ -203,7 +211,7 @@ end
 --- GETALL for a specific storage type only
 ---@param moduleUUID string The UUID of the module
 ---@param storageType string A known storage type to get values for
----@return table<string, any> - A flat table of varName -> value
+---@return table<string, any> A flat table of varName -> value
 function SettingsService.GetAllForStorageType(moduleUUID, storageType)
     local modSchema = SettingsService.schema[moduleUUID]
     local bucket = modSchema and modSchema[storageType]

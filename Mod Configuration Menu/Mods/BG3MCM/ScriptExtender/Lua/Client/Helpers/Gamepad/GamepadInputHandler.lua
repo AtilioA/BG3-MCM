@@ -2,6 +2,16 @@
 -- TODO: delegate to dualpane
 
 ---@class GamepadInputHandler
+---@field __index GamepadInputHandler
+---@field New fun(self: GamepadInputHandler)
+---@field RegisterGamepadHandlers fun(self: GamepadInputHandler)
+---@field HandleGamepadInput fun(self: GamepadInputHandler, e: unknown)
+---@field HandleBackButton fun(self: GamepadInputHandler, e: unknown)
+---@field GetCurrentModTabBar fun(self: GamepadInputHandler)
+---@field GetActiveTabIndex fun(self: GamepadInputHandler, tabBar: GamepadTabBar|ExtuiTabBar|nil): integer|nil
+---@field NavigateToTab fun(self: GamepadInputHandler, tabBar: GamepadTabBar|ExtuiTabBar|nil, newIndex: integer): boolean
+---@field HandleLeftShoulder fun(self: GamepadInputHandler, e: unknown)
+---@field HandleRightShoulder fun(self: GamepadInputHandler, e: unknown)
 GamepadInputHandler = _Class:Create("GamepadInputHandler", nil, {})
 GamepadInputHandler.__index = GamepadInputHandler
 

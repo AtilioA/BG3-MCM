@@ -1,5 +1,9 @@
 ---@class DragFloatIMGUIWidget: IMGUIWidget
 ---@field Widget ExtuiDragScalar
+---@field new fun(self: DragFloatIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: number, modUUID: string): DragFloatIMGUIWidget
+---@field UpdateCurrentValue fun(self: DragFloatIMGUIWidget, value: unknown)
+---@field GetOnChangeValue fun(self: DragFloatIMGUIWidget, value: unknown): number
+---@field SetupTooltip fun(self: DragFloatIMGUIWidget, widget: unknown, setting: unknown)
 DragFloatIMGUIWidget = _Class:Create("DragFloatIMGUIWidget", IMGUIWidget)
 
 -- Shortest interval between change callbacks while the user drags.

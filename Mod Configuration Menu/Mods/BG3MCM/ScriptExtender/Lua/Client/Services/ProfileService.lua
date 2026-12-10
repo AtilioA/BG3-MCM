@@ -5,6 +5,11 @@
 ---@class ProfileService
 ---@field currentProfile string
 ---@field profiles ProfileListData
+---@field GetProfiles fun(self: ProfileService): ProfileListData
+---@field GetCurrentProfile fun(self: ProfileService): string
+---@field SetProfile fun(self: ProfileService, profileName: string): boolean?
+---@field CreateProfile fun(self: ProfileService, profileName: string): boolean, string?
+---@field DeleteProfile fun(self: ProfileService, profileName: string): boolean
 ProfileService = {
     currentProfile = ProfileManager.DEFAULT_PROFILE,
     profiles = {},

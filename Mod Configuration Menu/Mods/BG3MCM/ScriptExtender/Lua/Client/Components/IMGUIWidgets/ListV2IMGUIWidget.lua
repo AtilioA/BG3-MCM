@@ -10,6 +10,42 @@
 
 ---@class ListV2IMGUIWidget: IMGUIWidget
 ---@field Widget ListV2IMGUIWidget.Widget
+---@field new fun(self: ListV2IMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: ListV2SettingValue|nil, ModUUID: string): ListV2IMGUIWidget
+---@field RenderHeader fun(self: ListV2IMGUIWidget): nil
+---@field ShowDeleteAllConfirmationPopup fun(self: ListV2IMGUIWidget): nil
+---@field FilterElements fun(self: ListV2IMGUIWidget): nil
+---@field RenderList fun(self: ListV2IMGUIWidget): nil
+---@field CreateTable fun(self: ListV2IMGUIWidget, tableGroup: ExtuiGroup): ExtuiTable
+---@field AddTableHeader fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable): nil
+---@field RenderTableRow fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable, entry: table): nil
+---@field AddCheckboxCell fun(self: ListV2IMGUIWidget, tableRow: ExtuiTableRow, element: ElementTable): nil
+---@field AddMoveButtons fun(self: ListV2IMGUIWidget, tableRow: ExtuiTableRow, indexInElements: integer, element: ElementTable): nil
+---@field AddNameCell fun(self: ListV2IMGUIWidget, tableRow: ExtuiTableRow, element: ElementTable): nil
+---@field AddRemoveButton fun(self: ListV2IMGUIWidget, tableRow: ExtuiTableRow, indexInElements: integer, element: ElementTable): nil
+---@field RenderPaginationControls fun(self: ListV2IMGUIWidget, tableGroup: ExtuiGroup, totalPages: number): nil
+---@field AddPaginationButtons fun(self: ListV2IMGUIWidget, paginationGroup: ExtuiGroup, totalPages: number): nil
+---@field GetPageText fun(self: ListV2IMGUIWidget): string
+---@field UpdateSettings fun(self: ListV2IMGUIWidget): nil
+---@field MoveElement fun(self: ListV2IMGUIWidget, index: number, direction: MoveDirection): nil
+---@field AddInputAndAddButton fun(self: ListV2IMGUIWidget): nil, nil
+---@field CreateSearchResultsTable fun(self: ListV2IMGUIWidget, parentGroup: ExtuiTreeParent): ExtuiTable
+---@field AddSearchResultsTableHeader fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable): nil
+---@field RenderSearchResultRow fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable, result: string): nil
+---@field RenderSearchResultsPagination fun(self: ListV2IMGUIWidget, parentGroup: ExtuiTreeParent, totalPages: number): nil
+---@field AddSearchResultsPaginationButtons fun(self: ListV2IMGUIWidget, paginationGroup: ExtuiGroup, totalPages: number): nil
+---@field GetSearchResults fun(self: ListV2IMGUIWidget, searchText: string): table
+---@field FilterSearchResults fun(self: ListV2IMGUIWidget): nil
+---@field RefreshSearchResults fun(self: ListV2IMGUIWidget): nil
+---@field ElementExists fun(self: ListV2IMGUIWidget, name: string): boolean
+---@field NormalizeName fun(self: ListV2IMGUIWidget, name: any): string
+---@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean
+---@field Refresh fun(self: ListV2IMGUIWidget): nil
+---@field RefreshList fun(self: ListV2IMGUIWidget): nil
+---@field UpdateCurrentValue fun(self: ListV2IMGUIWidget, value: ListV2SettingValue): nil
+---@field AddResetButton fun(self: ListV2IMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, ModUUID: string): nil
+---@field AddDeleteAllButton fun(self: ListV2IMGUIWidget, group: ExtuiGroup, ModUUID: string): nil
+---@field ShowResetConfirmationPopup fun(self: ListV2IMGUIWidget, setting: BlueprintSetting, ModUUID: string): nil
+---@field RenderSearchResults fun(self: ListV2IMGUIWidget): nil
 ListV2IMGUIWidget = _Class:Create("ListV2IMGUIWidget", IMGUIWidget)
 
 -- Paging defaults: a list shows this many entries per page unless told otherwise.

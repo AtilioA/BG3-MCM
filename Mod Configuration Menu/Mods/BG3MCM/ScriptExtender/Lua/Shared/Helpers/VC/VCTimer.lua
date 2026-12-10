@@ -112,7 +112,7 @@ end
 --- If the debounced function is called again before the delay period ends, the previous timer is canceled and a new one is started.
 --- @param delayInMs integer The delay in milliseconds before `func` is executed.
 --- @param func function The function to debounce.
---- @return function - A debounced version of `func`.
+--- @return function A debounced version of `func`.
 function VCTimer:Debounce(delayInMs, func)
     local timer = nil
 
@@ -133,7 +133,7 @@ end
 --- Calls inside the interval are coalesced, and a trailing call runs with the latest arguments.
 --- @param intervalInMs integer The minimum time in milliseconds between executions of `func`.
 --- @param func function The function to throttle.
---- @return function - A throttled version of `func`.
+--- @return function A throttled version of `func`.
 function VCTimer:Throttle(intervalInMs, func)
     local lastRun = -math.huge
     local timer = nil

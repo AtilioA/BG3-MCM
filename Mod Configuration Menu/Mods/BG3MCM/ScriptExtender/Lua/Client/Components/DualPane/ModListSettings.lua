@@ -27,6 +27,16 @@ local SORT_CHOICES = {
 ---@field radios ExtuiRadioButton[]
 ---@field foldersFirst ExtuiCheckbox
 ---@field feedback ExtuiText
+---@field New fun(self: ModListSettings, parent: ExtuiTreeParent, leftPane: LeftPane): ModListSettings
+---@field renderHeader fun(self: ModListSettings)
+---@field renderOrderChoices fun(self: ModListSettings)
+---@field renderActions fun(self: ModListSettings)
+---@field Sync fun(self: ModListSettings)
+---@field showFeedback fun(self: ModListSettings, message: string|nil, color: vec4|nil)
+---@field finishChange fun(self: ModListSettings, saved: boolean, successMessage: string|nil)
+---@field SelectMode fun(self: ModListSettings, mode: ModListSortMode)
+---@field SelectFoldersFirst fun(self: ModListSettings, enabled: boolean)
+---@field ConfirmClearUsage fun(self: ModListSettings)
 ModListSettings = _Class:Create("ModListSettings", nil, {
     leftPane = nil,
     preferences = nil,

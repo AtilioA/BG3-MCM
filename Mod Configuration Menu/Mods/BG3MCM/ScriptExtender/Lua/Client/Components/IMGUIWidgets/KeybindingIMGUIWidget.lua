@@ -1,5 +1,8 @@
 ---@class KeybindingIMGUIWidget: IMGUIWidget
 ---@field Widget { Modifier?: string, ScanCode?: string, ModifierWidget?: ExtuiCombo, ScanCodeWidget?: ExtuiCombo }
+---@field new fun(self: KeybindingIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: table, modUUID: string): KeybindingIMGUIWidget
+---@field UpdateCurrentValue fun(self: KeybindingIMGUIWidget, value: unknown)
+---@field UpdateKeybindingValue fun(self: KeybindingIMGUIWidget, setting: BlueprintSetting, newValue: table, modUUID: string)
 KeybindingIMGUIWidget = _Class:Create("KeybindingIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup

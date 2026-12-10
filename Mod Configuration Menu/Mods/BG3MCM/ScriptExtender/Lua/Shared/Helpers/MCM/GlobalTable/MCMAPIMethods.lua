@@ -6,7 +6,7 @@ local MCMAPIMethods = {}
 
 --- Helper function to create a client-only method stub
 ---@param methodPath string The full path of the method (e.g., 'EventButton.SetDisabled')
----@return function - A function that throws an error if called on the server
+---@return function A function that throws an error if called on the server
 local function createClientOnlyStub(methodPath)
     return function(...)
         if Ext.IsServer() then

@@ -14,6 +14,13 @@ local DEFAULT_PROFILE = "Default"
 ---@field SelectedProfile string The name of the currently selected profile
 ---@field Profiles string[] A list of profile names
 ---@field DefaultConfig table The default configuration settings
+---@field Create fun(self: ProfileManager, mcmParams: table|nil): ProfileManager|nil
+---@field GetCurrentProfile fun(self: ProfileManager): string
+---@field SaveProfileValuesToConfig fun(self: ProfileManager)
+---@field SetCurrentProfile fun(self: ProfileManager, profileName: string): boolean
+---@field CreateProfile fun(self: ProfileManager, profileName: string): boolean, string?
+---@field DeleteProfile fun(self: ProfileManager, profileName: string): boolean
+---@field GetModProfileSettingsPath fun(self: ProfileManager, modUUID: string, profileName?: string): string
 ProfileManager = _Class:Create("ProfileManager", nil, {
     DefaultProfile = DEFAULT_PROFILE,
     SelectedProfile = DEFAULT_PROFILE,

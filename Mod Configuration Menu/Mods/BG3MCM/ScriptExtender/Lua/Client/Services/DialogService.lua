@@ -1,5 +1,7 @@
 ---@class DialogService
 ---@field cache table<string, MessageBox>
+---@field Confirm fun(self: DialogService, options: DialogConfirmOptions): MessageBox
+---@field Destroy fun(self: DialogService, modUUID: string, key: string)
 DialogService = {
     cache = {},
 }

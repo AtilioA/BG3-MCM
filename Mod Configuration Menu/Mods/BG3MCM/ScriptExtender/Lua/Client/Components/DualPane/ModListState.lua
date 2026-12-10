@@ -114,6 +114,23 @@ local STATE_VAR_OPTIONS = {
 ---@class ModListState
 ---@field private store MCMStoreAPI MCM.Store, or an in-memory stand-in in tests
 ---@field preferences ModListPreferences Personal view of this layout
+---@field New fun(self: ModListState, store: MCMStoreAPI): ModListState
+---@field getChoice fun(self: ModListState, modUUID: string): boolean|nil
+---@field Resolve fun(self: ModListState, mods: ModListInput[], authorDefaults?: table<string, ModListAuthorDefaults>): ResolvedModList
+---@field SetHidden fun(self: ModListState, id: string, hidden: boolean, kind?: "mod"|"folder", folder?: ResolvedModListEntry): boolean
+---@field HasChoice fun(self: ModListState, modUUID: string): boolean
+---@field UseDefault fun(self: ModListState, modUUID: string): boolean
+---@field change fun(self: ModListState, change: fun(ui: SavedModListUI)): boolean
+---@field NextFolderId fun(self: ModListState, resolved: ResolvedModList|nil): string|nil
+---@field SetPinned fun(self: ModListState, id: string, pinned: boolean, kind?: "mod"|"folder", folder?: ResolvedModListEntry): boolean
+---@field SetFolder fun(self: ModListState, id: string, folder: string|false, folderItem?: ResolvedModListEntry): boolean
+---@field CreateFolder fun(self: ModListState, id: string, name: string, suggested?: string, modUUID?: string): boolean
+---@field RenameFolder fun(self: ModListState, id: string, name: string, folder?: ResolvedModListEntry): boolean
+---@field DeleteFolder fun(self: ModListState, id: string, mods?: string[]): boolean
+---@field commitReorderView fun(self: ModListState, previous: SavedModListUI|nil, switchToManual: boolean, clearFoldersFirst: boolean): boolean, ModListMoveFailure|nil
+---@field Move fun(self: ModListState, item: ResolvedModListEntry, source: string, destination: string, target?: ResolvedModListEntry, resolved: ResolvedModList): boolean, ModListMoveFailure|nil
+---@field MAIN_GROUP string
+---@field HIDDEN_GROUP string
 ModListState = _Class:Create("ModListState", nil, {
     store = nil,
     preferences = nil,

@@ -1,6 +1,9 @@
 -- Authorized NetCommand interface
 ---@class AuthorizedNetCommand : NetCommand
 ---@field callback function
+---@field new fun(self: AuthorizedNetCommand, callback: function): AuthorizedNetCommand
+---@field IsUserAuthorized fun(self: AuthorizedNetCommand, userId: integer): boolean
+---@field execute fun(self: AuthorizedNetCommand, data: table, peerId: number): table
 AuthorizedNetCommand = setmetatable({}, { __index = NetCommand })
 AuthorizedNetCommand.__index = AuthorizedNetCommand
 

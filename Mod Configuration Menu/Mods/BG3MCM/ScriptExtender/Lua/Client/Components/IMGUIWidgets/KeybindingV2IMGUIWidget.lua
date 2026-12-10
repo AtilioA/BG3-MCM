@@ -22,6 +22,32 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 ---@field _registrySubscription Subscription|nil
 ---@field _captureSession KeybindingCaptureSession|nil
 ---@field _captureButton table|nil
+---@field new fun(self: KeybindingV2IMGUIWidget, group: ExtuiGroup): KeybindingV2IMGUIWidget
+---@field StoreKeybinding fun(self: KeybindingV2IMGUIWidget, modData: KeybindingUIMod, action: KeybindingUIAction, payload: KeybindingV2Value): boolean
+---@field BuildActionValue fun(self: KeybindingV2IMGUIWidget, action: KeybindingUIAction, enabled: boolean, allowConflict: boolean): KeybindingV2Value
+---@field FilterActions fun(self: KeybindingV2IMGUIWidget)
+---@field SortFilteredActions fun(self: KeybindingV2IMGUIWidget)
+---@field RenderKeybindingTables fun(self: KeybindingV2IMGUIWidget)
+---@field RenderEnabledCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction)
+---@field RenderActionNameCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
+---@field RenderBindingCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean): ExtuiTableCell, ExtuiButton
+---@field RenderAllowConflictCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
+---@field RenderResetButton fun(self: KeybindingV2IMGUIWidget, kbCell: ExtuiTableCell, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
+---@field RenderConflictWarning fun(self: KeybindingV2IMGUIWidget, kbCell: ExtuiTableCell, kbButton: ExtuiButton, mod: KeybindingUIMod, action: KeybindingUIAction, nativeData?: NativeKeybindingsResult)
+---@field RenderKeybindingTable fun(self: KeybindingV2IMGUIWidget, modGroup: ExtuiTreeParent, mod: KeybindingUIMod, nativeData?: NativeKeybindingsResult)
+---@field StartListeningForInput fun(self: KeybindingV2IMGUIWidget, mod: KeybindingUIMod, action: KeybindingUIAction, inputType: string, button: ExtuiButton)
+---@field CancelKeybinding fun(self: KeybindingV2IMGUIWidget)
+---@field UpdateCapturePreview fun(self: KeybindingV2IMGUIWidget)
+---@field NotifyAssignmentConflict fun(self: KeybindingV2IMGUIWidget, binding: KeybindingKeyboardBinding|KeybindingMouseBinding, modData: KeybindingUIMod, action: KeybindingUIAction, inputType: string)
+---@field GetBindingLabel fun(self: KeybindingV2IMGUIWidget, action: table): string
+---@field GetDefaultBindingLabel fun(self: KeybindingV2IMGUIWidget, action: table): string
+---@field IsDefaultBinding fun(self: KeybindingV2IMGUIWidget, action: table): boolean
+---@field ResetBinding fun(self: KeybindingV2IMGUIWidget, modUUID: string, actionId: string)
+---@field RefreshUI fun(self: KeybindingV2IMGUIWidget)
+---@field ClearDynamicElements fun(self: KeybindingV2IMGUIWidget)
+---@field Destroy fun(self: KeybindingV2IMGUIWidget)
+---@field UpdateCurrentValue fun(self: KeybindingV2IMGUIWidget, _value: unknown)
+---@field ApplyDisabledStyle fun(self: KeybindingV2IMGUIWidget, element: unknown, row: unknown)
 KeybindingV2IMGUIWidget = _Class:Create("KeybindingV2IMGUIWidget", IMGUIWidget)
 
 -- Dark plate behind the binding label, one colour per button state.
