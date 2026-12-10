@@ -24,20 +24,13 @@
     SOFTWARE.
 ]]
 
--- Font colors for each log type, as RGB
-local FONT_COLORS = {
-    PRINT = { 0, 255, 255 },
-    TEST = { 100, 200, 150 },
-    DEBUG = { 200, 200, 0 },
-    WARN = { 200, 100, 50 },
-    ERROR = { 255, 38, 38 },
-    DUMP = { 190, 150, 225 },
-}
-
 local DEFAULT_LIMIT_ARRAY_ELEMENTS = 3
 local DEFAULT_FONT_COLOR = { 192, 192, 192 }
 local DEFAULT_BACKGROUND_COLOR = { 12, 12, 12 }
 local MAX_DUMP_DEPTH = 64
+
+local MACHINE = "C"
+if Ext.IsServer() then MACHINE = "S" end
 
 ---@class Printer: MetaClass
 ---@field Authorship string
@@ -53,9 +46,6 @@ local MAX_DUMP_DEPTH = 64
 ---@field BackgroundColor vec3
 ---@field ApplyColor boolean
 ---@field DebugLevel integer
-local MACHINE = "C"
-if Ext.IsServer() then MACHINE = "S" end
-
 Printer = _Class:Create("Printer", nil, {
     Authorship = "Volitio's",
     Prefix = "Printer",
@@ -72,12 +62,33 @@ Printer = _Class:Create("Printer", nil, {
     DebugLevel = 0,
 })
 
+---@class PrinterChannel
+---@field tag? string
+---@field leveled? boolean
+---@field ansi string
+---@field sink fun(...: any)
+
+-- Per-channel header tag, ANSI color (on the default background), and output sink.
+-- `leveled` appends the call level to the tag.
+---@type table<string, PrinterChannel>
+Printer.Channels = {
+    print = { ansi = "\27[38;2;0;255;255;48;2;12;12;12m", sink = Ext.Log.Print },
+    info = { ansi = "\27[38;2;200;200;200;48;2;12;12;12m", sink = Ext.Log.Print },
+    success = { ansi = "\27[38;2;50;255;100;48;2;12;12;12m", sink = Ext.Log.Print },
+    test = { tag = "TEST-", leveled = true, ansi = "\27[38;2;100;200;150;48;2;12;12;12m", sink = Ext.Log.Print },
+    debug = { tag = "DEBUG-", leveled = true, ansi = "\27[38;2;200;200;0;48;2;12;12;12m", sink = Ext.Log.Print },
+    warn = { tag = "WARN", ansi = "\27[38;2;255;100;30;48;2;12;12;12m", sink = Ext.Log.PrintWarning },
+    deprecation = { tag = "DEPRECATION", ansi = "\27[38;2;200;80;0;48;2;12;12;12m", sink = Ext.Log.PrintWarning },
+    error = { tag = "ERROR", ansi = "\27[38;2;255;38;38;48;2;12;12;12m", sink = Ext.Log.PrintError },
+    dump = { tag = "DUMP", ansi = "\27[38;2;190;150;225;48;2;12;12;12m", sink = Ext.Log.Print },
+}
+local CHANNELS = Printer.Channels
+
 ---@param r integer 0-255
 ---@param g integer 0-255
 ---@param b integer 0-255
 function Printer:SetFontColor(r, g, b)
     self.FontColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Font Color to %s %s %s", r, g, b)
 end
 
 ---@param r integer 0-255
@@ -85,7 +96,6 @@ end
 ---@param b integer 0-255
 function Printer:SetBackgroundColor(r, g, b)
     self.BackgroundColor = { r or 0, g or 0, b or 0 }
-    --self:Print("Changed Background Color to %s %s %s", r, g, b)
 end
 
 ---@param text string
@@ -103,198 +113,179 @@ function Printer:ToggleApplyColor()
     self:Print(0, "Applying Color: %s", self.ApplyColor)
 end
 
----@vararg any
+--- Use this to guard expensive log arguments or hoist the check out of a loop.
+---@param level? integer
+---@return boolean
+function Printer:IsEnabled(level)
+    return (level or 0) <= self.DebugLevel
+end
+
+---@param ... any
+---@return string
+local function render(...)
+    local n = select("#", ...)
+    if n == 0 then return "" end
+    if n == 1 then return tostring((...)) end
+    return string.format(...)
+end
+
+---@param self Printer
+---@param channel PrinterChannel
+---@param level? integer
+---@return string
+local function header(self, channel, level)
+    local h = "[" .. self.Prefix .. "]"
+    if channel.leveled then
+        h = h .. "[" .. channel.tag .. tostring(level) .. "]"
+    elseif channel.tag then
+        h = h .. "[" .. channel.tag .. "]"
+    elseif self.DebugLevel > 0 then
+        h = h .. "[D" .. tostring(level) .. "]"
+    end
+    h = h .. "[" .. self.Machine .. "]: "
+    if not self.ApplyColor then return h end
+    -- An instance that set its own colors keeps them.
+    if rawget(self, "FontColor") ~= nil or rawget(self, "BackgroundColor") ~= nil then
+        return Printer.Colorize(self, h)
+    end
+    return channel.ansi .. h
+end
+
+--- Writes one line on `channel` without checking the level. Callers gate first.
+---@param channel PrinterChannel One of `Printer.Channels`
+---@param level? integer
+---@param ... any
+function Printer:Emit(channel, level, ...)
+    channel.sink(header(self, channel, level) .. render(...))
+end
+
+---@param debugLevel? integer
+---@param ... any
 function Printer:Print(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s
-        if self.DebugLevel > 0 then
-            s = string.format("[%s][D%s][%s]: ", self.Prefix, debugLevel, self.Machine)
-        else
-            s = string.format("[%s][%s]: ", self.Prefix, self.Machine)
-        end
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.print, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function Printer:PrintTest(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "TEST-", debugLevel, self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.test, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function Printer:PrintWarning(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s = string.format("[%s][%s][%s]: ", self.Prefix, "WARN", self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.PrintWarning(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.warn, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function Printer:PrintError(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s = string.format("[%s][%s][%s]: ", self.Prefix, "ERROR", self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.PrintError(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.error, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function Printer:PrintDeprecation(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s = string.format("[%s][%s][%s]: ", self.Prefix, "DEPRECATION", self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.PrintWarning(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.deprecation, debugLevel, ...)
 end
 
+---@param debugLevel? integer
+---@param ... any
 function Printer:PrintDebug(debugLevel, ...)
-    local level = 0
-    if debugLevel then level = tonumber(debugLevel) or 0 end
-    if self.DebugLevel >= level then
-        local s = string.format("[%s][%s%s][%s]: ", self.Prefix, "DEBUG-", debugLevel, self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        local f
-        if #{ ... } <= 1 then
-            f = tostring(...)
-        else
-            f = string.format(...)
-        end
-
-        Ext.Log.Print(s .. f)
-    end
+    if (debugLevel or 0) > self.DebugLevel then return end
+    self:Emit(CHANNELS.debug, debugLevel, ...)
 end
 
-function Printer:Dump(info, useOptions, includeTime)
-    if self.DebugLevel > 0 then
-        local s = string.format("[%s][%s][%s]: ", self.Prefix, "DUMP", self.Machine)
-
-        if self.ApplyColor then s = self:Colorize(s) end
-
-        if includeTime == true then s = string.format("%s: ", s) end
-
-        s = s .. " "
-
-        local infoString
-        if useOptions == true then
-            infoString = Ext.Json.Stringify(info, {
-                Beautify = self.Beautify,
-                StringifyInternalTypes = self.StringifyInternalTypes,
-                IterateUserdata = self.IterateUserdata,
-                AvoidRecursion = self.AvoidRecursion,
-                LimitArrayElements = self.LimitArrayElements,
-                LimitDepth = self.LimitDepth,
-                MaxDepth = MAX_DUMP_DEPTH,
-            })
-        else
-            infoString = Ext.DumpExport(info)
-        end
-        Ext.Log.Print(s, infoString)
+--- Accepts `Dump(info, useOptions?, includeTime?)` (level 1) or `Dump(level, info, useOptions?, includeTime?)`.
+function Printer:Dump(...)
+    local level, info, useOptions, includeTime = 1, ...
+    if type(info) == "number" and select("#", ...) > 1 then
+        level, info, useOptions, includeTime = ...
     end
+    if level > self.DebugLevel then return end
+
+    local s = header(self, CHANNELS.dump, level)
+    if includeTime == true then s = string.format("%s: ", s) end
+    s = s .. " "
+
+    local infoString
+    if useOptions == true then
+        infoString = Ext.Json.Stringify(info, {
+            Beautify = self.Beautify,
+            StringifyInternalTypes = self.StringifyInternalTypes,
+            IterateUserdata = self.IterateUserdata,
+            AvoidRecursion = self.AvoidRecursion,
+            LimitArrayElements = self.LimitArrayElements,
+            LimitDepth = self.LimitDepth,
+            MaxDepth = MAX_DUMP_DEPTH,
+        })
+    else
+        infoString = Ext.DumpExport(info)
+    end
+    Ext.Log.Print(s, infoString)
 end
 
----@param array table
----@param arrayName? string
-function Printer:DumpArray(array, arrayName)
-    if self.DebugLevel > 0 then
-        local name = arrayName or "array"
-        for i = 1, #array do
-            self:Print(0, "%s[%s]: %s", name, i, array[i])
-        end
+--- Accepts `DumpArray(array, arrayName?)` (level 1) or `DumpArray(level, array, arrayName?)`.
+function Printer:DumpArray(...)
+    local level, array, arrayName = 1, ...
+    if type(array) == "number" then
+        level, array, arrayName = ...
+    end
+    if level > self.DebugLevel then return end
+
+    local name = arrayName or "array"
+    for i = 1, #array do
+        self:Emit(CHANNELS.print, 0, "%s[%s]: %s", name, i, array[i])
     end
 end
 
 --- VC printers
 
-VCPrinter = Printer:New({ Prefix = "VolitionCabinet", ApplyColor = true })
+VCPrinter = Printer:New({ Prefix = "VolitionCabinet", ApplyColor = true, DebugLevel = 0 })
+
+--- Prints on the shared VolitionCabinet printer.
+---@param ... any
 function VCPrint(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.PRINT))
     VCPrinter:Print(...)
 end
 
+--- Prints a timestamped test line.
+---@param ... any
 function VCTest(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.TEST))
     VCPrinter:PrintTest(...)
 end
 
+--- Prints a timestamped debug line.
+---@param ... any
 function VCDebug(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.DEBUG))
     VCPrinter:PrintDebug(...)
 end
 
+--- Prints a warning.
+---@param ... any
 function VCWarn(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.WARN))
     VCPrinter:PrintWarning(...)
 end
 
+--- Prints an error.
+---@param ... any
 function VCError(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.ERROR))
     VCPrinter:PrintError(...)
 end
 
+--- Dumps a value: `VCDump(info, ...)` at level 1 or `VCDump(level, info, ...)`.
+---@param ... any
 function VCDump(...)
-    VCPrinter:SetFontColor(table.unpack(FONT_COLORS.DUMP))
     VCPrinter:Dump(...)
 end
 
+--- Prints each array element: `VCDumpArray(array, name?)` at level 1 or `VCDumpArray(level, array, name?)`.
+---@param ... any
 function VCDumpArray(...)
     VCPrinter:DumpArray(...)
 end

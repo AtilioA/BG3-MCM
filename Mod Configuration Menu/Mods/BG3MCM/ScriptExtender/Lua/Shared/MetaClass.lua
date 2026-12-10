@@ -1,5 +1,6 @@
 ---@class MetaClass
 ---@field private _ClassName string
+---@field New fun<T>(self: T, o?: table): T
 _MetaClass = {
     _ClassName = "VolitionCabinetMetaClass",
 }
