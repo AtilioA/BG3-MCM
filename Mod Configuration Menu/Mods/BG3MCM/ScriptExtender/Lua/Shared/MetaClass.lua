@@ -44,6 +44,24 @@ function _MetaClass.New(class, o)
     return o
 end
 
+--- Builds instances of `class` from raw option tables, keeping items that already are instances.
+--- @generic T
+--- @param class T
+--- @param items? table[]
+--- @return T[]
+function _MetaClass.FromList(class, items)
+    ---@cast class any
+    local list = {}
+    for i, item in ipairs(items or {}) do
+        if getmetatable(item) == class then
+            list[i] = item
+        else
+            list[i] = class:New(item)
+        end
+    end
+    return list
+end
+
 function _MetaClass:Init() end
 
 --- Set the return to the original object, e.g. someObj = someObj:_Debug()

@@ -129,15 +129,6 @@ function Blueprint:SetSettings(value)
     BlueprintShape:InvalidateCache()
 end
 
---- Returns an existing class instance as-is, or constructs one from a raw options table.
----@param item table
----@param class any
----@return any
-local function reuseInstanceOrNew(item, class)
-    if getmetatable(item) == class then return item end
-    return class:New(item)
-end
-
 --- Constructor for the Blueprint class.
 ---@param options { ModUUID?: string, SchemaVersion?: number, Optional?: boolean, ModName?: string, ModDescription?: string, Tabs?: table[], Sections?: table[], Settings?: table[], Handles?: table, KeybindingSortMode?: string, ListFolder?: string, HiddenFromList?: boolean }
 --- @return Blueprint
@@ -146,7 +137,6 @@ function Blueprint:New(options)
     ---@cast self Blueprint
     self.ModUUID = options.ModUUID
     self.SchemaVersion = options.SchemaVersion or nil
-    self.Settings = options.Settings or nil
     self.Optional = options.Optional or false
     self.ModName = options.ModName or nil
     self.ModDescription = options.ModDescription or nil
@@ -154,29 +144,10 @@ function Blueprint:New(options)
     self.KeybindingSortMode = options.KeybindingSortMode or KeybindingSortMode.DEFAULT
     self.ListFolder = options.ListFolder
     self.HiddenFromList = options.HiddenFromList or false
-    self.Tabs = {}
-    self.Sections = {}
-    self.Settings = {}
 
-    if options.Tabs then
-        for _, tabOptions in ipairs(options.Tabs) do
-            table.insert(self.Tabs, reuseInstanceOrNew(tabOptions, BlueprintTab))
-        end
-    end
-
-    if options.Settings then
-        self.Settings = {}
-        for _, settingOptions in ipairs(options.Settings) do
-            table.insert(self.Settings, reuseInstanceOrNew(settingOptions, BlueprintSetting))
-        end
-    end
-
-    if options.Sections then
-        self.Sections = {}
-        for _, sectionOptions in ipairs(options.Sections) do
-            table.insert(self.Sections, reuseInstanceOrNew(sectionOptions, BlueprintSection))
-        end
-    end
+    self.Tabs = _MetaClass.FromList(BlueprintTab, options.Tabs)
+    self.Settings = _MetaClass.FromList(BlueprintSetting, options.Settings)
+    self.Sections = _MetaClass.FromList(BlueprintSection, options.Sections)
 
     -- Denormalize ownership onto every setting so they carry mod UUID; needed for many operations that don't have access to the blueprint itself.
     -- Uses the uncached traversal so constructing a blueprint does not populate the shape index cache.
