@@ -686,7 +686,7 @@ end
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
 local function OpenMCMWindow_Impl(_args)
     if not Ext.IsClient() then return end
-    IMGUIAPI:OpenMCMWindow(true)
+    IMGUIAPI:OpenMCMWindow(false)
 end
 
 --- Implementation: Close the MCM window
@@ -695,7 +695,7 @@ end
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
 local function CloseMCMWindow_Impl(_args)
     if not Ext.IsClient() then return end
-    IMGUIAPI:CloseMCMWindow(true)
+    IMGUIAPI:CloseMCMWindow(false)
 end
 
 --- Implementation: Open a mod page in the MCM

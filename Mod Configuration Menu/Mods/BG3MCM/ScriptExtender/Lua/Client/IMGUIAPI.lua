@@ -197,6 +197,8 @@ function IMGUIAPI:OpenMCMWindow(playSound)
 
     MCMRendering.EnsureWindowFocused()
 
+    -- Ext.Audio plays only on this client, so other players do not hear it. The HUD object stays silent.
+    if playSound then Ext.Audio.PostEvent(_C(), "UI_HUD_GameMenu_Options_Click") end
     ModEventManager:Emit(EventChannels.MCM_WINDOW_OPENED, {
         playSound = playSound,
     }, true)
@@ -212,6 +214,7 @@ function IMGUIAPI:CloseMCMWindow(playSound)
 
     MCM_WINDOW.Visible = false
     MCM_WINDOW.Open = false
+    if playSound then Ext.Audio.PostEvent(_C(), "UI_HUD_GameMenu_Resume_Press") end
     ModEventManager:Emit(EventChannels.MCM_WINDOW_CLOSED, { playSound = playSound }, true)
 end
 

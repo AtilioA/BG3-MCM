@@ -1,7 +1,6 @@
 SubscribedEvents = {}
 
 local netEventsRegistry = CommandRegistry:new()
-local modEventRegistry = CommandRegistry:new()
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 
 --- Net message handler for when the (IMGUI) client requests the MCM settings to be loaded
@@ -15,10 +14,6 @@ netEventsRegistry:register(
     "MCM_Client_Request_Store_Bootstrap",
     NetCommand:new(EHandlers.OnClientRequestStoreBootstrap)
 )
-
---- Net message handlers for when the (IMGUI) client opens or closes the MCM window
-modEventRegistry:register(EventChannels.MCM_WINDOW_OPENED, EHandlers.OnUserOpenedWindow)
-modEventRegistry:register(EventChannels.MCM_WINDOW_CLOSED, EHandlers.OnUserClosedWindow)
 
 --- Net message handler for when the user spams the MCM button (the window is probably not open)
 netEventsRegistry:register(
@@ -134,14 +129,6 @@ local function wireRequestHandlers()
     end
 end
 
----@param registry CommandRegistry Handlers keyed by mod event name
-local function registerModEventListeners(registry)
-    for eventName, handler in pairs(registry.commands) do
-        ---@cast handler function
-        ModEventManager:Subscribe(eventName, handler)
-    end
-end
-
 -- Subscribe to events
 function SubscribedEvents.SubscribeToEvents()
     -- When resetting Lua states
@@ -164,7 +151,6 @@ function SubscribedEvents.SubscribeToEvents()
     end)
 
     wireRequestHandlers()
-    registerModEventListeners(modEventRegistry)
 end
 
 return SubscribedEvents

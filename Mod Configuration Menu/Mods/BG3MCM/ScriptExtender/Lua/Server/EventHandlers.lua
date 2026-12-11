@@ -16,10 +16,6 @@
 ---@class ProfileNameRequest
 ---@field profileName? string
 
----@class WindowSoundEventPayload
----@field playSound? boolean
----@field userId? integer
-
 ---@class RelayToClientsRequest
 ---@field channel? string
 ---@field payload? unknown
@@ -34,9 +30,6 @@
 ---@field storageConfig? table
 
 EHandlers = {}
-
-EHandlers.SFX_OPEN_MCM_WINDOW = "7151f51c-cc6c-723c-8dbd-ec3daa634b45"
-EHandlers.SFX_CLOSE_MCM_WINDOW = "1b54367f-364a-5cb2-d151-052822622d0c"
 
 local ModVarAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
@@ -204,28 +197,6 @@ function EHandlers.OnClientRequestDeleteProfile(data, _userID)
     return { success = result, data = { profileName = profileName } }
 end
 
---- Handle user opened window event (via mod event, not net channel)
----@param data WindowSoundEventPayload Event data with playSound flag
-function EHandlers.OnUserOpenedWindow(data)
-    if not data then
-        MCMWarn(0, "Failed to parse payload data")
-        return
-    end
-
-    if data.playSound and data.userId then MCMUtils:PlaySound(data.userId, EHandlers.SFX_OPEN_MCM_WINDOW) end
-end
-
---- Handle user closed window event (via mod event, not net channel)
----@param data WindowSoundEventPayload Event data with playSound flag
-function EHandlers.OnUserClosedWindow(data)
-    if not data then
-        MCMWarn(0, "Failed to parse payload data")
-        return
-    end
-
-    if data.playSound and data.userId then MCMUtils:PlaySound(data.userId, EHandlers.SFX_CLOSE_MCM_WINDOW) end
-end
-
 ---@param userCharacter string
 local function showTroubleshootingNotification(userCharacter)
     Osi.OpenMessageBox(userCharacter, Ext.Loca.GetTranslatedString("h62488e121c3345bf81777731789205cd2154"))
@@ -282,9 +253,9 @@ end
 
 --- Handle emit on server (cross-context event emission)
 ---@param data EmitOnServerRequest Request data with eventName and eventData
----@param userID integer The user ID of the requesting client
+---@param _userID integer The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnEmitOnServer(data, userID)
+function EHandlers.OnEmitOnServer(data, _userID)
     if not data or not data.eventName then
         return { success = false, error = "Invalid emit data: missing eventName" }
     end
@@ -301,8 +272,6 @@ function EHandlers.OnEmitOnServer(data, userID)
         return { success = false, error = errorMessage }
     end
 
-    -- Server listeners need the sender, for example to play window sounds for that user.
-    if type(eventData) == "table" then eventData.userId = userID end
     Ext.ModEvents["BG3MCM"][eventName]:Throw(eventData)
 
     return { success = true }

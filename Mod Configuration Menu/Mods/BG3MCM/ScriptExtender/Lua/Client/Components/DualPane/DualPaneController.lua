@@ -650,7 +650,7 @@ function DualPaneController:ActivateTab(modUUID, targetTab, shouldOpenWindow)
         modUUID = modUUID,
         tabName = targetTab.UserData.tabName --[[@as string|nil]],
     }, true)
-    if shouldOpenWindow ~= false then IMGUIAPI:OpenMCMWindow(true) end
+    if shouldOpenWindow ~= false then IMGUIAPI:OpenMCMWindow(false) end
 end
 
 -- Helper to handle sidebar expansion or collapse
@@ -761,7 +761,7 @@ function DualPaneController:OpenKeybindingsPage(modUUID)
     -- Resolve target mod UUID
     if not modUUID then modUUID = self.rightPane.currentMod.modUUID end
 
-    IMGUIAPI:OpenMCMWindow(true)
+    IMGUIAPI:OpenMCMWindow(false)
 
     self:OpenModPage(ClientGlobals.MCM_HOTKEYS, nil, false, nil, true)
     KeybindingsUI.EnsurePopulated()
