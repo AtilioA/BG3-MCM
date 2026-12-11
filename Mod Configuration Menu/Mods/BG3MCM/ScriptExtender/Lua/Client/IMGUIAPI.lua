@@ -203,8 +203,8 @@ function IMGUIAPI:OpenMCMWindow(playSound)
 end
 
 --- Closes the MCM window.
---- @param _playSound boolean Whether to play a sound effect when closing the window.
-function IMGUIAPI:CloseMCMWindow(_playSound)
+--- @param playSound boolean Whether to play a sound effect when closing the window.
+function IMGUIAPI:CloseMCMWindow(playSound)
     if not MCM_WINDOW then
         MCMWarn(0, "Tried to close MCM window, but it doesn't exist")
         return
@@ -212,7 +212,7 @@ function IMGUIAPI:CloseMCMWindow(_playSound)
 
     MCM_WINDOW.Visible = false
     MCM_WINDOW.Open = false
-    ModEventManager:Emit(EventChannels.MCM_WINDOW_CLOSED, {}, true)
+    ModEventManager:Emit(EventChannels.MCM_WINDOW_CLOSED, { playSound = playSound }, true)
 end
 
 --- Toggles the visibility of the MCM window.

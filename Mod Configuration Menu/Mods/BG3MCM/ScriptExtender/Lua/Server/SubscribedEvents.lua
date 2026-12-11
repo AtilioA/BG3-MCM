@@ -136,7 +136,8 @@ end
 
 ---@param registry CommandRegistry Handlers keyed by mod event name
 local function registerModEventListeners(registry)
-    for eventName, handler in pairs(registry) do
+    for eventName, handler in pairs(registry.commands) do
+        ---@cast handler function
         ModEventManager:Subscribe(eventName, handler)
     end
 end

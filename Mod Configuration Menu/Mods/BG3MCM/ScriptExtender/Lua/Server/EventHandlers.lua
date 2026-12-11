@@ -282,9 +282,9 @@ end
 
 --- Handle emit on server (cross-context event emission)
 ---@param data EmitOnServerRequest Request data with eventName and eventData
----@param _userID integer The user ID of the requesting client
+---@param userID integer The user ID of the requesting client
 ---@return table Response with success status
-function EHandlers.OnEmitOnServer(data, _userID)
+function EHandlers.OnEmitOnServer(data, userID)
     if not data or not data.eventName then
         return { success = false, error = "Invalid emit data: missing eventName" }
     end
@@ -301,6 +301,8 @@ function EHandlers.OnEmitOnServer(data, _userID)
         return { success = false, error = errorMessage }
     end
 
+    -- Server listeners need the sender, for example to play window sounds for that user.
+    if type(eventData) == "table" then eventData.userId = userID end
     Ext.ModEvents["BG3MCM"][eventName]:Throw(eventData)
 
     return { success = true }
