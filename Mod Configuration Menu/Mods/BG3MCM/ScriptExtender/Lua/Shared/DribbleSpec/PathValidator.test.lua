@@ -12,7 +12,7 @@ D.describe("PathValidator", { tags = { "validators", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     --- Both return values of IsValidPathComponent, so tests assert the message the user sees.

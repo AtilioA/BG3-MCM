@@ -11,7 +11,7 @@
 ---@field reattachBtn ExtuiButton|ExtuiImageButton
 ---@field keybindingsIndicator ExtuiButton|ExtuiImageButton
 ---@field _kbSubscription any
----@field New fun(self: HeaderActions, parent: unknown)
+---@field New fun(parent: unknown): HeaderActions
 ---@field CreateActionButton fun(self: HeaderActions, text: string, icon: string|nil, tooltip: string|nil, multiplier: number): ExtuiButton|ExtuiImageButton
 ---@field UpdateToggleButtons fun(self: HeaderActions, isCollapsed: unknown)
 ---@field UpdateDetachButtons fun(self: HeaderActions, modUUID: unknown)
@@ -27,7 +27,10 @@ local HEADER_ACTIONS_LEADING_SPACE = 15
 
 -- REFACTOR: replace DualPane.rightPane calls with encapsulation
 
-function HeaderActions:New(parent)
+--- Create the header action buttons in the parent content window.
+---@param parent unknown
+---@return HeaderActions
+function HeaderActions.New(parent)
     local self = setmetatable({}, HeaderActions)
     self.group = parent:AddGroup("HeaderActions")
 
@@ -139,7 +142,7 @@ end
 function HeaderActions:CreateActionButton(text, icon, tooltip, multiplier)
     ---@type ExtuiButton|ExtuiImageButton|nil
     local button
-    if icon and icon ~= "" then button = self.group:AddImageButton(text, icon, IMGUIWidget:GetIconSizes(multiplier)) end
+    if icon and icon ~= "" then button = self.group:AddImageButton(text, icon, IMGUIWidget.GetIconSizes(multiplier)) end
 
     -- Fall back to a text button if no icon was given or the icon failed to load
     if not button or not button.Image or button.Image.Icon == "" then
@@ -204,7 +207,7 @@ function HeaderActions:UpdateKeybindingIndicator(modUUID)
     end
 
     -- Generate acronym from mod name and set button label
-    local modName = MCMClientState:GetModName(modUUID) or modUUID
+    local modName = assert(MCMClientState:GetModName(modUUID) or modUUID)
     if modName ~= "" then
         local acronym = VCString:GenerateAcronym(modName)
         local label = VCString:InterpolateLocalizedMessage("h1574a7787caa4e5f933e2f03125a539c1139", acronym)

@@ -60,15 +60,17 @@ KeybindingCaptureSession.Reason = {
 }
 local Reason = KeybindingCaptureSession.Reason
 
+---@type KeybindingCaptureSession|nil
 local activeSession = nil
+---@type table<KeybindingCaptureDevice, { Input: string|integer, Expires: number }|nil>
 local releaseClaims = { Keyboard = nil, Mouse = nil }
 local CAPTURE_TIMEOUT_MS = 10000
 local RELEASE_CLAIM_TIMEOUT_MS = 30000
 
 ---@param e EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams
 local function claimEvent(e)
-    if e.PreventAction then e:PreventAction() end
-    if e.StopPropagation then e:StopPropagation() end
+    e:PreventAction()
+    e:StopPropagation()
 end
 
 ---@param device KeybindingCaptureDevice
@@ -116,6 +118,7 @@ end
 ---@param isRelease boolean
 ---@return boolean claimed
 function KeybindingCaptureSession.ConsumeClaimedRelease(device, input, isRelease)
+    ---@type { Input: string|integer, Expires: number }|nil
     local claim = releaseClaims[device]
     if claim and Ext.Timer.MonotonicTime() > claim.Expires then
         releaseClaims[device] = nil
@@ -164,24 +167,34 @@ end
 function KeybindingCaptureSession:UnregisterSubscriptions()
     ---@type table<string, integer|nil>
     local subscriptions = self.Subscriptions
-    if subscriptions.KeyInput then
-        Ext.Events.KeyInput:Unsubscribe(subscriptions.KeyInput)
+    ---@type integer|nil
+    local keyInputSubscription = subscriptions.KeyInput
+    if keyInputSubscription then
+        Ext.Events.KeyInput:Unsubscribe(keyInputSubscription)
         subscriptions.KeyInput = nil
     end
-    if subscriptions.MouseButtonInput then
-        Ext.Events.MouseButtonInput:Unsubscribe(subscriptions.MouseButtonInput)
+    ---@type integer|nil
+    local mouseButtonSubscription = subscriptions.MouseButtonInput
+    if mouseButtonSubscription then
+        Ext.Events.MouseButtonInput:Unsubscribe(mouseButtonSubscription)
         subscriptions.MouseButtonInput = nil
     end
-    if subscriptions.WindowClosed then
-        ModEventManager:Unsubscribe(EventChannels.MCM_WINDOW_CLOSED, subscriptions.WindowClosed)
+    ---@type integer|nil
+    local windowClosedSubscription = subscriptions.WindowClosed
+    if windowClosedSubscription then
+        ModEventManager:Unsubscribe(EventChannels.MCM_WINDOW_CLOSED, windowClosedSubscription)
         subscriptions.WindowClosed = nil
     end
-    if subscriptions.GameStateChanged then
-        Ext.Events.GameStateChanged:Unsubscribe(subscriptions.GameStateChanged)
+    ---@type integer|nil
+    local gameStateSubscription = subscriptions.GameStateChanged
+    if gameStateSubscription then
+        Ext.Events.GameStateChanged:Unsubscribe(gameStateSubscription)
         subscriptions.GameStateChanged = nil
     end
-    if subscriptions.Timeout then
-        Ext.Timer.Cancel(subscriptions.Timeout)
+    ---@type integer|nil
+    local timeoutSubscription = subscriptions.Timeout
+    if timeoutSubscription then
+        Ext.Timer.Cancel(timeoutSubscription)
         subscriptions.Timeout = nil
     end
 end
@@ -218,7 +231,7 @@ function KeybindingCaptureSession:HandleKeyInput(e)
         return
     end
 
-    if KeybindingManager:IsActiveModifier(key) then
+    if KeybindingManager.IsActiveModifier(key) then
         if
             (e.Event == KeybindingsRegistry.EVENT_KEY_DOWN or e.Event == KeybindingsRegistry.EVENT_KEY_UP)
             and not e.Repeat
@@ -296,6 +309,7 @@ function KeybindingCaptureSession:Close(reason)
     if activeSession == self then activeSession = nil end
 
     local outcome = self.PendingOutcome or { kind = "cancelled", reason = reason }
+    ---@cast outcome KeybindingCaptureOutcome
     if outcome.reason == Reason.Selected then outcome.reason = reason end
     self.ClaimedInput = nil
     self.PendingOutcome = nil

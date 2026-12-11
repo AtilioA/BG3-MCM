@@ -49,7 +49,7 @@ KeybindingsRegistry.EVENT_KEY_DOWN = "KeyDown"
 KeybindingsRegistry.EVENT_KEY_UP = "KeyUp"
 
 -- Internal registry: a table mapping mod UUID to its actions.
----@type table<string, KeybindingModActions>
+---@type table<string, KeybindingModActions?>
 local registry = {}
 
 -- A BehaviorSubject that always holds the current registry state.
@@ -60,7 +60,7 @@ local keybindingsSubject = RX.BehaviorSubject.Create(registry)
 local activeMouseBindings = {}
 
 ---Canonicalizes a complete keybinding value to one active device or one empty keyboard binding.
----@param value KeybindingV2Value|nil
+---@param value KeybindingV2Input|KeybindingV2Value|nil
 ---@param fallbackEnabled? boolean
 ---@param fallbackAllowConflict? boolean
 ---@return KeybindingV2Value
@@ -116,7 +116,7 @@ end
 --- @param action table The action to evaluate for inclusion.
 --- @param options ActionFilterOptions|nil The options that may affect inclusion.
 --- @return boolean
-function KeybindingsRegistry:ShouldIncludeDeveloperAction(action, options)
+function KeybindingsRegistry.ShouldIncludeDeveloperAction(action, options)
     local includeDeveloper = options and options.includeDeveloper
     return not (action.IsDeveloperOnly and not includeDeveloper)
 end
@@ -126,8 +126,8 @@ end
 --- @param action table The action to evaluate for inclusion.
 --- @param options ActionFilterOptions|nil The options that may affect inclusion.
 --- @return boolean True if the action should be included (visible in the UI), false otherwise.
-function KeybindingsRegistry:ShouldIncludeAction(action, options)
-    if not self:ShouldIncludeDeveloperAction(action, options) then return false end
+function KeybindingsRegistry.ShouldIncludeAction(action, options)
+    if not KeybindingsRegistry.ShouldIncludeDeveloperAction(action, options) then return false end
     return true
 end
 
@@ -142,10 +142,14 @@ function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
     options = options or { includeDeveloper = Ext.Debug.IsDeveloperMode() }
 
     for _, mod in ipairs(modKeybindings or {}) do
-        registry[mod.ModUUID] = registry[mod.ModUUID] or {}
-        registry[mod.ModUUID]._keybindingSortMode = mod.KeybindingSortMode or KeybindingSortMode.DEFAULT
+        local modActions = registry[mod.ModUUID]
+        if not modActions then
+            modActions = {}
+            registry[mod.ModUUID] = modActions
+        end
+        modActions._keybindingSortMode = mod.KeybindingSortMode or KeybindingSortMode.DEFAULT
         for _, action in ipairs(mod.Actions or {}) do
-            local existing = registry[mod.ModUUID][action.ActionId] or {}
+            local existing = modActions[action.ActionId] or {}
             local currentValue = KeybindingsRegistry.CanonicalizeValue({
                 Keyboard = action.KeyboardMouseBinding,
                 Mouse = action.MouseBinding,
@@ -158,7 +162,7 @@ function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
                 Enabled = action.DefaultEnabled,
                 AllowConflict = action.DefaultAllowConflict,
             })
-            registry[mod.ModUUID][action.ActionId] = {
+            modActions[action.ActionId] = {
                 modUUID = mod.ModUUID,
                 actionName = action.ActionName,
                 actionId = action.ActionId,
@@ -180,7 +184,7 @@ function KeybindingsRegistry.RegisterModKeybindings(modKeybindings, options)
                 allowConflict = currentValue.AllowConflict,
                 skipCallback = Fallback.Value(action.SkipCallback, false),
                 sortOrder = action.SortOrder,
-                visible = KeybindingsRegistry:ShouldIncludeAction(action, options),
+                visible = KeybindingsRegistry.ShouldIncludeAction(action, options),
                 keyboardCallback = existing.keyboardCallback,
                 keyDownCallback = existing.keyDownCallback,
                 keyUpCallback = existing.keyUpCallback,
@@ -238,14 +242,15 @@ end
 ---@param value KeybindingV2Value|nil
 ---@return boolean
 function KeybindingsRegistry.ApplyBindingValue(modUUID, actionId, value)
-    local bindingEntry = registry[modUUID] and registry[modUUID][actionId]
+    local modActions = registry[modUUID]
+    local bindingEntry = modActions and modActions[actionId]
     if not bindingEntry or type(value) ~= "table" then return false end
 
     local canonical = KeybindingsRegistry.CanonicalizeValue(value, bindingEntry.enabled, bindingEntry.allowConflict)
     bindingEntry.keyboardBinding = canonical.Keyboard
     bindingEntry.mouseBinding = canonical.Mouse
-    bindingEntry.enabled = canonical.Enabled
-    bindingEntry.allowConflict = canonical.AllowConflict
+    bindingEntry.enabled = canonical.Enabled or false
+    bindingEntry.allowConflict = canonical.AllowConflict or false
     keybindingsSubject:OnNext(registry)
     return true
 end
@@ -270,14 +275,17 @@ function KeybindingsRegistry.RegisterCallback(modUUID, actionId, inputType, call
         return false
     end
 
+    ---@type KeybindingRegistryEntry
+    local entry = modTable[actionId]
+    -- rawset: entries are plain tables; direct assignment trips duplicate-set-field on the literal-inferred type.
     if inputType == "KeyboardMouse" then
         if eventType == KeybindingsRegistry.EVENT_KEY_DOWN then
-            modTable[actionId].keyDownCallback = callback
+            rawset(entry, "keyDownCallback", callback)
         elseif eventType == KeybindingsRegistry.EVENT_KEY_UP then
-            modTable[actionId].keyUpCallback = callback
+            rawset(entry, "keyUpCallback", callback)
         else
             -- Backward compatible: set both to the same callback
-            modTable[actionId].keyboardCallback = callback
+            rawset(entry, "keyboardCallback", callback)
         end
     end
 
@@ -294,7 +302,8 @@ local function canTriggerBinding(binding)
     if binding.enabled == false then return false end
 
     -- Check if we should block the keybinding when level is not started
-    if binding.blockIfLevelNotStarted and MCMProxy.IsMainMenu() then
+    local blockIfLevelNotStarted = binding.blockIfLevelNotStarted == true
+    if blockIfLevelNotStarted and MCMProxy.IsMainMenu() then
         MCMPrint(2, "Keybinding blocked because level not started: %s", binding.actionName)
         return false
     end
@@ -343,8 +352,7 @@ local function invokeCallback(binding, e, eventType)
         local traceback = debug.traceback("", 2)
         local mod = Ext.Mod.GetMod(binding.modUUID)
         local modName = (mod and mod.Info and mod.Info.Name) or tostring(binding.modUUID)
-        local author = modName
-        if mod and mod.Info and mod.Info.Author then author = mod.Info.Author end
+        local author = (mod and mod.Info and mod.Info.Author) or modName
         MCMError(
             0,
             "Keybinding callback failed for mod '%s', action '%s': %s%s\nPlease contact %s about this issue.",
@@ -399,6 +407,9 @@ local function dispatchCallbacks(e, triggered, eventType)
     end
 end
 
+--- Shows a notification for a keybinding conflict.
+---@param conflictTitle string
+---@param conflictStr string
 function KeybindingsRegistry.NotifyConflict(conflictTitle, conflictStr)
     if not conflictTitle or conflictTitle == "" or not conflictStr or conflictStr == "" then return end
 
@@ -457,7 +468,7 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
             if type(binding) == "table" then
                 ---@cast binding KeybindingRegistryEntry
                 if
-                    KeybindingManager:IsKeyboardBindingAssigned(binding.keyboardBinding)
+                    KeybindingManager.IsKeyboardBindingAssigned(binding.keyboardBinding)
                     and canTriggerBinding(binding)
                     and shouldTriggerEvent(binding, e.Event, e.Repeat)
                     and KeybindingManager:AreBindingsEqual(inputBinding, binding.keyboardBinding)
@@ -544,6 +555,7 @@ function KeybindingsRegistry.HasKeybindings(modUUID)
 end
 
 --- Returns the full registry table.
+---@return table<string, KeybindingModActions?>
 function KeybindingsRegistry.GetRegistry()
     return registry
 end
@@ -552,6 +564,8 @@ end
 ---@param modUUID string The UUID of the mod
 ---@return string The sort mode ("alphabetical" or "blueprint")
 function KeybindingsRegistry.GetKeybindingSortMode(modUUID)
-    if not modUUID or not registry[modUUID] then return KeybindingSortMode.DEFAULT end
-    return registry[modUUID]._keybindingSortMode or KeybindingSortMode.DEFAULT or "alphabetical"
+    if not modUUID then return KeybindingSortMode.DEFAULT or "alphabetical" end
+    local modActions = registry[modUUID]
+    if not modActions then return KeybindingSortMode.DEFAULT or "alphabetical" end
+    return modActions._keybindingSortMode or KeybindingSortMode.DEFAULT or "alphabetical"
 end

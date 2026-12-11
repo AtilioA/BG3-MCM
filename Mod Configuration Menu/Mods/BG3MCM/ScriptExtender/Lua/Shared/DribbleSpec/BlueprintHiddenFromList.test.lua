@@ -16,7 +16,7 @@ D.describe(
         end)
 
         D.afterEach(function()
-            sandbox:Restore()
+            sandbox.Restore()
         end)
 
         --- Run a mock blueprint through the real preprocessing, construction, and sanitizing pipeline
@@ -36,15 +36,21 @@ D.describe(
         end
 
         D.test("defaults to false when the blueprint omits it", function()
-            D.expect(sanitizeMockBlueprint(nil):GetHiddenFromList()).toBe(false)
+            local sanitized = sanitizeMockBlueprint(nil)
+            assert(sanitized)
+            D.expect(sanitized:GetHiddenFromList()).toBe(false)
         end)
 
         D.test("exposes true from the blueprint", function()
-            D.expect(sanitizeMockBlueprint(true):GetHiddenFromList()).toBe(true)
+            local sanitized = sanitizeMockBlueprint(true)
+            assert(sanitized)
+            D.expect(sanitized:GetHiddenFromList()).toBe(true)
         end)
 
         D.test("exposes explicit false from the blueprint", function()
-            D.expect(sanitizeMockBlueprint(false):GetHiddenFromList()).toBe(false)
+            local sanitized = sanitizeMockBlueprint(false)
+            assert(sanitized)
+            D.expect(sanitized:GetHiddenFromList()).toBe(false)
         end)
         D.test("exposes the suggested list folder", function()
             local data = DataPreprocessing:PreprocessData({ ListFolder = "Utilities" }, TestConstants.ModuleUUIDs[1])

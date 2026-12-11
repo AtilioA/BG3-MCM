@@ -22,17 +22,19 @@ function DialogService:Confirm(options)
     local id = options.modUUID .. "_" .. options.key
     ---@type MessageBox|nil
     local box = self.cache[id]
-    if not box then
-        box = MessageBox:Create(
-            options.title or Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717") or "Confirm",
-            options.message or "",
-            MessageBoxMode.OkCancel,
-            options.modUUID,
-            options.key
-        )
-        box:SetOkCallback(options.onOk):SetCancelCallback(options.onCancel)
-        self.cache[id] = box
+    if box then
+        box:Show(options.parentGroup)
+        return box
     end
+    box = MessageBox:Create(
+        options.title or Ext.Loca.GetTranslatedString("h652b98e111884533a0ec00fd94ecc386f717") or "Confirm",
+        options.message or "",
+        MessageBoxMode.OkCancel,
+        options.modUUID,
+        options.key
+    )
+    box:SetOkCallback(options.onOk):SetCancelCallback(options.onCancel)
+    self.cache[id] = box
     box:Show(options.parentGroup)
     return box
 end

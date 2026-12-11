@@ -58,16 +58,18 @@ end
 --- Warns about load order conflicts.
 --- This method iterates over all available mods, checks for conflicts, and logs warnings.
 ---@return ConflictCheckResult[] issues A list of issues with mod conflicts.
-function ConflictCheck:EvaluateLoadOrderConflicts()
+function ConflictCheck.EvaluateLoadOrderConflicts()
     local issues = {}
 
+    ---@type ModManager|nil
     local modManager = Ext.Mod.GetModManager()
+    ---@type Module[]
     local availableMods = {}
-    if modManager and modManager.AvailableMods then availableMods = modManager.AvailableMods end
+    if modManager then availableMods = modManager.AvailableMods or {} end
 
     MCMDebug(1, "Evaluating load order conflicts for available mods.")
     for _, mod in ipairs(availableMods) do
-        if ModValidation:IsModRelevant(mod) and mod.ModConflicts then
+        if ModValidation.IsModRelevant(mod) and mod.ModConflicts then
             checkModConflicts(mod, mod.ModConflicts, issues)
         end
     end

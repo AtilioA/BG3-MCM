@@ -6,7 +6,7 @@ NotificationPreferences = _Class:Create("NotificationPreferences", nil, {
 
 ---@return table<string, table<string, table<string, any>>>
 function NotificationPreferences:LoadUserPreferences()
-    local data = JsonLayer:LoadJSONFile(self.NotificationPreferencesFilePath)
+    local data = JsonLayer.LoadJSONFile(self.NotificationPreferencesFilePath)
     return data or {}
 end
 
@@ -35,13 +35,18 @@ local function storeUserPreference(notificationKey, modKey, preferenceValue)
         end
     end
 
-    JsonLayer:SaveJSONFile(NotificationPreferences.NotificationPreferencesFilePath, preferences)
+    JsonLayer.SaveJSONFile(NotificationPreferences.NotificationPreferencesFilePath, preferences)
 end
 
+---@param modUUID string|nil
+---@return string
 local function getModName(modUUID)
     if modUUID then
         local mod = Ext.Mod.GetMod(modUUID)
-        if mod and mod.Info then return mod.Info.Directory end
+        ---@type string|nil
+        local directory
+        if mod and mod.Info then directory = mod.Info.Directory end
+        if directory then return directory end
     end
     return "Global"
 end
@@ -50,7 +55,7 @@ end
 --- @param modUUID string The UUID of the mod that owns the notification
 --- @param key string The key of the notification
 --- @return nil
-function NotificationPreferences:StoreUserDontShowPreference(modUUID, key)
+function NotificationPreferences.StoreUserDontShowPreference(modUUID, key)
     if not key then
         MCMWarn(0, "No key provided to store user preference.")
         return
@@ -80,7 +85,7 @@ function NotificationPreferences:ShouldShowNotification(key, modUUID)
         or preferences[modName][key]["show"] == nil
     then
         preferences[modName][key] = { show = true }
-        JsonLayer:SaveJSONFile(self.NotificationPreferencesFilePath, preferences)
+        JsonLayer.SaveJSONFile(self.NotificationPreferencesFilePath, preferences)
         return true
     end
 

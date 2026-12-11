@@ -95,7 +95,7 @@ end
 ---Clears held, captured, and matched input state across game/session transitions.
 function InputCallbackManager.ResetInputState()
     InputCallbackManager._HeldModifiers = {}
-    if KeybindingCaptureSession then KeybindingCaptureSession.Reset("input-reset") end
+    KeybindingCaptureSession.Reset("input-reset")
     KeybindingsRegistry.ResetInputState()
 end
 
@@ -123,7 +123,7 @@ function InputCallbackManager.Initialize()
     -- Subscribe to Ext.Events and push events into local subjects.
     Ext.Events.KeyInput:Subscribe(function(e)
         local key = tostring(e.Key):upper()
-        if KeybindingManager:IsActiveModifier(key) then
+        if KeybindingManager.IsActiveModifier(key) then
             if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN then
                 InputCallbackManager._HeldModifiers[key] = true
             elseif e.Event == KeybindingsRegistry.EVENT_KEY_UP then
@@ -182,12 +182,15 @@ end
 
 --- Unregisters the keyboard callback.
 function InputCallbackManager.UnregisterKeybinding(modUUID, actionId)
-    ---@type table<string, table<string, KeybindingRegistryEntry|string>>
     local reg = KeybindingsRegistry.GetRegistry()
-    if reg[modUUID] and reg[modUUID][actionId] then
-        reg[modUUID][actionId].keyboardCallback = nil
-        reg[modUUID][actionId].keyDownCallback = nil
-        reg[modUUID][actionId].keyUpCallback = nil
+    ---@type KeybindingModActions|nil
+    local modActions = reg[modUUID]
+    ---@type KeybindingRegistryEntry|nil
+    local entry = modActions and modActions[actionId]
+    if entry then
+        entry.keyboardCallback = nil
+        entry.keyDownCallback = nil
+        entry.keyUpCallback = nil
         return true
     end
     return false

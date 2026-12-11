@@ -37,8 +37,13 @@ SettingsService = {
 ---@param moduleUUID string
 ---@return ModuleSchema
 local function getModSchema(moduleUUID)
-    if not SettingsService.schema[moduleUUID] then SettingsService.schema[moduleUUID] = {} end
-    return SettingsService.schema[moduleUUID]
+    ---@type ModuleSchema|nil
+    local modSchema = SettingsService.schema[moduleUUID]
+    if not modSchema then
+        modSchema = {}
+        SettingsService.schema[moduleUUID] = modSchema
+    end
+    return modSchema
 end
 
 --- Get or create a storage bucket for a module
@@ -98,8 +103,13 @@ function SettingsService.Register(moduleUUID, varName, storageType, definition)
     }
 
     -- Track storage type for quick lookup
-    SettingsService.varToStorageType[moduleUUID] = SettingsService.varToStorageType[moduleUUID] or {}
-    SettingsService.varToStorageType[moduleUUID][varName] = storageType
+    ---@type table<string, string>|nil
+    local modStorageTypes = SettingsService.varToStorageType[moduleUUID]
+    if not modStorageTypes then
+        modStorageTypes = {}
+        SettingsService.varToStorageType[moduleUUID] = modStorageTypes
+    end
+    modStorageTypes[varName] = storageType
 
     -- Seed the default only if no value exists. RunWhenReady lets backends (e.g. ModVar) evaluate AFTER the savegame value is restored, never clobbering it; backends such as JSON run immediately.
     if definition.default ~= nil and adapter:OwnsDefaults(definition.storageConfig) then
@@ -153,7 +163,9 @@ end
 ---@param storageType string The type of storage ("ModVar", "ModConfig", etc.)
 function SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, storageType)
     local bucket = getStorageBucket(moduleUUID, storageType)
-    if bucket[varName] then
+    ---@type VariableEntry|nil
+    local existingEntry = bucket[varName]
+    if existingEntry then
         return -- already registered
     end
 
@@ -166,8 +178,13 @@ function SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, storage
     }
 
     -- Track storage type for quick lookup
-    SettingsService.varToStorageType[moduleUUID] = SettingsService.varToStorageType[moduleUUID] or {}
-    SettingsService.varToStorageType[moduleUUID][varName] = storageType
+    ---@type table<string, string>|nil
+    local modStorageTypes = SettingsService.varToStorageType[moduleUUID]
+    if not modStorageTypes then
+        modStorageTypes = {}
+        SettingsService.varToStorageType[moduleUUID] = modStorageTypes
+    end
+    modStorageTypes[varName] = storageType
 end
 
 --- GET: Retrieve the current Lua value for (moduleUUID, varName).

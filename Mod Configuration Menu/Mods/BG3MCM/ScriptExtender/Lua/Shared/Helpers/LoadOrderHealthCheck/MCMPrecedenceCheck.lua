@@ -16,7 +16,7 @@ function MCMPrecedenceCheck.GetPrecedenceViolations()
     -- Get all loaded mods with an MCM blueprint
     local modsWithBlueprint = {}
     for modUUID, modData in pairs(ModConfig.mods) do
-        if modData.blueprint and ModValidation:IsModRelevant(Ext.Mod.GetMod(modUUID)) then
+        if modData.blueprint and ModValidation.IsModRelevant(Ext.Mod.GetMod(modUUID)) then
             table.insert(modsWithBlueprint, modUUID)
         end
     end

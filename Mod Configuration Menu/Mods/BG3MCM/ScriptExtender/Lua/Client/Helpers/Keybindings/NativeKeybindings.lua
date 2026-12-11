@@ -34,6 +34,7 @@ local NativeKeybindings = {}
 local VERIFIED_MOUSE_INPUTS = {
     middle = 2,
 }
+---@type boolean
 local _initialized = false
 ---@type InputInputManager|nil
 local _inputManager = nil
@@ -134,8 +135,10 @@ function NativeKeybindings.GetAll()
     ---@return NativeKeybindingBinding[]
     local function extractBindings(def)
         local eventId = tostring(def.EventID)
+        ---@type table<string, NativeKeybindingBinding[]>
+        local bindingsByEventId = inputBindings --[[@as table<string, NativeKeybindingBinding[]>]]
         ---@type NativeKeybindingBinding[]
-        local eventBindings = inputBindings[eventId] or {}
+        local eventBindings = bindingsByEventId[eventId] or {}
         local bindings = {}
         for _, binding in ipairs(eventBindings) do
             local processed = processBinding(binding)
@@ -185,20 +188,26 @@ function NativeKeybindings.GetAll()
     return result
 end
 
+--- Compares two keybindings by category, then event name.
+---@param a NativeKeybinding
+---@param b NativeKeybinding
+---@return boolean
+local function compareKeybindings(a, b)
+    local catA = a.CategoryName or ""
+    local catB = b.CategoryName or ""
+    if catA == catB then
+        local eventA = a.EventName or ""
+        local eventB = b.EventName or ""
+        return VCString.NaturalOrderCompare(eventA, eventB)
+    else
+        return VCString.NaturalOrderCompare(catA, catB)
+    end
+end
+
 --- Sort helper
 ---@param list NativeKeybinding[]
 function NativeKeybindings.SortKeybindings(list)
-    table.sort(list, function(a, b)
-        local catA = a.CategoryName or ""
-        local catB = b.CategoryName or ""
-        if catA == catB then
-            local eventA = a.EventName or ""
-            local eventB = b.EventName or ""
-            return VCString.NaturalOrderCompare(eventA, eventB)
-        else
-            return VCString.NaturalOrderCompare(catA, catB)
-        end
-    end)
+    table.sort(list, compareKeybindings)
 end
 
 --- Gets the input type string for a given device ID
@@ -229,8 +238,11 @@ function NativeKeybindings.GetBoundKeybindings(keybindings)
         Internal = {},
     }
 
+    ---@param kb NativeKeybinding|nil
+    ---@return boolean
     local function hasBindings(kb)
-        return kb and kb.Bindings and #kb.Bindings > 0
+        if not kb or not kb.Bindings then return false end
+        return #kb.Bindings > 0
     end
 
     -- Filter public keybindings
@@ -251,6 +263,8 @@ end
 function NativeKeybindings.GetByCategory()
     local keybindings = NativeKeybindings.GetAll()
 
+    ---@param kbList NativeKeybinding[]
+    ---@return table<string, NativeKeybinding[]>
     local function groupByCategory(kbList)
         ---@type table<string, NativeKeybinding[]>
         local byCategory = {}
@@ -297,6 +311,9 @@ function NativeKeybindings.GetByDeviceType(deviceType)
         Internal = {},
     }
 
+    ---@param binding NativeKeybindingBinding
+    ---@param targetType string
+    ---@return boolean
     local function matchesDeviceType(binding, targetType)
         local bindingType = binding.InputType
         return bindingType == targetType or (targetType == "Unassigned" and bindingType == "Unknown")

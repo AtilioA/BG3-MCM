@@ -47,12 +47,12 @@ ModListSettings = _Class:Create("ModListSettings", nil, {
 })
 
 --- Render the section and let the left pane keep its controls in sync.
+---@param _self ModListSettings
 ---@param parent ExtuiTreeParent
 ---@param leftPane LeftPane
 ---@return ModListSettings
-function ModListSettings:New(parent, leftPane)
-    local obj = setmetatable({}, ModListSettings)
-    ---@cast obj ModListSettings
+function ModListSettings.New(_self, parent, leftPane)
+    local obj = _MetaClass.New(ModListSettings, {})
     obj.leftPane = leftPane
     obj.preferences = leftPane.visibility.preferences
     obj.group = parent:AddGroup("MCM_ModListSettings")
@@ -83,7 +83,9 @@ function ModListSettings:renderOrderChoices()
         local radio = self.group:AddRadioButton(Ext.Loca.GetTranslatedString(choice.handle), choice.mode == mode)
         radio.IDContext = "MCM_ModListSort_" .. choice.mode
         radio.UserData = { mode = choice.mode }
-        radio.OnChange = function()
+        ---@type ExtuiStyledRenderable
+        local styledRadio = radio
+        styledRadio.OnChange = function()
             self:SelectMode(choice.mode)
         end
         table.insert(self.radios, radio)
@@ -96,7 +98,9 @@ function ModListSettings:renderActions()
         Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a06b2c3"),
         self.preferences:GetFoldersFirst()
     )
-    self.foldersFirst.OnChange = function(checkbox)
+    ---@type ExtuiStyledRenderable
+    local styledFoldersFirst = self.foldersFirst
+    styledFoldersFirst.OnChange = function(checkbox)
         self:SelectFoldersFirst(checkbox.Checked)
     end
     self.group:AddDummy(0, SECTION_SPACING)
@@ -140,7 +144,7 @@ function ModListSettings:finishChange(saved, successMessage)
     self:Sync()
     if saved then
         self:showFeedback(successMessage, FEEDBACK_SUCCESS)
-        self.leftPane:RebuildModEntries(self.leftPane.mods)
+        self.leftPane:RebuildModEntries(assert(self.leftPane.mods))
     else
         self:showFeedback(
             Ext.Loca.GetTranslatedString("h07852b32f9c54a09a559289344164f8ag005"),

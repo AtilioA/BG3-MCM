@@ -29,8 +29,8 @@
 ]]
 
 ---@class HelperConfig: MetaClass
---- @field folderName string|nil The folder where the configuration files are located.
---- @field configFilePath string|nil The path to the configuration JSON file.
+--- @field folderName string The folder where the configuration files are located.
+--- @field configFilePath string The path to the configuration JSON file.
 --- @field defaultConfig table The default configuration values for the mod, utilized when the configuration file is not found or when missing keys are detected.
 --- @field currentConfig table The current configuration values after loading and potentially updating from a file.
 --- @field onConfigReloaded table A list of callbacks to be executed when the configuration is reloaded.
@@ -104,6 +104,10 @@ function VCConfig:UpdateConfig(existingConfig, defaultConfig)
     return updated
 end
 
+--- Recursively update nested tables in an existing configuration.
+---@param existingConfig table The existing configuration to update
+---@param defaultConfig table The default configuration to update from
+---@return boolean updated True if any nested table was updated
 function VCConfig:RecursiveUpdateForNestedTables(existingConfig, defaultConfig)
     local updated = false
     for key, newValue in pairs(defaultConfig) do
@@ -120,6 +124,10 @@ function VCConfig:RecursiveUpdateForNestedTables(existingConfig, defaultConfig)
     return updated
 end
 
+--- Add keys from the default configuration that are missing in the existing configuration.
+---@param existingConfig table The existing configuration to update
+---@param defaultConfig table The default configuration to add keys from
+---@return boolean updated True if a key was added
 function VCConfig:AddMissingKeys(existingConfig, defaultConfig)
     for key, newValue in pairs(defaultConfig) do
         if existingConfig[key] == nil then
@@ -131,6 +139,10 @@ function VCConfig:AddMissingKeys(existingConfig, defaultConfig)
     return false -- No update was made
 end
 
+--- Update values in the existing configuration whose type differs from the default.
+---@param existingConfig table The existing configuration to update
+---@param defaultConfig table The default configuration to update from
+---@return boolean updated True if any value was updated
 function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
     local updated = false
     for key, newValue in pairs(defaultConfig) do
@@ -152,6 +164,10 @@ function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
     return updated
 end
 
+--- Remove keys from the existing configuration that are not in the default configuration.
+---@param existingConfig table The existing configuration to update
+---@param defaultConfig table The default configuration to check against
+---@return boolean updated True if any key was removed
 function VCConfig:RemoveDeprecatedKeys(existingConfig, defaultConfig)
     local updated = false
     for key, _ in pairs(existingConfig) do
@@ -205,6 +221,8 @@ function VCConfig:GetCurrentDebugLevel()
     return tonumber(self.currentConfig.DEBUG.level) or 0
 end
 
+--- Register a callback to run when the configuration is reloaded.
+---@param callback function The callback to register
 function VCConfig:AddConfigReloadedCallback(callback)
     if self.onConfigReloaded == nil then self.onConfigReloaded = {} end
 
@@ -219,6 +237,8 @@ function VCConfig:NotifyConfigReloaded()
     end
 end
 
+--- Register a console command to reload the configuration.
+---@param prefix string The command name prefix
 function VCConfig:RegisterReloadConfigCommand(prefix)
     local commandName = prefix:lower() .. "_reload"
     Ext.RegisterConsoleCommand(commandName, function()

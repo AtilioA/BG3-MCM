@@ -46,6 +46,8 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
         ---@param button FakeEventButton
         ---@return FakeEventButton
         local function track(button)
+            --- Counts the destroy and removes the button from the live list
+            ---@param self FakeEventButton
             function button.Destroy(self)
                 container.destroyCalls = container.destroyCalls + 1
                 if behavior.destroyThrows then error("destroy failed") end
@@ -59,10 +61,18 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
             return button
         end
 
+        --- Adds a text button and tracks it live
+        ---@param label string
+        ---@return FakeEventButton button
         function container:AddButton(label)
             return track({ Kind = "text", Label = label })
         end
 
+        --- Adds an image button and records the call
+        ---@param label string
+        ---@param icon string
+        ---@param size vec2
+        ---@return FakeEventButton button
         function container:AddImageButton(label, icon, size)
             table.insert(self.imageCalls, { label = label, icon = icon, size = size })
             if behavior.addImageThrows then error("Param 4: expected 2-element array") end
@@ -82,6 +92,9 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
             return button
         end
 
+        --- Adds a cooldown group and records it
+        ---@param name string
+        ---@return FakeCooldownGroup group
         function container:AddGroup(name)
             local group = { Name = name }
             table.insert(self.groups, group)
@@ -101,18 +114,18 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
             Type = "event_button",
             Options = options,
         })
-        setting.GetOptions = function()
+        rawset(setting, "GetOptions", function()
             return options
-        end
-        setting.GetHandles = function()
+        end)
+        rawset(setting, "GetHandles", function()
             return {}
-        end
-        setting.GetLocaName = function()
+        end)
+        rawset(setting, "GetLocaName", function()
             return "Setting name"
-        end
-        setting.GetId = function()
+        end)
+        rawset(setting, "GetId", function()
             return "event-button-fixture"
-        end
+        end)
         return setting
     end
 
@@ -145,12 +158,15 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
         return warnings
     end
 
+    --- Builds icon options for the fixture button
+    ---@param size? table
+    ---@return table options
     local function IconOptions(size)
         return { Label = LABEL, Icon = { Name = "fixture_icon", Size = size } }
     end
 
     D.beforeEach(function(ctx)
-        ctx.stub(IMGUIWidget, "GetIconSizes", function(_, multiplier)
+        ctx.stub(IMGUIWidget, "GetIconSizes", function(multiplier)
             return { 16 * multiplier, 16 * multiplier }
         end)
     end)
@@ -162,8 +178,8 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
 
         D.expect(#container.imageCalls).toBe(0)
         D.expect(#container.buttons).toBe(1)
-        D.expect(container.buttons[1].Kind).toBe("text")
-        D.expect(container.buttons[1].Label).toBe(LABEL)
+        D.expect(assert(container.buttons[1]).Kind).toBe("text")
+        D.expect(assert(container.buttons[1]).Label).toBe(LABEL)
     end)
 
     D.test("keeps the image button of a bound icon at the default size", function()
@@ -184,7 +200,7 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
 
         FakeWidget(container, IconOptions({ Width = 20, Height = 24 })):CreateButton()
 
-        D.expect(container.imageCalls[1].size).toEqual({ 20, 24 })
+        D.expect(assert(container.imageCalls[1]).size).toEqual({ 20, 24 })
     end)
 
     D.test("replaces an image button whose icon did not bind", function(ctx)
@@ -274,8 +290,8 @@ D.describe("Event button construction", { tags = { "event_button_construction", 
         end
 
         widget:CreateWidgetElements()
-        widget._actionSubscription:Unsubscribe()
-        widget.Widget.Button.OnClick()
+        assert(widget._actionSubscription):Unsubscribe()
+        assert(widget.Widget.Button.OnClick)()
 
         D.expect(#container.buttons).toBe(1)
         D.expect(widget.Widget.Button.IDContext).toBe(MOD_UUID .. "_event-button-fixture_EventButton")

@@ -3,7 +3,7 @@ LoadOrderHealthCheckToggles = _Class:Create("LoadOrderHealthCheckToggles", nil, 
 
 --- Run enabled checks independently so one failed diagnostic does not skip the others.
 ---@return nil
-function LoadOrderHealthCheckToggles:RunAllChecks()
+function LoadOrderHealthCheckToggles.RunAllChecks()
     if not MCMUtils.IsClientMainMenu() then return end
 
     local checks = {
@@ -17,7 +17,8 @@ function LoadOrderHealthCheckToggles:RunAllChecks()
         { settingId = "enable_mcmprecedence_check", run = LoadOrderHealthCheck.WarnAboutMCMPrecedence },
     }
     for _, check in ipairs(checks) do
-        if MCMAPI:GetSettingValue(check.settingId, ModuleUUID) then
+        local enabled = MCMAPI:GetSettingValue(check.settingId, ModuleUUID)
+        if enabled == true then
             -- Expects a health check to throw; the traceback is logged and the other checks still run.
             local success, err = xpcall(function()
                 check.run(LoadOrderHealthCheck)

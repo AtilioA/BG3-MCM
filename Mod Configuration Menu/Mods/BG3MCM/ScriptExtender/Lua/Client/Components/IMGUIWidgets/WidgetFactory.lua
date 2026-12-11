@@ -1,6 +1,10 @@
 ---@type table<string, boolean>
 local warnedDeprecation = {}
 
+--- Warns once per mod about a deprecated setting type.
+---@param deprecatedSettingType string
+---@param modUUID string|nil
+---@param newType string
 local function warnDeprecation(deprecatedSettingType, modUUID, newType)
     local key = deprecatedSettingType
     if modUUID then key = modUUID .. deprecatedSettingType end
@@ -8,9 +12,15 @@ local function warnDeprecation(deprecatedSettingType, modUUID, newType)
 
     if modUUID then
         local mod = Ext.Mod.GetMod(modUUID)
-        if not mod then return MCMWarn(0, "Mod UUID '%s' not found", modUUID) end
+        if not mod then
+            MCMWarn(0, "Mod UUID '%s' not found", modUUID)
+            return
+        end
         local modInfo = mod.Info
-        if not modInfo then return MCMWarn(0, "Mod Info not found for mod UUID '%s'", modUUID) end
+        if not modInfo then
+            MCMWarn(0, "Mod Info not found for mod UUID '%s'", modUUID)
+            return
+        end
         MCMDeprecation(
             0,
             "Mod '%s' is using deprecated '%s' setting type. Please contact %s to upgrade it to '%s'.",

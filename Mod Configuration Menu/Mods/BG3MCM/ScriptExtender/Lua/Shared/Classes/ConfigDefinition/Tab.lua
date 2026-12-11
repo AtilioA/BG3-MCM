@@ -3,9 +3,9 @@
 ---@field private TabName string
 ---@field private TabDescription string
 ---@field private VisibleIf VisibleIfDefinition|string
----@field private Tabs? BlueprintTab[]
----@field private Sections? BlueprintSection[]
----@field Settings? BlueprintSetting[]
+---@field private Tabs BlueprintTab[]
+---@field private Sections BlueprintSection[]
+---@field Settings BlueprintSetting[]
 ---@field private Handles? table
 ---@field New fun(self: BlueprintTab, options: table): BlueprintTab
 ---@field GetId fun(self: BlueprintTab): string
@@ -18,7 +18,7 @@
 ---@field GetSettings fun(self: BlueprintTab): BlueprintSetting[]
 ---@field AddSection fun(self: BlueprintTab, sectionOptions: table): BlueprintTab
 ---@field AddSetting fun(self: BlueprintTab, settingOptions: table): BlueprintTab
----@field GetHandles fun(self: BlueprintTab): table
+---@field GetHandles fun(self: BlueprintTab): table|nil
 ---@field SetHandles fun(self: BlueprintTab, handles: table)
 ---@field GetAllSettings fun(self: BlueprintTab): BlueprintSetting[]
 BlueprintTab = _Class:Create("BlueprintTab", nil, {
@@ -36,18 +36,17 @@ BlueprintTab = _Class:Create("BlueprintTab", nil, {
 ---@param options { TabId?: string, TabName?: string, TabDescription?: string, VisibleIf?: VisibleIfDefinition|string, Tabs?: table[], Sections?: table[], Settings?: table[], Handles?: table }
 --- @return BlueprintTab
 function BlueprintTab:New(options)
-    local self = setmetatable({}, BlueprintTab)
-    ---@cast self BlueprintTab
-    self.TabId = options.TabId or ""
-    self.TabName = options.TabName or ""
-    self.TabDescription = options.TabDescription or ""
-    self.VisibleIf = options.VisibleIf or ""
-    self.Handles = options.Handles
+    local instance = _MetaClass.New(self, {})
+    instance.TabId = options.TabId or ""
+    instance.TabName = options.TabName or ""
+    instance.TabDescription = options.TabDescription or ""
+    instance.VisibleIf = options.VisibleIf or ""
+    instance.Handles = options.Handles
 
-    self.Tabs = _MetaClass.FromList(BlueprintTab, options.Tabs)
-    self.Sections = _MetaClass.FromList(BlueprintSection, options.Sections)
-    self.Settings = _MetaClass.FromList(BlueprintSetting, options.Settings)
-    return self
+    instance.Tabs = _MetaClass.FromList(BlueprintTab, options.Tabs or {})
+    instance.Sections = _MetaClass.FromList(BlueprintSection, options.Sections or {})
+    instance.Settings = _MetaClass.FromList(BlueprintSetting, options.Settings or {})
+    return instance
 end
 
 --- Get the TabId of the BlueprintTab.
@@ -103,7 +102,7 @@ end
 function BlueprintTab:AddSection(sectionOptions)
     local section = BlueprintSection:New(sectionOptions)
     table.insert(self.Sections, section)
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
     return self
 end
 
@@ -113,12 +112,12 @@ end
 function BlueprintTab:AddSetting(settingOptions)
     local setting = BlueprintSetting:New(settingOptions)
     table.insert(self.Settings, setting)
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
     return self
 end
 
 --- Get the Handles of the BlueprintTab.
---- @return table
+--- @return table|nil
 function BlueprintTab:GetHandles()
     return self.Handles
 end

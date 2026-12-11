@@ -1,5 +1,7 @@
+---@class FloatIMGUIWidget.Widget : ExtuiInputScalar
+
 ---@class FloatIMGUIWidget: IMGUIWidget
----@field Widget ExtuiInputScalar
+---@field Widget FloatIMGUIWidget.Widget
 ---@field new fun(self: FloatIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: number, modUUID: string): FloatIMGUIWidget
 ---@field UpdateCurrentValue fun(self: FloatIMGUIWidget, value: unknown)
 ---@field GetOnChangeValue fun(self: FloatIMGUIWidget, value: unknown): number
@@ -16,13 +18,15 @@ local INPUT_DEBOUNCE_MS = 200
 function FloatIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = FloatIMGUIWidget })
     ---@cast instance FloatIMGUIWidget
-    instance.Widget = group:AddInputScalar("", initialValue)
+    instance.Widget = group:AddInputScalar("", initialValue) --[[@as FloatIMGUIWidget.Widget]]
     instance.Widget.OnChange = VCTimer:Debounce(INPUT_DEBOUNCE_MS, function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Value[1], modUUID)
     end)
     return instance
 end
 
+--- Sets the input value without firing OnChange.
+---@param value number
 function FloatIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Value = { value, value, value, value }
 end

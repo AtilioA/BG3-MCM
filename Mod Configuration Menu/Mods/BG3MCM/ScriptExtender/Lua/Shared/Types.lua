@@ -6,17 +6,7 @@
 ---@alias RGBAColor number[]
 
 ---Controls how a dynamic setting is stored and synchronized.
----@class StorageConfig
----@field SyncToClient? boolean
----@field SyncToServer? boolean
----@field Server? boolean
----@field Client? boolean
----@field WriteableOnServer? boolean
----@field WriteableOnClient? boolean
----@field Persistent? boolean
----@field SyncOnTick? boolean
----@field SyncOnWrite? boolean
----@field DontCache? boolean
+---@class StorageConfig: UserVariableOptions
 ---@field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.
 
 ---Defines one condition controlling setting visibility.
@@ -65,6 +55,13 @@
 ---@field AllowConflict? boolean
 
 ---@alias KeybindingV2Value KeybindingV2KeyboardValue|KeybindingV2MouseValue
+
+---Accepts a complete keybinding_v2 value before canonicalization; runtime tables may carry both devices.
+---@class KeybindingV2Input
+---@field Keyboard? KeybindingKeyboardBinding
+---@field Mouse? KeybindingMouseBinding
+---@field Enabled? boolean
+---@field AllowConflict? boolean
 
 ---Stores runtime state and callbacks for one registered action.
 ---@class KeybindingRegistryEntry

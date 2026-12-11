@@ -18,7 +18,7 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
 
     D.afterEach(function()
         MCMAPI.mods = originalMCMAPIMods
-        ModConfig.mods = originalModConfigMods
+        ModConfig.mods = assert(originalModConfigMods)
         MCMClientState.mods = originalClientMods
 
         if subscriptionIndex then
@@ -76,7 +76,7 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
         D.expect(readbackValue).toBe(false)
         -- The payload also carries the legacy modGUID alias, so assert the documented fields only
         D.expect(#receivedEvents).toBe(1)
-        local savedEvent = receivedEvents[1]
+        local savedEvent = assert(receivedEvents[1])
         D.expect(savedEvent.modUUID).toBe(modUUID)
         D.expect(savedEvent.settingId).toBe(settingId)
         D.expect(savedEvent.value).toBe(false)
@@ -121,7 +121,8 @@ D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } },
         D.expect(sent.modUUID).toBe(uuid)
         D.expect(sent.emit).toBe(true)
         D.expect(sent.value.elements[1].enabled).toBe(false)
-        assert(current)
-        D.expect(current.elements[1].enabled).toBe(true)
+        ---@cast current table
+        ---@cast current ListV2SettingValue
+        D.expect(assert(current.elements[1]).enabled).toBe(true)
     end)
 end)

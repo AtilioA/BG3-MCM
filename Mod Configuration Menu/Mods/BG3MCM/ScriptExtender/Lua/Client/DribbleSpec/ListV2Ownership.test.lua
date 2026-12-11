@@ -33,7 +33,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         local tree = {
             deadAccesses = 0,
             destroyed = {},
-            failAdd = nil,
+            failAdd = nil --[[@as { parentKind: string, kind: string, count?: integer }|nil ]],
             states = {} --[[@as ListV2FakeNodeState[] ]],
         }
 
@@ -49,7 +49,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         ---@param kind string
         ---@param label? string
         ---@param text? string
-        ---@return table, ListV2FakeNodeState
+        ---@return ListV2FakeNode, ListV2FakeNodeState
         local function newNode(parentState, kind, label, text)
             ---@type ListV2FakeNodeState
             local state = {
@@ -63,7 +63,6 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             table.insert(tree.states, state)
 
             local node = {}
-            state.node = node
             local methods = {
                 SetColor = function() end,
                 SetStyle = function() end,
@@ -91,6 +90,10 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                     retire(state)
                 end,
             }
+
+            ---@cast node table
+            ---@cast node ListV2FakeNode
+            state.node = node
 
             setmetatable(node, {
                 __index = function(_, key)
@@ -129,7 +132,6 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                     state.fields[key] = value
                 end,
             })
-            ---@cast node ListV2FakeNode
             return node, state
         end
 
@@ -143,14 +145,11 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             ---@type ListV2FakeNode[]
             local found = {}
             for _, state in ipairs(self.states) do
-                local id = state.alive and state.fields.IDContext --[[@as string|nil]]
-                if
-                    state.alive
-                    and (kind == nil or state.kind == kind)
-                    and (pattern == nil or (id and id:find(pattern, 1, true)))
-                then
-                    table.insert(found, state.node)
-                end
+                local id = state.fields.IDContext --[[@as string|nil]]
+                local aliveMatches = state.alive == true
+                local kindMatches = kind == nil or state.kind == kind
+                local patternMatches = pattern == nil or (id ~= nil and id:find(pattern, 1, true) ~= nil)
+                if aliveMatches and kindMatches and patternMatches then table.insert(found, state.node) end
             end
             return found
         end
@@ -188,6 +187,8 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
     ---@return ListV2TestFixture fixture
     local function Mount(ctx, value, options)
         local fx = { writes = {}, resets = {}, logs = {}, onWrite = nil, onReset = nil, order = {} }
+        ---@cast fx table
+        ---@cast fx ListV2TestFixture
         fx.tree, fx.root = NewTree()
         ---@type any
         local setting = {
@@ -232,7 +233,6 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         ---@return string[]
         function fx.Names(elements)
             local names = {}
-            ---@type { Elements: ListV2TestElement[] }
             local widgetState = fx.widget.Widget
             for _, element in ipairs(elements or widgetState.Elements) do
                 table.insert(names, element.name)
@@ -243,24 +243,31 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
         fx.widget = ListV2IMGUIWidget:new(fx.root, setting, value, MOD_UUID)
         fx.widget:AddResetButton(fx.root, setting, MOD_UUID)
 
+        --- Returns the one live node matching pattern and kind
+        ---@param pattern? string
+        ---@param kind? string
+        ---@return ListV2FakeNode node
         function fx.One(pattern, kind)
             local found = fx.tree:Live(pattern, kind)
             D.expect(#found).toBe(1)
-            return found[1]
+            return assert(found[1])
         end
 
+        --- Clicks the one live node matching pattern
+        ---@param pattern string
         function fx.Click(pattern)
             local node = fx.One(pattern)
-            node.OnClick(node)
+            assert(node.OnClick)(node)
         end
 
+        --- Types into the add-element input
+        ---@param text string
         function fx.Type(text)
             local input = fx.One("_AddElementInput_")
             input.Text = text
-            input.OnChange(input)
+            assert(input.OnChange)(input)
         end
 
-        ---@cast fx ListV2TestFixture
         return fx
     end
 
@@ -346,7 +353,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             fx.Type("ab")
             local button = fx.One("_AddSearchResult_" .. SETTING_ID .. "_abc")
             table.insert(fx.widget.Widget.Elements, { name = "abc", enabled = true })
-            button.OnClick(button)
+            assert(button.OnClick)(button)
 
             D.expect(button.Disabled).toBe(true)
             D.expect(#fx.writes).toBe(0)
@@ -490,7 +497,7 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             })
             D.expect(#fx.writes).toBe(1)
             D.expect(fx.widget.Widget.NewElementName).toBe("ab")
-            D.expect(fx.widget.Widget.NewElementInput.Text).toBe("ab")
+            D.expect(assert(fx.widget.Widget.NewElementInput).Text).toBe("ab")
 
             fx.widget:Refresh()
             D.expect(fx.One("_AddElementInput_").Text).toBe("ab")
@@ -656,10 +663,10 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
                 local update = fx.widget.UpdateCurrentValue
                 ---@param self ListV2IMGUIWidget
                 ---@param value ListV2SettingValue
-                fx.widget.UpdateCurrentValue = function(self, value)
+                rawset(fx.widget, "UpdateCurrentValue", function(self, value)
                     update(self, value)
                     fx.tree.failAdd = { parentKind = "Group", kind = "Table" }
-                end
+                end)
                 fx.Click("ResetButton_")
                 -- Expects the injected "add failed"
                 D.expect(pcall(function()
@@ -676,10 +683,13 @@ D.describe("ListV2 widget ownership", { tags = { "listv2_ownership", "client", "
             local update = fx.widget.UpdateCurrentValue
             ---@param self ListV2IMGUIWidget
             ---@param value ListV2SettingValue
-            fx.widget.UpdateCurrentValue = function(self, value)
-                table.insert(fx.order, "update:" .. fx.Names(value.elements)[1])
+            rawset(fx.widget, "UpdateCurrentValue", function(self, value)
+                local updatedElements = value.elements
+                ---@cast updatedElements table
+                ---@cast updatedElements ListV2TestElement[]
+                table.insert(fx.order, "update:" .. fx.Names(updatedElements)[1])
                 update(self, value)
-            end
+            end)
             fx.Click("ResetButton_")
             fx.Click("_ConfirmReset_")
 

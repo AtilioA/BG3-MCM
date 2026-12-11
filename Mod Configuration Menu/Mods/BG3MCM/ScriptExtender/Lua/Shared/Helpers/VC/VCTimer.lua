@@ -69,11 +69,12 @@ end
 
 --- Calls the callback with an intervalInMs and stops calling the callback when the totalTimeInMs is reached.
 --- @param callback function The callback to call.
---- @param intervalInMs integer The interval to wait before calling the callback again.
---- @param totalTimeInMs integer The total time to call the callback.
+--- @param intervalInMs number The interval to wait before calling the callback again.
+--- @param totalTimeInMs number The total time to call the callback.
 function VCTimer:CallWithInterval(callback, intervalInMs, totalTimeInMs)
     if totalTimeInMs <= 0 then return end
 
+    ---@type number
     local elapsedTime = 0
 
     local function invokeCallback()
@@ -114,6 +115,7 @@ end
 --- @param func function The function to debounce.
 --- @return function A debounced version of `func`.
 function VCTimer:Debounce(delayInMs, func)
+    ---@type integer|nil
     local timer = nil
 
     return function(...)
@@ -136,6 +138,7 @@ end
 --- @return function A throttled version of `func`.
 function VCTimer:Throttle(intervalInMs, func)
     local lastRun = -math.huge
+    ---@type integer|nil
     local timer = nil
     local pendingArgs = {}
 

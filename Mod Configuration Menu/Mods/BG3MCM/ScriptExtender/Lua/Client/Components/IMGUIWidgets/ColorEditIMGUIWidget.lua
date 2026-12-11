@@ -1,5 +1,7 @@
+---@class ColorEditIMGUIWidget.Widget : ExtuiColorEdit
+
 ---@class ColorEditIMGUIWidget: IMGUIWidget
----@field Widget ExtuiColorEdit
+---@field Widget ColorEditIMGUIWidget.Widget
 ---@field new fun(self: ColorEditIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: RGBAColor, modUUID: string): ColorEditIMGUIWidget
 ---@field UpdateCurrentValue fun(self: ColorEditIMGUIWidget, value: vec4)
 ---@field GetOnChangeValue fun(self: ColorEditIMGUIWidget, value: unknown): RGBAColor
@@ -17,7 +19,7 @@ function ColorEditIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = ColorEditIMGUIWidget })
     ---@cast instance ColorEditIMGUIWidget
     local rgb = { initialValue[1], initialValue[2], initialValue[RGB_BLUE_INDEX] }
-    instance.Widget = group:AddColorEdit("", rgb)
+    instance.Widget = group:AddColorEdit("", rgb) --[[@as ColorEditIMGUIWidget.Widget]]
     instance.Widget.OnChange = function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Color, modUUID)
     end

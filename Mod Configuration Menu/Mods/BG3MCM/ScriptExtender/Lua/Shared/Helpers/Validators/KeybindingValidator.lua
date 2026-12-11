@@ -1,9 +1,10 @@
 ---@class KeybindingValidator: Validator
 KeybindingValidator = _Class:Create("KeybindingValidator", Validator)
 
+---@param _config BlueprintSetting The setting to validate
 ---@param value Keybinding
 ---@return boolean
-function KeybindingValidator.Validate(config, value)
+function KeybindingValidator.Validate(_config, value)
     if type(value) ~= "table" then return false end
 
     local isScanCodeString = type(value.ScanCode) == "string"

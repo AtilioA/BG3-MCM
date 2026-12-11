@@ -72,15 +72,13 @@ end
 ---@param value any
 ---@return boolean
 function EnumChoicesHelper.IsValueValid(setting, value)
-    local options = nil
-    if setting then options = setting:GetOptions() end
-    local choices = nil
-    if options then choices = options.Choices end
+    local options = setting and setting:GetOptions()
+    local choices = options and options.Choices
     if choices == nil then return false end
 
     if type(value) ~= "string" then return false end
 
-    if options.Dynamic == true then return true end
+    if options and options.Dynamic == true then return true end
 
     if #choices == 0 then return true end
 

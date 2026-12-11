@@ -8,7 +8,7 @@ local MCMAPIMethods = {}
 ---@param methodPath string The full path of the method (e.g., 'EventButton.SetDisabled')
 ---@return function A function that throws an error if called on the server
 local function createClientOnlyStub(methodPath)
-    return function(...)
+    return function()
         if Ext.IsServer() then
             error(
                 string.format(
@@ -25,9 +25,9 @@ end
 
 --- Inject client-only method stubs into the mod table for server context
 ---@param modTable table The mod table to inject stubs into
----@param originalModUUID string The UUID of the mod
+---@param _originalModUUID string The UUID of the mod
 -- bg3-lint: allow BG3-MOVABLE -- shared injection calls it; only the server needs client-only stubs. FIXME: if its caller runs only on the server, move both to Server/
-local function injectClientOnlyStubs(modTable, originalModUUID)
+local function injectClientOnlyStubs(modTable, _originalModUUID)
     if not Ext.IsServer() then return end
 
     for methodPath, _ in pairs(MCMAPIImplementations.CLIENT_ONLY_METHODS) do

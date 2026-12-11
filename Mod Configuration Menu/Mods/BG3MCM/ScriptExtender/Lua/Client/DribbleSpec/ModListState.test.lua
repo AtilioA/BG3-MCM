@@ -14,7 +14,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     ---@return ModListStateFakeStore store
     local function FakeStore(values, unreadable)
         values = values or {}
-        return {
+        ---@type ModListStateFakeStore
+        local store = {
             values = values,
             RegisterVar = function()
                 return true
@@ -29,7 +30,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 values[var] = value
                 return true
             end,
+            GetAll = function(_modUUIDOrArgs)
+                ---@type table<string, StorageValue>
+                local all = {}
+                return all
+            end,
         }
+        return store
     end
 
     ---@param choices table<string, boolean> Mod UUID -> HiddenFromList
@@ -43,6 +50,13 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         return { Mods = mods }
     end
 
+    --- Resolves and splits the given mod IDs for one state
+    ---@param state ModListState
+    ---@param ids string[]
+    ---@param defaults? table<string, boolean|ModListAuthorDefaults>
+    ---@return string[] main
+    ---@return string[] hidden
+    ---@return integer hiddenCount
     local function resolve(state, ids, defaults)
         ---@type ModListInput[], table<string, ModListAuthorDefaults>
         local mods, author = {}, {}
@@ -404,8 +418,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(state:Move(result.main[1], "Main", "f", folder.items[2], result)).toBe(true)
         local firstFolder = assert(state:Resolve(mods).main[1])
         local items = assert(firstFolder.items)
-        local first, second, third = items[1], items[2], items[3]
-        assert(first and second and third)
+        local first, second, third = assert(items[1]), assert(items[2]), assert(items[3])
         D.expect({ first.id, second.id, third.id }).toEqual({ MOD_B, MOD_A, MOD_C })
     end)
 
@@ -458,7 +471,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             if entry.id == "f" then folder = entry end
             if entry.id == "g" then other = entry end
         end
-        D.expect(folder.items[1].id).toBe(MOD_B)
+        D.expect(assert(assert(folder.items)[1]).id).toBe(MOD_B)
         D.expect(state:Move(other, "Main", "Main", folder, result)).toBe(true)
         result = state:Resolve(mods)
         local ids = {}
@@ -722,7 +735,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         local state = ModListState:New(store)
         local result = state:Resolve({ { id = MOD_A, name = "A" }, { id = MOD_B, name = "B" } }, {})
         local folder = result.main[1]
-        D.expect(folder.items[1].id).toBe(MOD_B)
+        D.expect(assert(assert(folder.items)[1]).id).toBe(MOD_B)
         D.expect(folder.items[1].pinned).toBe(true)
         D.expect(folder.items[2].id).toBe(MOD_A)
         D.expect(folder.items[2].pinned).toBe(false)
@@ -859,7 +872,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 .toBe(true)
             local after = state:Resolve(mods).main
             D.expect(idsOf(after)).toEqual({ ModuleUUID, MOD_C, MOD_A, MOD_B })
-            D.expect(after[2].pinned).toBe(true)
+            D.expect(assert(after[2]).pinned).toBe(true)
         end)
 
         D.test("a pinned entry from a folder keeps its pin and lands directly after MCM", function()
@@ -872,7 +885,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             })
             local resolved = state:Resolve(mods)
             local folder = assert(entryById(resolved.main, "f"))
-            local source = assert(entryById(folder.items, MOD_B))
+            local source = assert(entryById(assert(folder.items), MOD_B))
             D.expect(state:Move(source, "f", "Main", resolved.main[1], resolved)).toBe(true)
             local after = idsOf(state:Resolve(mods).main)
             D.expect({ after[1], after[2], after[3] }).toEqual({ ModuleUUID, MOD_B, MOD_A })
@@ -886,11 +899,11 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
             })
             local resolved = state:Resolve(mods)
             local folder = assert(entryById(resolved.main, "f"))
-            local source = assert(entryById(folder.items, MOD_B))
+            local source = assert(entryById(assert(folder.items), MOD_B))
             D.expect(state:Move(source, "f", "Main", resolved.main[1], resolved)).toBe(true)
             local after = state:Resolve(mods).main
             D.expect(idsOf(after)).toEqual({ ModuleUUID, MOD_A, MOD_C, "f", MOD_B })
-            D.expect(entryById(after, MOD_B).pinned).toBe(false)
+            D.expect(assert(entryById(after, MOD_B)).pinned).toBe(false)
         end)
 
         D.test("a drop onto another target stays relative to that target", function()
@@ -939,8 +952,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         assert(hiddenFolder)
         D.expect(hiddenFolder.id).toBe("f")
         D.expect(hiddenFolder.hidden).toBe(true)
-        D.expect(#hiddenFolder.items).toBe(1)
-        D.expect(hiddenFolder.items[1].id).toBe(MOD_A)
+        D.expect(#assert(hiddenFolder.items)).toBe(1)
+        D.expect(assert(assert(hiddenFolder.items)[1]).id).toBe(MOD_A)
 
         D.expect(state:SetHidden("f", false, "folder", hiddenFolder)).toBe(true)
         D.expect(store.values.UI.Folders.f.HiddenFromList).toBeNil()

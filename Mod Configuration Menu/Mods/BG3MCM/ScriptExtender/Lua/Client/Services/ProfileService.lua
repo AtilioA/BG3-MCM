@@ -1,22 +1,18 @@
----@class ProfileListData
----@field Profiles? string[]
----@field CurrentProfile? string
-
 ---@class ProfileService
 ---@field currentProfile string
----@field profiles ProfileListData
----@field GetProfiles fun(self: ProfileService): ProfileListData
----@field GetCurrentProfile fun(self: ProfileService): string
+---@field profiles ProfileManager
+---@field GetProfiles fun(self: ProfileService): ProfileManager
+---@field GetCurrentProfile fun(): string
 ---@field SetProfile fun(self: ProfileService, profileName: string): boolean?
 ---@field CreateProfile fun(self: ProfileService, profileName: string): boolean, string?
 ---@field DeleteProfile fun(self: ProfileService, profileName: string): boolean
 ProfileService = {
     currentProfile = ProfileManager.DEFAULT_PROFILE,
-    profiles = {},
+    profiles = MCMAPI:GetProfiles(),
 }
 
 ---Get all available profiles
----@return ProfileListData profiles List of profile names
+---@return ProfileManager profiles List of profile names
 function ProfileService:GetProfiles()
     self.profiles = MCMAPI:GetProfiles()
     return self.profiles
@@ -24,7 +20,7 @@ end
 
 ---Get the current active profile
 ---@return string profileName
-function ProfileService:GetCurrentProfile()
+function ProfileService.GetCurrentProfile()
     return MCMAPI:GetCurrentProfile()
 end
 
@@ -35,15 +31,7 @@ function ProfileService:SetProfile(profileName)
     if not profileName or profileName == "" then return end
 
     -- Verify the profile exists
-    local exists = false
-    if self.profiles and self.profiles.Profiles then
-        for _, name in ipairs(self.profiles.Profiles) do
-            if name == profileName then
-                exists = true
-                break
-            end
-        end
-    end
+    local exists = table.contains((self.profiles and self.profiles.Profiles) or {}, profileName)
 
     if exists or profileName == ProfileManager.DEFAULT_PROFILE then
         self.currentProfile = profileName
@@ -89,15 +77,7 @@ function ProfileService:DeleteProfile(profileName)
     if not profileName or profileName == "" or profileName == ProfileManager.DEFAULT_PROFILE then return false end
 
     -- Check if profile exists
-    local exists = false
-    if self.profiles and self.profiles.Profiles then
-        for _, name in ipairs(self.profiles.Profiles) do
-            if name == profileName then
-                exists = true
-                break
-            end
-        end
-    end
+    local exists = table.contains((self.profiles and self.profiles.Profiles) or {}, profileName)
 
     if exists then
         MCMAPI:DeleteProfile(profileName)

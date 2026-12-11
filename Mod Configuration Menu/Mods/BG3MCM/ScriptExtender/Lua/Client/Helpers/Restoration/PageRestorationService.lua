@@ -30,7 +30,9 @@ end
 function PageRestorationService:RegisterEventListeners()
     -- Listen for mod tab activation to update the stored mod page
     ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ACTIVATED, function(payload)
-        if payload and payload.modUUID then self:UpdateLastModPage(payload.modUUID) end
+        ---@type string|nil
+        local modUUID = payload and payload.modUUID
+        if modUUID then self:UpdateLastModPage(modUUID) end
     end)
 end
 
@@ -55,7 +57,7 @@ function PageRestorationService:RestoreLastModPage()
     end
 
     -- Check if the mod still exists using the manager's helper
-    local modExists = self.manager:CheckModExists(lastModUUID)
+    local modExists = self.manager.CheckModExists(lastModUUID)
     if not modExists then
         MCMWarn(
             1,
@@ -83,7 +85,7 @@ function PageRestorationService:RestoreLastModPage()
     end
 
     -- During initialization, respect open_on_start setting
-    local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper:ShouldOpenOnStart()
+    local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper.ShouldOpenOnStart()
     MCMDebug(1, "PageRestorationService: Restoring last used mod page: %s", lastModUUID)
 
     -- Let DualPaneController handle sidebar state based on settings

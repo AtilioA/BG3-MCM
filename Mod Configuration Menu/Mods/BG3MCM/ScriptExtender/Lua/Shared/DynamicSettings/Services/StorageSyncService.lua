@@ -53,11 +53,13 @@ end
 local function deepCopyStores(stores)
     local copy = {}
     for storageType, mods in pairs(stores or {}) do
-        copy[storageType] = {}
+        local modsCopy = {}
+        copy[storageType] = modsCopy
         for moduleUUID, vars in pairs(mods or {}) do
-            copy[storageType][moduleUUID] = {}
+            local varsCopy = {}
+            modsCopy[moduleUUID] = varsCopy
             for varName, value in pairs(vars or {}) do
-                copy[storageType][moduleUUID][varName] = table.deepcopy(value)
+                varsCopy[varName] = table.deepcopy(value)
             end
         end
     end
@@ -67,7 +69,7 @@ end
 
 ---@param payload StorageSyncPayload
 ---@param excludeUserID? integer
-function StorageSyncService:_syncToClients(payload, excludeUserID)
+function StorageSyncService._syncToClients(payload, excludeUserID)
     for _, userID in ipairs(getConnectedUserIDs()) do
         if not excludeUserID or userID ~= excludeUserID then
             NetChannels.MCM_SERVER_SYNC_STORE_VALUE:SendToClient(payload, userID)
@@ -106,7 +108,9 @@ end
 ---@return StorageValue
 function StorageSyncService:GetCachedValue(storageType, moduleUUID, varName)
     local normalizedStorageType = normalizeStorageType(storageType)
+    ---@type table<string, table<string, StorageValue>>|nil
     local byStorage = self._cache[normalizedStorageType]
+    ---@type table<string, StorageValue>|nil
     local byMod = byStorage and byStorage[moduleUUID]
     if byMod then return byMod[varName] end
 
@@ -154,7 +158,7 @@ function StorageSyncService:OnLocalSet(storageType, moduleUUID, varName, value, 
     }
 
     if Ext.IsServer() then
-        if self:CanBroadcastLocalWrite(config) then self:_syncToClients(payload, nil) end
+        if self:CanBroadcastLocalWrite(config) then StorageSyncService._syncToClients(payload, nil) end
         return
     end
 
@@ -240,16 +244,16 @@ function StorageSyncService:HandleClientSet(data, userID)
             value = payload.value,
             storageConfig = resolvedConfig,
         }
-        self:_syncToClients(syncPayload, userID)
+        StorageSyncService._syncToClients(syncPayload, userID)
     end
 
     return { success = true }
 end
 
----@param data unknown
+---@param _data unknown
 ---@param userID integer
 ---@return table
-function StorageSyncService:HandleBootstrapRequest(data, userID)
+function StorageSyncService:HandleBootstrapRequest(_data, userID)
     self:SendBootstrapToUser(userID)
     return { success = true }
 end

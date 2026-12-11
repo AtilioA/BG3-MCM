@@ -13,6 +13,7 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
                 { SectionId = "section", Tabs = { { TabId = "tab", Settings = { second, anonymous } } } },
             },
         }
+        ---@cast root table
         ---@cast root Blueprint
         local ordered = BlueprintShape:GetAllSettingsOrdered(root)
         D.expect(#ordered).toBe(3)
@@ -24,8 +25,8 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         D.expect(BlueprintShape:IsSettingId(root, "missing")).toBe(false)
         D.expect(BlueprintShape:GetSettingById(root, "nested")).toBe(second)
         local path = BlueprintShape:GetPathForSetting(root, "nested")
-        D.expect(#path).toBe(2)
         assert(path)
+        D.expect(#path).toBe(2)
         D.expect(path[1]).toBe("section")
         D.expect(path[2]).toBe("tab")
         D.expect(BlueprintShape:GetPathForSetting(root, "missing")).toBe(nil)
@@ -40,6 +41,7 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         local tab = { TabId = "outer", Tabs = { nested } }
         local root = { Tabs = { tab } }
         local tabs, sections, elements = {}, {}, {}
+        ---@cast root table
         ---@cast root Blueprint
         BlueprintShape:ForEachTab(root, function(value)
             table.insert(tabs, value)
@@ -74,18 +76,18 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
                 return { setting }
             end,
         }
+        ---@cast root table
         ---@cast root Blueprint
         D.expect(BlueprintShape:RetrieveDefaultValueForSetting(root, "choice")).toBe(false)
         D.expect(BlueprintShape:GetSettingById(root, "choice")).toBe(setting)
         local output = { a = { sibling = 7 } }
-        BlueprintShape:SetNestedSettingValue(output, { "a", "b" }, "choice", false)
-        D.expect(output.a.sibling).toBe(7)
-        D.expect(output.a.b.choice).toBe(false)
+        BlueprintShape.SetNestedSettingValue(output, { "a", "b" }, "choice", false)
+        D.expect(output.a).toEqual({ sibling = 7, b = { choice = false } })
     end)
     D.test("handles absent elements and accessor results", function()
-        D.expect(#BlueprintShape:GetTabs(nil)).toBe(0)
-        D.expect(#BlueprintShape:GetSections(nil)).toBe(0)
-        D.expect(#BlueprintShape:GetSettings(nil)).toBe(0)
+        D.expect(#BlueprintShape.GetTabs(nil)).toBe(0)
+        D.expect(#BlueprintShape.GetSections(nil)).toBe(0)
+        D.expect(#BlueprintShape.GetSettings(nil)).toBe(0)
         local tab, section = {}, {}
         local root = {
             GetTabs = function()
@@ -95,19 +97,20 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
                 return { section }
             end,
         }
-        D.expect(BlueprintShape:GetTabs(root)[1]).toBe(tab)
-        D.expect(BlueprintShape:GetSections(root)[1]).toBe(section)
-        D.expect(#BlueprintShape:GetTabs({
+        D.expect(BlueprintShape.GetTabs(root)[1]).toBe(tab)
+        D.expect(BlueprintShape.GetSections(root)[1]).toBe(section)
+        D.expect(#BlueprintShape.GetTabs({
             GetTabs = function()
                 return nil
             end,
         })).toBe(0)
-        D.expect(#BlueprintShape:GetSections({
+        D.expect(#BlueprintShape.GetSections({
             GetSections = function()
                 return nil
             end,
         })).toBe(0)
         local emptyRoot = {}
+        ---@cast emptyRoot table
         ---@cast emptyRoot Blueprint
         D.expect(BlueprintShape:RetrieveDefaultValueForSetting(emptyRoot, "missing")).toBe(nil)
     end)
@@ -118,6 +121,7 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         local innerTab = { TabId = "inner" }
         local root = { Sections = { { SectionId = "", Sections = { leaf }, Tabs = { innerTab } } } }
         local tabs, sections, settings, kinds = {}, {}, {}, {}
+        ---@cast root table
         ---@cast root Blueprint
         BlueprintShape:ForEachTab(root, function(v)
             table.insert(tabs, v)
@@ -138,14 +142,15 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         D.expect(settings[1]).toBe(setting)
         D.expect(kinds[4]).toBe("setting")
         local path = BlueprintShape:GetPathForSetting(root, "leaf")
-        D.expect(#path).toBe(1)
         assert(path)
+        D.expect(#path).toBe(1)
         D.expect(path[1]).toBe("leaf-section")
     end)
     D.test("visits tabs inside a tab section and delegates invalidation", function(ctx)
         local nested = { TabId = "nested" }
         local root = { Tabs = { { Sections = { { Tabs = { nested } } } } } }
         local tabs = {}
+        ---@cast root table
         ---@cast root Blueprint
         BlueprintShape:ForEachTab(root, function(tab)
             table.insert(tabs, tab)
@@ -156,7 +161,7 @@ D.describe("BlueprintShape isolated traversal", { tags = { "blueprint-shape", "u
         ctx.stub(BlueprintCache, "InvalidateAll", function()
             calls = calls + 1
         end)
-        BlueprintShape:InvalidateCache()
+        BlueprintShape.InvalidateCache()
         D.expect(calls).toBe(1)
     end)
 end)

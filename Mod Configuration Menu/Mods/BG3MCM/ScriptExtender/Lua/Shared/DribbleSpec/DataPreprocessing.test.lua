@@ -4,6 +4,11 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 ---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
+--- Preprocess raw blueprint data, then sanitize the resulting blueprint.
+---@param rawData table Raw blueprint data.
+---@param modUUID string UUID of the mod owning the blueprint.
+---@return Blueprint|nil sanitizedBlueprint
+---@return Blueprint|nil blueprint
 local function preprocessAndSanitize(rawData, modUUID)
     local preprocessedData = DataPreprocessing:PreprocessData(rawData, modUUID)
     if not preprocessedData then return nil, nil end
@@ -22,7 +27,7 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     D.test("TestSanitizeBlueprintWithSchemaVersion", function()
@@ -84,10 +89,13 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         assert(sanitizedBlueprint)
         D.expect(sanitizedBlueprint:RetrieveDefaultValueForSetting("setting-1")).toBe(true)
         local section = sanitizedBlueprint:GetSections()[1]
+        assert(section)
         D.expect(section:GetId()).toBe("section-1")
         D.expect(section:GetLocaName()).toBe("Section 1")
         D.expect(#section:GetSettings()).toBe(1)
-        D.expect(section:GetSettings()[1]:GetId()).toBe("setting-1")
+        local sectionSetting = section:GetSettings()[1]
+        assert(sectionSetting)
+        D.expect(sectionSetting:GetId()).toBe("setting-1")
     end)
 
     D.test("TestBlueprintAllowsNoSettings", function()
@@ -143,8 +151,12 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(sanitizedBlueprint2).Not.toBeNil()
         assert(sanitizedBlueprint1)
         assert(sanitizedBlueprint2)
-        D.expect(sanitizedBlueprint1:GetTabs()[1]:GetId()).toBe("tab-1")
-        D.expect(sanitizedBlueprint2:GetSettings()[1]:GetId()).toBe("setting-1")
+        local firstTab = sanitizedBlueprint1:GetTabs()[1]
+        assert(firstTab)
+        D.expect(firstTab:GetId()).toBe("tab-1")
+        local firstSetting = sanitizedBlueprint2:GetSettings()[1]
+        assert(firstSetting)
+        D.expect(firstSetting:GetId()).toBe("setting-1")
     end)
 
     D.test("TestRootSettingsBlueprintIsValidThroughUsualPath", function()
@@ -168,7 +180,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         assert(sanitizedBlueprint)
         assert(blueprint)
         D.expect(#blueprint:GetSettings()).toBe(1)
-        D.expect(blueprint:GetSettings()[1]:GetId()).toBe("CheckboxSetting")
+        local checkboxSetting = blueprint:GetSettings()[1]
+        assert(checkboxSetting)
+        D.expect(checkboxSetting:GetId()).toBe("CheckboxSetting")
     end)
 
     D.test("TestBlueprintCanAddRootLevelSettingWithoutTabs", function()
@@ -191,7 +205,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         local rootSettings = blueprint:GetSettings()
         D.expect(#rootSettings).toBe(1)
-        D.expect(rootSettings[1]:GetId()).toBe("root-setting")
+        local rootSetting = rootSettings[1]
+        assert(rootSetting)
+        D.expect(rootSetting:GetId()).toBe("root-setting")
 
         local allSettings = blueprint:GetAllSettings()
         D.expect(allSettings["root-setting"]).Not.toBeNil()
@@ -321,13 +337,17 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(blueprint:RetrieveDefaultValueForSetting("nested-setting")).toBe(true)
 
         local topLevelTab = blueprint:GetTabs()[1]
+        assert(topLevelTab)
         D.expect(topLevelTab:GetId()).toBe("tab-1")
         D.expect(#topLevelTab:GetTabs()).toBe(1)
 
         local nestedTab = topLevelTab:GetTabs()[1]
+        assert(nestedTab)
         D.expect(nestedTab:GetId()).toBe("nested-tab-1")
         D.expect(#nestedTab:GetSettings()).toBe(1)
-        D.expect(nestedTab:GetSettings()[1]:GetId()).toBe("nested-setting")
+        local nestedSetting = nestedTab:GetSettings()[1]
+        assert(nestedSetting)
+        D.expect(nestedSetting:GetId()).toBe("nested-setting")
     end)
 
     D.test("TestValidateAndFixSettingsIncludesNestedTabSettings", function()
@@ -359,7 +379,7 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
             ["nested-int"] = "broken",
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["nested-int"]).toBe(7)
     end)
@@ -387,6 +407,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestSettingIdCannotMatchSiblingContainerId", function()
+        --- Build a blueprint with a shared setting id, a nested section, and a second tab.
+        ---@param sectionId string Id of the nested section.
+        ---@param sectionTabId string Id of the second tab.
+        ---@return Blueprint
         local function blueprintWith(sectionId, sectionTabId)
             return Blueprint:New({
                 SchemaVersion = 1,
@@ -1186,7 +1210,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        D.expect(sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf().LogicalOperator).toBe("and")
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local logicalOperator = dependentSetting:GetVisibleIf().LogicalOperator
+        assert(logicalOperator)
+        D.expect(logicalOperator).toBe("and")
     end)
 
     D.test("TestBlueprintVisibleIfRejectsEmptyConditionGroup", function()
@@ -1318,8 +1346,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        D.expect(sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf().Conditions[1].ExpectedValue)
-            .toBe(1)
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local condition = dependentSetting:GetVisibleIf().Conditions[1]
+        assert(condition)
+        D.expect(condition.ExpectedValue).toBe(1)
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithStringExpectedValue", function()
@@ -1351,8 +1382,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        D.expect(sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf().Conditions[1].ExpectedValue)
-            .toBe("1")
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local condition = dependentSetting:GetVisibleIf().Conditions[1]
+        assert(condition)
+        D.expect(condition.ExpectedValue).toBe("1")
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithBooleanExpectedValue", function()
@@ -1384,8 +1418,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        D.expect(sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf().Conditions[1].ExpectedValue)
-            .toBe(true)
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local condition = dependentSetting:GetVisibleIf().Conditions[1]
+        assert(condition)
+        D.expect(condition.ExpectedValue).toBe(true)
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithNumberExpectedValue", function()
@@ -1417,8 +1454,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        D.expect(sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf().Conditions[1].Operator)
-            .toBe(">=")
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local condition = dependentSetting:GetVisibleIf().Conditions[1]
+        assert(condition)
+        D.expect(condition.Operator).toBe(">=")
     end)
 
     D.test("TestBlueprintVisibleIfRejectsDuplicateConditions", function()
@@ -1497,16 +1537,23 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
 
-        local visibleIf = sanitizedBlueprint:GetSettingById("dependent-setting"):GetVisibleIf()
-        assert(visibleIf)
-        D.expect(visibleIf.LogicalOperator).toBe("or")
+        local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
+        assert(dependentSetting)
+        local visibleIf = dependentSetting:GetVisibleIf()
+        local logicalOperator = visibleIf.LogicalOperator
+        assert(logicalOperator)
+        D.expect(logicalOperator).toBe("or")
         D.expect(#visibleIf.Conditions).toBe(2)
-        D.expect(visibleIf.Conditions[1].SettingId).toBe("master-toggle")
-        D.expect(visibleIf.Conditions[1].Operator).toBe("==")
-        D.expect(visibleIf.Conditions[1].ExpectedValue).toBe(true)
-        D.expect(visibleIf.Conditions[2].SettingId).toBe("mode")
-        D.expect(visibleIf.Conditions[2].Operator).toBe("==")
-        D.expect(visibleIf.Conditions[2].ExpectedValue).toBe("expert")
+        local firstCondition = visibleIf.Conditions[1]
+        assert(firstCondition)
+        D.expect(firstCondition.SettingId).toBe("master-toggle")
+        D.expect(firstCondition.Operator).toBe("==")
+        D.expect(firstCondition.ExpectedValue).toBe(true)
+        local secondCondition = visibleIf.Conditions[2]
+        assert(secondCondition)
+        D.expect(secondCondition.SettingId).toBe("mode")
+        D.expect(secondCondition.Operator).toBe("==")
+        D.expect(secondCondition.ExpectedValue).toBe("expert")
     end)
 
     D.test("TestBlueprintVisibleIfAllowsValidTabAndSectionConditions", function()
@@ -1566,12 +1613,16 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         assert(tab)
         local section = tab:GetSections()[1]
         assert(section)
-        D.expect(tab:GetVisibleIf().Conditions[1].SettingId).toBe("master-toggle")
-        D.expect(tab:GetVisibleIf().Conditions[1].Operator).toBe("==")
-        D.expect(tab:GetVisibleIf().Conditions[1].ExpectedValue).toBe(true)
-        D.expect(section:GetVisibleIf().Conditions[1].SettingId).toBe("master-toggle")
-        D.expect(section:GetVisibleIf().Conditions[1].Operator).toBe("==")
-        D.expect(section:GetVisibleIf().Conditions[1].ExpectedValue).toBe(true)
+        local tabCondition = tab:GetVisibleIf().Conditions[1]
+        assert(tabCondition)
+        D.expect(tabCondition.SettingId).toBe("master-toggle")
+        D.expect(tabCondition.Operator).toBe("==")
+        D.expect(tabCondition.ExpectedValue).toBe(true)
+        local sectionCondition = section:GetVisibleIf().Conditions[1]
+        assert(sectionCondition)
+        D.expect(sectionCondition.SettingId).toBe("master-toggle")
+        D.expect(sectionCondition.Operator).toBe("==")
+        D.expect(sectionCondition.ExpectedValue).toBe(true)
     end)
 
     D.test("TestKeybindingV2OptionFlagsMustBeBoolean", function()
@@ -1778,6 +1829,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(BlueprintPreprocessing:HasSchemaVersionsEntry(invalidData2)).toBe(false)
     end)
 
+    --- Build raw blueprint data with one tab, one section, and one setting in each.
+    ---@return table
     local function buildPreprocessTestData()
         return {
             SchemaVersion = 1,
@@ -1832,12 +1885,14 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(alphabeticalData.KeybindingSortMode).toBe("alphabetical")
 
         local tab = preprocessedData.Tabs[1]
+        assert(tab)
         D.expect(tab:GetId()).toBe("tab-1")
         D.expect(tab:GetTabName()).toBe("Tab 1")
         D.expect(#tab:GetSettings()).toBe(1)
         D.expect(#tab:GetSections()).toBe(1)
 
         local setting1 = tab:GetSettings()[1]
+        assert(setting1)
         D.expect(setting1:GetId()).toBe("setting-1")
         D.expect(setting1:GetName()).toBe("Setting 1")
         D.expect(setting1:GetType()).toBe("boolean")
@@ -1846,11 +1901,13 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         D.expect(setting1:GetTooltip()).toBe("Tooltip 1")
 
         local section1 = tab:GetSections()[1]
+        assert(section1)
         D.expect(section1:GetId()).toBe("section-1")
         D.expect(section1:GetLocaName()).toBe("Section 1")
         D.expect(#section1:GetSettings()).toBe(1)
 
         local setting2 = section1:GetSettings()[1]
+        assert(setting2)
         D.expect(setting2:GetId()).toBe("setting-2")
         D.expect(setting2:GetName()).toBe("Setting 2")
         D.expect(setting2:GetType()).toBe("number")
@@ -1947,7 +2004,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         D.expect(validTab1).Not.toBeNil()
         D.expect(validTab2).Not.toBeNil()
-        D.expect(blueprintWithIdAlias:GetTabs()[1]:GetId()).toBe("tab-2")
+        local aliasTab = blueprintWithIdAlias:GetTabs()[1]
+        assert(aliasTab)
+        D.expect(aliasTab:GetId()).toBe("tab-2")
         D.expect(invalidTab).toBeNil()
     end)
 
@@ -2017,7 +2076,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         D.expect(validTab1).Not.toBeNil()
         D.expect(validTab2).Not.toBeNil()
-        D.expect(blueprintWithNameAlias:GetTabs()[1]:GetTabName()).toBe("Tab 2")
+        local aliasTab = blueprintWithNameAlias:GetTabs()[1]
+        assert(aliasTab)
+        D.expect(aliasTab:GetTabName()).toBe("Tab 2")
         D.expect(invalidTab).toBeNil()
     end)
 
@@ -2097,12 +2158,16 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         D.expect(sanitizedBlueprint).Not.toBeNil()
         assert(sanitizedBlueprint)
-        local section = sanitizedBlueprint:GetTabs()[1]:GetSections()[1]
+        local aliasTab = sanitizedBlueprint:GetTabs()[1]
+        assert(aliasTab)
+        local section = aliasTab:GetSections()[1]
         assert(section)
         D.expect(section:GetId()).toBe("alias-section")
         D.expect(section:GetLocaName()).toBe("Alias Section")
         D.expect(#section:GetSettings()).toBe(1)
-        D.expect(section:GetSettings()[1]:GetId()).toBe("alias-setting")
+        local aliasSetting = section:GetSettings()[1]
+        assert(aliasSetting)
+        D.expect(aliasSetting:GetId()).toBe("alias-setting")
         D.expect(sanitizedBlueprint:RetrieveDefaultValueForSetting("alias-setting")).toBe(true)
     end)
 
@@ -2125,12 +2190,20 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
             },
         }, TestConstants.ModuleUUIDs[1])
 
-        D.expect(data.Tabs[1]:GetTabDescription()).toBe("tab desc")
-        D.expect(data.Tabs[1]:GetHandles()).toBe(tabHandles)
-        D.expect(data.Tabs[2]:GetTabDescription()).toBe("tab alias desc")
-        D.expect(data.Sections[1]:GetDescription()).toBe("section desc")
-        D.expect(data.Sections[1]:GetHandles()).toBe(sectionHandles)
-        D.expect(data.Sections[2]:GetDescription()).toBe("section alias desc")
+        local tabA = data.Tabs[1]
+        assert(tabA)
+        D.expect(tabA:GetTabDescription()).toBe("tab desc")
+        D.expect(tabA:GetHandles()).toBe(tabHandles)
+        local tabB = data.Tabs[2]
+        assert(tabB)
+        D.expect(tabB:GetTabDescription()).toBe("tab alias desc")
+        local sectionA = data.Sections[1]
+        assert(sectionA)
+        D.expect(sectionA:GetDescription()).toBe("section desc")
+        D.expect(sectionA:GetHandles()).toBe(sectionHandles)
+        local sectionB = data.Sections[2]
+        assert(sectionB)
+        D.expect(sectionB:GetDescription()).toBe("section alias desc")
     end)
 
     D.test("TestPreprocessTabRejectsTabWithoutIdOrName", function()
@@ -2149,7 +2222,9 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
 
         assert(section)
         D.expect(#section:GetTabs()).toBe(1)
-        D.expect(section:GetTabs()[1]:GetId()).toBe("nested-tab")
+        local nestedTab = section:GetTabs()[1]
+        assert(nestedTab)
+        D.expect(nestedTab:GetId()).toBe("nested-tab")
     end)
 
     D.test("TestValidateSettingRejectsUnknownSettingType", function(ctx)
@@ -2160,7 +2235,7 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         BlueprintPreprocessing.currentmodUUID = ModuleUUID
         local setting = BlueprintSetting:New({ Id = "unknown-type-setting", Type = "no-such-type", Default = 1 })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 1)).toBe(false)
     end)
     D.test("ListFolder is trimmed before grouping", function()
         local result = DataPreprocessing:PreprocessData({ ListFolder = "  Libraries  " }, TestConstants.ModuleUUIDs[1])
@@ -2192,7 +2267,6 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(blueprint).Not.toBeNil()
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
-        assert(value)
         ---@cast value { enabled: boolean, note: string, elements: { name: string, enabled: boolean, note?: string }[], Enabled?: boolean, Elements?: table }
         D.expect(value.enabled).toBe(false)
         D.expect(value.Enabled).toBeNil()
@@ -2204,7 +2278,9 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         value.elements[1].enabled = false
         local freshValue = blueprint:RetrieveDefaultValueForSetting("list")
         ---@cast freshValue ListV2SettingValue
-        D.expect(freshValue.elements[1].enabled).toBe(true)
+        local freshFirst = freshValue.elements[1]
+        assert(freshFirst)
+        D.expect(freshFirst.enabled).toBe(true)
     end)
 
     D.test("uppercase aliases and string whole-list boolean", function()
@@ -2212,9 +2288,11 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(blueprint).Not.toBeNil()
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
-        assert(value)
+        ---@cast value { enabled: boolean, elements: { name: string, enabled: boolean }[] }
         D.expect(value.enabled).toBe(false)
-        D.expect(value.elements[1].enabled).toBe(false)
+        local firstElement = value.elements[1]
+        assert(firstElement)
+        D.expect(firstElement.enabled).toBe(false)
     end)
 
     D.test("invalid lowercase alias cannot fall back to uppercase", function()
@@ -2231,8 +2309,10 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(coerced).Not.toBeNil()
         assert(coerced)
         local value = coerced:RetrieveDefaultValueForSetting("list")
-        assert(value)
-        D.expect(value.elements[1].enabled).toBe(true)
+        ---@cast value { enabled: boolean, elements: { name: string, enabled: boolean }[] }
+        local firstElement = value.elements[1]
+        assert(firstElement)
+        D.expect(firstElement.enabled).toBe(true)
     end)
 
     D.test("lowercase string whole-list boolean converts", function()
@@ -2240,7 +2320,6 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(blueprint).Not.toBeNil()
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
-        assert(value)
         D.expect(value.enabled).toBe(true)
     end)
 end)

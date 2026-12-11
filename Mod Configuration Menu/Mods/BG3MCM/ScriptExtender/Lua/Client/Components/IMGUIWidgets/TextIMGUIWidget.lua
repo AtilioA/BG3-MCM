@@ -28,11 +28,14 @@ function TextIMGUIWidget:new(group, setting, initialValue, modUUID)
     return instance
 end
 
+--- Adds the setting tooltip, then a separator and a note that Enter saves the text.
+---@param widget ExtuiInputText
+---@param setting BlueprintSetting
 function TextIMGUIWidget:SetupTooltip(widget, setting)
     local tt = IMGUIWidget:SetupTooltip(widget, setting)
-    ---@cast tt ExtuiTooltip|nil
 
     if not tt then return end
+    ---@cast tt ExtuiTooltip
 
     if not table.isEmpty(tt.Children) then
         local tooltipSeparator = tt:AddSeparator()
@@ -43,6 +46,8 @@ function TextIMGUIWidget:SetupTooltip(widget, setting)
     tt:AddText(localizedText)
 end
 
+--- Sets the input text without firing OnDeactivate.
+---@param value string
 function TextIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Text = value
 end

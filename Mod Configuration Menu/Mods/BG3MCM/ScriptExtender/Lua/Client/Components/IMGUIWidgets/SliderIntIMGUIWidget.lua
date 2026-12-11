@@ -1,5 +1,7 @@
+---@class SliderIntIMGUIWidget.Widget : ExtuiSliderInt
+
 ---@class SliderIntIMGUIWidget: IMGUIWidget
----@field Widget ExtuiSliderInt
+---@field Widget SliderIntIMGUIWidget.Widget
 ---@field PreviousButton ExtuiButton|ExtuiImageButton
 ---@field NextButton ExtuiButton|ExtuiImageButton
 ---@field new fun(self: SliderIntIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: integer, modUUID: string): SliderIntIMGUIWidget
@@ -26,6 +28,15 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
     -- Get step value from options, default to 1 if not specified
     local step = options.Step or 1
 
+    ---@return integer
+    local getCurrentValue = function()
+        return instance.Widget.Value[1] --[[@as integer]]
+    end
+    ---@param newValue number
+    local setMCMValue = function(newValue)
+        IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
+    end
+
     -- Decrement button
     instance.PreviousButton = WidgetHelpers.CreateSliderStepButton(group, {
         settingId = settingId,
@@ -35,18 +46,14 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
             setting:GetLocaName(),
             step
         ),
-        min = options.Min,
-        max = options.Max,
-        getCurrentValueCallback = function()
-            return instance.Widget.Value[1]
-        end,
-        setMCMValueCallback = function(newValue)
-            IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
-        end,
+        min = options.Min --[[@as number]],
+        max = options.Max --[[@as number]],
+        getCurrentValueCallback = getCurrentValue,
+        setMCMValueCallback = setMCMValue,
     })
 
     -- Actual slider
-    instance.Widget = group:AddSliderInt("", initialValue, options.Min, options.Max)
+    instance.Widget = group:AddSliderInt("", initialValue, options.Min, options.Max) --[[@as SliderIntIMGUIWidget.Widget]]
     instance.Widget.OnChange = VCTimer:Throttle(CHANGE_THROTTLE_MS, function(value)
         IMGUIAPI:SetSettingValue(settingId, value.Value[1], modUUID)
     end)
@@ -63,20 +70,18 @@ function SliderIntIMGUIWidget:new(group, setting, initialValue, modUUID)
             setting:GetLocaName(),
             step
         ),
-        min = options.Min,
-        max = options.Max,
-        getCurrentValueCallback = function()
-            return instance.Widget.Value[1]
-        end,
-        setMCMValueCallback = function(newValue)
-            IMGUIAPI:SetSettingValue(settingId, newValue, modUUID)
-        end,
+        min = options.Min --[[@as number]],
+        max = options.Max --[[@as number]],
+        getCurrentValueCallback = getCurrentValue,
+        setMCMValueCallback = setMCMValue,
     })
     instance.NextButton.SameLine = true
 
     return instance
 end
 
+--- Sets the slider value without firing OnChange.
+---@param value integer
 function SliderIntIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Value = { value, value, value, value }
 end

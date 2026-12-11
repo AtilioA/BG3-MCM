@@ -8,12 +8,22 @@ D.describe("Dialog button stack", { tags = { "dialog_stack", "client", "unit" } 
         function popup:Destroy()
             self.destroyed = true
         end
+        --- Records ItemSpacing style
+        ---@param key string
+        ---@param x number
+        ---@param y number
         function popup:SetStyle(key, x, y)
             if key == "ItemSpacing" then self.spacing = { x, y } end
         end
+        --- Adds a text row
+        ---@param label string
+        ---@return table text
         function popup:AddText(label)
             return { Label = label, SetColor = noop }
         end
+        --- Adds a button row
+        ---@param label string
+        ---@return table button
         function popup:AddButton(label)
             local button = { Label = label, SetColor = noop }
             table.insert(self.buttons, button)

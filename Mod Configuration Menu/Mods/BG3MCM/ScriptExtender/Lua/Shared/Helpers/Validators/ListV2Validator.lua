@@ -2,7 +2,11 @@
 ListV2Validator = _Class:Create("ListV2Validator", Validator)
 
 -- TODO: refactor validator to allow removing only incorrect elements instead of resetting the entire list
-function ListV2Validator.Validate(config, value)
+--- Validates a list_v2 setting value.
+---@param _config BlueprintSetting The setting to validate
+---@param value MCMSettingValue The value to validate
+---@return boolean True if the value is valid
+function ListV2Validator.Validate(_config, value)
     if type(value) ~= "table" then
         MCMWarn(1, "Value must be a table")
         return false

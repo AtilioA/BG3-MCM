@@ -3,59 +3,70 @@
 
 ---@class GamepadInputHandler
 ---@field __index GamepadInputHandler
----@field New fun(self: GamepadInputHandler)
----@field RegisterGamepadHandlers fun(self: GamepadInputHandler)
----@field HandleGamepadInput fun(self: GamepadInputHandler, e: unknown)
----@field HandleBackButton fun(self: GamepadInputHandler, e: unknown)
----@field GetCurrentModTabBar fun(self: GamepadInputHandler)
----@field GetActiveTabIndex fun(self: GamepadInputHandler, tabBar: GamepadTabBar|ExtuiTabBar|nil): integer|nil
----@field NavigateToTab fun(self: GamepadInputHandler, tabBar: GamepadTabBar|ExtuiTabBar|nil, newIndex: integer): boolean
----@field HandleLeftShoulder fun(self: GamepadInputHandler, e: unknown)
----@field HandleRightShoulder fun(self: GamepadInputHandler, e: unknown)
+---@field New fun(): GamepadInputHandler
+---@field RegisterGamepadHandlers fun()
+---@field HandleGamepadInput fun(e: EclLuaControllerButtonEventParams)
+---@field HandleBackButton fun(e: EclLuaControllerButtonEventParams)
+---@field GetCurrentModTabBar fun(): ExtuiTabBar|nil
+---@field GetActiveTabIndex fun(tabBar: GamepadTabBar|ExtuiTabBar|nil): integer|nil
+---@field NavigateToTab fun(tabBar: GamepadTabBar|ExtuiTabBar|nil, newIndex: integer): boolean
+---@field HandleLeftShoulder fun(e: EclLuaControllerButtonEventParams)
+---@field HandleRightShoulder fun(e: EclLuaControllerButtonEventParams)
 GamepadInputHandler = _Class:Create("GamepadInputHandler", nil, {})
 GamepadInputHandler.__index = GamepadInputHandler
 
-function GamepadInputHandler:New()
-    local self = setmetatable({}, GamepadInputHandler)
-    self:RegisterGamepadHandlers()
-    return self
+--- Creates a gamepad input handler and registers its handlers.
+--- @return GamepadInputHandler
+function GamepadInputHandler.New()
+    local handler = setmetatable({}, GamepadInputHandler)
+    GamepadInputHandler.RegisterGamepadHandlers()
+    return handler
 end
 
-function GamepadInputHandler:RegisterGamepadHandlers()
+--- Subscribes to controller button input for MCM navigation.
+function GamepadInputHandler.RegisterGamepadHandlers()
     Ext.Events.ControllerButtonInput:Subscribe(function(e)
         if not IMGUIAPI:IsMCMWindowOpen() then return end
 
-        if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then self:HandleGamepadInput(e) end
+        if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then
+            GamepadInputHandler.HandleGamepadInput(e)
+        end
     end)
 end
 
-function GamepadInputHandler:HandleGamepadInput(e)
+--- Routes a controller button press to the matching handler.
+--- @param e EclLuaControllerButtonEventParams
+function GamepadInputHandler.HandleGamepadInput(e)
     -- Handle Back button to toggle sidebar
     if e.Button == "Back" then
-        self:HandleBackButton(e)
+        GamepadInputHandler.HandleBackButton(e)
         return
     end
 
     -- Handle shoulder buttons for tab navigation
     if e.Button == "LeftShoulder" then
-        self:HandleLeftShoulder(e)
+        GamepadInputHandler.HandleLeftShoulder(e)
         return
     end
 
     if e.Button == "RightShoulder" then
-        self:HandleRightShoulder(e)
+        GamepadInputHandler.HandleRightShoulder(e)
         return
     end
 end
 
-function GamepadInputHandler:HandleBackButton(e)
+--- Toggles the sidebar on Back button.
+--- @param e EclLuaControllerButtonEventParams
+function GamepadInputHandler.HandleBackButton(e)
     e:PreventAction()
 
     DualPane:ToggleSidebar()
     MCMDebug(2, "Gamepad: Toggled sidebar with Back button")
 end
 
-function GamepadInputHandler:GetCurrentModTabBar()
+--- Returns the current mod's tab bar, if any.
+--- @return ExtuiTabBar|nil
+function GamepadInputHandler.GetCurrentModTabBar()
     local currentMod = DualPane.rightPane.currentMod
     if not currentMod.modUUID then return nil end
 
@@ -72,7 +83,7 @@ end
 
 ---@param tabBar GamepadTabBar|ExtuiTabBar|nil
 ---@return integer|nil, GamepadTabItem|ExtuiStyledRenderable|nil
-function GamepadInputHandler:GetActiveTabIndex(tabBar)
+function GamepadInputHandler.GetActiveTabIndex(tabBar)
     -- FIXME: not working with subtab restoration
 
     if not tabBar or not tabBar.Children then return nil, nil end
@@ -87,7 +98,7 @@ end
 ---@param tabBar GamepadTabBar|ExtuiTabBar|nil
 ---@param newIndex integer
 ---@return boolean
-function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
+function GamepadInputHandler.NavigateToTab(tabBar, newIndex)
     if not tabBar or not tabBar.Children or newIndex < 1 or newIndex > #tabBar.Children then return false end
 
     local targetTab = tabBar.Children[newIndex]
@@ -104,7 +115,7 @@ function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
     -- Set focus on the tab (IMGUI object doesn't have that method)
     -- if targetTab.SetFocus then
     -- targetTab:SetFocus()
-    if targetTab.StatusFlags then targetTab.StatusFlags = { "Focused" } end
+    targetTab.StatusFlags = { "Focused" }
 
     -- Trigger the tab's OnActivate callback if it exists
     if targetTab.OnActivate then targetTab.OnActivate() end
@@ -113,19 +124,21 @@ function GamepadInputHandler:NavigateToTab(tabBar, newIndex)
     return true
 end
 
-function GamepadInputHandler:HandleLeftShoulder(e)
+--- Navigates to the previous tab on LeftShoulder.
+--- @param e EclLuaControllerButtonEventParams
+function GamepadInputHandler.HandleLeftShoulder(e)
     e:PreventAction()
 
-    local tabBar = self:GetCurrentModTabBar()
+    local tabBar = GamepadInputHandler.GetCurrentModTabBar()
     if not tabBar then
         MCMDebug(2, "Gamepad: No tab bar found for current mod")
         return
     end
 
-    local currentIndex, _ = self:GetActiveTabIndex(tabBar)
+    local currentIndex, _ = GamepadInputHandler.GetActiveTabIndex(tabBar)
     if not currentIndex then
         -- No tab selected, select the first one
-        self:NavigateToTab(tabBar, 1)
+        GamepadInputHandler.NavigateToTab(tabBar, 1)
         return
     end
 
@@ -133,22 +146,24 @@ function GamepadInputHandler:HandleLeftShoulder(e)
     local newIndex = currentIndex - 1
     if newIndex < 1 then newIndex = #tabBar.Children end
 
-    self:NavigateToTab(tabBar, newIndex)
+    GamepadInputHandler.NavigateToTab(tabBar, newIndex)
 end
 
-function GamepadInputHandler:HandleRightShoulder(e)
+--- Navigates to the next tab on RightShoulder.
+--- @param e EclLuaControllerButtonEventParams
+function GamepadInputHandler.HandleRightShoulder(e)
     e:PreventAction()
 
-    local tabBar = self:GetCurrentModTabBar()
+    local tabBar = GamepadInputHandler.GetCurrentModTabBar()
     if not tabBar then
         MCMDebug(2, "Gamepad: No tab bar found for current mod")
         return
     end
 
-    local currentIndex, _ = self:GetActiveTabIndex(tabBar)
+    local currentIndex, _ = GamepadInputHandler.GetActiveTabIndex(tabBar)
     if not currentIndex then
         -- No tab selected, select the first one
-        self:NavigateToTab(tabBar, 1)
+        GamepadInputHandler.NavigateToTab(tabBar, 1)
         return
     end
 
@@ -156,10 +171,10 @@ function GamepadInputHandler:HandleRightShoulder(e)
     local newIndex = currentIndex + 1
     if newIndex > #tabBar.Children then newIndex = 1 end
 
-    self:NavigateToTab(tabBar, newIndex)
+    GamepadInputHandler.NavigateToTab(tabBar, newIndex)
 end
 
 -- Initialize the gamepad input handler
-GamepadHandler = GamepadInputHandler:New()
+GamepadHandler = GamepadInputHandler.New()
 
 return GamepadHandler

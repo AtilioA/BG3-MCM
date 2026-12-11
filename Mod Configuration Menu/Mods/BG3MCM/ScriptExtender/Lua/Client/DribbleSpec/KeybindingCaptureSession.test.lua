@@ -1,10 +1,25 @@
 ---@class CaptureKeyInputEventStub : EclLuaKeyInputEventParams
+---@field Modifiers table
+---@field Pressed? boolean
+---@field ActionPrevented? boolean
+---@field CanPreventAction? boolean
+---@field Name? string
 ---@field prevented boolean
 ---@field stopped boolean
+---@field PreventAction fun(self: CaptureKeyInputEventStub)
+---@field StopPropagation fun(self: CaptureKeyInputEventStub)
 
 ---@class CaptureMouseInputEventStub : EclLuaMouseButtonEventParams
+---@field Clicks? int32
+---@field X? int32
+---@field Y? int32
+---@field ActionPrevented? boolean
+---@field CanPreventAction? boolean
+---@field Name? string
 ---@field prevented boolean
 ---@field stopped boolean
+---@field PreventAction fun(self: CaptureMouseInputEventStub)
+---@field StopPropagation fun(self: CaptureMouseInputEventStub)
 
 D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "unit" } }, function()
     ---@param eventType "KeyDown"|"KeyUp"
@@ -19,9 +34,11 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             Stopped = false,
             prevented = false,
             stopped = false,
+            ---@param self CaptureKeyInputEventStub
             PreventAction = function(self)
                 self.prevented = true
             end,
+            ---@param self CaptureKeyInputEventStub
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
@@ -39,9 +56,11 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
             Stopped = false,
             prevented = false,
             stopped = false,
+            ---@param self CaptureMouseInputEventStub
             PreventAction = function(self)
                 self.prevented = true
             end,
+            ---@param self CaptureMouseInputEventStub
             StopPropagation = function(self)
                 self.stopped = true
                 self.Stopped = true
@@ -51,6 +70,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
 
     ---@type ExtuiWindow|nil
     local originalWindow
+    ---@type boolean
     local capturedWindow = false
     ---@type table|nil
     local heldModifiersBefore
@@ -70,7 +90,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         InputCallbackManager._HeldModifiers = heldModifiersBefore or {}
         heldModifiersBefore = nil
         if capturedWindow then
-            MCM_WINDOW = originalWindow
+            _G.MCM_WINDOW = originalWindow
             capturedWindow = false
         end
     end)
@@ -80,7 +100,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
         capturedWindow = true
         local window = { NoMouseInputs = false }
         local outcomes = {}
-        MCM_WINDOW = window --[[@as ExtuiWindow]]
+        _G.MCM_WINDOW = window --[[@as ExtuiWindow]]
 
         local session = KeybindingCaptureSession.Start({
             OnComplete = function(value)
@@ -119,6 +139,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
     end)
 
     D.test("returns a keyboard binding after the claimed release", function()
+        ---@type KeybindingCaptureOutcome|nil
         local outcome = nil
         local completions = 0
         InputCallbackManager._HeldModifiers = { LCTRL = true }
@@ -153,6 +174,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
     end)
 
     D.test("retains the selected mouse release when closed with a timeout reason", function()
+        ---@type KeybindingCaptureOutcome|nil
         local outcome = nil
         local completions = 0
         local session = KeybindingCaptureSession.Start({
@@ -178,6 +200,7 @@ D.describe("keybinding capture session", { tags = { "keybinding_v2", "client", "
     end)
 
     D.test("returns escape as a cancellation outcome", function()
+        ---@type KeybindingCaptureOutcome|nil
         local outcome = nil
         local completions = 0
         local session = KeybindingCaptureSession.Start({

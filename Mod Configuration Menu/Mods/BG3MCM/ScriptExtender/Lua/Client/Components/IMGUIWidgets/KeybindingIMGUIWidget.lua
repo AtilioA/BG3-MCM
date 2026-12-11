@@ -1,8 +1,10 @@
+---@class KeybindingCombo : ExtuiCombo
+
 ---@class KeybindingIMGUIWidget: IMGUIWidget
----@field Widget { Modifier?: string, ScanCode?: string, ModifierWidget?: ExtuiCombo, ScanCodeWidget?: ExtuiCombo }
+---@field Widget { Modifier?: string, ScanCode?: string, ModifierWidget: KeybindingCombo, ScanCodeWidget: KeybindingCombo }
 ---@field new fun(self: KeybindingIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: table, modUUID: string): KeybindingIMGUIWidget
 ---@field UpdateCurrentValue fun(self: KeybindingIMGUIWidget, value: unknown)
----@field UpdateKeybindingValue fun(self: KeybindingIMGUIWidget, setting: BlueprintSetting, newValue: table, modUUID: string)
+---@field UpdateKeybindingValue fun(setting: BlueprintSetting, newValue: table, modUUID: string)
 KeybindingIMGUIWidget = _Class:Create("KeybindingIMGUIWidget", IMGUIWidget)
 
 ---@param group ExtuiGroup
@@ -15,22 +17,24 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
     ---@cast instance KeybindingIMGUIWidget
     local settingId = setting:GetId()
 
-    instance.Widget = {
-        Modifier = nil,
-        ScanCode = nil,
-    }
-
     -- Create the combo box for the modifier
     group:AddText(Ext.Loca.GetTranslatedString("h88508a0d202548d39742531d1ecadb2e911e") or "Modifier (optional)")
-    instance.Widget.ModifierWidget = group:AddCombo("")
-    instance.Widget.ModifierWidget.IDContext = settingId .. "_Modifier"
-    instance.Widget.ModifierWidget.Options = SDLKeys.Modifiers
+    local modifierWidget = group:AddCombo("") --[[@as KeybindingCombo]]
+    modifierWidget.IDContext = settingId .. "_Modifier"
+    modifierWidget.Options = SDLKeys.Modifiers
 
     -- Create the combo box for the scan code
     group:AddText(Ext.Loca.GetTranslatedString("h494d0797cc724b3481b61f0f7f99b5d4b3gb") or "Key")
-    instance.Widget.ScanCodeWidget = group:AddCombo("")
-    instance.Widget.ScanCodeWidget.IDContext = settingId .. "_ScanCode"
-    instance.Widget.ScanCodeWidget.Options = SDLKeys.ScanCodes
+    local scanCodeWidget = group:AddCombo("") --[[@as KeybindingCombo]]
+    scanCodeWidget.IDContext = settingId .. "_ScanCode"
+    scanCodeWidget.Options = SDLKeys.ScanCodes
+
+    instance.Widget = {
+        Modifier = nil,
+        ScanCode = nil,
+        ModifierWidget = modifierWidget,
+        ScanCodeWidget = scanCodeWidget,
+    }
 
     -- Set initial selection
     for i, value in ipairs(instance.Widget.ModifierWidget.Options) do
@@ -49,7 +53,7 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     -- Update the keybinding value when the user changes modifier or scan code
     instance.Widget.ModifierWidget.OnChange = function(value)
-        self:UpdateKeybindingValue(setting, {
+        KeybindingIMGUIWidget.UpdateKeybindingValue(setting, {
             ScanCode = instance.Widget.ScanCodeWidget.Options[instance.Widget.ScanCodeWidget.SelectedIndex + 1],
             Modifier = value.Options[value.SelectedIndex + 1] or "NONE",
         }, modUUID)
@@ -57,7 +61,7 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     instance.Widget.ScanCodeWidget.OnChange = function(value)
         ---@cast value ExtuiCombo
-        self:UpdateKeybindingValue(setting, {
+        KeybindingIMGUIWidget.UpdateKeybindingValue(setting, {
             ScanCode = value.Options[value.SelectedIndex + 1],
             Modifier = instance.Widget.ModifierWidget.Options[instance.Widget.ModifierWidget.SelectedIndex + 1]
                 or "NONE",
@@ -67,6 +71,8 @@ function KeybindingIMGUIWidget:new(group, setting, initialValue, modUUID)
     return instance
 end
 
+--- Selects the modifier and scan code matching the new value.
+---@param value { Modifier?: string, ScanCode?: string }
 function KeybindingIMGUIWidget:UpdateCurrentValue(value)
     for i, option in ipairs(self.Widget.ModifierWidget.Options) do
         if option == value.Modifier then
@@ -86,6 +92,6 @@ end
 ---@param setting BlueprintSetting
 ---@param newValue table
 ---@param modUUID string
-function KeybindingIMGUIWidget:UpdateKeybindingValue(setting, newValue, modUUID)
+function KeybindingIMGUIWidget.UpdateKeybindingValue(setting, newValue, modUUID)
     IMGUIAPI:SetSettingValue(setting:GetId(), newValue, modUUID)
 end

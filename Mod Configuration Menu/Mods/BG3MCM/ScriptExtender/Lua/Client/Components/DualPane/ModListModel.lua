@@ -3,6 +3,30 @@
 -- Domain objects for resolved mod-list groups and entries (mods and folders).
 ------------------------------------------------------------
 
+---@class ModListModEntryProps
+---@field id string
+---@field name string
+---@field pinned? boolean
+
+---@class ModListFolderEntryProps
+---@field id string
+---@field name string
+---@field pinned? boolean
+---@field hidden? boolean
+---@field suggested? string
+---@field virtual? boolean
+---@field items? ModListEntry[]
+---@field members? string[]
+
+---@class ModListGroupProps
+---@field id string
+---@field items? ModListEntry[]
+---@field canContainFolders? boolean
+---@field defaultExpanded? boolean
+---@field persistExpanded? boolean
+---@field isHidden? boolean
+---@field folder? ModListFolderEntry
+
 ---@class ModListEntry
 ---@field kind "mod"|"folder"
 ---@field id string
@@ -22,11 +46,11 @@
 ---@field HasEscapeTarget fun(self: ModListEntry, _group: ModListGroup|nil): boolean
 ---@field CloneWithPinned fun(self: ModListEntry, _pinned: boolean): ModListEntry
 ---@field CountMods fun(self: ModListEntry): integer
----@field UsageScore fun(self: ModListEntry, _records: table<string, ModListUsageRecord>): integer, integer
+---@field UsageScore fun(self: ModListEntry, _records: table<string, ModListUsageRecord|nil>): integer, integer
 ---@field ApplyPin fun(self: ModListEntry, _ui: SavedModListUI, _pinned: boolean)
 ---@field ApplyHidden fun(self: ModListEntry, _ui: SavedModListUI, _hidden: boolean)
 ---@field ApplyMove fun(self: ModListEntry, _ui: SavedModListUI, _destination: ModListGroup)
----@field FromKind fun(kind: string|nil, props: table): ModListEntry|nil
+---@field FromKind fun(kind: string|nil, props: ModListFolderEntryProps): ModListEntry|nil
 ModListEntry = _Class:Create("ModListEntry", nil, {
     kind = "mod",
     id = "",
@@ -40,33 +64,38 @@ ModListEntry.KIND_MOD = "mod"
 ModListEntry.KIND_FOLDER = "folder"
 
 --- Whether this entry is fixed at the top of Main and cannot be moved or hidden.
+---@param _self ModListEntry
 ---@return boolean
-function ModListEntry:IsFixed()
+function ModListEntry.IsFixed(_self)
     return false
 end
 
 --- Whether the player can drag this entry in the sidebar.
+---@param _self ModListEntry
 ---@return boolean
-function ModListEntry:CanDrag()
+function ModListEntry.CanDrag(_self)
     return true
 end
 
 --- Whether this entry acts as a folder container for other entries.
+---@param _self ModListEntry
 ---@return boolean
-function ModListEntry:IsContainer()
+function ModListEntry.IsContainer(_self)
     return false
 end
 
 --- Whether dropping this entry onto a folder header moves it inside that folder.
+---@param _self ModListEntry
 ---@return boolean
-function ModListEntry:CanEnterFolder()
+function ModListEntry.CanEnterFolder(_self)
     return false
 end
 
 --- Whether dragging this entry out of the given group should reveal the Main-list escape target.
+---@param _self ModListEntry
 ---@param _group ModListGroup|nil
 ---@return boolean
-function ModListEntry:HasEscapeTarget(_group)
+function ModListEntry.HasEscapeTarget(_self, _group)
     return false
 end
 
@@ -78,43 +107,48 @@ function ModListEntry:CloneWithPinned(_pinned)
 end
 
 --- Number of mods this entry contributes to a group's mod count.
+---@param _self ModListEntry
 ---@return integer
-function ModListEntry:CountMods()
+function ModListEntry.CountMods(_self)
     return 0
 end
 
 --- Compute last-used sequence and total open count for sorting.
----@param _records table<string, ModListUsageRecord>
+---@param _self ModListEntry
+---@param _records table<string, ModListUsageRecord|nil>
 ---@return integer last
 ---@return integer count
-function ModListEntry:UsageScore(_records)
+function ModListEntry.UsageScore(_self, _records)
     return 0, 0
 end
 
 --- Apply a pin toggle to a mutable copy of the saved UI state.
+---@param _self ModListEntry
 ---@param _ui SavedModListUI
 ---@param _pinned boolean
-function ModListEntry:ApplyPin(_ui, _pinned) end
+function ModListEntry.ApplyPin(_self, _ui, _pinned) end
 
 --- Apply a visibility toggle to a mutable copy of the saved UI state.
+---@param _self ModListEntry
 ---@param _ui SavedModListUI
 ---@param _hidden boolean
-function ModListEntry:ApplyHidden(_ui, _hidden) end
+function ModListEntry.ApplyHidden(_self, _ui, _hidden) end
 
 --- Apply membership changes when moved into a different group.
+---@param _self ModListEntry
 ---@param _ui SavedModListUI
 ---@param _destination ModListGroup
-function ModListEntry:ApplyMove(_ui, _destination) end
+function ModListEntry.ApplyMove(_self, _ui, _destination) end
 
 ---@class ModListModEntry : ModListEntry
----@field New fun(self: ModListModEntry, props: table): ModListModEntry
+---@field New fun(self: ModListModEntry, props: ModListModEntryProps): ModListModEntry
 ---@field IsFixed fun(self: ModListModEntry): boolean
 ---@field CanDrag fun(self: ModListModEntry): boolean
 ---@field CanEnterFolder fun(self: ModListModEntry): boolean
 ---@field HasEscapeTarget fun(self: ModListModEntry, _group: ModListGroup|nil): boolean
 ---@field CloneWithPinned fun(self: ModListModEntry, pinned: boolean): ModListModEntry
 ---@field CountMods fun(self: ModListModEntry): integer
----@field UsageScore fun(self: ModListModEntry, records: table<string, ModListUsageRecord>): integer, integer
+---@field UsageScore fun(self: ModListModEntry, records: table<string, ModListUsageRecord|nil>): integer, integer
 ---@field ApplyPin fun(self: ModListModEntry, ui: SavedModListUI, pinned: boolean)
 ---@field ApplyHidden fun(self: ModListModEntry, ui: SavedModListUI, hidden: boolean)
 ---@field ApplyMove fun(self: ModListModEntry, ui: SavedModListUI, destination: ModListGroup)
@@ -122,17 +156,16 @@ ModListModEntry = _Class:Create("ModListModEntry", ModListEntry, {
     kind = "mod",
 })
 
----@param props { id: string, name: string, pinned?: boolean }
+---@param _self ModListModEntry
+---@param props ModListModEntryProps
 ---@return ModListModEntry
-function ModListModEntry:New(props)
-    local obj = setmetatable({
+function ModListModEntry.New(_self, props)
+    return _MetaClass.New(ModListModEntry, {
         kind = "mod",
         id = props.id,
         name = props.name,
         pinned = props.pinned == true,
-    }, ModListModEntry)
-    ---@cast obj ModListModEntry
-    return obj
+    })
 end
 
 ---@return boolean
@@ -145,14 +178,16 @@ function ModListModEntry:CanDrag()
     return not self:IsFixed()
 end
 
+---@param _self ModListModEntry
 ---@return boolean
-function ModListModEntry:CanEnterFolder()
+function ModListModEntry.CanEnterFolder(_self)
     return true
 end
 
+---@param _self ModListModEntry
 ---@param _group ModListGroup|nil
 ---@return boolean
-function ModListModEntry:HasEscapeTarget(_group)
+function ModListModEntry.HasEscapeTarget(_self, _group)
     return true
 end
 
@@ -162,12 +197,13 @@ function ModListModEntry:CloneWithPinned(pinned)
     return ModListModEntry:New({ id = self.id, name = self.name or self.id, pinned = pinned })
 end
 
+---@param _self ModListModEntry
 ---@return integer
-function ModListModEntry:CountMods()
+function ModListModEntry.CountMods(_self)
     return 1
 end
 
----@param records table<string, ModListUsageRecord>
+---@param records table<string, ModListUsageRecord|nil>
 ---@return integer last
 ---@return integer count
 function ModListModEntry:UsageScore(records)
@@ -175,8 +211,8 @@ function ModListModEntry:UsageScore(records)
     local last = 0
     local count = 0
     if record then
-        if record.Last then last = record.Last end
-        if record.Count then count = record.Count end
+        last = record.Last or 0
+        count = record.Count or 0
     end
     return last, count
 end
@@ -219,18 +255,19 @@ function ModListModEntry:ApplyMove(ui, destination)
 end
 
 ---@class ModListFolderEntry : ModListEntry
+---@field name string
 ---@field hidden boolean
 ---@field suggested? string
 ---@field virtual? boolean
 ---@field items ModListEntry[]
 ---@field members string[]
----@field New fun(self: ModListFolderEntry, props: table): ModListFolderEntry
+---@field New fun(self: ModListFolderEntry, props: ModListFolderEntryProps): ModListFolderEntry
 ---@field EnsureSaved fun(self: ModListFolderEntry, ui: SavedModListUI): SavedModListFolder
 ---@field CountMods fun(self: ModListFolderEntry): integer
 ---@field IsContainer fun(self: ModListFolderEntry): boolean
 ---@field HasEscapeTarget fun(self: ModListFolderEntry, group: ModListGroup|nil): boolean
 ---@field CloneWithPinned fun(self: ModListFolderEntry, pinned: boolean): ModListFolderEntry
----@field UsageScore fun(self: ModListFolderEntry, records: table<string, ModListUsageRecord>): integer, integer
+---@field UsageScore fun(self: ModListFolderEntry, records: table<string, ModListUsageRecord|nil>): integer, integer
 ---@field ApplyPin fun(self: ModListFolderEntry, ui: SavedModListUI, pinned: boolean)
 ---@field ApplyHidden fun(self: ModListFolderEntry, ui: SavedModListUI, hidden: boolean)
 ---@field ApplyMove fun(self: ModListFolderEntry, ui: SavedModListUI, destination: ModListGroup)
@@ -244,10 +281,11 @@ ModListFolderEntry = _Class:Create("ModListFolderEntry", ModListEntry, {
     members = nil,
 })
 
----@param props { id: string, name: string, pinned?: boolean, hidden?: boolean, suggested?: string, virtual?: boolean, items?: ModListEntry[], members?: string[] }
+---@param _self ModListFolderEntry
+---@param props ModListFolderEntryProps
 ---@return ModListFolderEntry
-function ModListFolderEntry:New(props)
-    local obj = setmetatable({
+function ModListFolderEntry.New(_self, props)
+    return _MetaClass.New(ModListFolderEntry, {
         kind = "folder",
         id = props.id,
         name = props.name,
@@ -257,9 +295,7 @@ function ModListFolderEntry:New(props)
         virtual = props.virtual,
         items = props.items or {},
         members = props.members or {},
-    }, ModListFolderEntry)
-    ---@cast obj ModListFolderEntry
-    return obj
+    })
 end
 
 --- Materialize this folder in saved state if it is currently virtual.
@@ -276,14 +312,16 @@ function ModListFolderEntry:CountMods()
     return #self.items
 end
 
+---@param _self ModListFolderEntry
 ---@return boolean
-function ModListFolderEntry:IsContainer()
+function ModListFolderEntry.IsContainer(_self)
     return true
 end
 
+---@param _self ModListFolderEntry
 ---@param group ModListGroup|nil
 ---@return boolean
-function ModListFolderEntry:HasEscapeTarget(group)
+function ModListFolderEntry.HasEscapeTarget(_self, group)
     return group ~= nil and group.isHidden
 end
 
@@ -299,7 +337,7 @@ function ModListFolderEntry:CloneWithPinned(pinned)
 end
 
 --- Derive usage from visible members, so opening a folder never counts as use.
----@param records table<string, ModListUsageRecord>
+---@param records table<string, ModListUsageRecord|nil>
 ---@return integer last
 ---@return integer count
 function ModListFolderEntry:UsageScore(records)
@@ -347,7 +385,7 @@ local ENTRY_CLASSES = {
 
 --- Instantiate the concrete entry subclass for a kind string, or nil for non-entry kinds.
 ---@param kind string|nil
----@param props table
+---@param props ModListFolderEntryProps
 ---@return ModListEntry|nil
 function ModListEntry.FromKind(kind, props)
     local cls = ENTRY_CLASSES[kind or ModListEntry.KIND_MOD]
@@ -364,7 +402,7 @@ end
 ---@field isHidden boolean
 ---@field folder? ModListFolderEntry
 ---@field KIND_GROUP "group"
----@field New fun(self: ModListGroup, props: table): ModListGroup
+---@field New fun(self: ModListGroup, props: ModListGroupProps): ModListGroup
 ---@field CanAccept fun(self: ModListGroup, entry: ModListEntry): boolean, ModListMoveFailure|nil
 ---@field CountMods fun(self: ModListGroup): integer
 ---@field FindEntry fun(self: ModListGroup, id: string, kind?: string): ModListEntry|nil, integer|nil
@@ -383,10 +421,11 @@ ModListGroup = _Class:Create("ModListGroup", nil, {
 ---@type "group"
 ModListGroup.KIND_GROUP = "group"
 
----@param props { id: string, items?: ModListEntry[], canContainFolders?: boolean, defaultExpanded?: boolean, persistExpanded?: boolean, isHidden?: boolean, folder?: ModListFolderEntry }
+---@param _self ModListGroup
+---@param props ModListGroupProps
 ---@return ModListGroup
-function ModListGroup:New(props)
-    local obj = setmetatable({
+function ModListGroup.New(_self, props)
+    return _MetaClass.New(ModListGroup, {
         id = props.id,
         items = props.items or {},
         canContainFolders = props.canContainFolders == true,
@@ -394,9 +433,7 @@ function ModListGroup:New(props)
         persistExpanded = props.persistExpanded == true,
         isHidden = props.isHidden == true,
         folder = props.folder,
-    }, ModListGroup)
-    ---@cast obj ModListGroup
-    return obj
+    })
 end
 
 --- Create the container view for a folder entry.

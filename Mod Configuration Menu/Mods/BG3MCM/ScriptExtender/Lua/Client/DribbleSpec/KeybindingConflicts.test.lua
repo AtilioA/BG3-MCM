@@ -75,6 +75,7 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
         local action = { ActionId = "a1", ActionName = "a1", AllowConflict = false }
+        ---@cast action table
         ---@cast action KeybindingUIAction
 
         -- One shared fetch, reused across rows.

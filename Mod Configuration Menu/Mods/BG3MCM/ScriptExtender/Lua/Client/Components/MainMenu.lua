@@ -5,7 +5,10 @@ MainMenu = {}
 -- Column width that the licence text wraps at.
 local LICENSE_WRAP_WIDTH = 100
 
+--- Builds the Help and About main menus and their popups.
 function MainMenu.CreateMainMenu()
+    --- Builds the troubleshooting help popup.
+    ---@return ExtuiPopup
     local function CreateHelpTroubleshootingPopup()
         local helpTroubleshootingPopup =
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("hbdd48c8cba3e4c31931f1647cb5d73c813ef"))
@@ -46,6 +49,8 @@ function MainMenu.CreateMainMenu()
         return helpTroubleshootingPopup
     end
 
+    --- Builds the UI help popup.
+    ---@return ExtuiPopup
     local function CreateHelpUIPopup()
         local helpPopupUI = MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("ha41e66cbd942447c808e6bd19f0ff635f69e"))
 
@@ -68,6 +73,8 @@ function MainMenu.CreateMainMenu()
         return helpPopupUI
     end
 
+    --- Builds the general About popup.
+    ---@return ExtuiPopup
     local function CreateAboutGeneralPopup()
         -- New About popups
         local aboutPopupGeneral =
@@ -88,6 +95,8 @@ function MainMenu.CreateMainMenu()
         return aboutPopupGeneral
     end
 
+    --- Builds the licence About popup.
+    ---@return ExtuiPopup
     local function CreateAboutLicensePopup()
         local aboutPopupLicense =
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("h5bce8e943b4f4effa9f3b5f44caf244360ea"))

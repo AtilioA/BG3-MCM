@@ -6,11 +6,11 @@
 
 ---@class SubtabRestorationService
 ---@field isInitialized boolean Whether the service has been initialized
----@field manager StateRestorationManager|nil Reference to the state restoration manager
+---@field manager StateRestorationManager Reference to the state restoration manager
 ---@field tabInsertionHandlerId integer|nil ID for the tab insertion event handler
 SubtabRestorationService = {
     isInitialized = false,
-    manager = nil,
+    manager = nil, ---@type StateRestorationManager
     tabInsertionHandlerId = nil,
 }
 
@@ -37,14 +37,18 @@ end
 function SubtabRestorationService:RegisterEventListenersForPersistence()
     -- Listen for subtab activation to update the stored subtab
     ModEventManager:Subscribe(EventChannels.MCM_MOD_SUBTAB_ACTIVATED, function(payload)
-        if payload and payload.modUUID and payload.tabName then
-            self:UpdateLastUsedSubtab(payload.modUUID, payload.tabName)
-        end
+        ---@type string|nil
+        local modUUID = payload and payload.modUUID
+        ---@type string|nil
+        local tabName = payload and payload.tabName
+        if modUUID and tabName then self:UpdateLastUsedSubtab(modUUID, tabName) end
     end)
 
     -- Listen for page activation to select the stored subtab for that page
     ModEventManager:Subscribe(EventChannels.MCM_MOD_TAB_ACTIVATED, function(payload)
-        if payload and payload.modUUID then self:RestoreLastUsedSubtab(payload.modUUID) end
+        ---@type string|nil
+        local modUUID = payload and payload.modUUID
+        if modUUID then self:RestoreLastUsedSubtab(modUUID) end
     end)
 end
 
@@ -102,7 +106,7 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
     end
 
     -- Check if the mod still exists using the manager's helper
-    local modExists = self.manager:CheckModExists(modUUID)
+    local modExists = self.manager.CheckModExists(modUUID)
     if not modExists then
         MCMWarn(1, "SubtabRestorationService: Cannot restore subtab for non-existent mod: %s", modUUID)
         return
@@ -129,7 +133,7 @@ function SubtabRestorationService:RestoreLastUsedSubtab(modUUID)
     end
 
     -- During initialization, respect open_on_start setting
-    local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper:ShouldOpenOnStart()
+    local shouldOpenWindow = not self.isInitialized and OpenOnStartHelper.ShouldOpenOnStart()
     MCMDebug(
         1,
         "SubtabRestorationService: Restoring subtab '%s' for mod: %s (shouldOpenWindow: %s)",
@@ -183,7 +187,11 @@ function SubtabRestorationService:SetupTabInsertionListener(modUUID, tabName, sh
     -- Create a one-time handler for tab insertions
     local function onTabInserted(e)
         local tabInfo = e
-        if tabInfo and tabInfo.modUUID == modUUID and tabInfo.tabName == tabName then
+        ---@type string|nil
+        local insertedModUUID = tabInfo and tabInfo.modUUID
+        ---@type string|nil
+        local insertedTabName = tabInfo and tabInfo.tabName
+        if insertedModUUID == modUUID and insertedTabName == tabName then
             MCMDebug(2, "Awaited tab now available, opening mod page: %s and tab: %s", modUUID, tabName)
             DualPane:OpenModPage(modUUID, tabName, false, true, shouldOpenWindow)
 

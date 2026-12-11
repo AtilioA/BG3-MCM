@@ -1,7 +1,5 @@
 ModEventManager = {}
 
-local hasCheckedNetDeprecationWarning = false
-
 local deprecatedEventNameMap = {
     MCM_Setting_Saved = "MCM_Saved_Setting",
     MCM_Setting_Reset = "MCM_Setting_Reset",
@@ -17,6 +15,10 @@ local deprecatedEventNameMap = {
     MCM_Window_Closed = "MCM_User_Closed_Window",
 }
 
+--- Send a legacy net message to the appropriate context.
+---@param channel string
+---@param payload table|nil
+---@return boolean sent Whether the message was sent
 local function postLegacyNetMessageToServerAndClients(channel, payload)
     if type(channel) ~= "string" then
         MCMWarn(0, "Cannot send legacy net message with non-string channel")
@@ -48,18 +50,21 @@ end
 --- @param eventData table The data to pass with the event
 --- @param bothContexts? boolean Whether to emit the event in both contexts. Default is true.
 local function emitModEvent(eventName, eventData, bothContexts)
-    local function relayModEventEmissionToOtherContext(eventName, eventData)
+    --- Relay a mod event emission to the other context.
+    ---@param relayEventName string
+    ---@param relayEventData table
+    local function relayModEventEmissionToOtherContext(relayEventName, relayEventData)
         -- Expects a net broadcast or post to throw; the handler logs it and the event is not relayed.
         xpcall(function()
             if Ext.IsServer() then
                 NetChannels.MCM_EMIT_ON_CLIENTS:Broadcast({
-                    eventName = eventName,
-                    eventData = eventData,
+                    eventName = relayEventName,
+                    eventData = relayEventData,
                 })
             elseif Ext.IsClient() and not MCMProxy.IsMainMenu() then
                 NetChannels.MCM_EMIT_ON_SERVER:SendToServer({
-                    eventName = eventName,
-                    eventData = eventData,
+                    eventName = relayEventName,
+                    eventData = relayEventData,
                 })
             end
         end, function(err)
@@ -91,14 +96,17 @@ end
 --- Kept for backwards compatibility with old mods using deprecated NetMessage API
 --- Uses legacy NetMessage for public API compatibility only
 local function broadcastDeprecatedNetMessage(eventName, eventData)
-    local function prepareNetData(eventData)
-        if not eventData or table.isEmpty(eventData) then eventData = {} end
+    --- Normalize legacy net event data, filling in modUUID/modGUID aliases.
+    ---@param netData table|nil
+    ---@return table
+    local function prepareNetData(netData)
+        if not netData or table.isEmpty(netData) then netData = {} end
 
-        if not eventData.modUUID then eventData.modUUID = eventData.modGUID end
+        if not netData.modUUID then netData.modUUID = netData.modGUID end
 
-        if not eventData.modGUID then eventData.modGUID = eventData.modUUID end
+        if not netData.modGUID then netData.modGUID = netData.modUUID end
 
-        return eventData
+        return netData
     end
 
     ---
@@ -114,11 +122,10 @@ local function broadcastDeprecatedNetMessage(eventName, eventData)
     end
 end
 
-function ModEventManager:IssueDeprecationWarning()
-    if hasCheckedNetDeprecationWarning then return end
-
+--- Warn mods that still use deprecated net listeners as mod events.
+function ModEventManager.IssueDeprecationWarning()
     -- Gets all the deprecated net listeners (e.g.: MCM_Saved_Setting) and their source files
-    ---@return table<string, table<string, number>> listeners The mods using net listeners as mod events and the listeners' locations in the source files
+    ---@return table<string, { source: string, line: integer }[]> listeners The mods using net listeners as mod events and the listeners' locations in the source files
     local function getDeprecatedNetListeners()
         local listeners = {}
         local deprecatedChannels = {
@@ -141,15 +148,20 @@ function ModEventManager:IssueDeprecationWarning()
         for _, channel in ipairs(deprecatedChannels) do
             -- Thanks Norbyte for the industry secret
             for _i, listenerFunction in ipairs(Ext._Internal.EventManager.NetListeners[channel] or {}) do
-                local listenerInfo = debug.getinfo(listenerFunction)
+                local listenerInfo = assert(debug.getinfo(listenerFunction))
 
                 local source = listenerInfo.source
                 -- First directory is the mod directory
                 local modDir = source:match("([^/]+)/")
                 if not modDir then return listeners end
-                if not listeners[modDir] then listeners[modDir] = {} end
+                ---@type { source: string, line: integer }[]|nil
+                local modListeners = listeners[modDir]
+                if not modListeners then
+                    modListeners = {}
+                    listeners[modDir] = modListeners
+                end
 
-                table.insert(listeners[modDir], {
+                table.insert(modListeners, {
                     source = source,
                     line = listenerInfo.linedefined,
                 })
@@ -158,11 +170,17 @@ function ModEventManager:IssueDeprecationWarning()
         return listeners
     end
 
+    --- Check whether mod data has the info fields needed for a warning.
+    ---@param modData any
+    ---@return any
     local function isValidModData(modData)
         return modData and modData.Info and modData.Info.Author and modData.Info.Name and modData.Info.Directory
     end
 
+    --- Build the deprecation warning message for a mod.
+    ---@param modInfo ModuleInfo
     ---@param usages { source: string, line: integer }[]
+    ---@return string
     local function createWarningMessage(modInfo, usages)
         local usageMessages = {}
         for _, usage in ipairs(usages) do
@@ -176,6 +194,8 @@ function ModEventManager:IssueDeprecationWarning()
         )
     end
 
+    --- Warn each mod that uses deprecated net listeners.
+    ---@param deprecatedNetListeners table<string, { source: string, line: integer }[]|nil>
     local function handleDeprecatedNetListeners(deprecatedNetListeners)
         if table.isEmpty(deprecatedNetListeners) then return end
 
@@ -195,9 +215,8 @@ function ModEventManager:IssueDeprecationWarning()
 
             local modInfo = modData.Info
             local modDir = modInfo.Directory
-            if deprecatedNetListeners[modDir] then
-                table.insert(warningMessages, createWarningMessage(modInfo, deprecatedNetListeners[modDir]))
-            end
+            local usages = deprecatedNetListeners[modDir]
+            if usages then table.insert(warningMessages, createWarningMessage(modInfo, usages)) end
         end
 
         if #warningMessages > 0 and MCMPrinter:IsEnabled("deprecation", 0) then
@@ -252,6 +271,9 @@ function ModEventManager:Unsubscribe(eventName, subscriptionIndex)
     Ext.ModEvents["BG3MCM"][eventName]:Unsubscribe(subscriptionIndex)
 end
 
+--- Check whether a mod event is registered.
+---@param eventName string
+---@return table|nil
 function ModEventManager:IsEventRegistered(eventName)
     return Ext.ModEvents["BG3MCM"] and Ext.ModEvents["BG3MCM"][eventName]
 end

@@ -15,6 +15,8 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 ---@field CollapsedMods table<string, boolean>
 ---@field DynamicElements KeybindingV2DynamicElements
 
+---@class KeybindingV2Checkbox : ExtuiCheckbox
+
 ---@class KeybindingV2IMGUIWidget: IMGUIWidget
 ---@field Widget KeybindingV2WidgetState
 ---@field SearchSubject ReplaySubject|nil
@@ -23,31 +25,31 @@ local NativeKeybindings = Ext.Require("Client/Helpers/Keybindings/NativeKeybindi
 ---@field _captureSession KeybindingCaptureSession|nil
 ---@field _captureButton table|nil
 ---@field new fun(self: KeybindingV2IMGUIWidget, group: ExtuiGroup): KeybindingV2IMGUIWidget
----@field StoreKeybinding fun(self: KeybindingV2IMGUIWidget, modData: KeybindingUIMod, action: KeybindingUIAction, payload: KeybindingV2Value): boolean
----@field BuildActionValue fun(self: KeybindingV2IMGUIWidget, action: KeybindingUIAction, enabled: boolean, allowConflict: boolean): KeybindingV2Value
+---@field StoreKeybinding fun(modData: KeybindingUIMod, action: KeybindingUIAction, payload: KeybindingV2Value): boolean
+---@field BuildActionValue fun(action: KeybindingUIAction, enabled: boolean, allowConflict: boolean): KeybindingV2Value
 ---@field FilterActions fun(self: KeybindingV2IMGUIWidget)
 ---@field SortFilteredActions fun(self: KeybindingV2IMGUIWidget)
 ---@field RenderKeybindingTables fun(self: KeybindingV2IMGUIWidget)
----@field RenderEnabledCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction)
+---@field RenderEnabledCell fun(row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction)
 ---@field RenderActionNameCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
 ---@field RenderBindingCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean): ExtuiTableCell, ExtuiButton
 ---@field RenderAllowConflictCell fun(self: KeybindingV2IMGUIWidget, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
 ---@field RenderResetButton fun(self: KeybindingV2IMGUIWidget, kbCell: ExtuiTableCell, row: ExtuiTableRow, mod: KeybindingUIMod, action: KeybindingUIAction, isDisabled: boolean)
----@field RenderConflictWarning fun(self: KeybindingV2IMGUIWidget, kbCell: ExtuiTableCell, kbButton: ExtuiButton, mod: KeybindingUIMod, action: KeybindingUIAction, nativeData?: NativeKeybindingsResult)
+---@field RenderConflictWarning fun(kbCell: ExtuiTableCell, kbButton: ExtuiButton, mod: KeybindingUIMod, action: KeybindingUIAction, nativeData?: NativeKeybindingsResult)
 ---@field RenderKeybindingTable fun(self: KeybindingV2IMGUIWidget, modGroup: ExtuiTreeParent, mod: KeybindingUIMod, nativeData?: NativeKeybindingsResult)
 ---@field StartListeningForInput fun(self: KeybindingV2IMGUIWidget, mod: KeybindingUIMod, action: KeybindingUIAction, inputType: string, button: ExtuiButton)
 ---@field CancelKeybinding fun(self: KeybindingV2IMGUIWidget)
 ---@field UpdateCapturePreview fun(self: KeybindingV2IMGUIWidget)
----@field NotifyAssignmentConflict fun(self: KeybindingV2IMGUIWidget, binding: KeybindingKeyboardBinding|KeybindingMouseBinding, modData: KeybindingUIMod, action: KeybindingUIAction, inputType: string)
----@field GetBindingLabel fun(self: KeybindingV2IMGUIWidget, action: table): string
----@field GetDefaultBindingLabel fun(self: KeybindingV2IMGUIWidget, action: table): string
----@field IsDefaultBinding fun(self: KeybindingV2IMGUIWidget, action: table): boolean
+---@field NotifyAssignmentConflict fun(binding: KeybindingKeyboardBinding|KeybindingMouseBinding, modData: KeybindingUIMod, action: KeybindingUIAction, inputType: string)
+---@field GetBindingLabel fun(action: table): string
+---@field GetDefaultBindingLabel fun(action: table): string
+---@field IsDefaultBinding fun(action: table): boolean
 ---@field ResetBinding fun(self: KeybindingV2IMGUIWidget, modUUID: string, actionId: string)
 ---@field RefreshUI fun(self: KeybindingV2IMGUIWidget)
 ---@field ClearDynamicElements fun(self: KeybindingV2IMGUIWidget)
 ---@field Destroy fun(self: KeybindingV2IMGUIWidget)
 ---@field UpdateCurrentValue fun(self: KeybindingV2IMGUIWidget, _value: unknown)
----@field ApplyDisabledStyle fun(self: KeybindingV2IMGUIWidget, element: unknown, row: unknown)
+---@field ApplyDisabledStyle fun(self: KeybindingV2IMGUIWidget, element: ExtuiStyledRenderable, row: ExtuiTableRow|nil)
 KeybindingV2IMGUIWidget = _Class:Create("KeybindingV2IMGUIWidget", IMGUIWidget)
 
 -- Dark plate behind the binding label, one colour per button state.
@@ -68,12 +70,15 @@ local CONFLICT_COLUMN_WIDTH = 280
 ---@return KeybindingKeyboardBinding|KeybindingMouseBinding|nil
 local function getActiveActionBinding(action)
     local keyboard = action.KeyboardMouseBinding
+    ---@type KeybindingKeyboardBinding
     local keyboardBinding = { Key = "", ModifierKeys = {} }
     if type(keyboard) == "table" then keyboardBinding = keyboard end
-    return KeybindingManager:GetActiveV2Binding({
+    ---@type { Keyboard: KeybindingKeyboardBinding, Mouse: KeybindingMouseBinding }
+    local activeBindingValue = {
         Keyboard = keyboardBinding,
         Mouse = action.MouseBinding,
-    })
+    }
+    return KeybindingManager:GetActiveV2Binding(activeBindingValue)
 end
 
 ---Creates a new instance of KeybindingV2IMGUIWidget
@@ -120,7 +125,7 @@ end
 ---@param action KeybindingUIAction The action data containing ActionId
 ---@param payload KeybindingV2Value The payload containing the keybinding data
 ---@return boolean success Whether the operation was successful
-function KeybindingV2IMGUIWidget:StoreKeybinding(modData, action, payload)
+function KeybindingV2IMGUIWidget.StoreKeybinding(modData, action, payload)
     local success = KeybindingsRegistry.UpdateBinding(modData.ModUUID, action.ActionId, payload, true)
     if not success then
         MCMWarn(
@@ -139,7 +144,7 @@ end
 ---@param enabled boolean
 ---@param allowConflict boolean
 ---@return KeybindingV2Value
-function KeybindingV2IMGUIWidget:BuildActionValue(action, enabled, allowConflict)
+function KeybindingV2IMGUIWidget.BuildActionValue(action, enabled, allowConflict)
     if KeybindingManager:IsMouseBindingAssigned(action.MouseBinding) then
         return KeybindingsRegistry.BuildMousePayload(action.MouseBinding, enabled, allowConflict)
     end
@@ -308,9 +313,9 @@ end
 ---@param row ExtuiTableRow
 ---@param mod KeybindingUIMod
 ---@param action KeybindingUIAction
-function KeybindingV2IMGUIWidget:RenderEnabledCell(row, mod, action)
+function KeybindingV2IMGUIWidget.RenderEnabledCell(row, mod, action)
     local enabledCell = row:AddCell()
-    local enabledCheckbox = enabledCell:AddCheckbox("")
+    local enabledCheckbox = enabledCell:AddCheckbox("") --[[@as KeybindingV2Checkbox]]
     IMGUIHelpers:ApplyInputStyle(enabledCheckbox, "checkbox")
     IMGUIHelpers.AddTooltip(
         enabledCheckbox,
@@ -320,7 +325,11 @@ function KeybindingV2IMGUIWidget:RenderEnabledCell(row, mod, action)
     enabledCheckbox.Checked = action.Enabled ~= false
     enabledCheckbox.IDContext = mod.ModUUID .. "_Enabled_" .. action.ActionId
     enabledCheckbox.OnChange = function(checkbox)
-        self:StoreKeybinding(mod, action, self:BuildActionValue(action, checkbox.Checked, action.AllowConflict))
+        KeybindingV2IMGUIWidget.StoreKeybinding(
+            mod,
+            action,
+            KeybindingV2IMGUIWidget.BuildActionValue(action, checkbox.Checked, action.AllowConflict)
+        )
     end
 end
 
@@ -363,7 +372,7 @@ end
 ---@return ExtuiButton kbButton
 function KeybindingV2IMGUIWidget:RenderBindingCell(row, mod, action, isDisabled)
     local kbCell = row:AddCell()
-    local bindingLabel = self:GetBindingLabel(action)
+    local bindingLabel = KeybindingV2IMGUIWidget.GetBindingLabel(action)
     local kbButton = kbCell:AddButton(bindingLabel)
     kbButton:SetColor("Button", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLORS.idle)))
     kbButton:SetColor("ButtonActive", Color.NormalizedRGBA(table.unpack(BINDING_BUTTON_COLORS.active)))
@@ -393,7 +402,7 @@ end
 function KeybindingV2IMGUIWidget:RenderAllowConflictCell(row, mod, action, isDisabled)
     local conflictCell = row:AddCell()
     local conflictCheckbox =
-        conflictCell:AddCheckbox(Ext.Loca.GetTranslatedString("ha7dbcb7a64404859b1f9c8a6efa96b304d06"))
+        conflictCell:AddCheckbox(Ext.Loca.GetTranslatedString("ha7dbcb7a64404859b1f9c8a6efa96b304d06")) --[[@as KeybindingV2Checkbox]]
     IMGUIHelpers:ApplyInputStyle(conflictCheckbox, "checkbox")
 
     IMGUIHelpers.AddTooltip(
@@ -405,7 +414,11 @@ function KeybindingV2IMGUIWidget:RenderAllowConflictCell(row, mod, action, isDis
     conflictCheckbox.Checked = action.AllowConflict == true
     conflictCheckbox.IDContext = mod.ModUUID .. "_Conflict_" .. action.ActionId
     conflictCheckbox.OnChange = function(checkbox)
-        self:StoreKeybinding(mod, action, self:BuildActionValue(action, action.Enabled, checkbox.Checked))
+        KeybindingV2IMGUIWidget.StoreKeybinding(
+            mod,
+            action,
+            KeybindingV2IMGUIWidget.BuildActionValue(action, action.Enabled, checkbox.Checked)
+        )
     end
 
     if isDisabled then self:ApplyDisabledStyle(conflictCheckbox, row) end
@@ -422,7 +435,7 @@ function KeybindingV2IMGUIWidget:RenderResetButton(kbCell, row, mod, action, isD
     local resetButton = kbCell:AddImageButton(
         Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459"),
         ClientGlobals.RESET_SETTING_BUTTON_ICON,
-        IMGUIWidget:GetIconSizes()
+        IMGUIWidget.GetIconSizes()
     )
     resetButton.IDContext = mod.ModUUID .. "_Reset_" .. action.ActionId
     resetButton.OnClick = function()
@@ -431,13 +444,13 @@ function KeybindingV2IMGUIWidget:RenderResetButton(kbCell, row, mod, action, isD
     resetButton.SameLine = true
 
     -- Hide reset button if the binding is set to default
-    resetButton.Visible = not self:IsDefaultBinding(action)
+    resetButton.Visible = not self.IsDefaultBinding(action)
 
     IMGUIHelpers.AddTooltip(
         resetButton,
         VCString:InterpolateLocalizedMessage(
             "h497bb04f93734d52a265956df140e77a7add",
-            self:GetDefaultBindingLabel(action),
+            KeybindingV2IMGUIWidget.GetDefaultBindingLabel(action),
             { updateHandle = false }
         ),
         mod.ModUUID .. "_Reset_" .. action.ActionId .. "_TOOLTIP"
@@ -453,7 +466,8 @@ end
 ---@param mod KeybindingUIMod
 ---@param action KeybindingUIAction
 ---@param nativeData? NativeKeybindingsResult
-function KeybindingV2IMGUIWidget:RenderConflictWarning(kbCell, kbButton, mod, action, nativeData)
+function KeybindingV2IMGUIWidget.RenderConflictWarning(kbCell, kbButton, mod, action, nativeData)
+    ---@type table|nil
     local conflictKB = KeybindingConflictService:CheckForConflicts(
         getActiveActionBinding(action),
         mod,
@@ -512,13 +526,15 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTable(modGroup, mod, nativeData
             local row = imguiTable:AddRow()
             local isDisabled = action.Enabled == false
 
-            self:RenderEnabledCell(row, mod, action)
+            self.RenderEnabledCell(row, mod, action)
             self:RenderActionNameCell(row, mod, action, isDisabled)
             local kbCell, kbButton = self:RenderBindingCell(row, mod, action, isDisabled)
             self:RenderAllowConflictCell(row, mod, action, isDisabled)
             self:RenderResetButton(kbCell, row, mod, action, isDisabled)
 
-            if not isDisabled then self:RenderConflictWarning(kbCell, kbButton, mod, action, nativeData) end
+            if not isDisabled then
+                KeybindingV2IMGUIWidget.RenderConflictWarning(kbCell, kbButton, mod, action, nativeData)
+            end
         end
     end, function(err)
         if not modGroup or not err then return end
@@ -558,7 +574,7 @@ function KeybindingV2IMGUIWidget:StartListeningForInput(mod, action, inputType, 
             if outcome.kind == "binding" and outcome.binding then
                 local binding = outcome.binding
                 ---@cast binding KeybindingKeyboardBinding|KeybindingMouseBinding
-                self:NotifyAssignmentConflict(binding, mod, action, inputType)
+                KeybindingV2IMGUIWidget.NotifyAssignmentConflict(binding, mod, action, inputType)
                 local registryAction = getRegistryAction({ Mod = mod, Action = action })
                 local enabled = registryAction and registryAction.enabled
                 if enabled == nil then enabled = action.Enabled end
@@ -573,7 +589,7 @@ function KeybindingV2IMGUIWidget:StartListeningForInput(mod, action, inputType, 
                     ---@cast binding KeybindingKeyboardBinding
                     payload = KeybindingsRegistry.BuildKeyboardPayload(binding, enabled, allowConflict)
                 end
-                self:StoreKeybinding(mod, action, payload)
+                KeybindingV2IMGUIWidget.StoreKeybinding(mod, action, payload)
             end
 
             if outcome.reason ~= KeybindingCaptureSession.Reason.Destroyed then
@@ -620,17 +636,14 @@ end
 ---@param modData KeybindingUIMod
 ---@param action KeybindingUIAction
 ---@param inputType string
-function KeybindingV2IMGUIWidget:NotifyAssignmentConflict(binding, modData, action, inputType)
-    local registryAction = KeybindingsRegistry.GetRegistry()[modData.ModUUID]
-        and KeybindingsRegistry.GetRegistry()[modData.ModUUID][action.ActionId]
+function KeybindingV2IMGUIWidget.NotifyAssignmentConflict(binding, modData, action, inputType)
+    local registry = KeybindingsRegistry.GetRegistry()
+    local modEntries = registry[modData.ModUUID]
+    local registryAction = modEntries and modEntries[action.ActionId]
     local allowConflict = false
     if registryAction and registryAction.allowConflict then allowConflict = registryAction.allowConflict end
-    local effectiveAction = {
-        ActionId = action.ActionId,
-        ActionName = action.ActionName,
-        AllowConflict = allowConflict,
-    }
-    ---@cast effectiveAction KeybindingUIAction
+    local effectiveAction = table.deepcopy(action)
+    effectiveAction.AllowConflict = allowConflict
     local conflictAction = KeybindingConflictService:CheckForConflicts(binding, modData, effectiveAction, inputType)
     if not conflictAction then return end
     local conflictTitle =
@@ -647,7 +660,7 @@ end
 ---Gets the display label for a binding (keyboard or mouse)
 ---@param action table The action containing binding data
 ---@return string The display label
-function KeybindingV2IMGUIWidget:GetBindingLabel(action)
+function KeybindingV2IMGUIWidget.GetBindingLabel(action)
     if KeybindingManager:IsMouseBindingAssigned(action.MouseBinding) then
         return KeyPresentationMapping:GetMouseViewKey(action.MouseBinding)
             or ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
@@ -659,7 +672,7 @@ end
 ---Gets the display label for a default binding (keyboard or mouse)
 ---@param action table The action containing default binding data
 ---@return string The display label
-function KeybindingV2IMGUIWidget:GetDefaultBindingLabel(action)
+function KeybindingV2IMGUIWidget.GetDefaultBindingLabel(action)
     if KeybindingManager:IsMouseBindingAssigned(action.DefaultMouseBinding) then
         return KeyPresentationMapping:GetMouseViewKey(action.DefaultMouseBinding)
             or ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
@@ -671,7 +684,7 @@ end
 ---Checks if a keybinding is set to its default value.
 ---@param action { KeyboardMouseBinding?: KeybindingKeyboardBinding, MouseBinding?: KeybindingMouseBinding, DefaultKeyboardMouseBinding?: KeybindingKeyboardBinding, DefaultMouseBinding?: KeybindingMouseBinding, Enabled?: boolean, DefaultEnabled?: boolean, AllowConflict?: boolean, DefaultAllowConflict?: boolean } The action to check
 ---@return boolean True if the binding is set to its default value, false otherwise
-function KeybindingV2IMGUIWidget:IsDefaultBinding(action)
+function KeybindingV2IMGUIWidget.IsDefaultBinding(action)
     local currentValue = {
         Keyboard = action.KeyboardMouseBinding,
         Mouse = action.MouseBinding,
@@ -683,8 +696,9 @@ function KeybindingV2IMGUIWidget:IsDefaultBinding(action)
     }
     ---@cast defaultValue KeybindingV2Value
     return KeybindingManager:AreBindingsEqual(currentValue, defaultValue)
-        and action.Enabled == action.DefaultEnabled
-        and action.AllowConflict == action.DefaultAllowConflict
+            and action.Enabled == action.DefaultEnabled
+            and action.AllowConflict == action.DefaultAllowConflict
+        or false
 end
 
 ---Resets a binding to its default value
@@ -692,14 +706,17 @@ end
 ---@param actionId string The ID of the action to reset
 function KeybindingV2IMGUIWidget:ResetBinding(modUUID, actionId)
     local registry = KeybindingsRegistry.GetFilteredRegistry()
+    ---@type KeybindingRegistryEntry|nil
     local binding = registry[modUUID] and registry[modUUID][actionId]
     if binding then
         ---@type KeybindingV2Value
         local resetPayload
 
         if KeybindingManager:IsMouseBindingAssigned(binding.defaultMouseBinding) then
+            local defaultMouseBinding = binding.defaultMouseBinding
+            ---@cast defaultMouseBinding KeybindingMouseBinding
             resetPayload = KeybindingsRegistry.BuildMousePayload(
-                binding.defaultMouseBinding,
+                defaultMouseBinding,
                 binding.defaultEnabled,
                 binding.defaultAllowConflict
             )
@@ -762,6 +779,9 @@ function KeybindingV2IMGUIWidget:UpdateCurrentValue(_value)
     -- Not used.
 end
 
+--- Greys out the element and, when a row is given, the table row background.
+---@param element ExtuiStyledRenderable
+---@param row ExtuiTableRow|nil
 function KeybindingV2IMGUIWidget:ApplyDisabledStyle(element, row)
     element:SetColor("Text", Color.NormalizedRGBA(table.unpack(DISABLED_TEXT_COLOR)))
     if row then

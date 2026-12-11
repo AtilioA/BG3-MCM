@@ -45,7 +45,7 @@ local DEBUG_LEVEL_TRACE = 4
 ---Loads a JSON file from the specified file path.
 ---@param filePath string The file path of the JSON file to load.
 ---@return table|nil data The parsed JSON data, or nil if the file could not be loaded or parsed.
-function JsonLayer:LoadJSONFile(filePath)
+function JsonLayer.LoadJSONFile(filePath)
     local fileContent = Ext.IO.LoadFile(filePath)
     if not fileContent or fileContent == "" then
         MCMDebug(2, "JSON file not found: %s", filePath)
@@ -65,7 +65,7 @@ end
 --- Saves the given content to a JSON file.
 --- @param filePath string The file path to save the content to.
 --- @param content table The table with content to save to the file.
-function JsonLayer:SaveJSONFile(filePath, content)
+function JsonLayer.SaveJSONFile(filePath, content)
     local fileContent = Ext.Json.Stringify(content)
     Ext.IO.SaveFile(filePath, fileContent)
 end
@@ -74,7 +74,7 @@ end
 ---@param blueprintJSONStr string The string representation of the JSON file (to be parsed)
 ---@param modUUID GUIDSTRING The UUID of the mod that the blueprint file belongs to
 ---@return table|nil data The parsed JSON data, or nil if the JSON could not be parsed
-function JsonLayer:TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
+function JsonLayer.TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
     if modUUID == nil then
         MCMWarn(1, "modUUID is nil. Cannot load config.")
         return nil
@@ -100,20 +100,20 @@ end
 -- Custom exception for file-related issues
 ---@param message string Format string for the error message
 ---@param ... any Format arguments
-function JsonLayer:FileNotFoundError(message, ...)
+function JsonLayer.FileNotFoundError(message, ...)
     error({ code = "FileNotFoundError", message = string.format(message, ...) })
 end
 
 ---@param message string Format string for the error message
 ---@param ... any Format arguments
-function JsonLayer:JSONParseError(message, ...)
+function JsonLayer.JSONParseError(message, ...)
     error({ code = "JSONParseError", message = string.format(message, ...) })
 end
 
 ---@param modData table
 local function checkIncorrectBlueprintPath(modData)
     local incorrectBlueprintFilepath = SE_MCM_BLUEPRINT_PATH_PATTERN:format(modData.Info.Directory)
-    local incorrectConfig = JsonLayer:LoadJSONFile(incorrectBlueprintFilepath)
+    local incorrectConfig = JsonLayer.LoadJSONFile(incorrectBlueprintFilepath)
     if incorrectConfig ~= nil then
         MCMWarn(
             0,
@@ -132,7 +132,7 @@ end
 function JsonLayer:LoadBlueprintForMod(modData, returnNilOnMissing)
     if modData == nil or modData.Info == nil or modData.Info.Directory == nil then
         if returnNilOnMissing then return nil end
-        return self:FileNotFoundError("Invalid mod meta.lsx file data. Cannot load into MCM.")
+        return self.FileNotFoundError("Invalid mod meta.lsx file data. Cannot load into MCM.")
     end
 
     -- Ext.IO.LoadFile returns nil for Mods/<Directory>/... paths without the "data" root; LoadJSONFile reads the default user root.
@@ -141,12 +141,12 @@ function JsonLayer:LoadBlueprintForMod(modData, returnNilOnMissing)
     if config == nil or config == "" then
         if Ext.Debug.IsDeveloperMode() then checkIncorrectBlueprintPath(modData) end
         if returnNilOnMissing then return nil end
-        return self:FileNotFoundError("Blueprint file not found for mod: %s", modData.Info.Name)
+        return self.FileNotFoundError("Blueprint file not found for mod: %s", modData.Info.Name)
     end
 
-    local data = self:TryParseModBlueprintJSON(config, modData.Info.ModuleUUID)
+    local data = self.TryParseModBlueprintJSON(config, modData.Info.ModuleUUID)
     if data == nil or type(data) ~= "table" then
-        return self:JSONParseError(
+        return self.JSONParseError(
             "Failed to load MCM blueprint JSON file for mod: %s. Blueprint is present but malformed. Please contact %s about this issue.",
             modData.Info.Name,
             modData.Info.Author
@@ -161,7 +161,7 @@ end
 ---@param settings table The settings table to flatten
 ---@param shouldPreserveFunction function A predicate function that determines whether to preserve a table
 ---@return table flattenedSettings Flattened settings table
-function JsonLayer:FlattenSettingsJSON(settings, shouldPreserveFunction)
+function JsonLayer.FlattenSettingsJSON(settings, shouldPreserveFunction)
     ---@type table<string|integer, StorageValue>
     local flatJson = {}
 

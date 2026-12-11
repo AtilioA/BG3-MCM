@@ -90,10 +90,15 @@ end
 ---@return boolean success
 function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skipBroadcast)
     -- Initialize tracking for this module if needed
-    if not self._registered[moduleUUID] then self._registered[moduleUUID] = {} end
+    ---@type table<string, boolean>|nil
+    local registeredVars = self._registered[moduleUUID]
+    if not registeredVars then
+        registeredVars = {}
+        self._registered[moduleUUID] = registeredVars
+    end
 
     -- Skip if already registered
-    if self._registered[moduleUUID][varName] then return true end
+    if registeredVars[varName] then return true end
 
     -- Merge user config with defaults using IStorageAdapter logic
     local config = self:ResolveConfig(storageConfig)
@@ -111,11 +116,8 @@ function ModVarAdapter:EnsureRegistered(varName, moduleUUID, storageConfig, skip
     end
 
     -- Register with SE
-    ---@type unknown
-    local modVarConfig = config
-    ---@cast modVarConfig UserVariableOptions
-    Ext.Vars.RegisterModVariable(moduleUUID, varName, modVarConfig)
-    self._registered[moduleUUID][varName] = true
+    Ext.Vars.RegisterModVariable(moduleUUID, varName, config)
+    registeredVars[varName] = true
 
     MCMDebug(2, "ModVarAdapter: Registered '%s' for module %s with config: %s", varName, moduleUUID, config)
 

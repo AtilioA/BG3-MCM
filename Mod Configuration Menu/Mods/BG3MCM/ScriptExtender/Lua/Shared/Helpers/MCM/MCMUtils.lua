@@ -48,37 +48,43 @@ function MCMUtils.SortModsByName(mods)
     return sortedUuids
 end
 
-function MCMUtils:ConditionalWrapper(conditionFunc, func)
+--- Wrap a function so it only runs when the condition function returns true.
+---@param conditionFunc fun(): boolean
+---@param func fun(...)
+---@return fun(...)
+function MCMUtils.ConditionalWrapper(conditionFunc, func)
     return function(...)
         if conditionFunc() then func(...) end
     end
 end
 
 -- Returns the character that the user is controlling
-function MCMUtils:GetUserCharacter(userId)
+function MCMUtils.GetUserCharacter(userId)
     for _, entity in pairs(Ext.Entity.GetAllEntitiesWithComponent("ClientControl")) do
-        if entity.UserReservedFor.UserID == userId then return entity.Uuid.EntityUuid end
+        if entity.UserReservedFor and entity.UserReservedFor.UserID == userId and entity.Uuid then
+            return entity.Uuid.EntityUuid
+        end
     end
 
     return nil
 end
 
 -- Thanks to Aahz for this function
-function MCMUtils:PeerToUserID(u)
+function MCMUtils.PeerToUserID(u)
     -- all this for userid+1 usually smh
     return (u & USER_ID_MASK) | 0x0001
 end
 
 ---@param module? Guid
-function MCMUtils:SyncModVars(module)
+function MCMUtils.SyncModVars(module)
     local ModVars = Ext.Vars.GetModVariables(module or ModuleUUID)
     -- Redundant but worky :catyep:
     if ModVars then
-        for varName, data in pairs(ModVars) do
+        for varName, _data in pairs(ModVars) do
             ModVars[varName] = ModVars[varName]
         end
         Ext.Vars.DirtyModVariables(module or ModuleUUID)
-        Ext.Vars.SyncModVariables(module or ModuleUUID)
+        Ext.Vars.SyncModVariables()
     end
 end
 

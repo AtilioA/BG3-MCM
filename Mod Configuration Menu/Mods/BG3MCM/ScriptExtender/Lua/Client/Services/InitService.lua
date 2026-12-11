@@ -2,6 +2,7 @@
 
 local LoadOrderHealthCheckToggles = Ext.Require("Shared/Helpers/LoadOrderHealthCheck/LoadOrderHealthCheckToggles.lua")
 
+---@type boolean
 local _initialized = false
 
 local function applyOpenOnStartFirstRunMigration()
@@ -29,6 +30,7 @@ local function applyOpenOnStartFirstRunMigration()
         return
     end
 
+    ---@type Subscription|nil
     local subscription
     subscription = MCMClientState.UIReady:Subscribe(function(isReady)
         if not isReady then return end
@@ -40,7 +42,8 @@ local function applyOpenOnStartFirstRunMigration()
         end
 
         MCM.Store.Set({ var = "open_on_start_first_run_handled", value = true })
-        if subscription and not subscription._unsubscribed then subscription:Unsubscribe() end
+        local currentSubscription = subscription
+        if currentSubscription and not currentSubscription._unsubscribed then currentSubscription:Unsubscribe() end
     end)
 end
 
@@ -48,7 +51,7 @@ end
 function InitClientMCM()
     if MCMProxy.IsMainMenu() then
         -- Run load order checks when on main menu, then reuse bootstrap-loaded configs when present
-        LoadOrderHealthCheckToggles:RunAllChecks()
+        LoadOrderHealthCheckToggles.RunAllChecks()
 
         if not MCMAPI._configsLoaded then MCMAPI:LoadConfigs() end
         MCMClientState:LoadMods(MCMAPI.mods)

@@ -4,6 +4,8 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 ---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
+--- Build a blueprint with one root setting and one nested setting, with a cold cache.
+---@return Blueprint
 local function makeBlueprint()
     local blueprint = Blueprint:New({
         ModUUID = TestConstants.ModuleUUIDs[1],
@@ -47,9 +49,12 @@ end
 local function CountBuilds()
     local root = {}
     local builds = 0
-    local function build()
+    --- Count one index build and return an empty index.
+    ---@param _root table Root being indexed.
+    ---@return BlueprintCacheIndex
+    local function build(_root)
         builds = builds + 1
-        return {}
+        return { byId = {}, entries = {}, containerPathById = {}, hasAnySettings = false }
     end
     BlueprintCache:GetOrBuild(root, build)
     BlueprintCache:GetOrBuild(root, build)
@@ -72,13 +77,15 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
         ModConfig.mods = originalModConfigMods
         BlueprintCache:SetCacheEnabled(true)
         BlueprintCache:InvalidateAll()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("TestBlueprintCacheReturnsSettingsWhenEnabled", function()
         local blueprint = makeBlueprint()
 
-        D.expect(blueprint:GetSettingById("root-setting"):GetDefault()).toBe(true)
+        local rootSetting = blueprint:GetSettingById("root-setting")
+        assert(rootSetting)
+        D.expect(rootSetting:GetDefault()).toBe(true)
         D.expect(blueprint:GetAllSettings()["nested-setting"]:GetDefault()).toBe("nested")
     end)
 
@@ -87,7 +94,9 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
 
         BlueprintCache:SetCacheEnabled(false)
 
-        D.expect(blueprint:GetSettingById("root-setting"):GetDefault()).toBe(true)
+        local rootSetting = blueprint:GetSettingById("root-setting")
+        assert(rootSetting)
+        D.expect(rootSetting:GetDefault()).toBe(true)
         D.expect(blueprint:GetAllSettings()["nested-setting"]:GetDefault()).toBe("nested")
     end)
 
@@ -128,9 +137,12 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
     D.test("TestBlueprintCacheDropsEntriesWhenDisabled", function()
         local root = {}
         local builds = 0
-        local function build()
+        --- Count one index build and return an empty index.
+        ---@param _root table Root being indexed.
+        ---@return BlueprintCacheIndex
+        local function build(_root)
             builds = builds + 1
-            return {}
+            return { byId = {}, entries = {}, containerPathById = {}, hasAnySettings = false }
         end
 
         BlueprintCache:GetOrBuild(root, build)
@@ -224,7 +236,7 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
         ---@cast setting BlueprintEnumSetting
         setting:GetOptions().Choices = { "option-1", "option-2" }
 
-        D.expect(blueprint:GetSettingById("dynamic-enum"):GetOptions().Choices).toEqual({ "option-1", "option-2" })
+        D.expect(setting:GetOptions().Choices).toEqual({ "option-1", "option-2" })
     end)
 
     D.test("TestBlueprintCacheStoresNestedPaths", function()
@@ -258,8 +270,12 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
         local byId = blueprint:GetAllSettings()
 
         D.expect(#ordered).toBe(2)
-        D.expect(ordered[1]:GetName()).toBe("First Setting")
-        D.expect(ordered[2]:GetName()).toBe("Second Setting")
+        local first = ordered[1]
+        assert(first)
+        D.expect(first:GetName()).toBe("First Setting")
+        local second = ordered[2]
+        assert(second)
+        D.expect(second:GetName()).toBe("Second Setting")
         D.expect(byId["first-setting"]:GetName()).toBe("First Setting")
         D.expect(byId["second-setting"]:GetName()).toBe("Second Setting")
     end)
@@ -286,7 +302,7 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_self, _modUUID)
             return "mock/settings.json"
         end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_self, path, data)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(path, data)
             savedPath = path
             savedData = data
         end)

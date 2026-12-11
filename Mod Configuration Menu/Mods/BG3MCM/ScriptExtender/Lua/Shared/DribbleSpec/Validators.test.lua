@@ -12,7 +12,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     local previousModUUID
@@ -25,31 +25,31 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         BlueprintPreprocessing.currentmodUUID = previousModUUID
     end)
 
-    D.test("TestValidateIntSetting", function(ctx)
+    D.test("TestValidateIntSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-int",
             Type = "int",
             Default = 42,
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 42)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 42.5)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "42")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 42)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 42.5)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "42")).toBe(false)
     end)
 
-    D.test("TestValidateFloatSetting", function(ctx)
+    D.test("TestValidateFloatSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-float",
             Type = "float",
             Default = 3.14,
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3.14)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "3.14")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3.14)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "3.14")).toBe(false)
     end)
 
-    D.test("TestValidateIntRejectsNonNumericString", function(ctx)
+    D.test("TestValidateIntRejectsNonNumericString", function(_ctx)
         local setting = BlueprintSetting:New({ Id = "test-int", Type = "int", Default = 1 })
 
         -- Pass a string to the integer validator.
@@ -60,7 +60,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         D.expect(IntValidator.Validate(setting, {})).toBe(false)
     end)
 
-    D.test("TestValidateFloatAcceptsValuesWithinEpsilonOfBounds", function(ctx)
+    D.test("TestValidateFloatAcceptsValuesWithinEpsilonOfBounds", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-float-epsilon",
             Type = "float",
@@ -69,64 +69,64 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })
         local eps = FloatUtils.EPSILON
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 0 - eps)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 1 + eps)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 0 - 2 * eps)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 1 + 2 * eps)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 0 - eps)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 1 + eps)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 0 - 2 * eps)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 1 + 2 * eps)).toBe(false)
     end)
 
-    D.test("TestValidateCheckboxAcceptsBooleanTrue", function(ctx)
+    D.test("TestValidateCheckboxAcceptsBooleanTrue", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-checkbox",
             Type = "checkbox",
             Default = true,
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, true)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, true)).toBe(true)
     end)
 
-    D.test("TestValidateCheckboxAcceptsBooleanFalse", function(ctx)
+    D.test("TestValidateCheckboxAcceptsBooleanFalse", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-checkbox",
             Type = "checkbox",
             Default = true,
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, false)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, false)).toBe(true)
     end)
 
-    D.test("TestValidateCheckboxRejectsNonBooleanTypes", function(ctx)
+    D.test("TestValidateCheckboxRejectsNonBooleanTypes", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-checkbox",
             Type = "checkbox",
             Default = true,
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "true")).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "false")).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 0)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "true")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "false")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 0)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 1)).toBe(false)
 
         -- Presence on the boolean inputs the same setting accepts
-        D.expect(DataPreprocessing:ValidateSetting(setting, true)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, true)).toBe(true)
     end)
 
-    D.test("TestValidateTextSetting", function(ctx)
+    D.test("TestValidateTextSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-text",
             Type = "text",
             Default = "hello",
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "hello")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 42)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, true)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, false)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "hello")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 42)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, true)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, false)).toBe(false)
     end)
 
-    D.test("TestValidateEnumSetting", function(ctx)
+    D.test("TestValidateEnumSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-enum",
             Type = "enum",
@@ -136,13 +136,13 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "option-1")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "option-3")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "option-1")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "option-3")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 1)).toBe(false)
     end)
 
-    D.test("TestValidateDynamicEnumSettingWithoutChoices", function(ctx)
+    D.test("TestValidateDynamicEnumSettingWithoutChoices", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-dynamic-enum",
             Type = "enum",
@@ -152,11 +152,11 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "runtime-value")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 42)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "runtime-value")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 42)).toBe(false)
     end)
 
-    D.test("TestValidateDynamicEnumSettingWithChoices", function(ctx)
+    D.test("TestValidateDynamicEnumSettingWithChoices", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-dynamic-enum-with-choices",
             Type = "enum",
@@ -167,11 +167,11 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "Karlach AEE")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, true)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "Karlach AEE")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, true)).toBe(false)
     end)
 
-    D.test("TestValidateRadioSetting", function(ctx)
+    D.test("TestValidateRadioSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-radio",
             Type = "radio",
@@ -181,12 +181,12 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, "option-1")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "option-3")).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "option-1")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "option-3")).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
     end)
 
-    D.test("TestValidateSliderIntSetting", function(ctx)
+    D.test("TestValidateSliderIntSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-slider-int",
             Type = "slider_int",
@@ -197,17 +197,17 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 0)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 50)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 100)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 101)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, -1)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 50.5)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "50")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 0)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 50)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 100)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 101)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, -1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 50.5)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "50")).toBe(false)
         D.expect(SliderIntValidator.Validate(setting, "abc")).toBe(false)
     end)
 
-    D.test("TestValidateSliderFloatSetting", function(ctx)
+    D.test("TestValidateSliderFloatSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-slider-float",
             Type = "slider_float",
@@ -218,14 +218,14 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3.14)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 10.1)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, -0.1)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "3.14")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3.14)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 10.1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, -0.1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "3.14")).toBe(false)
     end)
 
-    D.test("TestValidateDragIntSetting", function(ctx)
+    D.test("TestValidateDragIntSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-drag-int",
             Type = "drag_int",
@@ -236,15 +236,15 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 0)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 50)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 100)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 101)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, -1)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "50")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 0)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 50)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 100)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 101)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, -1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "50")).toBe(false)
     end)
 
-    D.test("TestValidateDragFloatSetting", function(ctx)
+    D.test("TestValidateDragFloatSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-drag-float",
             Type = "drag_float",
@@ -255,60 +255,60 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3.14)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 3)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, 10.1)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, -0.5)).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "3.14")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3.14)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 3)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, 10.1)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, -0.5)).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "3.14")).toBe(false)
     end)
 
-    D.test("TestValidateColorPickerSetting", function(ctx)
+    D.test("TestValidateColorPickerSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "color-picker",
             Type = "color_picker",
             Default = { 1, 0, 0, 1 },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 0, 0.5, 1, 0.25 })).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1.1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 0, 0.5, 1, 0.25 })).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0, 1.1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
 
         -- Test non-normalized RGB inputs
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 255, 0, 0, 1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 256, 0, 0, 1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 2, 2, 2, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 255, 0, 0, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 256, 0, 0, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 2, 2, 2, 1 })).toBe(false)
 
         -- Test RGB (without alpha) inputs
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 255, 0, 0 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 256, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 255, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 256, 0, 0 })).toBe(false)
     end)
 
-    D.test("TestValidateColorEditSetting", function(ctx)
+    D.test("TestValidateColorEditSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "color-edit",
             Type = "color_edit",
             Default = { 1, 0, 0, 1 },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 0, 0.5, 1, 0.25 })).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0, 1.1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0, 1 })).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 0, 0.5, 1, 0.25 })).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0, 1.1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
 
         -- Test non-normalized RGB inputs
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 255, 0, 0, 1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 256, 0, 0, 1 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 2, 2, 2, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 255, 0, 0, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 256, 0, 0, 1 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 2, 2, 2, 1 })).toBe(false)
 
         -- Test RGB (without alpha) inputs
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 1, 0, 0 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 255, 0, 0 })).toBe(false)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { 256, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 1, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 255, 0, 0 })).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { 256, 0, 0 })).toBe(false)
     end)
 
-    D.test("TestValidateColorRejectsWrongLengthAndNonNumericChannels", function(ctx)
+    D.test("TestValidateColorRejectsWrongLengthAndNonNumericChannels", function(_ctx)
         -- Exercise invalid input without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
         D.expect(ColorValidator.Validate(nil, { 1, 0, 0, 1, 1 })).toBe(false)
@@ -320,7 +320,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         D.expect(ColorValidator.Validate(nil, { -0.1, 0, 0, 1 })).toBe(false)
     end)
 
-    D.test("TestValidateKeybindingV2Keyboard", function(ctx)
+    D.test("TestValidateKeybindingV2Keyboard", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-kb-binding",
             Type = "keybinding_v2",
@@ -362,7 +362,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })).toBe(false)
     end)
 
-    D.test("TestValidateKeybindingV2KeyboardModifierVariants", function(ctx)
+    D.test("TestValidateKeybindingV2KeyboardModifierVariants", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-kb-binding-variants",
             Type = "keybinding_v2",
@@ -398,7 +398,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })).toBe(true)
     end)
 
-    D.test("TestValidateKeybindingV2MouseModifierVariants", function(ctx)
+    D.test("TestValidateKeybindingV2MouseModifierVariants", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-mouse-binding-variants",
             Type = "keybinding_v2",
@@ -429,7 +429,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         end
     end)
 
-    D.test("TestValidateKeybindingV2InvalidModifier", function(ctx)
+    D.test("TestValidateKeybindingV2InvalidModifier", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-kb-invalid-modifier",
             Type = "keybinding_v2",
@@ -451,7 +451,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })).toBe(true)
     end)
 
-    D.test("TestValidateKeybindingV2InvalidModifierVariants", function(ctx)
+    D.test("TestValidateKeybindingV2InvalidModifierVariants", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-kb-invalid-modifier-variants",
             Type = "keybinding_v2",
@@ -488,7 +488,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         end
     end)
 
-    D.test("TestValidateKeybindingV2Mouse", function(ctx)
+    D.test("TestValidateKeybindingV2Mouse", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-mouse-binding",
             Type = "keybinding_v2",
@@ -537,7 +537,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })).toBe(false)
     end)
 
-    D.test("TestValidateKeybindingV2OptionalFields", function(ctx)
+    D.test("TestValidateKeybindingV2OptionalFields", function(_ctx)
         -- Exercise optional binding fields without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
         D.expect(KeybindingV2Validator.Validate(nil, { Keyboard = { ModifierKeys = {} } })).toBe(true)
@@ -552,7 +552,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         D.expect(KeybindingV2Validator.Validate(nil, { Mouse = { Button = 3 } })).toBe(true)
     end)
 
-    D.test("TestValidateKeybindingV2RejectsWrongFieldTypes", function(ctx)
+    D.test("TestValidateKeybindingV2RejectsWrongFieldTypes", function(_ctx)
         -- Exercise invalid input without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
         D.expect(KeybindingV2Validator.Validate(nil, nil)).toBe(false)
@@ -573,7 +573,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         D.expect(KeybindingV2Validator.Validate(nil, { Mouse = { Button = 3, ModifierKeys = "LCTRL" } })).toBe(false)
     end)
 
-    D.test("TestValidateKeybindingV2XOR", function(ctx)
+    D.test("TestValidateKeybindingV2XOR", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-xor-binding",
             Type = "keybinding_v2",
@@ -606,7 +606,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })).toBe(false)
     end)
 
-    D.test("TestValidateListV2Setting", function(ctx)
+    D.test("TestValidateListV2Setting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-list-v2",
             Type = "list_v2",
@@ -616,7 +616,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, {
+        D.expect(DataPreprocessing.ValidateSetting(setting, {
             enabled = true,
             elements = {
                 {
@@ -626,12 +626,12 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })).toBe(true)
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, {
+        D.expect(DataPreprocessing.ValidateSetting(setting, {
             enabled = "yes",
             elements = {},
         })).toBe(false)
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, {
+        D.expect(DataPreprocessing.ValidateSetting(setting, {
             enabled = true,
             elements = {
                 {
@@ -641,12 +641,12 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             },
         })).toBe(false)
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, {
+        D.expect(DataPreprocessing.ValidateSetting(setting, {
             enabled = true,
         })).toBe(false)
     end)
 
-    D.test("TestValidateListV2RejectsWrongShapes", function(ctx)
+    D.test("TestValidateListV2RejectsWrongShapes", function(_ctx)
         -- Exercise invalid input without a setting.
         ---@diagnostic disable-next-line: param-type-mismatch
         D.expect(ListV2Validator.Validate(nil, 5)).toBe(false)
@@ -666,18 +666,18 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
             .toBe(false)
     end)
 
-    D.test("TestValidateEventButtonSetting", function(ctx)
+    D.test("TestValidateEventButtonSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "test-event-button-setting",
             Type = "event_button",
         })
 
-        D.expect(DataPreprocessing:ValidateSetting(setting, nil)).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, { metadata = "ok" })).toBe(true)
-        D.expect(DataPreprocessing:ValidateSetting(setting, "invalid")).toBe(false)
+        D.expect(DataPreprocessing.ValidateSetting(setting, nil)).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, { metadata = "ok" })).toBe(true)
+        D.expect(DataPreprocessing.ValidateSetting(setting, "invalid")).toBe(false)
     end)
 
-    D.test("TestNonExistentSetting", function(ctx)
+    D.test("TestNonExistentSetting", function(_ctx)
         local setting = BlueprintSetting:New({
             Id = "non-existent",
             Type = "unknown",
@@ -685,7 +685,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         })
 
         BlueprintPreprocessing.currentmodUUID = ModuleUUID
-        local isValid = DataPreprocessing:ValidateSetting(setting, "unknown")
+        local isValid = DataPreprocessing.ValidateSetting(setting, "unknown")
 
         D.expect(isValid).toBe(false)
     end)

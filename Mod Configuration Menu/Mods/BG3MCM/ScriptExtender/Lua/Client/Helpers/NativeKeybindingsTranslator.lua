@@ -4,6 +4,7 @@
 NativeKeybindingsTranslator = {}
 
 -- Internal mapping of category names to their display strings
+---@type table<string, string>
 local _categoryStrings = {
     [""] = "h86fe2b0403a84fb7908f6bdf3ee17dd21e7f",
     ["CameraControls"] = "hbf47285d75054db8961a2bbd76e650fcd991",
@@ -13,6 +14,7 @@ local _categoryStrings = {
 }
 
 -- Internal mapping of event names to their display strings
+---@type table<string, string?>
 local _eventStrings = {
     -- Camera Controls
     ["CameraForward"] = "h2d7144c5b0454e149411e2542ab303ae933b",
@@ -374,10 +376,11 @@ function NativeKeybindingsTranslator.GetEventString(eventName)
         _eventStrings[eventName] = str
     end
 
+    ---@cast str string
     local locString = Ext.Loca.GetTranslatedString(str)
     if locString and locString ~= "" then return locString end
 
-    return str
+    return str or ""
 end
 
 return NativeKeybindingsTranslator

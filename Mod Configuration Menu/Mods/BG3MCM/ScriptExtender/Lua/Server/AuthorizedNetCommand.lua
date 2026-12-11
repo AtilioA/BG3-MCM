@@ -2,7 +2,7 @@
 ---@class AuthorizedNetCommand : NetCommand
 ---@field callback function
 ---@field new fun(self: AuthorizedNetCommand, callback: function): AuthorizedNetCommand
----@field IsUserAuthorized fun(self: AuthorizedNetCommand, userId: integer): boolean
+---@field IsUserAuthorized fun(userId: integer): boolean
 ---@field execute fun(self: AuthorizedNetCommand, data: table, peerId: number): table
 AuthorizedNetCommand = setmetatable({}, { __index = NetCommand })
 AuthorizedNetCommand.__index = AuthorizedNetCommand
@@ -19,7 +19,7 @@ end
 --- Checks if the user is authorized to execute the command.
 ---@param userId integer The user ID.
 ---@return boolean True if the user is authorized, false otherwise.
-function AuthorizedNetCommand:IsUserAuthorized(userId)
+function AuthorizedNetCommand.IsUserAuthorized(userId)
     local onlyAllowHost = MCMAPI:GetSettingValue("host-only_mode", ModuleUUID)
 
     if not onlyAllowHost then
@@ -44,8 +44,8 @@ end
 ---@return table The response with { success = boolean, data = any, error = string? }
 function AuthorizedNetCommand:execute(data, peerId)
     ---@type integer
-    local userId = MCMUtils:PeerToUserID(peerId)
-    if not self:IsUserAuthorized(userId) then
+    local userId = MCMUtils.PeerToUserID(peerId)
+    if not AuthorizedNetCommand.IsUserAuthorized(userId) then
         MCMWarn(
             0,
             "Unauthorized user %s tried to send a request. Only the host can send requests in host-only mode.",

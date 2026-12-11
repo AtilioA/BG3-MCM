@@ -1,5 +1,7 @@
+---@class DragIntIMGUIWidget.Widget : ExtuiDragInt
+
 ---@class DragIntIMGUIWidget: IMGUIWidget
----@field Widget ExtuiDragInt
+---@field Widget DragIntIMGUIWidget.Widget
 ---@field new fun(self: DragIntIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: integer, modUUID: string): DragIntIMGUIWidget
 ---@field UpdateCurrentValue fun(self: DragIntIMGUIWidget, value: unknown)
 ---@field GetOnChangeValue fun(self: DragIntIMGUIWidget, value: unknown): integer
@@ -18,13 +20,15 @@ function DragIntIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = DragIntIMGUIWidget })
     ---@cast instance DragIntIMGUIWidget
     local options = setting:GetOptions()
-    instance.Widget = group:AddDragInt("", initialValue, options.Min, options.Max)
+    instance.Widget = group:AddDragInt("", initialValue, options.Min, options.Max) --[[@as DragIntIMGUIWidget.Widget]]
     instance.Widget.OnChange = VCTimer:Throttle(CHANGE_THROTTLE_MS, function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Value[1], modUUID)
     end)
     return instance
 end
 
+--- Sets the drag value without firing OnChange.
+---@param value integer
 function DragIntIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Value = { value, value, value, value }
 end
@@ -35,6 +39,10 @@ function DragIntIMGUIWidget:GetOnChangeValue(value)
     return value.Value[1]
 end
 
+--- Adds the setting tooltip and value range to the drag widget.
+---@param widget ExtuiDragInt
+---@param setting BlueprintSetting
+---@return ExtuiStyledRenderable|nil
 function DragIntIMGUIWidget:SetupTooltip(widget, setting)
     return IMGUIHelpers.AddTooltipWithRange(widget, setting, "%s")
 end

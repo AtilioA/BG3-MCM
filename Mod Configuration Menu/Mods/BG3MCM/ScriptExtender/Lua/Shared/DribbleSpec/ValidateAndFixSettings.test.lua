@@ -12,10 +12,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
-    D.test("ShouldFixInvalidSettingsAtRootLevel", function(ctx)
+    D.test("ShouldFixInvalidSettingsAtRootLevel", function(_ctx)
         -- Create a mock blueprint
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
@@ -46,7 +46,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         }
 
         -- Call the ValidateAndFixSettings function
-        DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         -- Assert that the config table has been updated with the default values
         D.expect(config["setting-1"]).toBe(42)
@@ -54,7 +54,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         D.expect(config["setting-3"]).toBe(true)
     end)
 
-    D.test("ShouldFixInvalidSettingInsideTab", function(ctx)
+    D.test("ShouldFixInvalidSettingInsideTab", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Tabs = {
@@ -86,7 +86,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["setting-2"] = "42",
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["setting-2"]).toBe(42)
         -- Settings missing from the stored config fall back to the blueprint default
@@ -94,7 +94,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         D.expect(fixedConfig["setting-3"]).toBe(true)
     end)
 
-    D.test("ShouldFixInvalidSettingsInsideTab", function(ctx)
+    D.test("ShouldFixInvalidSettingsInsideTab", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Tabs = {
@@ -128,14 +128,14 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["setting-3"] = "invalid3",
         }
 
-        DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(config["setting-1"]).toBe(42)
         D.expect(config["setting-2"]).toBe(3.14)
         D.expect(config["setting-3"]).toBe(true)
     end)
 
-    D.test("ShouldFixInvalidSettingInsideTabSection", function(ctx)
+    D.test("ShouldFixInvalidSettingInsideTabSection", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Tabs = {
@@ -164,14 +164,14 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["dynamic-only-setting"] = "kept",
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["setting-1"]).toBe(true)
         -- Values that are not part of the blueprint (dynamic settings) survive the repair
         D.expect(fixedConfig["dynamic-only-setting"]).toBe("kept")
     end)
 
-    D.test("ShouldKeepValidKeybindingV2WithUppercaseModifier", function(ctx)
+    D.test("ShouldKeepValidKeybindingV2WithUppercaseModifier", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -198,7 +198,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["open_cpf"]).toEqual({
             Keyboard = { Key = "P", ModifierKeys = { "LCTRL" } },
@@ -207,7 +207,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         })
     end)
 
-    D.test("ShouldKeepValidKeybindingV2WithModifierVariants", function(ctx)
+    D.test("ShouldKeepValidKeybindingV2WithModifierVariants", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -237,7 +237,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                 },
             }
 
-            local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+            local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
             D.expect(fixedConfig["open_cpf"]).toEqual({
                 Keyboard = { Key = "P", ModifierKeys = { modifier } },
                 Enabled = true,
@@ -246,7 +246,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         end
     end)
 
-    D.test("ShouldResetInvalidKeybindingV2Modifier", function(ctx)
+    D.test("ShouldResetInvalidKeybindingV2Modifier", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -273,7 +273,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["open_cpf"]).toEqual({
             Keyboard = { Key = "INSERT", ModifierKeys = {} },
@@ -282,7 +282,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         })
     end)
 
-    D.test("ShouldFixInvalidListV2Setting", function(ctx)
+    D.test("ShouldFixInvalidListV2Setting", function(_ctx)
         local defaultListValue = {
             enabled = true,
             elements = {
@@ -316,7 +316,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["list-v2-setting"]).toEqual({
             enabled = true,
@@ -324,7 +324,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         })
     end)
 
-    D.test("ShouldKeepInvalidListV2ValueWhenDefaultIsAlsoInvalid", function(ctx)
+    D.test("ShouldKeepInvalidListV2ValueWhenDefaultIsAlsoInvalid", function(_ctx)
         local invalidDefault = {
             enabled = { "Alpha", "Beta" },
             elements = {
@@ -364,7 +364,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["list-v2-setting"] = invalidConfigValue,
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["list-v2-setting"]).toEqual({
             enabled = { "Gamma" },
@@ -372,7 +372,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         })
     end)
 
-    D.test("ShouldKeepValidListV2Setting", function(ctx)
+    D.test("ShouldKeepValidListV2Setting", function(_ctx)
         local defaultListValue = {
             enabled = false,
             elements = {
@@ -412,7 +412,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["list-v2-setting"] = validListValue,
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["list-v2-setting"]).toEqual({
             enabled = true,
@@ -423,7 +423,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
         })
     end)
 
-    D.test("ShouldKeepDynamicEnumStringValueUntilChoicesAreInjected", function(ctx)
+    D.test("ShouldKeepDynamicEnumStringValueUntilChoicesAreInjected", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -442,12 +442,12 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["dynamic-enum"] = "manually-edited-value",
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["dynamic-enum"]).toBe("manually-edited-value")
     end)
 
-    D.test("ShouldKeepDynamicEnumStringValueWithChoicesWhenMarkedDynamic", function(ctx)
+    D.test("ShouldKeepDynamicEnumStringValueWithChoicesWhenMarkedDynamic", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -467,12 +467,12 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["preset_karlach"] = "Karlach AEE",
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["preset_karlach"]).toBe("Karlach AEE")
     end)
 
-    D.test("ShouldPreserveValidSettingsWhenMixedWithInvalid", function(ctx)
+    D.test("ShouldPreserveValidSettingsWhenMixedWithInvalid", function(_ctx)
         local blueprint = Blueprint:New({
             SchemaVersion = 1,
             Settings = {
@@ -500,7 +500,7 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             ["valid-checkbox"] = false,
         }
 
-        local fixedConfig = DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+        local fixedConfig = DataPreprocessing.ValidateAndFixSettings(blueprint, config)
 
         D.expect(fixedConfig["valid-int"]).toBe(7)
         D.expect(fixedConfig["invalid-int"]).toBe(100)

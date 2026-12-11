@@ -6,6 +6,7 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     local MOD = "dribblespec-validation-mod"
     local STORAGE = "fake"
     local previousSchema, previousVarToStorageType
+    ---@type { values: table<string, any>, writes: table[], warnings: string[], events: table[], refuseWrites: boolean }
     local state
 
     D.beforeEach(function(ctx)
@@ -14,7 +15,9 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
         SettingsService.schema = {}
         SettingsService.varToStorageType = {}
 
-        state = { values = {}, writes = {}, warnings = {}, events = {}, refuseWrites = false }
+        ---@type boolean
+        local refuseWrites = false
+        state = { values = {}, writes = {}, warnings = {}, events = {}, refuseWrites = refuseWrites }
         local adapter = {
             EnsureRegistered = function()
                 return true
@@ -91,6 +94,8 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     ---@param default any
     local function expectLocatedWarning(warning, formatWarning, problem, default)
         local before, after = formatWarning("@", default):match("^(.*)@(.*)$")
+        assert(before)
+        assert(after)
         D.expect(warning:sub(1, #before)).toBe(before)
         D.expect(warning:sub(-#after)).toBe(after)
         D.expect(warning:sub(#before + 1, -#after - 1):match("^.+:%d+: (.*)$")).toBe(problem)
@@ -279,6 +284,7 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
             return "concat result"
         end,
     })
+    ---@type table<string, { validate: any, problem: string, located?: boolean }>
     local exactRejections = {
         noReturn = { validate = function() end, problem = "Validation failed: unknown error", located = true },
         falseMessage = {

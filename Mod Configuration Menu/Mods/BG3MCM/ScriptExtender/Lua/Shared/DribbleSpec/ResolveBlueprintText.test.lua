@@ -17,7 +17,7 @@ D.describe("VCString:ResolveBlueprintText", { tags = { "vcstring", "unit" } }, f
 
     D.afterEach(function()
         MCMAPI.mods = originalMods
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     D.test("returns translated handle when ignore_localization is false", function()

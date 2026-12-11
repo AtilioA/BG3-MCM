@@ -7,11 +7,17 @@ local MIGRATION_NOTIFICATION_DURATION_SEC = 10
 ---@param _key string
 ---@param value any
 ---@return boolean|nil
-function LoadedSettingsRepair:ShouldPreserveSettingGroup(_key, value)
+function LoadedSettingsRepair.ShouldPreserveSettingGroup(_key, value)
+    --- Check whether a value is a list_v2 setting group.
+    ---@param tbl unknown
+    ---@return boolean
     local function isListV2SettingGroup(tbl)
         return type(tbl) == "table" and tbl.elements ~= nil and tbl.enabled ~= nil
     end
 
+    --- Check whether a value is a keybinding_v2 setting group.
+    ---@param tbl unknown
+    ---@return boolean
     local function isKeybindingV2SettingGroup(tbl)
         return type(tbl) == "table" and (tbl.Keyboard ~= nil or tbl.Mouse ~= nil)
     end
@@ -20,7 +26,7 @@ function LoadedSettingsRepair:ShouldPreserveSettingGroup(_key, value)
         isKeybindingV2SettingGroup(value)
         or isListV2SettingGroup(value)
         or table.isArray(value)
-        or KeybindingManager:IsKeybindingTable(value)
+        or KeybindingManager.IsKeybindingTable(value)
     then
         return true
     end
@@ -33,47 +39,51 @@ function LoadedSettingsRepair:Repair(blueprint, rawSettings)
     assert(type(rawSettings) == "table", "Loaded settings must be a table.")
     local listIds, containers = {}, {}
     BlueprintShape:ForEachSetting(blueprint, function(setting, path)
+        ---@type table
         local container = containers
         for _, id in ipairs(path) do
-            container[id] = container[id] or {}
-            container = container[id]
+            local child = container[id] or {}
+            container[id] = child
+            container = child
         end
         if setting:GetType() == "list_v2" then
             listIds[setting:GetId()] = true
-            if setting:GetOldId() then listIds[setting:GetOldId()] = true end
+            listIds[setting:GetOldId()] = true
         end
     end)
 
-    local settings = JsonLayer:FlattenSettingsJSON(rawSettings, function(key, value, path)
+    local settings = JsonLayer.FlattenSettingsJSON(rawSettings, function(key, value, path)
+        ---@type table|nil
         local container = containers
         for _, part in ipairs(path) do
-            container = container and container[part]
+            local child = container and container[part]
+            container = child
         end
         if container then return false end
-        return listIds[key] or self:ShouldPreserveSettingGroup(key, value)
+        return listIds[key] or LoadedSettingsRepair.ShouldPreserveSettingGroup(key, value)
     end)
 
-    self:AddKeysMissingFromBlueprint(blueprint, settings)
-    self:MigrateDeprecatedKeys(blueprint, settings)
-    self:RemoveDeprecatedKeys(blueprint, settings)
+    self.AddKeysMissingFromBlueprint(blueprint, settings)
+    LoadedSettingsRepair.MigrateDeprecatedKeys(blueprint, settings)
+    self.RemoveDeprecatedKeys(blueprint, settings)
 
-    return DataPreprocessing:ValidateAndFixSettings(blueprint, settings)
+    return DataPreprocessing.ValidateAndFixSettings(blueprint, settings)
 end
 
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
-function LoadedSettingsRepair:MigrateDeprecatedKeys(blueprint, settings)
+function LoadedSettingsRepair.MigrateDeprecatedKeys(blueprint, settings)
     MCMDebug(2, "Migrating deprecated keys for blueprint: %s", blueprint:GetModUUID())
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)
-        self:HandleListV2SettingMigration(blueprint, setting, settings)
+        LoadedSettingsRepair.HandleListV2SettingMigration(blueprint, setting, settings)
     end)
 end
 
 ---@param blueprint Blueprint
 ---@param setting BlueprintSetting
 ---@param settings table<string, any>
-function LoadedSettingsRepair:HandleListV2SettingMigration(blueprint, setting, settings)
+function LoadedSettingsRepair.HandleListV2SettingMigration(blueprint, setting, settings)
     if setting:GetType() ~= "list_v2" then return end
 
     local oldSetting = settings[setting:GetId()]
@@ -105,7 +115,7 @@ end
 
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
-function LoadedSettingsRepair:AddKeysMissingFromBlueprint(blueprint, settings)
+function LoadedSettingsRepair.AddKeysMissingFromBlueprint(blueprint, settings)
     BlueprintShape:ForEachSetting(blueprint, function(setting)
         if settings[setting:GetId()] == nil then
             MCMDebug(2, "Setting missing: %s", setting:GetId())
@@ -122,7 +132,7 @@ end
 
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
-function LoadedSettingsRepair:RemoveDeprecatedKeys(blueprint, settings)
+function LoadedSettingsRepair.RemoveDeprecatedKeys(blueprint, settings)
     local validSettings = {}
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)

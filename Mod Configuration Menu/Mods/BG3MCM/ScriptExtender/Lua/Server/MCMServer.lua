@@ -1,19 +1,19 @@
 ---@class MCMServer
----@field LoadConfigs fun(self: MCMServer): nil
+---@field LoadConfigs fun(): nil
 ---@field GetAllModSettings fun(self: MCMServer, modUUID: GUIDSTRING): table<string, boolean|string|number|table|nil>
 ---@field SetSettingValue fun(self: MCMServer, settingId: string, value: any, modUUID: GUIDSTRING): boolean
 ---@field ResetSettingValue fun(self: MCMServer, settingId: string, modUUID?: GUIDSTRING)
 ---@field CreateProfile fun(self: MCMServer, profileName: string): boolean
 ---@field SetProfile fun(self: MCMServer, profileName: string): boolean
 ---@field DeleteProfile fun(self: MCMServer, profileName: string): boolean
----@field LoadAndSendSettings fun(self: MCMServer)
+---@field LoadAndSendSettings fun()
 ---@field LoadAndSendSettingsToUser fun(self: MCMServer, userID: integer)
 ---@field GetSettingValue fun(self: MCMServer, settingId: string, modUUID: string): any
 MCMServer = _Class:Create("MCMServer", nil, {})
 
 --- Loads the profile manager and the configurations for all mods.
 ---@return nil
-function MCMServer:LoadConfigs()
+function MCMServer.LoadConfigs()
     MCMAPI.mods = ModConfig:GetSettings()
     MCMAPI.profiles = ModConfig:GetProfiles()
     MCMSuccess(0, "Finished loading MCM blueprints")
@@ -198,7 +198,7 @@ function MCMServer:DeleteProfile(profileName)
     return success
 end
 
-function MCMServer:LoadAndSendSettings()
+function MCMServer.LoadAndSendSettings()
     MCMDebug(1, "Loading MCM configs...")
     MCMAPI:LoadConfigs()
     local payloadTable = {
@@ -231,7 +231,7 @@ end
 -- -@param modUUID? GUIDSTRING The UUID of the mod. When not provided, the settings for the current mod are reset (ModuleUUID is used)
 -- function MCMServer:ResetAllSettings(modUUID)
 -- local modBlueprint = MCMAPI:GetModBlueprint(modUUID)
--- local defaultSettings = Blueprint:GetDefaultSettingsFromBlueprint(modBlueprint)
+-- local defaultSettings = Blueprint.GetDefaultSettingsFromBlueprint(modBlueprint)
 
 -- ModConfig:UpdateAllSettingsForMod(modUUID, defaultSettings)
 -- end
@@ -272,7 +272,7 @@ end
 --     local setting = blueprint:GetAllSettings()[settingId]
 
 --     if setting then
---         local isValid = DataPreprocessing:ValidateSetting(setting, value)
+--         local isValid = DataPreprocessing.ValidateSetting(setting, value)
 --     if not isValid then
 --         MCMWarn(0,
 --             "Invalid value for setting '" .. settingId .. "' (" .. tostring(value) .. "). Value will not be saved.")

@@ -44,7 +44,7 @@ D.describe("StorageSync local-only", { tags = { "storage-sync", "store", "unit" 
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("TestRemoteValueDoesNotOverwriteLocalOnlyVariable", function()

@@ -10,11 +10,12 @@
 local DEFAULT_PROFILE = "Default"
 
 ---@class ProfileManager : MetaClass
+---@field DEFAULT_PROFILE string The name of the default profile
 ---@field DefaultProfile string The name of the default profile
----@field SelectedProfile string The name of the currently selected profile
+---@field SelectedProfile string|nil The name of the currently selected profile
 ---@field Profiles string[] A list of profile names
 ---@field DefaultConfig table The default configuration settings
----@field Create fun(self: ProfileManager, mcmParams: table|nil): ProfileManager|nil
+---@field Create fun(mcmParams: table|nil): ProfileManager|nil
 ---@field GetCurrentProfile fun(self: ProfileManager): string
 ---@field SaveProfileValuesToConfig fun(self: ProfileManager)
 ---@field SetCurrentProfile fun(self: ProfileManager, profileName: string): boolean
@@ -43,7 +44,7 @@ ProfileManager.DEFAULT_PROFILE = DEFAULT_PROFILE
 
 ---@param mcmParams table|nil
 ---@return ProfileManager|nil
-function ProfileManager:Create(mcmParams)
+function ProfileManager.Create(mcmParams)
     local profile = ProfileManager:New()
 
     if not mcmParams then
@@ -80,13 +81,13 @@ end
 function ProfileManager:SaveProfileValuesToConfig()
     local configFilePath = ModConfig:GetMCMParamsFilePath()
 
-    local data = ModConfig:LoadMCMParams()
+    local data = ModConfig.LoadMCMParams()
     data.Features.Profiles = {
         SelectedProfile = self.SelectedProfile,
         Profiles = self.Profiles,
         DefaultProfile = self.DefaultProfile,
     }
-    JsonLayer:SaveJSONFile(configFilePath, data)
+    JsonLayer.SaveJSONFile(configFilePath, data)
 end
 
 --- Set the currently selected profile
@@ -176,9 +177,9 @@ function ProfileManager:CreateProfile(profileName)
     end
 
     if table.contains(self.Profiles, profileName) then
-        local errorMsg = string.format("Profile '%s' already exists.", profileName)
-        MCMWarn(1, errorMsg)
-        return false, errorMsg
+        local alreadyExistsErrorMsg = string.format("Profile '%s' already exists.", profileName)
+        MCMWarn(1, alreadyExistsErrorMsg)
+        return false, alreadyExistsErrorMsg
     end
 
     table.insert(self.Profiles, profileName)
@@ -224,6 +225,6 @@ function ProfileManager:GetModProfileSettingsPath(modUUID, profileName)
     profileName = profileName or self:GetCurrentProfile()
     local profilePath = MCMPath .. "/" .. "Profiles" .. "/" .. profileName
 
-    local modFolderName = Ext.Mod.GetMod(modUUID).Info.Directory
+    local modFolderName = assert(Ext.Mod.GetMod(modUUID)).Info.Directory
     return profilePath .. "/" .. modFolderName
 end

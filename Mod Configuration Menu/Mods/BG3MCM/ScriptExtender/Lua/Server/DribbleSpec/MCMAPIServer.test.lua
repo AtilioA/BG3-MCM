@@ -35,24 +35,44 @@ D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, fu
 
     D.test("fresh settings do not share nested author defaults", function()
         ModConfig:HandleMissingSettings(uuid, blueprint, "mock/settings.json")
-        mod.settingsValues.list.elements[1].name = "changed"
-        mod.settingsValues.list.elements[1].enabled = false
-        D.expect(authorDefault.elements[1].name).toBe("original")
-        D.expect(authorDefault.elements[1].enabled).toBe(true)
+        local list = mod.settingsValues.list
+        assert(list)
+        local first = list.elements[1]
+        assert(first)
+        first.name = "changed"
+        first.enabled = false
+        local authorFirst = authorDefault.elements[1]
+        assert(authorFirst)
+        D.expect(authorFirst.name).toBe("original")
+        D.expect(authorFirst.enabled).toBe(true)
     end)
 
     D.test("two resets restore author values after each mutation", function()
         ModConfig:HandleMissingSettings(uuid, blueprint, "mock/settings.json")
-        mod.settingsValues.list.elements[1].name = "first change"
+        local list = mod.settingsValues.list
+        assert(list)
+        local first = list.elements[1]
+        assert(first)
+        first.name = "first change"
         MCMAPI:ResetSettingValue("list", uuid)
-        D.expect(mod.settingsValues.list.elements[1].name).toBe("original")
-        mod.settingsValues.list.elements[1].name = "second change"
-        mod.settingsValues.list.elements[1].enabled = false
+        list = mod.settingsValues.list
+        assert(list)
+        first = list.elements[1]
+        assert(first)
+        D.expect(first.name).toBe("original")
+        first.name = "second change"
+        first.enabled = false
         MCMAPI:ResetSettingValue("list", uuid)
-        D.expect(mod.settingsValues.list.elements[1].name).toBe("original")
-        D.expect(mod.settingsValues.list.elements[1].enabled).toBe(true)
-        D.expect(authorDefault.elements[1].name).toBe("original")
-        D.expect(authorDefault.elements[1].enabled).toBe(true)
+        list = mod.settingsValues.list
+        assert(list)
+        first = list.elements[1]
+        assert(first)
+        D.expect(first.name).toBe("original")
+        D.expect(first.enabled).toBe(true)
+        local authorFirst = authorDefault.elements[1]
+        assert(authorFirst)
+        D.expect(authorFirst.name).toBe("original")
+        D.expect(authorFirst.enabled).toBe(true)
     end)
 end)
 
@@ -106,8 +126,12 @@ D.describe("List enabled facade regression", { tags = { "list-enabled-facade" } 
             facade.List.SetEnabled({ listSettingId = "list", itemName = "one", enabled = false, shouldEmitEvent = true })
         )
             .toBe(true)
-        D.expect(mod.settingsValues.list.elements[1].enabled).toBe(false)
-        D.expect(mod.settingsValues.list.elements[1].note).toBe("item")
+        local list = mod.settingsValues.list
+        ---@cast list { elements: { name: string, enabled: boolean, note: string }[] }
+        local first = list.elements[1]
+        assert(first)
+        D.expect(first.enabled).toBe(false)
+        D.expect(first.note).toBe("item")
         D.expect(mod.settingsValues.list.note).toBe("list")
         D.expect(#events).toBe(1)
         D.expect(events[1].oldValue).toEqual(before)
@@ -116,7 +140,11 @@ D.describe("List enabled facade regression", { tags = { "list-enabled-facade" } 
             facade.List.SetEnabled({ listSettingId = "list", itemName = "new", enabled = false, shouldEmitEvent = true })
         )
             .toBe(true)
-        D.expect(mod.settingsValues.list.elements[2].name).toBe("new")
-        D.expect(mod.settingsValues.list.elements[2].enabled).toBe(false)
+        local listAfter = mod.settingsValues.list
+        ---@cast listAfter { elements: { name: string, enabled: boolean, note: string }[] }
+        local second = listAfter.elements[2]
+        assert(second)
+        D.expect(second.name).toBe("new")
+        D.expect(second.enabled).toBe(false)
     end)
 end)

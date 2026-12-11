@@ -146,13 +146,13 @@ ModListState.MAIN_GROUP = "Main"
 ModListState.HIDDEN_GROUP = "Hidden"
 
 --- Register the MCM state document variable; no default, because Store writes defaults to the file immediately
+---@param _self ModListState
 ---@param store MCMStoreAPI
 ---@return ModListState
-function ModListState:New(store)
-    local obj = setmetatable({}, ModListState)
-    ---@cast obj ModListState
+function ModListState.New(_self, store)
+    local obj = _MetaClass.New(ModListState, {})
     obj.store = store
-    obj.preferences = ModListPreferences:New(store)
+    obj.preferences = ModListPreferences.New(store)
     store.RegisterVar("UI", STATE_VAR_OPTIONS)
     return obj
 end
@@ -278,9 +278,11 @@ local function assignMod(context, mod, choice, defaults)
 end
 
 ---@class ModListGroupRanks
----@field positions table<string, integer>
+---@field positions table<string, integer|nil>
 ---@field last table<string, integer>
 ---@field count table<string, integer>
+---@field mode ModListSortMode
+---@field foldersFirst boolean
 
 --- Compare two entries of one pin section using the selected mode, then name and ID.
 ---@param a ModListEntry
@@ -302,9 +304,26 @@ local function comparesFirst(a, b, mode, ranks)
     then
         return ranks.last[a.id] > ranks.last[b.id]
     end
-    local aName, bName = a.name:lower(), b.name:lower()
+    local aName, bName = (a.name or a.id):lower(), (b.name or b.id):lower()
     if aName == bName then return a.id < b.id end
     return aName < bName
+end
+
+-- Sort context for the group currently being sorted; table.sort calls the comparator synchronously.
+---@type ModListGroupRanks|nil
+local activeRanks
+
+--- Whether entry a sorts before entry b in the group being sorted.
+---@param a ModListEntry
+---@param b ModListEntry
+---@return boolean
+local function compareEntries(a, b)
+    local ranks = assert(activeRanks)
+    local aFixed, bFixed = a:IsFixed(), b:IsFixed()
+    if aFixed ~= bFixed then return aFixed end
+    if (a.pinned == true) ~= (b.pinned == true) then return a.pinned == true end
+    if ranks.foldersFirst and a:IsContainer() ~= b:IsContainer() then return a:IsContainer() end
+    return comparesFirst(a, b, ranks.mode, ranks)
 end
 
 --- Order one group for display: MCM, pins, optional folder grouping, then the selected mode.
@@ -314,7 +333,7 @@ end
 ---@param foldersFirst boolean
 local function sortResolvedGroup(items, order, view, foldersFirst)
     ---@type ModListGroupRanks
-    local ranks = { positions = {}, last = {}, count = {} }
+    local ranks = { positions = {}, last = {}, count = {}, mode = view.mode, foldersFirst = foldersFirst }
     for index, id in ipairs(order) do
         ranks.positions[id] = index
     end
@@ -322,13 +341,10 @@ local function sortResolvedGroup(items, order, view, foldersFirst)
     for _, item in ipairs(items) do
         ranks.last[item.id], ranks.count[item.id] = item:UsageScore(records)
     end
-    table.sort(items, function(a, b)
-        local aFixed, bFixed = a:IsFixed(), b:IsFixed()
-        if aFixed ~= bFixed then return aFixed end
-        if (a.pinned == true) ~= (b.pinned == true) then return a.pinned == true end
-        if foldersFirst and a:IsContainer() ~= b:IsContainer() then return a:IsContainer() end
-        return comparesFirst(a, b, view.mode, ranks)
-    end)
+    local previousRanks = activeRanks
+    activeRanks = ranks
+    table.sort(items, compareEntries)
+    activeRanks = previousRanks
 end
 
 --- Drop virtual folders that received no mods.
@@ -337,7 +353,7 @@ local function removeEmptyVirtualFolders(context)
     local main = context.result.main
     for index = #main, 1, -1 do
         local entry = main[index]
-        if entry:IsContainer() and entry.virtual and #entry.items == 0 then
+        if entry:IsContainer() and entry.virtual and entry.items and #entry.items == 0 then
             table.remove(main, index)
             context.groups[entry.id] = nil
             context.folders[entry.id] = nil
@@ -376,6 +392,7 @@ end
 ---@return ModListEntry
 local function entryForMutation(id, kind, folder)
     local name = id
+    ---@type string|nil
     local suggested = nil
     if folder then
         if folder.name then name = folder.name end
@@ -416,8 +433,10 @@ function ModListState:UseDefault(modUUID)
     if modUUID == ModuleUUID then return false end
     if not self:HasChoice(modUUID) then return true end
     return self:change(function(ui)
-        ui.Mods[modUUID].HiddenFromList = nil
-        if next(ui.Mods[modUUID]) == nil then ui.Mods[modUUID] = nil end
+        local mods = assert(ui.Mods)
+        local choice = mods[modUUID]
+        choice.HiddenFromList = nil
+        if next(choice) == nil then mods[modUUID] = nil end
     end)
 end
 
@@ -460,7 +479,9 @@ end
 local function collectUsedIds(ui, resolved)
     ---@type table<string, boolean>
     local used = {}
+    ---@type ResolvedModListEntry[]
     local mainEntries = {}
+    ---@type ResolvedModListEntry[]
     local hiddenEntries = {}
     if resolved then
         mainEntries = resolved.main or {}
@@ -537,7 +558,8 @@ function ModListState:CreateFolder(id, name, suggested, modUUID)
     if modUUID == ModuleUUID then return false end
     return self:change(function(ui)
         local digits = id:sub(1, #FOLDER_ID_PREFIX) == FOLDER_ID_PREFIX and id:sub(#FOLDER_ID_PREFIX + 1):match("^%d+$")
-        if digits then ui.NextFolder = math.max(ui.NextFolder or 1, tonumber(digits) + 1) end
+        local folderNumber = digits and tonumber(digits)
+        if folderNumber then ui.NextFolder = math.max(ui.NextFolder or 1, folderNumber + 1) end
         ui.Folders = (ui.Folders or {})
         ui.Folders[id] = { Name = name, Suggested = suggested }
         if modUUID then
@@ -591,11 +613,13 @@ function ModListState:DeleteFolder(id, mods)
                 ui.Mods[mod].Folder = false
             end
         end
-        if type(ui.Folders) == "table" then ui.Folders[id] = nil end
-        if type(ui.Order) == "table" then
-            ui.Order[id] = nil
-            removeFromOrder(ui.Order[ModListState.MAIN_GROUP], id)
-            removeFromOrder(ui.Order[ModListState.HIDDEN_GROUP], id)
+        local folders = ui.Folders
+        if folders then folders[id] = nil end
+        local orders = ui.Order
+        if orders then
+            orders[id] = nil
+            removeFromOrder(orders[ModListState.MAIN_GROUP], id)
+            removeFromOrder(orders[ModListState.HIDDEN_GROUP], id)
         end
     end)
 end
@@ -771,15 +795,16 @@ local function groupingHidesPlacement(plan, order)
     sortResolvedGroup(entries, order, { mode = ModListPreferences.SORT_MANUAL, foldersFirst = true, usage = {} }, true)
     ---@type integer|nil, integer|nil
     local itemIndex, targetIndex
+    local target = assert(plan.target)
     for index, entry in ipairs(entries) do
         if entry.id == plan.item.id then itemIndex = index end
-        if entry.id == plan.target.id then targetIndex = index end
+        if entry.id == target.id then targetIndex = index end
     end
     -- MCM resolves first, so a drop that references it asks for the place after it.
-    local after = plan.insertAfter or plan.target:IsFixed()
+    local after = plan.insertAfter or target:IsFixed()
     local offset = -1
     if after then offset = 1 end
-    return itemIndex ~= targetIndex + offset
+    return assert(itemIndex) ~= assert(targetIndex) + offset
 end
 
 --- Save the view changes that belong to a saved reorder, or restore the layout when they fail.
@@ -810,8 +835,11 @@ end
 ---@return ModListMoveFailure|nil reason
 function ModListState:Move(item, source, destination, target, resolved)
     if resolveEntry(resolved, source, item):IsFixed() then return false, "unavailable" end
+    ---@type ModListMovePlan|nil, ModListMoveFailure|nil
     local plan, reason = planMove(item, source, destination, target, resolved)
     if not plan then return false, reason end
+    ---@type ModListMovePlan
+    local movePlan = plan
     local sameGroup = source == destination
     local switchesToManual = sameGroup and self.preferences:GetSortMode() ~= ModListPreferences.SORT_MANUAL
     -- Groups that hold both folders and mods can hide a cross-kind drop under Folders first.
@@ -827,12 +855,13 @@ function ModListState:Move(item, source, destination, target, resolved)
             snapshotDisplayedOrders(ui, resolved)
         elseif mayConflict then
             ui.Order = ui.Order or {}
-            snapshotGroupOrder(ui.Order, destination, plan.destinationGroup.items)
+            snapshotGroupOrder(ui.Order, destination, movePlan.destinationGroup.items)
         end
-        applyMoveOrder(ui, plan)
-        clearsFoldersFirst = mayConflict and groupingHidesPlacement(plan, ui.Order[destination])
-        applyMoveMembership(ui, plan)
-        if plan.pinned ~= nil then plan.item:ApplyPin(ui, plan.pinned) end
+        applyMoveOrder(ui, movePlan)
+        local order = ui.Order[destination]
+        clearsFoldersFirst = mayConflict and groupingHidesPlacement(movePlan, order)
+        applyMoveMembership(ui, movePlan)
+        if movePlan.pinned ~= nil then movePlan.item:ApplyPin(ui, movePlan.pinned) end
     end)
     if not saved then return false, "save" end
     ---@cast previous SavedModListUI|nil

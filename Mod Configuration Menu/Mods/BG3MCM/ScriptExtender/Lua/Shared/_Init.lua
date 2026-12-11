@@ -4,7 +4,7 @@ local function updateLoca()
         local contents
 
         -- Catches other LoadFile IO errors; a missing file returns nil. The error is dropped, see the disabled log below.
-        local success, err = pcall(function()
+        local success, _err = pcall(function()
             contents = Ext.IO.LoadFile(fileName, "data")
         end)
 

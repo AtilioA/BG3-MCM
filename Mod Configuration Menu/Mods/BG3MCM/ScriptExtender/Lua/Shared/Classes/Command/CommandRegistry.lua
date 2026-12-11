@@ -1,6 +1,6 @@
 -- Command registry, used to register and execute commands
 ---@class CommandRegistry
----@field commands table<string, table|function>
+---@field commands table<string, (table|function)?>
 ---@field new fun(self: CommandRegistry): CommandRegistry
 ---@field register fun(self: CommandRegistry, channel: string, command: table|function)
 ---@field execute fun(self: CommandRegistry, channel: string, payload: table, peerId?: integer)
@@ -9,7 +9,7 @@ CommandRegistry.__index = CommandRegistry
 
 ---@return CommandRegistry
 function CommandRegistry:new()
-    local registry = setmetatable({}, self)
+    local registry = _MetaClass.New(self, {})
     registry.commands = {}
     return registry
 end
@@ -24,7 +24,8 @@ end
 ---@param payload table
 ---@param peerId? integer
 function CommandRegistry:execute(channel, payload, peerId)
-    if self.commands[channel] then self.commands[channel]:execute(channel, payload, peerId) end
+    local command = self.commands[channel]
+    if command then command:execute(channel, payload, peerId) end
 end
 
 return CommandRegistry

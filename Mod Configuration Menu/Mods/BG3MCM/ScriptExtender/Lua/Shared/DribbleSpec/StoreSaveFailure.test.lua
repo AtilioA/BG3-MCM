@@ -22,7 +22,7 @@ D.describe("MCM.Store save failure", { tags = { "store", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        fixture:Restore()
+        fixture.Restore()
     end)
 
     --- Make the sandbox's file writes fail until the returned function allows them again.
@@ -30,6 +30,7 @@ D.describe("MCM.Store save failure", { tags = { "store", "unit" } }, function()
     ---@return fun() allow
     -- bg3-lint: allow BG3-ENGINE-WRITE -- the SaveFile result is the contract under test, and the Sandbox already stubs this function
     local function FailWrites(ctx)
+        ---@type boolean
         local failing = true
         local sandboxSave = Ext.IO.SaveFile
         ctx.stub(Ext.IO, "SaveFile", function(path, content)

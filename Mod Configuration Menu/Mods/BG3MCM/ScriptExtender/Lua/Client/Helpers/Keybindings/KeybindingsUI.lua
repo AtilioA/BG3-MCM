@@ -30,8 +30,9 @@ local Fallback_Value = Fallback.Value
 local function resolveKeybindingBindings(setting, currentBinding)
     if currentBinding then return currentBinding.Keyboard, currentBinding.Mouse end
 
-    local keyboard =
-        Fallback_Value(setting:GetDefault() and setting:GetDefault().Keyboard, { Key = "", ModifierKeys = {} })
+    ---@type KeybindingKeyboardBinding|nil
+    local defaultKeyboard = setting:GetDefault() and setting:GetDefault().Keyboard
+    local keyboard = Fallback_Value(defaultKeyboard, { Key = "", ModifierKeys = {} })
     return keyboard, setting:GetDefault() and setting:GetDefault().Mouse
 end
 
@@ -52,11 +53,17 @@ end
 ---@return table<string, boolean> The flag values
 local function resolveKeybindingFlags(setting, currentBinding, options)
     local defaultAllowConflict = false
-    if options and options.AllowConflict then defaultAllowConflict = options.AllowConflict end
+    if options and options.AllowConflict ~= nil then defaultAllowConflict = options.AllowConflict end
+    ---@type boolean|nil
+    local enabled = currentBinding and currentBinding.Enabled
+    ---@type boolean|nil
+    local allowConflict = currentBinding and currentBinding.AllowConflict
+    ---@type boolean|nil
+    local defaultEnabled = setting:GetDefault() and setting:GetDefault().Enabled
     return {
-        Enabled = Fallback_Value(currentBinding and currentBinding.Enabled, true),
-        DefaultEnabled = Fallback_Value(setting:GetDefault() and setting:GetDefault().Enabled, true),
-        AllowConflict = Fallback_Value(currentBinding and currentBinding.AllowConflict, defaultAllowConflict),
+        Enabled = Fallback_Value(enabled, true),
+        DefaultEnabled = Fallback_Value(defaultEnabled, true),
+        AllowConflict = Fallback_Value(allowConflict, defaultAllowConflict),
         DefaultAllowConflict = Fallback_Value(options and options.AllowConflict, false),
     }
 end
@@ -93,10 +100,13 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
         MCMDebug(1, "Falling back to default keybinding for setting: %s", settingId)
     end
 
-    local description = ""
-    if setting.GetDescription then description = setting:GetDescription() or "" end
-    local tooltip = ""
-    if setting.GetTooltip then tooltip = setting:GetTooltip() or "" end
+    local description = setting:GetDescription() or ""
+    local tooltip = setting:GetTooltip() or ""
+
+    ---@type KeybindingKeyboardBinding|nil
+    local defaultKeyboardBinding = setting:GetDefault() and setting:GetDefault().Keyboard
+    ---@type KeybindingMouseBinding|nil
+    local defaultMouseBinding = setting:GetDefault() and setting:GetDefault().Mouse
 
     return {
         ActionId = settingId or "",
@@ -105,14 +115,8 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
         MouseBinding = mouseBinding,
         DefaultEnabled = flags.DefaultEnabled,
         Enabled = flags.Enabled,
-        DefaultKeyboardMouseBinding = Fallback_Value(
-            setting:GetDefault() and setting:GetDefault().Keyboard,
-            { Key = "", ModifierKeys = {} }
-        ),
-        DefaultMouseBinding = Fallback_Value(
-            setting:GetDefault() and setting:GetDefault().Mouse,
-            { Button = 0, ModifierKeys = {} }
-        ),
+        DefaultKeyboardMouseBinding = Fallback_Value(defaultKeyboardBinding, { Key = "", ModifierKeys = {} }),
+        DefaultMouseBinding = Fallback_Value(defaultMouseBinding, { Button = 0, ModifierKeys = {} }),
         Description = description,
         Tooltip = tooltip,
         ShouldTriggerOnRepeat = triggers.ShouldTriggerOnRepeat,
@@ -131,11 +135,14 @@ end
 --- Gets all keybinding settings from loaded mods
 ---@return table<string, table> A table of keybinding settings organized by mod UUID
 function KeybindingsUI.GetAllKeybindings()
+    ---@type table[]
     local keybindings = {}
 
     for modUUID, modData in pairs(MCMClientState.mods) do
+        ---@type Blueprint|nil
         local blueprint = modData.blueprint
         if blueprint then
+            ---@type { ModUUID: string, Actions: table[], KeybindingSortMode: string|nil }
             local modKeybindings = {
                 ModUUID = modUUID,
                 Actions = {},
@@ -146,11 +153,12 @@ function KeybindingsUI.GetAllKeybindings()
                 if setting:GetType() == "keybinding_v2" then
                     local settingId = setting:GetId()
                     local currentBinding = modData.settingsValues and modData.settingsValues[settingId]
-                    table.insert(modKeybindings.Actions, buildKeybindingAction(setting, settingIndex, currentBinding))
+                    modKeybindings.Actions[#modKeybindings.Actions + 1] =
+                        buildKeybindingAction(setting, settingIndex, currentBinding)
                 end
             end
 
-            if #modKeybindings.Actions > 0 then table.insert(keybindings, modKeybindings) end
+            if #modKeybindings.Actions > 0 then keybindings[#keybindings + 1] = modKeybindings end
         end
     end
 
@@ -170,6 +178,7 @@ end
 --- Gets native keybindings in unified model
 ---@return table[] unified native keybinding groups
 function KeybindingsUI.GetNativeKeybindings()
+    ---@type table[]
     local result = {}
     ---@type NativeKeybindingsResult
     local native = NativeKeybindings.GetAll()
@@ -184,6 +193,7 @@ function KeybindingsUI.GetNativeKeybindings()
         table_insert(byCategory[category], kBinding)
     end
     for category, keybindings in pairs(byCategory) do
+        ---@type table[]
         local actions = {}
         for _, kBinding in ipairs(keybindings) do
             local bindings = collectKeyboardMouseBindings(kBinding)
@@ -193,9 +203,9 @@ function KeybindingsUI.GetNativeKeybindings()
                 Description = kBinding.Description or "",
                 Bindings = bindings,
             }
-            if #bindings > 0 then table_insert(actions, action) end
+            if #bindings > 0 then actions[#actions + 1] = action end
         end
-        if #actions > 0 then table_insert(result, { CategoryName = category, Actions = actions }) end
+        if #actions > 0 then result[#result + 1] = { CategoryName = category, Actions = actions } end
     end
     return result
 end
@@ -206,10 +216,13 @@ end
 ---@return ExtuiGroup The created hotkeys group
 function KeybindingsUI.CreateKeybindingsPage(dualPane, deferPopulate)
     KeybindingsUI._pendingHotkeysGroup = nil
-    if KeybindingsUI.KeybindingWidget then
-        KeybindingsUI.KeybindingWidget:Destroy()
+    ---@type KeybindingV2IMGUIWidget|nil
+    local keybindingWidget = KeybindingsUI.KeybindingWidget
+    if keybindingWidget then
+        keybindingWidget:Destroy()
         KeybindingsUI.KeybindingWidget = nil
     end
+    ---@type NativeKeybindingIMGUIWidget|nil
     local retiredNativeWidget = KeybindingsUI.NativeKeybindingWidget
     if retiredNativeWidget then
         KeybindingsUI.NativeKeybindingWidget = nil

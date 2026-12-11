@@ -5,9 +5,10 @@ local RX = {
 ---@alias EventButtonRegistryEntry { eventButtonCallback: function, disabled: boolean, disabledTooltip: string }
 
 ---@class EventButtonRegistry
----@field Registry table<string, table<string, EventButtonRegistryEntry>>
+---@field Registry table<string, table<string, EventButtonRegistryEntry>|nil>
 ---@field Widgets table<string, table<string, table>>
 EventButtonRegistry = {
+    ---@type table<string, table<string, EventButtonRegistryEntry>|nil>
     Registry = {},
     ---@type table<string, table<string, table>>
     Widgets = {},
@@ -28,8 +29,12 @@ function EventButtonRegistry.RegisterCallback(modUUID, settingId, callback)
         return false
     end
 
-    EventButtonRegistry.Registry[modUUID] = EventButtonRegistry.Registry[modUUID] or {}
-    EventButtonRegistry.Registry[modUUID][settingId] = { eventButtonCallback = callback }
+    local modRegistry = EventButtonRegistry.Registry[modUUID]
+    if not modRegistry then
+        modRegistry = {}
+        EventButtonRegistry.Registry[modUUID] = modRegistry
+    end
+    modRegistry[settingId] = { eventButtonCallback = callback }
 
     subject:OnNext(EventButtonRegistry.Registry)
     return true
@@ -40,8 +45,9 @@ end
 ---@param settingId string The event button setting ID.
 ---@return boolean success
 function EventButtonRegistry.UnregisterCallback(modUUID, settingId)
-    if EventButtonRegistry.Registry[modUUID] and EventButtonRegistry.Registry[modUUID][settingId] then
-        EventButtonRegistry.Registry[modUUID][settingId] = nil
+    local modRegistry = EventButtonRegistry.Registry[modUUID]
+    if modRegistry and modRegistry[settingId] then
+        modRegistry[settingId] = nil
         subject:OnNext(EventButtonRegistry.Registry)
         return true
     end
@@ -55,7 +61,7 @@ function EventButtonRegistry.GetSubject()
 end
 
 --- Get current registry table.
----@return table<string, table<string, EventButtonRegistryEntry>>
+---@return table<string, table<string, EventButtonRegistryEntry>|nil>
 function EventButtonRegistry.GetRegistry()
     return EventButtonRegistry.Registry
 end
@@ -73,7 +79,8 @@ function EventButtonRegistry.SetDisabled(modUUID, settingId, disabled, tooltipTe
     end
 
     -- Ensure the mod and setting exist in the registry
-    if not EventButtonRegistry.Registry[modUUID] or not EventButtonRegistry.Registry[modUUID][settingId] then
+    local modRegistry = EventButtonRegistry.Registry[modUUID]
+    if not modRegistry or not modRegistry[settingId] then
         MCMWarn(0, "Button not found: mod='%s', setting='%s'", modUUID, settingId)
         return false
     end
@@ -84,7 +91,7 @@ function EventButtonRegistry.SetDisabled(modUUID, settingId, disabled, tooltipTe
     end
 
     -- Update disabled state and tooltip
-    local entry = EventButtonRegistry.Registry[modUUID][settingId]
+    local entry = modRegistry[settingId]
     entry.disabled = disabled
 
     if disabled then
@@ -114,9 +121,8 @@ function EventButtonRegistry.IsDisabled(modUUID, settingId)
         return nil
     end
 
-    if EventButtonRegistry.Registry[modUUID] and EventButtonRegistry.Registry[modUUID][settingId] then
-        return EventButtonRegistry.Registry[modUUID][settingId].disabled == true
-    end
+    local modRegistry = EventButtonRegistry.Registry[modUUID]
+    if modRegistry and modRegistry[settingId] then return modRegistry[settingId].disabled == true end
     return nil
 end
 

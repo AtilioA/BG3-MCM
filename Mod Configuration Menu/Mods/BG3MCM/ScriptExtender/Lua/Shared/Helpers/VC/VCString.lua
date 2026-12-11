@@ -27,6 +27,10 @@ end
 
 --- Calculate the Levenshtein distance between two strings.
 --- Useful for fuzzy string matching to find the closest match, when for example a user has to input a string and you want to find the closest match from a list of valid options (e.g. config values).
+---@param str1 string
+---@param str2 string
+---@param case_sensitive? boolean
+---@return number
 function VCString:LevenshteinDistance(str1, str2, case_sensitive)
     if not case_sensitive then
         str1 = string.lower(str1)
@@ -48,6 +52,9 @@ function VCString:LevenshteinDistance(str1, str2, case_sensitive)
 
     -- Calculate distances
     for i = 1, len1, 1 do
+        local previousRow = matrix[i - 1] or {}
+        local currentRow = matrix[i] or {}
+        matrix[i] = currentRow
         for j = 1, len2, 1 do
             if string.byte(str1, i) == string.byte(str2, j) then
                 cost = 0
@@ -55,11 +62,13 @@ function VCString:LevenshteinDistance(str1, str2, case_sensitive)
                 cost = 1
             end
 
-            matrix[i][j] = math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost)
+            currentRow[j] =
+                math.min((previousRow[j] or 0) + 1, (currentRow[j - 1] or 0) + 1, (previousRow[j - 1] or 0) + cost)
         end
     end
 
-    return matrix[len1][len2]
+    local lastRow = matrix[len1] or {}
+    return lastRow[len2] or 0
 end
 
 --- Find the closest match and distance given a list of valid options to an input string, using the Levenshtein distance.
@@ -83,6 +92,7 @@ end
 
 --- Capitalize the first letter of a string
 ---@param str string The string to capitalize
+---@return string
 function VCString:Capitalize(str)
     local capitalized = str:gsub("^%l", string.upper)
     return capitalized
@@ -90,6 +100,7 @@ end
 
 --- Lowercase the first letter of a string
 ---@param str string The string to lowercase
+---@return string
 function VCString:Lowercase(str)
     local lowercased = str:gsub("^%u", string.lower)
     return lowercased
@@ -122,13 +133,14 @@ end
 ---@param fallback string|nil
 ---@return string|nil
 function VCString:ResolveBlueprintText(handle, fallback)
-    if self:IsNonEmptyString(fallback) and MCMAPI:GetSettingValue("ignore_localization", ModuleUUID) == true then
+    if VCString:IsNonEmptyString(fallback) and MCMAPI:GetSettingValue("ignore_localization", ModuleUUID) == true then
         return fallback
     end
 
-    if self:IsNonEmptyString(handle) then
+    if VCString:IsNonEmptyString(handle) then
+        ---@cast handle string
         local translated = Ext.Loca.GetTranslatedString(handle)
-        if self:IsNonEmptyString(translated) then return translated end
+        if VCString:IsNonEmptyString(translated) then return translated end
     end
 
     return fallback
@@ -137,6 +149,7 @@ end
 --- Update a localized message with dynamic content
 ---@param handle string The handle of the localized message to update
 ---@param dynamicContent string The dynamic content to replace the placeholder with
+---@return string
 function VCString:UpdateLocalizedMessage(handle, dynamicContent)
     -- Store original message in a cache if not already stored
     if not self._originalMessages then self._originalMessages = {} end
@@ -179,6 +192,10 @@ function VCString:AddFullStop(str)
     return str
 end
 
+--- Wrap text to a maximum line width.
+---@param text string The text to wrap
+---@param width integer The maximum line width
+---@return string
 function VCString:Wrap(text, width)
     -- Ensure width is a positive integer
     if type(width) ~= "number" or width <= 0 then error("Width must be a positive integer") end
@@ -193,10 +210,10 @@ function VCString:Wrap(text, width)
     end
 
     -- Function to join words into lines of specified width
-    local function joinWordsIntoLines(words, width)
+    local function joinWordsIntoLines(words, maxWidth)
         local lines, currentLine = {}, ""
         for _, word in ipairs(words) do
-            if #currentLine + #word + 1 > width then
+            if #currentLine + #word + 1 > maxWidth then
                 table.insert(lines, currentLine)
                 currentLine = word
             else
@@ -267,7 +284,8 @@ end
 
 --- Update a localized message with dynamic content.
 ---@param handle string The handle of the localized message to update
----@vararg unknown Dynamic content values to replace placeholders [1], [2], [3], etc., and optional settings table {updateHandle = false}
+---@param ... unknown Dynamic content values to replace placeholders [1], [2], [3], etc., and optional settings table {updateHandle = false}
+---@return string
 function VCString:InterpolateLocalizedMessage(handle, ...)
     local currentMessage = Ext.Loca.GetTranslatedString(handle)
     local updatedMessage = currentMessage
@@ -275,8 +293,13 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
     -- Gather all dynamic content values passed as varargs.
     local args = { ... }
     -- Extract optional settings from the last argument if it's a table.
+    ---@type { updateHandle?: boolean }
     local settings = {}
-    if type(args[#args]) == "table" then settings = table.remove(args) end
+    local lastArg = args[#args]
+    if type(lastArg) == "table" then
+        settings = lastArg
+        table.remove(args)
+    end
 
     for i, value in ipairs(args) do
         local safeValue = VCString:EscapeReplacement(tostring(value))
@@ -291,7 +314,9 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
 end
 
 local string_find = string.find
+---@type fun<T>(list: T[], value: T)
 local table_insert = table.insert
+---@type fun(s: string): number?
 local tonumber_func = tonumber
 local tostring_func = tostring
 local math_max = math.max
@@ -351,6 +376,9 @@ function VCString.NaturalOrderCompare(strA, strB)
     return false
 end
 
+--- Capitalize the first character of a string.
+---@param str string|nil
+---@return string|nil
 function VCString.ToTitleCase(str)
     if str == nil or str == "" then return str end
     return string.upper(string.sub(str, 1, 1)) .. string.sub(str, 2)
@@ -375,7 +403,7 @@ function VCString:GenerateAcronym(name)
     -- Split the name into individual words
     local words = {}
     for word in clean_name:gmatch("%S+") do
-        table.insert(words, word)
+        table_insert(words, word)
     end
 
     -- If only one word remains after splitting, return it as-is (e.g. "Scribe")

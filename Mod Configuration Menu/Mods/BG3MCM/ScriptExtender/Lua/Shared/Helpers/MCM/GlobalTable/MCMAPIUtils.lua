@@ -8,15 +8,26 @@ local warnedDeprecation = {}
 ---@param methodName string The name of the deprecated method
 ---@param message string The deprecation message
 function MCMAPIUtils.WarnOnce(modUUID, methodName, message)
-    if not warnedDeprecation[modUUID] then warnedDeprecation[modUUID] = {} end
-    if not warnedDeprecation[modUUID][methodName] then
+    ---@type table<string, boolean>|nil
+    local modWarnings = warnedDeprecation[modUUID]
+    if not modWarnings then
+        modWarnings = {}
+        warnedDeprecation[modUUID] = modWarnings
+    end
+    if not modWarnings[methodName] then
         if MCMPrinter:IsEnabled("deprecation", 1) then
-            MCMDeprecation(1, "%s: %s", Ext.Mod.GetMod(modUUID).Info.Name, message)
+            local mod = Ext.Mod.GetMod(modUUID)
+            local modName = (mod and mod.Info and mod.Info.Name) or modUUID
+            MCMDeprecation(1, "%s: %s", modName, message)
         end
-        warnedDeprecation[modUUID][methodName] = true
+        modWarnings[methodName] = true
     end
 end
 
+--- Return the provided UUID, or the default when none was provided.
+---@param providedUUID string|nil
+---@param defaultUUID string|nil
+---@return string|nil
 function MCMAPIUtils.EnsureModUUID(providedUUID, defaultUUID)
     return providedUUID or defaultUUID
 end

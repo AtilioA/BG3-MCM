@@ -14,7 +14,7 @@ VisibilityManager.registered = {}
 --- Immediately evaluates and sets the initial visibility.
 --- @param modUUID string The mod's unique identifier.
 --- @param uiElement table The UI element to control visibility.
---- @param conditionGroup VisibleIfDefinition|string The VisibleIf group; "" means no condition.
+--- @param conditionGroup VisibleIfConditionGroup|string The VisibleIf group; "" means no condition.
 function VisibilityManager.registerCondition(modUUID, uiElement, conditionGroup)
     if not modUUID or not uiElement or not conditionGroup then
         MCMWarn(0, "Failed to register visibility condition: missing modUUID, UI element, or condition group.")
@@ -28,15 +28,23 @@ function VisibilityManager.registerCondition(modUUID, uiElement, conditionGroup)
     uiElement.Visible = VisibilityManager.evaluateGroup(modUUID, conditionGroup)
 end
 
+--- Returns the name and author of a mod, falling back to its UUID when the mod is not loaded.
+--- @param modUUID string The mod's unique identifier.
+--- @return string modName
+--- @return string modAuthor
+local function getModNameAndAuthor(modUUID)
+    local mod = Ext.Mod.GetMod(modUUID)
+    if not mod or not mod.Info then return modUUID, modUUID end
+    return mod.Info.Name or modUUID, mod.Info.Author or modUUID
+end
+
 --- Evaluates an entire group of conditions for a mod.
 --- Caches mod info for all conditions in the group.
 --- @param modUUID string The mod's unique identifier.
 --- @param conditionGroup VisibleIfConditionGroup|string The VisibleIf group; "" means no condition.
 --- @return boolean True if the conditions pass (combined per LogicalOperator), false otherwise.
 function VisibilityManager.evaluateGroup(modUUID, conditionGroup)
-    local modInfo = Ext.Mod.GetMod(modUUID).Info
-    local modName = modInfo.Name
-    local modAuthor = modInfo.Author
+    local modName, modAuthor = getModNameAndAuthor(modUUID)
 
     local logicalOp = conditionGroup.LogicalOperator or "and"
     local conditions = conditionGroup.Conditions
@@ -84,7 +92,7 @@ local NUMERIC_COMPARISONS = {
 --- @param cond VisibleIfCondition A condition object with 'SettingId', 'Operator', and 'ExpectedValue'.
 --- @return boolean True if the condition passes, false otherwise.
 function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID, cond)
-    local currentValue = MCMRendering:GetClientStateValue(cond.SettingId, modUUID)
+    local currentValue = MCMRendering.GetClientStateValue(cond.SettingId, modUUID)
     if currentValue == nil then
         MCMWarn(
             0,
@@ -103,6 +111,7 @@ function VisibilityManager.evaluateConditionWithInfo(modName, modAuthor, modUUID
         return not isEqual
     end
 
+    ---@type (fun(a: number, b: number): boolean)|nil
     local numericCompare = NUMERIC_COMPARISONS[op]
     if numericCompare then
         local numCurrent = tonumber(currentValue)
@@ -146,6 +155,7 @@ function VisibilityManager.handleSettingUpdate(modUUID, settingId, _value)
         if not modElements then return end
 
         for uiElement, conditionGroup in pairs(modElements) do
+            ---@type boolean
             local shouldReevaluate = false
             for _, cond in ipairs(conditionGroup.Conditions or {}) do
                 if cond.SettingId == settingId then

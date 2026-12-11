@@ -2,7 +2,7 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
     ---@param windows table[]
     ---@return IMGUIAPI
     local function createAPI(windows)
-        return setmetatable({
+        local api = setmetatable({
             GetMCMWindows = function()
                 return windows
             end,
@@ -14,6 +14,9 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
                 CloseMCMWindow = IMGUIAPI.CloseMCMWindow,
             },
         })
+        ---@cast api table
+        ---@cast api IMGUIAPI
+        return api
     end
 
     D.test("restores visible windows and leaves hidden windows hidden", function()
@@ -102,6 +105,7 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
     ---@return table session
     local function RankingSession(ctx, visible)
         local values = { ModListPreferences = { SortMode = "recent" } }
+        ---@type MCMStoreAPI
         local store = {
             RegisterVar = function()
                 return true
@@ -113,8 +117,12 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
                 values[var] = value
                 return true
             end,
+            GetAll = function(_modUUIDOrArgs)
+                ---@type table<string, StorageValue>
+                local all = {}
+                return all
+            end,
         }
-        ---@cast store MCMStoreAPI
         local state = ModListState:New(store)
         state:Resolve(MODS)
         state.preferences:RecordOpen(MOD_B)
@@ -128,9 +136,9 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
         }, LeftPane)
         session.api = createAPI({ session.main })
         local previousWindow = MCM_WINDOW
-        MCM_WINDOW = session.main --[[@as ExtuiWindow]]
+        _G.MCM_WINDOW = session.main --[[@as ExtuiWindow]]
         ctx.sandbox:TrackRestore(function()
-            MCM_WINDOW = previousWindow
+            _G.MCM_WINDOW = previousWindow
         end)
         ctx.stub(DualPane.leftPane, "StartRankingSession", function()
             pane:StartRankingSession()
@@ -144,6 +152,9 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
         return session
     end
 
+    --- First resolved entry ID for the session
+    ---@param session table
+    ---@return string id
     local function firstEntry(session)
         return session.state:Resolve(MODS).main[1].id
     end

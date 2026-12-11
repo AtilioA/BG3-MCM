@@ -4,6 +4,11 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 ---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
+--- Preprocess raw blueprint data, then sanitize the resulting blueprint.
+---@param rawData table Raw blueprint data.
+---@param modUUID string UUID of the mod owning the blueprint.
+---@return Blueprint|nil sanitizedBlueprint
+---@return Blueprint blueprint
 local function preprocessAndSanitize(rawData, modUUID)
     local preprocessedData = DataPreprocessing:PreprocessData(rawData, modUUID)
     local blueprint = Blueprint:New(preprocessedData)
@@ -18,7 +23,7 @@ local function captureMCMWarnings(fn)
     ---@param _level integer
     ---@param fmt string
     ---@param ... string|number|boolean|nil
-    MCMWarn = function(_level, fmt, ...)
+    _G.MCMWarn = function(_level, fmt, ...)
         local message = tostring(fmt)
         if select("#", ...) > 0 then message = string.format(tostring(fmt), ...) end
         table.insert(warnings, message)
@@ -52,7 +57,7 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
 
     D.afterEach(function()
         BlueprintPreprocessing.currentmodUUID = previousModUUID
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     D.test("C7: hardened FloatValidator, DragIntValidator, KeybindingValidator, ListV2Validator", function()

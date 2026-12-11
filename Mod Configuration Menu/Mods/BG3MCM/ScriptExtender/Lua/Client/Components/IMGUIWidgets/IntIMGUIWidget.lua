@@ -1,5 +1,7 @@
+---@class IntIMGUIWidget.Widget : ExtuiInputInt
+
 ---@class IntIMGUIWidget: IMGUIWidget
----@field Widget ExtuiInputInt
+---@field Widget IntIMGUIWidget.Widget
 ---@field PreviousButton ExtuiButton|ExtuiImageButton
 ---@field NextButton ExtuiButton|ExtuiImageButton
 ---@field new fun(self: IntIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: integer, modUUID: string): IntIMGUIWidget
@@ -24,7 +26,7 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
     -- Helper function to create increment/decrement buttons (int field)
     local function createIncrementButton(label, icon, increment, tooltip)
         ---@type ExtuiButton|ExtuiImageButton
-        local button = group:AddImageButton(label, icon, IMGUIWidget:GetIconSizes())
+        local button = group:AddImageButton(label, icon, IMGUIWidget.GetIconSizes())
 
         if not button.Image or button.Image.Icon == "" then
             button:Destroy()
@@ -52,7 +54,7 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
     )
 
     -- Actual int input widget
-    instance.Widget = group:AddInputInt("", initialValue)
+    instance.Widget = group:AddInputInt("", initialValue) --[[@as IntIMGUIWidget.Widget]]
     instance.Widget.OnChange = VCTimer:Debounce(INPUT_DEBOUNCE_MS, function(value)
         IMGUIAPI:SetSettingValue(settingId, value.Value[1], modUUID)
     end)
@@ -70,6 +72,8 @@ function IntIMGUIWidget:new(group, setting, initialValue, modUUID)
     return instance
 end
 
+--- Sets the input value without firing OnChange.
+---@param value integer
 function IntIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Value = { value, value, value, value }
 end

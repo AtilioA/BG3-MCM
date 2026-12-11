@@ -1,6 +1,6 @@
 ---@class StorageSyncStateFixture
 ---@field Isolate fun(self: StorageSyncStateFixture, ctx: table)
----@field Restore fun(self: StorageSyncStateFixture)
+---@field Restore fun()
 ---@field files? table<string, string>
 ---@field sentToClients? table[]
 ---@field sentToServer? table[]
@@ -81,12 +81,12 @@ return function(storageSyncService, jsonAdapter, settingsService)
         ctx.stub(ChunkedNet, "SendJSONToUser", function(userID, channel, payload)
             table.insert(self.bootstrapSends, { userID = userID, channel = channel, payload = payload })
         end)
-        ctx.stub(ModEventManager, "Emit", function(_manager, eventName, eventData, bothContexts)
+        ctx.stub(ModEventManager, "Emit", function(_, eventName, eventData, bothContexts)
             table.insert(self.emittedEvents, { name = eventName, data = eventData, bothContexts = bothContexts })
         end)
 
         self.notifications = {}
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_manager, spec)
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_, spec)
             table.insert(self.notifications, {
                 id = spec.id,
                 severity = spec.severity,
@@ -118,7 +118,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
     ---@param ctx table DribbleSpec test context
     ---@return nil
     -- bg3-lint: allow BG3-ENGINE-WRITE -- the user list is the engine read that getConnectedUserIDs filters; a single-user session cannot supply duplicates or invalid entities
-    function fixture:StubConnectedUsers(ctx)
+    function fixture.StubConnectedUsers(ctx)
         ctx.stub(Ext.Entity, "GetAllEntitiesWithComponent", function()
             return {
                 { UserReservedFor = { UserID = 1 } },
@@ -142,7 +142,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
 
     --- Restore live state.
     ---@return nil
-    function fixture:Restore()
+    function fixture.Restore()
         if not previousState then return end
 
         storageSyncService._cache = previousState.cache

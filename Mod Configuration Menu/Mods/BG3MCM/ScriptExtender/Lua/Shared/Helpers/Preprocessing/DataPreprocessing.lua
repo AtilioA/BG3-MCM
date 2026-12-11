@@ -4,13 +4,13 @@ DataPreprocessing = _Class:Create("HelperDataPreprocessing", nil)
 -- TODO: modularize this when the MCM schema has been defined
 --- Validate the settings based on the blueprint and collect any invalid settings
 ---@param blueprint Blueprint The blueprint data
----@param settings BlueprintSetting The settings data
+---@param settings table<string, any> The settings data
 ---@return string[] invalidSettings The IDs of the invalid settings
 function DataPreprocessing:ValidateSettings(blueprint, settings)
     local invalidSettings = {}
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)
-        if not self:ValidateSetting(setting, settings[setting:GetId()]) then
+        if not self.ValidateSetting(setting, settings[setting:GetId()]) then
             table.insert(invalidSettings, setting:GetId())
         end
     end)
@@ -22,17 +22,21 @@ end
 ---@param setting BlueprintSetting The setting to validate
 ---@param value MCMSettingValue The value of the setting
 ---@return boolean True if the setting is valid, false otherwise
-function DataPreprocessing:ValidateSetting(setting, value)
+function DataPreprocessing.ValidateSetting(setting, value)
     local validator = SettingValidators[setting:GetType()]
     MCMDebug(2, "Validating setting: %s with value: %s using validator: %s", setting:GetId(), value, setting:GetType())
 
     if not validator then
+        local currentModUUID = BlueprintPreprocessing.currentmodUUID
+        local currentMod = currentModUUID and Ext.Mod.GetMod(currentModUUID)
+        local currentModName = (currentMod and currentMod.Info and currentMod.Info.Name) or tostring(currentModUUID)
+        local currentModAuthor = (currentMod and currentMod.Info and currentMod.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "No validator found for setting type: %s. Please contact %s about this issue (mod %s).",
             setting:GetType(),
-            Ext.Mod.GetMod(BlueprintPreprocessing.currentmodUUID).Info.Author,
-            Ext.Mod.GetMod(BlueprintPreprocessing.currentmodUUID).Info.Name
+            currentModAuthor,
+            currentModName
         )
         return false
     end
@@ -46,7 +50,7 @@ end
 ---@param blueprint Blueprint The blueprint data
 ---@param config table<string, any> All the settings for the mod as a flat table of settingId -> value pairs
 ---@return table<string, any> config The updated config table
-function DataPreprocessing:ValidateAndFixSettings(blueprint, config)
+function DataPreprocessing.ValidateAndFixSettings(blueprint, config)
     DataPreprocessing:FixInvalidSettings(blueprint, config, DataPreprocessing:ValidateSettings(blueprint, config))
 
     return config
@@ -61,7 +65,7 @@ function DataPreprocessing:FixInvalidSettings(blueprint, config, invalidSettings
     for _, settingID in ipairs(invalidSettings) do
         local setting = BlueprintShape:GetSettingById(blueprint, settingID)
         local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingID)
-        if setting and self:ValidateSetting(setting, defaultValue) then
+        if setting and self.ValidateSetting(setting, defaultValue) then
             MCMWarn(
                 0,
                 "Invalid value for setting '%s' (value: %s), resetting it to default value from the blueprint (%s).",
@@ -82,6 +86,11 @@ function DataPreprocessing:FixInvalidSettings(blueprint, config, invalidSettings
     end
 end
 
+--- Return a string value, or nil with a warning if it is not a string.
+---@param value unknown
+---@param fieldName string
+---@param contextLabel string
+---@return string|nil
 local function sanitizeOptionalString(value, fieldName, contextLabel)
     if value ~= nil and type(value) ~= "string" then
         MCMWarn(0, "Ignoring invalid %s for %s", fieldName, contextLabel)
@@ -90,6 +99,11 @@ local function sanitizeOptionalString(value, fieldName, contextLabel)
     return value
 end
 
+--- Return a handles table value, or the default if invalid or missing.
+---@param value unknown
+---@param contextLabel string
+---@param defaultTable table|nil
+---@return table|nil
 local function sanitizeHandles(value, contextLabel, defaultTable)
     if value ~= nil and type(value) ~= "table" then
         MCMWarn(0, "Ignoring invalid Handles for %s", contextLabel)
@@ -119,7 +133,10 @@ end
 local function coerceLegacyBooleanOptions(tbl)
     if type(tbl) ~= "table" then return end
     for key, value in pairs(tbl) do
-        if LegacyCompat.CoercedBooleanFields[key] and (value == LEGACY_BOOL_TRUE or value == LEGACY_BOOL_FALSE) then
+        if
+            LegacyCompat.CoercedBooleanFields[tostring(key)]
+            and (value == LEGACY_BOOL_TRUE or value == LEGACY_BOOL_FALSE)
+        then
             tbl[key] = value == LEGACY_BOOL_TRUE
         end
     end
@@ -129,8 +146,10 @@ end
 ---@return string modDisplayName
 ---@return string contactSuffix
 local function formatModAttribution(modUUID)
+    ---@type Module|nil
     local mod = nil
     if modUUID then mod = Ext.Mod.GetMod(modUUID) end
+    ---@type ModuleInfo|nil
     local info = nil
     if mod then info = mod.Info end
     local modName = tostring(modUUID)
@@ -232,7 +251,7 @@ end
 ---@param settings table[]|nil
 ---@param modUUID string|nil
 ---@return BlueprintSetting[]
-function DataPreprocessing:PreprocessSettings(settings, modUUID)
+function DataPreprocessing.PreprocessSettings(settings, modUUID)
     local processedSettings = {}
     local effectiveModUUID = modUUID or BlueprintPreprocessing.currentmodUUID
 
@@ -306,7 +325,7 @@ function DataPreprocessing:PreprocessTab(tabData, modUUID)
         Handles = sanitizeHandles(tabData.Handles, tabLabel, {}),
     })
 
-    tab.Settings = self:PreprocessSettings(tabData.Settings, modUUID)
+    tab.Settings = DataPreprocessing.PreprocessSettings(tabData.Settings, modUUID)
 
     self:AppendTabs(tab:GetTabs(), tabData.Tabs, modUUID)
     self:AppendSections(tab:GetSections(), tabData.Sections, modUUID)
@@ -356,7 +375,7 @@ function DataPreprocessing:PreprocessSection(sectionData, modUUID)
         Handles = sanitizeHandles(sectionData.Handles, sectionLabel, {}),
     })
 
-    section.Settings = self:PreprocessSettings(sectionData.Settings, modUUID)
+    section.Settings = DataPreprocessing.PreprocessSettings(sectionData.Settings, modUUID)
 
     self:AppendTabs(section:GetTabs(), sectionData.Tabs, modUUID)
 
@@ -380,6 +399,7 @@ function DataPreprocessing:PreprocessData(data, modUUID)
         MCMWarn(0, "Ignoring invalid ListFolder for mod %s", modUUID)
         listFolder = nil
     end
+    ---@type PreprocessedBlueprintData
     local preprocessedData = {
         ListFolder = listFolder,
         ModUUID = modUUID,
@@ -397,7 +417,7 @@ function DataPreprocessing:PreprocessData(data, modUUID)
 
     self:AppendTabs(preprocessedData.Tabs, data.Tabs, modUUID)
     self:AppendSections(preprocessedData.Sections, data.Sections, modUUID)
-    preprocessedData.Settings = self:PreprocessSettings(data.Settings, modUUID)
+    preprocessedData.Settings = DataPreprocessing.PreprocessSettings(data.Settings, modUUID)
 
     return preprocessedData
 end

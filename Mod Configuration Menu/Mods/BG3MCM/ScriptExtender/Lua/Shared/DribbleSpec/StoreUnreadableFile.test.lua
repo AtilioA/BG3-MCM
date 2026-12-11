@@ -24,9 +24,13 @@ D.describe("MCM.Store unreadable file", { tags = { "store", "unit" } }, function
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a fixture variable in the store.
+    ---@param varName string
+    ---@param options table
+    ---@return boolean
     local function registerFixtureVar(varName, options)
         return MCM.Store.RegisterVar(varName, options)
     end
@@ -91,7 +95,7 @@ D.describe("MCM.Store unreadable file", { tags = { "store", "unit" } }, function
         D.expect(StorageSyncService:GetCachedValue("json", ModuleUUID, varName)).toBeNil()
     end)
 
-    D.test("TestInvalidSetIntoUnparsableFileReportsFailure", function(ctx)
+    D.test("TestInvalidSetIntoUnparsableFileReportsFailure", function(_ctx)
         local fileName = "mcm_dribblespec_store_unreadable_invalid.json"
         Ext.IO.SaveFile(StoreFilePath(fileName), UNREADABLE_CONTENT)
         registerFixtureVar("dribblespec_store_unreadable_invalid", {

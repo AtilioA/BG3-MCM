@@ -34,7 +34,7 @@ function WidgetHelpers.CreateSliderStepButton(group, options)
     end
 
     ---@type ExtuiButton|ExtuiImageButton
-    local button = group:AddImageButton(label, icon, IMGUIWidget:GetIconSizes())
+    local button = group:AddImageButton(label, icon, IMGUIWidget.GetIconSizes())
 
     if not button.Image or button.Image.Icon == "" then
         button:Destroy()

@@ -1,6 +1,10 @@
 -- Profile management UI component that works directly with ProfileService.
 -- "Give someone state and they'll have a bug one day, but teach them how to represent state in two separate locations that have to be kept in sync and they'll have bugs for a lifetime."
 
+---@class UIProfileManagerCombo : ExtuiCombo
+
+---@class UIProfileManagerTextInput : ExtuiInputText
+
 ---@class UIProfileManager
 UIProfileManager = {}
 
@@ -12,16 +16,16 @@ local ERROR_FEEDBACK_MS = 3000
 local SUCCESS_FEEDBACK_MS = 2000
 
 ---Find the index of a profile in the profiles list
----@param self UIProfileManager
 ---@param profile string The profile name to find
 ---@return integer|nil index The 1-based index of the profile, or nil if not found
-function UIProfileManager:FindProfileIndex(profile)
+function UIProfileManager.FindProfileIndex(profile)
     if not profile then return nil end
 
     local profiles = ProfileService:GetProfiles()
     if not profiles then return nil end
 
-    for i, name in ipairs(profiles.Profiles) do
+    local profileList = profiles.Profiles or {}
+    for i, name in ipairs(profileList) do
         if name == profile then return i end
     end
     return nil
@@ -44,11 +48,10 @@ local function getDeleteProfileButtonLabel(profile)
 end
 
 ---Create the profile management UI
----@param self UIProfileManager
-function UIProfileManager:CreateProfileContent()
+function UIProfileManager.CreateProfileContent()
     -- Get current profiles and selection
     local profiles = ProfileService:GetProfiles() or {}
-    local profileIndex = self:FindProfileIndex(ProfileService:GetCurrentProfile()) or 1
+    local profileIndex = UIProfileManager.FindProfileIndex(ProfileService.GetCurrentProfile()) or 1
 
     -- Create UI elements using the new DualPane interface
     local profilesGroup = DualPane:AddMenuSectionWithContent(
@@ -64,18 +67,19 @@ function UIProfileManager:CreateProfileContent()
     profilesGroup:AddText(Ext.Loca.GetTranslatedString("hcec0ce416d41404fa1358b7deb85124cb6d8"))
 
     -- Profile selection dropdown
-    local profileCombo = profilesGroup:AddCombo("")
+    local profileCombo = profilesGroup:AddCombo("") --[[@as UIProfileManagerCombo]]
     IMGUIHelpers:ApplyInputStyle(profileCombo, "combo")
-    profileCombo.Options = profiles.Profiles
+    profileCombo.Options = profiles.Profiles or {}
     profileCombo.SelectedIndex = profileIndex - 1 -- Convert to 0-based index
 
     -- TODO: move button here but add delete confirmation
 
     -- Profile creation section
+    ---@type string|nil
     local separatorText = Ext.Loca.GetTranslatedString("h5788159872f84825b184d42c1fbd6a216541")
     if separatorText then profilesGroup:AddSeparatorText(separatorText) end
 
-    local newProfileName = profilesGroup:AddInputText("")
+    local newProfileName = profilesGroup:AddInputText("") --[[@as UIProfileManagerTextInput]]
     IMGUIHelpers:ApplyInputStyle(newProfileName, "default")
 
     -- Action buttons
@@ -83,32 +87,32 @@ function UIProfileManager:CreateProfileContent()
     local profileButton = profilesGroup:AddButton(buttonText)
     profileButton.SameLine = true
 
-    local deleteProfileButton = profilesGroup:AddButton(getDeleteProfileButtonLabel(ProfileService:GetCurrentProfile()))
+    local deleteProfileButton = profilesGroup:AddButton(getDeleteProfileButtonLabel(ProfileService.GetCurrentProfile()))
 
     -- Set up button behaviors
-    self:SetupDeleteProfileButton(deleteProfileButton, profileCombo)
-    self:SetupCreateProfileButton(profileButton, newProfileName, profileCombo, deleteProfileButton)
-    self:SetupProfileComboOnChange(profileCombo, deleteProfileButton)
+    UIProfileManager.SetupDeleteProfileButton(deleteProfileButton, profileCombo)
+    UIProfileManager.SetupCreateProfileButton(profileButton, newProfileName, profileCombo, deleteProfileButton)
+    UIProfileManager.SetupProfileComboOnChange(profileCombo, deleteProfileButton)
 end
 
 ---Update the delete profile button state based on current profile
 ---@param deleteProfileButton ExtuiButton The delete button to update
 ---@param profile? string Optional profile name to use instead of current profile
-function UIProfileManager:UpdateDeleteProfileButton(deleteProfileButton, profile)
+function UIProfileManager.UpdateDeleteProfileButton(deleteProfileButton, profile)
     if not deleteProfileButton then return end
-    local currentProfile = profile or ProfileService:GetCurrentProfile()
+    local currentProfile = profile or ProfileService.GetCurrentProfile()
     deleteProfileButton.Label = getDeleteProfileButtonLabel(currentProfile)
     deleteProfileButton.Visible = (currentProfile ~= ProfileManager.DEFAULT_PROFILE)
 end
 
 ---Set up the delete profile button click handler
 ---@param deleteProfileButton ExtuiButton The delete button to set up
----@param profileCombo ExtuiCombo The profile selection dropdown
-function UIProfileManager:SetupDeleteProfileButton(deleteProfileButton, profileCombo)
+---@param profileCombo ExtuiCombo? The profile selection dropdown
+function UIProfileManager.SetupDeleteProfileButton(deleteProfileButton, profileCombo)
     deleteProfileButton.IDContext = "MCM_deleteProfileButton"
 
     deleteProfileButton.OnClick = function()
-        local currentProfile = ProfileService:GetCurrentProfile()
+        local currentProfile = ProfileService.GetCurrentProfile()
         if currentProfile == ProfileManager.DEFAULT_PROFILE then
             MCMWarn(0, "Cannot delete the default profile.")
             return
@@ -120,11 +124,12 @@ function UIProfileManager:SetupDeleteProfileButton(deleteProfileButton, profileC
 
         -- Update UI
         if profileCombo then
+            ---@type ProfileManager|nil
             local profiles = ProfileService:GetProfiles()
             if profiles then
                 profileCombo.Options = profiles.Profiles or {}
                 profileCombo.SelectedIndex = 0 -- Select Default profile (first in list)
-                self:UpdateDeleteProfileButton(deleteProfileButton, ProfileManager.DEFAULT_PROFILE)
+                UIProfileManager.UpdateDeleteProfileButton(deleteProfileButton, ProfileManager.DEFAULT_PROFILE)
             end
         end
     end
@@ -132,10 +137,10 @@ end
 
 ---Set up the create profile button click handler
 ---@param profileButton ExtuiButton The create profile button
----@param newProfileName ExtuiInputText The input field for new profile name
----@param profileCombo ExtuiCombo The profile selection dropdown
+---@param newProfileName UIProfileManagerTextInput The input field for new profile name
+---@param profileCombo ExtuiCombo? The profile selection dropdown
 ---@param deleteProfileButton ExtuiButton The delete profile button
-function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName, profileCombo, deleteProfileButton)
+function UIProfileManager.SetupCreateProfileButton(profileButton, newProfileName, profileCombo, deleteProfileButton)
     profileButton.IDContext = "MCM_createProfileButton"
     profileButton.Disabled = newProfileName.Text == ""
 
@@ -167,7 +172,7 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
 
     profileButton.OnClick = function()
         -- Trim whitespace from the profile name
-        local profileName = newProfileName.Text:match("^%s*(.-)%s*$")
+        local profileName = newProfileName.Text:match("^%s*(.-)%s*$") or ""
 
         -- Check for empty name
         if profileName == "" then
@@ -187,9 +192,9 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
                 if profileCombo then
                     local profiles = ProfileService:GetProfiles()
                     profileCombo.Options = profiles.Profiles or {}
-                    local newIndex = self:FindProfileIndex(profileName) or 1
+                    local newIndex = UIProfileManager.FindProfileIndex(profileName) or 1
                     profileCombo.SelectedIndex = newIndex - 1 -- Convert to 0-based index
-                    self:UpdateDeleteProfileButton(deleteProfileButton, profileName)
+                    UIProfileManager.UpdateDeleteProfileButton(deleteProfileButton, profileName)
                 end
 
                 -- Show success feedback
@@ -222,10 +227,9 @@ function UIProfileManager:SetupCreateProfileButton(profileButton, newProfileName
 end
 
 ---Set up the profile selection dropdown change handler
----@param self UIProfileManager
----@param profileCombo ExtuiCombo The profile selection dropdown
+---@param profileCombo UIProfileManagerCombo The profile selection dropdown
 ---@param deleteProfileButton ExtuiButton The delete profile button
-function UIProfileManager:SetupProfileComboOnChange(profileCombo, deleteProfileButton)
+function UIProfileManager.SetupProfileComboOnChange(profileCombo, deleteProfileButton)
     profileCombo.IDContext = "MCM_profileCombo"
 
     ---@param inputChange {SelectedIndex: number, Options: string[]}
@@ -237,10 +241,10 @@ function UIProfileManager:SetupProfileComboOnChange(profileCombo, deleteProfileB
 
         -- Switch to the selected profile
         if ProfileService:SetProfile(selectedProfile) then
-            self:UpdateDeleteProfileButton(deleteProfileButton, selectedProfile)
+            UIProfileManager.UpdateDeleteProfileButton(deleteProfileButton, selectedProfile)
         else
             -- Revert selection on failure
-            local currentIndex = self:FindProfileIndex(selectedProfile) or 1
+            local currentIndex = UIProfileManager.FindProfileIndex(selectedProfile) or 1
             profileCombo.SelectedIndex = currentIndex - 1 -- Convert to 0-based index
         end
     end

@@ -1,5 +1,8 @@
+---@class CheckboxIMGUIWidget.Widget : ExtuiCheckbox
+
 ---@class CheckboxIMGUIWidget: IMGUIWidget
----@field Widget ExtuiCheckbox
+---@field Widget CheckboxIMGUIWidget.Widget
+---@field UserData { ModUUID: string, LabelWidget: ExtuiText|nil }
 ---@field new fun(self: CheckboxIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: boolean, modUUID: string): CheckboxIMGUIWidget
 ---@field _addLabelWidget fun(self: CheckboxIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, modUUID: string)
 ---@field UpdateCurrentValue fun(self: CheckboxIMGUIWidget, value: unknown)
@@ -22,7 +25,7 @@ function CheckboxIMGUIWidget:new(group, setting, initialValue, modUUID)
         LabelWidget = nil,
     }
 
-    instance.Widget = group:AddCheckbox("", initialValue)
+    instance.Widget = group:AddCheckbox("", initialValue) --[[@as CheckboxIMGUIWidget.Widget]]
     instance.Widget.OnChange = function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Checked, modUUID)
     end
@@ -58,11 +61,13 @@ function CheckboxIMGUIWidget:_addLabelWidget(group, setting, modUUID)
 
     checkboxLabelWidget.TextWrapPos = 0
     checkboxLabelWidget.SameLine = true
-    IMGUIHelpers:ApplyTextStyle(checkboxLabelWidget, "SettingTitle")
+    IMGUIHelpers.ApplyTextStyle(checkboxLabelWidget, "SettingTitle")
 
     self.UserData.LabelWidget = checkboxLabelWidget
 end
 
+--- Sets the checkbox state without firing OnChange.
+---@param value boolean
 function CheckboxIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.Checked = value
 end
@@ -73,6 +78,10 @@ function CheckboxIMGUIWidget:GetOnChangeValue(value)
     return value.Checked
 end
 
+--- Adds the setting tooltip to the label (when present) and to the checkbox.
+---@param widget ExtuiCheckbox
+---@param setting BlueprintSetting
+---@return ExtuiStyledRenderable|nil
 function CheckboxIMGUIWidget:SetupTooltip(widget, setting)
     IMGUIWidget:SetupTooltip(self.UserData.LabelWidget, setting)
     return IMGUIWidget:SetupTooltip(widget, setting)

@@ -8,6 +8,10 @@
 ---@field element ElementTable
 ---@field indexInElements integer
 
+---@class ListV2Checkbox : ExtuiCheckbox
+
+---@class ListV2TextInput : ExtuiInputText
+
 ---@class ListV2IMGUIWidget: IMGUIWidget
 ---@field Widget ListV2IMGUIWidget.Widget
 ---@field new fun(self: ListV2IMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: ListV2SettingValue|nil, ModUUID: string): ListV2IMGUIWidget
@@ -29,7 +33,7 @@
 ---@field MoveElement fun(self: ListV2IMGUIWidget, index: number, direction: MoveDirection): nil
 ---@field AddInputAndAddButton fun(self: ListV2IMGUIWidget): nil, nil
 ---@field CreateSearchResultsTable fun(self: ListV2IMGUIWidget, parentGroup: ExtuiTreeParent): ExtuiTable
----@field AddSearchResultsTableHeader fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable): nil
+---@field AddSearchResultsTableHeader fun(imguiTable: ExtuiTable): nil
 ---@field RenderSearchResultRow fun(self: ListV2IMGUIWidget, imguiTable: ExtuiTable, result: string): nil
 ---@field RenderSearchResultsPagination fun(self: ListV2IMGUIWidget, parentGroup: ExtuiTreeParent, totalPages: number): nil
 ---@field AddSearchResultsPaginationButtons fun(self: ListV2IMGUIWidget, paginationGroup: ExtuiGroup, totalPages: number): nil
@@ -37,7 +41,7 @@
 ---@field FilterSearchResults fun(self: ListV2IMGUIWidget): nil
 ---@field RefreshSearchResults fun(self: ListV2IMGUIWidget): nil
 ---@field ElementExists fun(self: ListV2IMGUIWidget, name: string): boolean
----@field NormalizeName fun(self: ListV2IMGUIWidget, name: any): string
+---@field NormalizeName fun(name: any): string
 ---@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean
 ---@field Refresh fun(self: ListV2IMGUIWidget): nil
 ---@field RefreshList fun(self: ListV2IMGUIWidget): nil
@@ -114,7 +118,8 @@ function ListV2IMGUIWidget:new(group, setting, initialValue, ModUUID)
     local instance = setmetatable({}, { __index = ListV2IMGUIWidget })
     ---@cast instance ListV2IMGUIWidget
 
-    initialValue = initialValue or {}
+    local resolvedEnabled = initialValue and initialValue.enabled
+    local resolvedElements = initialValue and initialValue.elements
     local options = setting:GetOptions()
     local pageSize = resolvePageSize(options)
     local readOnly = (options and options.ReadOnly) == true
@@ -125,8 +130,8 @@ function ListV2IMGUIWidget:new(group, setting, initialValue, ModUUID)
         Group = group,
         ModUUID = ModUUID,
         Setting = setting,
-        Enabled = initialValue.enabled ~= false,
-        Elements = initialValue.elements or {},
+        Enabled = resolvedEnabled ~= false,
+        Elements = resolvedElements or {},
         PageSize = pageSize,
         ShowSearchBar = (options and options.ShowSearchBar) ~= false,
         AllowReordering = (options and options.AllowReordering) == true,
@@ -164,7 +169,7 @@ function ListV2IMGUIWidget:RenderHeader()
 
     -- Enable/disable entire list
     local enabledCheckbox =
-        headerGroup:AddCheckbox(Ext.Loca.GetTranslatedString("h4ffde733fba3492387caa52d9c585d57f177"))
+        headerGroup:AddCheckbox(Ext.Loca.GetTranslatedString("h4ffde733fba3492387caa52d9c585d57f177")) --[[@as ListV2Checkbox]]
     IMGUIHelpers:ApplyInputStyle(enabledCheckbox, "checkbox")
     enabledCheckbox.IDContext = self.Widget.ModUUID .. "_EnableCheckbox_" .. self.Widget.Setting:GetId()
     IMGUIHelpers.AddTooltip(
@@ -297,7 +302,8 @@ function ListV2IMGUIWidget:RenderList()
     self:AddTableHeader(imguiTable)
 
     for i = (currentPage - 1) * pageSize + 1, math.min(currentPage * pageSize, totalElements) do
-        self:RenderTableRow(imguiTable, elements[i])
+        local entry = elements[i]
+        if entry then self:RenderTableRow(imguiTable, entry) end
     end
 
     self:RenderPaginationControls(tableGroup, totalPages)
@@ -379,7 +385,7 @@ end
 ---@return nil
 function ListV2IMGUIWidget:AddCheckboxCell(tableRow, element)
     local checkboxCell = tableRow:AddCell()
-    local enabledCheckbox = checkboxCell:AddCheckbox("")
+    local enabledCheckbox = checkboxCell:AddCheckbox("") --[[@as ListV2Checkbox]]
     IMGUIHelpers:ApplyInputStyle(enabledCheckbox, "checkbox")
     enabledCheckbox.IDContext = self.Widget.ModUUID
         .. "_ElementEnabled_"
@@ -422,7 +428,7 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
 
     -- Move up button
     ---@type ExtuiButton|ExtuiImageButton
-    local moveUpButton = moveCell:AddImageButton("^", "panner_up_h", IMGUIWidget:GetIconSizes())
+    local moveUpButton = moveCell:AddImageButton("^", "panner_up_h", IMGUIWidget.GetIconSizes())
     moveUpButton.IDContext = self.Widget.ModUUID .. "_MoveUp_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     if not moveUpButton.Image or moveUpButton.Image.Icon == "" then
         moveUpButton:Destroy()
@@ -444,7 +450,7 @@ function ListV2IMGUIWidget:AddMoveButtons(tableRow, indexInElements, element)
 
     -- Move down button
     ---@type ExtuiButton|ExtuiImageButton
-    local moveDownButton = moveCell:AddImageButton("v", "panner_down_h", IMGUIWidget:GetIconSizes())
+    local moveDownButton = moveCell:AddImageButton("v", "panner_down_h", IMGUIWidget.GetIconSizes())
     moveDownButton.IDContext = self.Widget.ModUUID .. "_MoveDown_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     moveDownButton.SameLine = true
     if not moveDownButton.Image or moveDownButton.Image.Icon == "" then
@@ -492,7 +498,7 @@ end
 function ListV2IMGUIWidget:AddRemoveButton(tableRow, indexInElements, element)
     local removeCell = tableRow:AddCell()
     ---@type ExtuiButton|ExtuiImageButton
-    local removeButton = removeCell:AddImageButton("X", "popin_closeIco_d", IMGUIWidget:GetIconSizes())
+    local removeButton = removeCell:AddImageButton("X", "popin_closeIco_d", IMGUIWidget.GetIconSizes())
     removeButton.IDContext = self.Widget.ModUUID .. "_Remove_" .. self.Widget.Setting:GetId() .. "_" .. element.name
     if not removeButton.Image or removeButton.Image.Icon == "" then
         removeButton:Destroy()
@@ -539,6 +545,10 @@ end
 ---@return nil
 function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
     local currentPage = self.Widget.CurrentPage
+    --- Adds a page button to the pagination group.
+    ---@param label string
+    ---@param pageNumber number
+    ---@param disabled boolean
     local function addPageButton(label, pageNumber, disabled)
         local paddedLabel = " " .. label .. " "
         local button = paginationGroup:AddButton(paddedLabel)
@@ -556,7 +566,7 @@ function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
 
     -- Previous Button
     ---@type ExtuiImageButton|ExtuiButton
-    local prevButton = paginationGroup:AddImageButton("<", "input_slider_arrowL_d", IMGUIWidget:GetIconSizes())
+    local prevButton = paginationGroup:AddImageButton("<", "input_slider_arrowL_d", IMGUIWidget.GetIconSizes())
     prevButton.IDContext = self.Widget.ModUUID .. "_PrevPage_" .. self.Widget.Setting:GetId()
     if not prevButton.Image or prevButton.Image.Icon == "" then
         prevButton:Destroy()
@@ -580,11 +590,11 @@ function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
 
     -- Input for page number
     if currentPage <= totalPages - PAGE_INPUT_EDGE_PAGES or currentPage > PAGE_INPUT_EDGE_PAGES then
-        local pageInput = paginationGroup:AddInputText("", tostring(currentPage))
+        local pageInput = paginationGroup:AddInputText("", tostring(currentPage)) --[[@as ListV2TextInput]]
         IMGUIHelpers:ApplyInputStyle(pageInput, "default")
         pageInput.IDContext = self.Widget.ModUUID .. "_PageInput_" .. self.Widget.Setting:GetId()
         pageInput.Text = tostring(currentPage or "...")
-        pageInput.SizeHint = { IMGUIWidget:GetIconSizes()[1] * PAGE_INPUT_WIDTH_MULTIPLIER, 0 }
+        pageInput.SizeHint = { IMGUIWidget.GetIconSizes()[1] * PAGE_INPUT_WIDTH_MULTIPLIER, 0 }
         pageInput:Tooltip():AddText(Ext.Loca.GetTranslatedString("hb22eb0c6c4ed41b28966287ab5b20c7b35a3"))
         pageInput.AutoSelectAll = true
         pageInput.EnterReturnsTrue = true
@@ -607,7 +617,7 @@ function ListV2IMGUIWidget:AddPaginationButtons(paginationGroup, totalPages)
 
     -- Next Button
     ---@type ExtuiImageButton|ExtuiButton
-    local nextButton = paginationGroup:AddImageButton(">", "input_slider_arrowR_d", IMGUIWidget:GetIconSizes())
+    local nextButton = paginationGroup:AddImageButton(">", "input_slider_arrowR_d", IMGUIWidget.GetIconSizes())
     nextButton.IDContext = self.Widget.ModUUID .. "_NextPage_" .. self.Widget.Setting:GetId()
     if not nextButton.Image or nextButton.Image.Icon == "" then
         nextButton:Destroy()
@@ -714,7 +724,7 @@ function ListV2IMGUIWidget:AddInputAndAddButton()
     local addButton = inputGroup:AddImageButton(
         Ext.Loca.GetTranslatedString("h4b543fe6f0fd4d8199950d7a16b3879ca7d1"),
         "ico_plus_d",
-        IMGUIWidget:GetIconSizes()
+        IMGUIWidget.GetIconSizes()
     )
     addButton.IDContext = self.Widget.ModUUID .. "_AddElementButton_" .. self.Widget.Setting:GetId()
     if not addButton.Image or addButton.Image.Icon == "" then
@@ -775,7 +785,7 @@ end
 ---Adds the header row to the search results table
 ---@param imguiTable ExtuiTable The IMGUI table to which the header is added
 ---@return nil
-function ListV2IMGUIWidget:AddSearchResultsTableHeader(imguiTable)
+function ListV2IMGUIWidget.AddSearchResultsTableHeader(imguiTable)
     local headerRow = imguiTable:AddRow()
     headerRow.TextWrapPos = -1
     headerRow:AddCell():AddText(Ext.Loca.GetTranslatedString("h917591f3d3984b62a13f0c6cd6a8d2710de6"))
@@ -797,7 +807,7 @@ function ListV2IMGUIWidget:RenderSearchResultRow(imguiTable, result)
     -- Add button cell
     local addCell = tableRow:AddCell()
     ---@type ExtuiButton|ExtuiImageButton
-    local addButton = addCell:AddImageButton("+", "ico_plus_d", IMGUIWidget:GetIconSizes())
+    local addButton = addCell:AddImageButton("+", "ico_plus_d", IMGUIWidget.GetIconSizes())
     addButton.IDContext = self.Widget.ModUUID .. "_AddSearchResult_" .. self.Widget.Setting:GetId() .. "_" .. result
     if not addButton.Image or addButton.Image.Icon == "" then
         addButton:Destroy()
@@ -841,6 +851,10 @@ end
 ---@return nil
 function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, totalPages)
     local currentPage = self.Widget.SearchResultsCurrentPage
+    --- Adds a page button to the search results pagination group.
+    ---@param label string
+    ---@param pageNumber number
+    ---@param disabled boolean
     local function addPageButton(label, pageNumber, disabled)
         local paddedLabel = " " .. label .. " "
         local button = paginationGroup:AddButton(paddedLabel)
@@ -862,7 +876,7 @@ function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, to
 
     -- Previous button
     ---@type ExtuiImageButton|ExtuiButton
-    local prevButton = paginationGroup:AddImageButton("<", "input_slider_arrowL_d", IMGUIWidget:GetIconSizes())
+    local prevButton = paginationGroup:AddImageButton("<", "input_slider_arrowL_d", IMGUIWidget.GetIconSizes())
     prevButton.IDContext = self.Widget.ModUUID .. "_SearchResultsPrevPage_" .. self.Widget.Setting:GetId()
     if not prevButton.Image or prevButton.Image.Icon == "" then
         prevButton:Destroy()
@@ -870,8 +884,9 @@ function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, to
         prevButton.IDContext = self.Widget.ModUUID .. "_SearchResultsPrevPage_Button_" .. self.Widget.Setting:GetId()
     end
     prevButton.OnClick = function()
-        if self.Widget.SearchResultsCurrentPage > 1 then
-            self.Widget.SearchResultsCurrentPage = self.Widget.SearchResultsCurrentPage - 1
+        local page = self.Widget.SearchResultsCurrentPage or 1
+        if page > 1 then
+            self.Widget.SearchResultsCurrentPage = page - 1
             self:RefreshSearchResults()
         end
     end
@@ -888,7 +903,7 @@ function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, to
 
     -- Next button
     ---@type ExtuiImageButton|ExtuiButton
-    local nextButton = paginationGroup:AddImageButton(">", "input_slider_arrowR_d", IMGUIWidget:GetIconSizes())
+    local nextButton = paginationGroup:AddImageButton(">", "input_slider_arrowR_d", IMGUIWidget.GetIconSizes())
     nextButton.IDContext = self.Widget.ModUUID .. "_SearchResultsNextPage_" .. self.Widget.Setting:GetId()
     if not nextButton.Image or nextButton.Image.Icon == "" then
         nextButton:Destroy()
@@ -896,8 +911,9 @@ function ListV2IMGUIWidget:AddSearchResultsPaginationButtons(paginationGroup, to
         nextButton.IDContext = self.Widget.ModUUID .. "_SearchResultsNextPage_Button_" .. self.Widget.Setting:GetId()
     end
     nextButton.OnClick = function()
-        if self.Widget.SearchResultsCurrentPage < totalPages then
-            self.Widget.SearchResultsCurrentPage = self.Widget.SearchResultsCurrentPage + 1
+        local page = self.Widget.SearchResultsCurrentPage or 1
+        if page < totalPages then
+            self.Widget.SearchResultsCurrentPage = page + 1
             self:RefreshSearchResults()
         end
     end
@@ -953,7 +969,7 @@ end
 --- Normalizes a proposed element name (trims whitespace)
 ---@param name any
 ---@return string trimmedName
-function ListV2IMGUIWidget:NormalizeName(name)
+function ListV2IMGUIWidget.NormalizeName(name)
     local s = tostring(name or "")
     local trimmed = s:gsub("^%s*(.-)%s*$", "%1")
     return trimmed
@@ -963,7 +979,7 @@ end
 ---@param name any
 ---@return boolean ok, string|nil reason
 function ListV2IMGUIWidget:TryAddElement(name)
-    local trimmed = self:NormalizeName(name)
+    local trimmed = ListV2IMGUIWidget.NormalizeName(name)
     if trimmed == "" then return false, "empty" end
     if self:ElementExists(trimmed) then return false, "duplicate" end
 
@@ -1082,9 +1098,11 @@ function ListV2IMGUIWidget:ShowResetConfirmationPopup(setting, ModUUID)
     confirmButton.OnClick = function()
         IMGUIAPI:ResetSettingValue(setting:GetId(), ModUUID)
 
+        local defaultValue = setting:GetDefault()
+        ---@cast defaultValue ListV2SettingValue
         self:UpdateCurrentValue({
-            enabled = setting:GetDefault().enabled,
-            elements = setting:GetDefault().elements,
+            enabled = defaultValue.enabled,
+            elements = defaultValue.elements,
         })
 
         self.Widget.ResetConfirmationPopup:Destroy()
@@ -1143,10 +1161,11 @@ function ListV2IMGUIWidget:RenderSearchResults()
 
     -- Render the suggestions Table
     local imguiTable = self:CreateSearchResultsTable(collapsibleHeader)
-    self:AddSearchResultsTableHeader(imguiTable)
+    ListV2IMGUIWidget.AddSearchResultsTableHeader(imguiTable)
 
     for i = (currentPage - 1) * pageSize + 1, math.min(currentPage * pageSize, totalResults) do
-        self:RenderSearchResultRow(imguiTable, self.Widget.SearchResults[i])
+        local result = self.Widget.SearchResults[i]
+        if result then self:RenderSearchResultRow(imguiTable, result) end
     end
 
     -- Render pagination controls

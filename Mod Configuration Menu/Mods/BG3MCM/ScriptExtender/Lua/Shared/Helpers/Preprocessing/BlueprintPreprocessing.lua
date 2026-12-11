@@ -2,9 +2,14 @@
 
 ---@class HelperBlueprintPreprocessing
 ---@field currentmodUUID string|nil
----@field IsSliderSetting fun(self: HelperBlueprintPreprocessing, settingType: string): boolean
+---@field IsSliderSetting fun(settingType: string): boolean
 ---@field ValidateSliderSetting fun(self: HelperBlueprintPreprocessing, setting: BlueprintSetting): boolean
 ---@field ValidateVisibilityCondition fun(self: HelperBlueprintPreprocessing, condition: table, blueprint: Blueprint, elementType: string, elementId: string, conditionIndex: number): boolean
+---@field VerifyTabIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
+---@field VerifySectionIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
+---@field VerifySettingIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
+---@field VerifySettingKeyUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
+---@field VerifyIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
 BlueprintPreprocessing = _Class:Create("HelperBlueprintPreprocessing", nil)
 -- The UUID of the mod being currently processed
 ---@type string|nil
@@ -15,21 +20,41 @@ local DEFAULT_FLOAT_STEP = 0.1
 -- A color is a table of four components: r, g, b and a
 local COLOR_COMPONENT_COUNT = 4
 
+--- Name of the mod currently being preprocessed, or its UUID when the mod is not loaded.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@return string
+local function currentModName(self)
+    local modUUID = self.currentmodUUID
+    local mod = modUUID and Ext.Mod.GetMod(modUUID)
+    if mod and mod.Info and mod.Info.Name then return mod.Info.Name end
+    return tostring(modUUID)
+end
+
+--- Author of the mod currently being preprocessed, or a generic placeholder when the mod is not loaded.
+---@param self HelperBlueprintPreprocessing The preprocessing instance
+---@return string
+local function currentModAuthor(self)
+    local modUUID = self.currentmodUUID
+    local mod = modUUID and Ext.Mod.GetMod(modUUID)
+    if mod and mod.Info and mod.Info.Author then return mod.Info.Author end
+    return "the mod author"
+end
+
 --- Builds the standard contact-the-author sentence appended to validation warnings.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
 ---@return string
 local function contactAuthor(self)
-    local mod = self.currentmodUUID and Ext.Mod.GetMod(self.currentmodUUID)
-    local author = "the mod author"
-    if mod and mod.Info and mod.Info.Author then author = mod.Info.Author end
-    return "Please contact " .. author .. " about this issue."
+    return "Please contact " .. currentModAuthor(self) .. " about this issue."
 end
 
 --- TODO: clean this up, but currently better than nothing
 --- Checks if all elements in the blueprint have valid IDs
 ---@param blueprint Blueprint The blueprint data
 ---@return boolean True if all elements have valid IDs, false otherwise
-function BlueprintPreprocessing:CheckValidIDs(blueprint)
+function BlueprintPreprocessing.CheckValidIDs(blueprint)
+    --- Check whether an element has a valid ID.
+    ---@param element any
+    ---@return boolean
     local function hasValidID(element)
         if not element.GetId then return true end
 
@@ -66,21 +91,21 @@ function BlueprintPreprocessing:HasIncorrectStructure(blueprint)
         MCMWarn(
             0,
             "Blueprint for mod '"
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                .. currentModName(self)
                 .. "' has both tabs and settings. Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return true
     end
 
-    if not self:CheckValidIDs(blueprint) then
+    if not BlueprintPreprocessing.CheckValidIDs(blueprint) then
         MCMWarn(
             0,
             "Missing IDs in blueprint for mod '"
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                .. currentModName(self)
                 .. "'. Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return true
@@ -88,8 +113,8 @@ function BlueprintPreprocessing:HasIncorrectStructure(blueprint)
 
     if not self:ValidateTabStructure(blueprint:GetTabs()) then return true end
 
-    for _, section in ipairs(BlueprintShape:GetSections(blueprint)) do
-        if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then return true end
+    for _, section in ipairs(BlueprintShape.GetSections(blueprint)) do
+        if not self:ValidateTabStructure(BlueprintShape.GetTabs(section)) then return true end
     end
 
     return false
@@ -107,21 +132,21 @@ function BlueprintPreprocessing:ValidateTabStructure(tabs)
                 "Tab '"
                     .. tostring(tab:GetId())
                     .. "' in mod '"
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. currentModName(self)
                     .. "' is missing a tab name. "
                     .. "Please contact "
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. currentModAuthor(self)
                     .. " about this issue."
             )
             return false
         end
 
-        local nestedTabs = BlueprintShape:GetTabs(tab)
+        local nestedTabs = BlueprintShape.GetTabs(tab)
 
         if not self:ValidateTabStructure(nestedTabs) then return false end
 
-        for _, section in ipairs(BlueprintShape:GetSections(tab)) do
-            if not self:ValidateTabStructure(BlueprintShape:GetTabs(section)) then return false end
+        for _, section in ipairs(BlueprintShape.GetSections(tab)) do
+            if not self:ValidateTabStructure(BlueprintShape.GetTabs(section)) then return false end
         end
     end
 
@@ -130,6 +155,7 @@ end
 
 --- Verify that all tabs in the blueprint have unique IDs
 ---@param blueprint table The blueprint data to verify
+---@return boolean True if all tab IDs are unique
 function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
     local tabIDs = {}
 
@@ -139,9 +165,9 @@ function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
             MCMWarn(
                 0,
                 "Duplicate tab ID found in blueprint for mod '"
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. currentModName(self)
                     .. "'. Please contact "
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. currentModAuthor(self)
                     .. " about this issue."
             )
             isValid = false
@@ -155,6 +181,7 @@ end
 
 --- Verify that all sections in the blueprint have unique IDs
 ---@param blueprint table The blueprint data to verify
+---@return boolean True if all section IDs are unique
 function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
     local sectionIDs = {}
     local isValid = true
@@ -164,9 +191,9 @@ function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
             MCMWarn(
                 0,
                 "Duplicate section ID found in blueprint for mod '"
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Name
+                    .. currentModName(self)
                     .. "'. Please contact "
-                    .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    .. currentModAuthor(self)
                     .. " about this issue."
             )
             isValid = false
@@ -180,6 +207,7 @@ end
 
 --- Verify that all setting IDs in the blueprint are unique
 ---@param blueprint table The blueprint data to verify
+---@return boolean True if all setting IDs are unique
 function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
     local settingIDs = {}
     local isValid = true
@@ -192,8 +220,8 @@ function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
                 0,
                 "Duplicate setting ID '%s' found in blueprint for mod '%s'. Please contact %s about this issue.",
                 setting:GetId(),
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-                Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                currentModName(self),
+                currentModAuthor(self)
             )
             isValid = false
             return
@@ -206,6 +234,7 @@ end
 
 --- Verify that no setting shares an ID with a sibling section or tab, because both would use the same key in the settings file
 ---@param blueprint table The blueprint data to verify
+---@return boolean True if all setting keys are unique among siblings
 function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
     local isValid = true
 
@@ -213,21 +242,21 @@ function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
         if elementType == "setting" then return end
 
         local containerIDs = {}
-        for _, section in ipairs(BlueprintShape:GetSections(element)) do
+        for _, section in ipairs(BlueprintShape.GetSections(element)) do
             containerIDs[section:GetId()] = true
         end
-        for _, tab in ipairs(BlueprintShape:GetTabs(element)) do
+        for _, tab in ipairs(BlueprintShape.GetTabs(element)) do
             containerIDs[tab:GetId()] = true
         end
 
-        for _, setting in ipairs(BlueprintShape:GetSettings(element)) do
+        for _, setting in ipairs(BlueprintShape.GetSettings(element)) do
             if containerIDs[setting:GetId()] then
                 MCMWarn(
                     0,
                     "Setting ID '%s' matches a sibling section or tab ID in blueprint for mod '%s'. Please contact %s about this issue.",
                     setting:GetId(),
-                    Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-                    Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                    currentModName(self),
+                    currentModAuthor(self)
                 )
                 isValid = false
             end
@@ -239,6 +268,7 @@ end
 
 --- Verify all IDs in the blueprint are unique
 ---@param blueprint table The blueprint data to verify
+---@return boolean True if all IDs are unique
 function BlueprintPreprocessing:VerifyIDUniqueness(blueprint)
     return self:VerifyTabIDUniqueness(blueprint)
         and self:VerifySectionIDUniqueness(blueprint)
@@ -260,11 +290,11 @@ local SETTING_TYPE_VALIDATORS = {
     event_button = function(self, setting)
         return self:ValidateEventButtonSetting(setting)
     end,
-    checkbox = function(self, setting)
-        return self:ValidateCheckboxSetting(setting)
+    checkbox = function(_self, setting)
+        return BlueprintPreprocessing.ValidateCheckboxSetting(setting)
     end,
-    list_v2 = function(self, setting)
-        return self:ValidateListV2Setting(setting)
+    list_v2 = function(_self, setting)
+        return BlueprintPreprocessing.ValidateListV2Setting(setting)
     end,
 }
 
@@ -274,14 +304,16 @@ local SETTING_TYPE_VALIDATORS = {
 ---@param settingType string The canonical setting type
 ---@return boolean True if the type-specific validation passes or the type has none
 local function validateSettingByType(self, setting, settingType)
+    ---@type (fun(self: HelperBlueprintPreprocessing, setting: BlueprintSetting): boolean)|nil
     local validator = SETTING_TYPE_VALIDATORS[settingType]
     if validator then return validator(self, setting) end
-    if self:IsSliderSetting(settingType) then return self:ValidateSliderSetting(setting) end
+    if BlueprintPreprocessing.IsSliderSetting(settingType) then return self:ValidateSliderSetting(setting) end
     return true
 end
 
 --- Validate the setting data in the blueprint (e.g.: ensure that all IDs are unique, default values are valid, etc.)
 ---@param blueprint Blueprint The blueprint data to validate
+---@return boolean True if the blueprint settings are valid
 function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
     local isValid = true
     local warnEnabled = MCMPrinter:IsEnabled("warn", 1)
@@ -291,8 +323,9 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
             if not isValid then return end
 
             local settingType = setting:GetType()
-            if LegacyCompat.CanonicalTypeAliases[settingType] then
-                local canonicalType = LegacyCompat.CanonicalTypeAliases[settingType]
+            ---@type string|nil
+            local canonicalType = LegacyCompat.CanonicalTypeAliases[settingType]
+            if canonicalType then
                 if warnEnabled then
                     MCMWarn(
                         1,
@@ -343,7 +376,10 @@ function BlueprintPreprocessing:ValidateBlueprintSettings(blueprint)
     return isValid
 end
 
-function BlueprintPreprocessing:ValidateCheckboxSetting(setting)
+--- Validate a checkbox setting.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.ValidateCheckboxSetting(setting)
     local rawOpts = setting:GetOptions()
     local opts = {}
     if type(rawOpts) == "table" then opts = rawOpts end
@@ -360,7 +396,10 @@ function BlueprintPreprocessing:ValidateCheckboxSetting(setting)
     return true
 end
 
-function BlueprintPreprocessing:ValidateListV2Setting(setting)
+--- Validate a list_v2 setting.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.ValidateListV2Setting(setting)
     local opts = setting:GetOptions()
     if opts == nil then return true end
     if type(opts) ~= "table" then
@@ -378,16 +417,22 @@ function BlueprintPreprocessing:ValidateListV2Setting(setting)
     return true
 end
 
+--- Validate an enum setting.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:ValidateEnumSetting(setting)
     if not self:BlueprintShouldHaveOptionsForEnum(setting) then return false end
 
-    if not self:BlueprintDynamicFlagForEnumShouldBeBoolean(setting) then return false end
+    if not BlueprintPreprocessing.BlueprintDynamicFlagForEnumShouldBeBoolean(setting) then return false end
 
-    if not self:BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting) then return false end
+    if not BlueprintPreprocessing.BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting) then return false end
 
     return true
 end
 
+--- Validate a radio setting.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:ValidateRadioSetting(setting)
     if not self:BlueprintShouldHaveOptionsForRadio(setting) then return false end
 
@@ -396,42 +441,52 @@ function BlueprintPreprocessing:ValidateRadioSetting(setting)
     return true
 end
 
-function BlueprintPreprocessing:IsSliderSetting(settingType)
+--- Check whether a setting type is a slider or drag type.
+---@param settingType string
+---@return boolean
+function BlueprintPreprocessing.IsSliderSetting(settingType)
     return settingType == "slider_int"
         or settingType == "slider_float"
         or settingType == "drag_float"
         or settingType == "drag_int"
 end
 
+--- Validate a slider or drag setting.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:ValidateSliderSetting(setting)
     if not self:BlueprintShouldHaveMinAndMaxForSlider(setting) then return false end
 
-    if not self:BlueprintMinAndMaxForSliderShouldBeNumbers(setting) then return false end
+    if not BlueprintPreprocessing.BlueprintMinAndMaxForSliderShouldBeNumbers(setting) then return false end
 
-    if not self:BlueprintMinIsLessThanMaxForSlider(setting) then return false end
+    if not BlueprintPreprocessing.BlueprintMinIsLessThanMaxForSlider(setting) then return false end
 
     if not self:BlueprintStepShouldBeNonZeroNumber(setting) then return false end
 
     -- Set default Step values if not provided
-    self:SetDefaultStepForSlider(setting)
+    BlueprintPreprocessing.SetDefaultStepForSlider(setting)
 
     return true
 end
 
 --- Sets default Step value for slider settings if not provided
 ---@param setting BlueprintSetting The setting to set default Step for
-function BlueprintPreprocessing:SetDefaultStepForSlider(setting)
+function BlueprintPreprocessing.SetDefaultStepForSlider(setting)
+    ---@type table<string, any>
     local opts = setting:GetOptions()
     if type(opts) ~= "table" then return end
 
     -- Only set default if Step is not already defined
     if opts.Step == nil then
         local settingType = setting:GetType()
+        ---@type number|nil
+        local step
         if settingType == "slider_int" or settingType == "drag_int" then
-            opts.Step = 1
+            step = 1
         elseif settingType == "slider_float" or settingType == "drag_float" then
-            opts.Step = DEFAULT_FLOAT_STEP
+            step = DEFAULT_FLOAT_STEP
         end
+        if step ~= nil then opts.Step = step end
     end
 end
 
@@ -703,6 +758,7 @@ local function validateKeybindingV2Default(self, setting)
     local default = setting.Default
     if not default or type(default) ~= "table" then return true end
 
+    ---@type boolean|nil
     local hasKeyboard = default.Keyboard
         and type(default.Keyboard) == "table"
         and default.Keyboard.Key
@@ -847,7 +903,9 @@ local function validateVisibleIfConditions(self, visibleIf, blueprint, elementTy
         if not self:ValidateVisibilityCondition(condition, blueprint, elementType, elementId, i) then return false end
 
         local conditionSignature = buildVisibleIfConditionSignature(condition)
-        if conditionSignatures[conditionSignature] then
+        ---@type boolean|nil
+        local seenSignature = conditionSignatures[conditionSignature]
+        if seenSignature then
             MCMWarn(
                 0,
                 elementType
@@ -868,7 +926,7 @@ local function validateVisibleIfConditions(self, visibleIf, blueprint, elementTy
 end
 
 --- Validates a VisibleIf condition group
----@param visibleIf table|nil The VisibleIf condition group to validate
+---@param visibleIf VisibleIfDefinition|string The VisibleIf condition group to validate
 ---@param blueprint Blueprint The blueprint data for reference
 ---@param elementType string The type of element ("Setting", "Tab", "Section")
 ---@param elementId string The ID of the element being validated
@@ -934,11 +992,7 @@ local function validateVisibleIfSettingId(self, condition, blueprint, where)
     if not condition.SettingId then
         MCMWarn(
             0,
-            where
-                .. " missing SettingId. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
+            where .. " missing SettingId. " .. "Please contact " .. currentModAuthor(self) .. " about this issue."
         )
         return false
     end
@@ -949,7 +1003,7 @@ local function validateVisibleIfSettingId(self, condition, blueprint, where)
             where
                 .. " with invalid SettingId (not a non-empty string). "
                 .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return false
@@ -966,7 +1020,7 @@ local function validateVisibleIfSettingId(self, condition, blueprint, where)
                 .. condition.SettingId
                 .. "'. "
                 .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return false
@@ -983,11 +1037,7 @@ local function validateVisibleIfOperator(self, condition, where)
     if not condition.Operator then
         MCMWarn(
             0,
-            where
-                .. " missing Operator. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
+            where .. " missing Operator. " .. "Please contact " .. currentModAuthor(self) .. " about this issue."
         )
         return false
     end
@@ -998,7 +1048,7 @@ local function validateVisibleIfOperator(self, condition, where)
             where
                 .. " with invalid Operator (not a string). "
                 .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return false
@@ -1028,11 +1078,7 @@ local function validateVisibleIfExpectedValue(self, condition, where)
     if condition.ExpectedValue == nil then
         MCMWarn(
             0,
-            where
-                .. " missing ExpectedValue. "
-                .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
-                .. " about this issue."
+            where .. " missing ExpectedValue. " .. "Please contact " .. currentModAuthor(self) .. " about this issue."
         )
         return false
     end
@@ -1048,7 +1094,7 @@ local function validateVisibleIfExpectedValue(self, condition, where)
                 .. "'). "
                 .. "Must be string, boolean, or number. "
                 .. "Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return false
@@ -1315,7 +1361,8 @@ local function validateNumericDefault(self, setting, settingType, default)
     end
 
     if not isColorArray(default) then return warnDefaultType(self, setting, "a table of 4 numbers") end
-    if not SettingValidators[settingType](setting, default) then
+    local colorValidator = assert(SettingValidators[settingType])
+    if not colorValidator(setting, default) then
         MCMWarn(
             0,
             "Default color for setting '%s' has channel(s) outside [0, 1]. %s",
@@ -1348,13 +1395,18 @@ local function validateDefaultByType(self, setting, settingType, default)
                 )
             end
         end
-    elseif
-        settingType ~= "list"
-        and DelegatedValidators[settingType]
-        and not SettingValidators[settingType](setting, default)
-    then
-        MCMWarn(0, "Invalid default value for %s setting '%s'. %s", settingType, setting:GetId(), contactAuthor(self))
-        return false
+    elseif settingType ~= "list" and DelegatedValidators[settingType] then
+        local delegatedValidator = assert(SettingValidators[settingType])
+        if not delegatedValidator(setting, default) then
+            MCMWarn(
+                0,
+                "Invalid default value for %s setting '%s'. %s",
+                settingType,
+                setting:GetId(),
+                contactAuthor(self)
+            )
+            return false
+        end
     end
     return true
 end
@@ -1380,18 +1432,18 @@ function BlueprintPreprocessing:ValidateSettingDefault(setting)
     return validateDefaultByType(self, setting, settingType, default)
 end
 
+--- Check that a slider setting's Step, if present, is a non-zero number.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:BlueprintStepShouldBeNonZeroNumber(setting)
-    if
-        type(setting.Options) == "table"
-        and setting.Options.Step ~= nil
-        and (type(setting.Options.Step) ~= "number" or setting.Options.Step == 0)
-    then
+    local opts = setting:GetOptions()
+    if type(opts) == "table" and opts.Step ~= nil and (type(opts.Step) ~= "number" or opts.Step == 0) then
         MCMWarn(
             0,
             "Step value for setting '"
                 .. setting:GetId()
                 .. "' must be a non-zero number. Please contact "
-                .. Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+                .. currentModAuthor(self)
                 .. " about this issue."
         )
         return false
@@ -1437,15 +1489,19 @@ local function checkRequiredOptions(self, setting, label)
     return true
 end
 
+--- Check that an enum setting has the required options and a valid default choice.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:BlueprintShouldHaveOptionsForEnum(setting)
     if not checkRequiredOptions(self, setting, "Enum") then return false end
-    if type(setting.Options.Choices) ~= "table" then
+    local opts = setting:GetOptions()
+    if type(opts.Choices) ~= "table" then
         MCMWarn(0, "Enum setting '%s' must have 'Options.Choices' defined. %s", setting:GetId(), contactAuthor(self))
         return false
     end
 
-    if #setting.Options.Choices == 0 then
-        if setting.Options.Dynamic ~= true then
+    if #opts.Choices == 0 then
+        if opts.Dynamic ~= true then
             MCMWarn(
                 0,
                 "Enum setting '"
@@ -1457,9 +1513,9 @@ function BlueprintPreprocessing:BlueprintShouldHaveOptionsForEnum(setting)
         return true
     end
 
-    if setting.Options.Dynamic == true then return true end
+    if opts.Dynamic == true then return true end
 
-    if not table.contains(setting.Options.Choices, setting.Default) then
+    if not table.contains(opts.Choices, setting.Default) then
         MCMWarn(
             0,
             "Enum setting '%s' must have a 'Default' value that is one of the 'Options.Choices'. %s",
@@ -1471,12 +1527,12 @@ function BlueprintPreprocessing:BlueprintShouldHaveOptionsForEnum(setting)
     return true
 end
 
-function BlueprintPreprocessing:BlueprintDynamicFlagForEnumShouldBeBoolean(setting)
-    if
-        type(setting.Options) == "table"
-        and setting.Options.Dynamic ~= nil
-        and type(setting.Options.Dynamic) ~= "boolean"
-    then
+--- Check that an enum setting's Dynamic option, if present, is a boolean.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.BlueprintDynamicFlagForEnumShouldBeBoolean(setting)
+    local opts = setting:GetOptions()
+    if type(opts) == "table" and opts.Dynamic ~= nil and type(opts.Dynamic) ~= "boolean" then
         MCMWarn(0, "Options.Dynamic for enum setting '" .. setting:GetId() .. "' must be a boolean.")
         return false
     end
@@ -1484,15 +1540,19 @@ function BlueprintPreprocessing:BlueprintDynamicFlagForEnumShouldBeBoolean(setti
     return true
 end
 
+--- Check that a radio setting has Choices options and a default among them.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:BlueprintShouldHaveOptionsForRadio(setting)
     if not checkRequiredOptions(self, setting, "Radio") then return false end
-    if type(setting.Options.Choices) ~= "table" or #setting.Options.Choices == 0 then
+    local opts = setting:GetOptions()
+    if type(opts.Choices) ~= "table" or #opts.Choices == 0 then
         MCMWarn(0, "Radio setting '" .. setting:GetId() .. "' must have 'Options.Choices' defined.")
         return false
     end
 
     -- Radio choices are static, so the default must be one of them, as with enum settings.
-    if not table.contains(setting.Options.Choices, setting.Default) then
+    if not table.contains(opts.Choices, setting.Default) then
         MCMWarn(
             0,
             "Radio setting '%s' must have a 'Default' value that is one of the 'Options.Choices'. %s",
@@ -1505,9 +1565,13 @@ function BlueprintPreprocessing:BlueprintShouldHaveOptionsForRadio(setting)
     return true
 end
 
-function BlueprintPreprocessing:BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting)
-    if type(setting.Options) == "table" and type(setting.Options.Choices) == "table" then
-        for _, choice in ipairs(setting.Options.Choices) do
+--- Check that an enum setting's Choices, if present, is an array of strings.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting)
+    local opts = setting:GetOptions()
+    if type(opts) == "table" and type(opts.Choices) == "table" then
+        for _, choice in ipairs(opts.Choices) do
             if type(choice) ~= "string" then
                 MCMWarn(0, "Options.Choices for enum setting '%s' must be an array of strings.", setting:GetId())
                 return false
@@ -1517,18 +1581,22 @@ function BlueprintPreprocessing:BlueprintOptionsForEnumShouldHaveAChoicesArrayOf
     return true
 end
 
+--- Check that a radio setting has Choices defined as an array of strings.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings(setting)
-    if type(setting.Options) ~= "table" or type(setting.Options.Choices) ~= "table" then
+    local opts = setting:GetOptions()
+    if type(opts) ~= "table" or type(opts.Choices) ~= "table" then
         MCMWarn(
             0,
             "Radio setting '%s' must have 'Options.Choices' defined. Please contact %s about this issue.",
             setting:GetId(),
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+            currentModAuthor(self)
         )
         return false
     end
 
-    for _, choice in pairs(setting.Options.Choices) do
+    for _, choice in pairs(opts.Choices) do
         if type(choice) ~= "string" then
             MCMWarn(0, "Options.Choices for radio setting '%s' must be an array of strings.", setting:GetId())
             return false
@@ -1538,38 +1606,46 @@ function BlueprintPreprocessing:BlueprintOptionsForRadioShouldHaveAChoicesArrayO
     return true
 end
 
+--- Check that a slider setting has Min and Max options defined.
+---@param setting BlueprintSetting
+---@return boolean
 function BlueprintPreprocessing:BlueprintShouldHaveMinAndMaxForSlider(setting)
     return checkRequiredOptions(self, setting, "Slider")
 end
 
-function BlueprintPreprocessing:BlueprintMinAndMaxForSliderShouldBeNumbers(setting)
-    if
-        type(setting.Options) == "table"
-        and (type(setting.Options.Min) ~= "number" or type(setting.Options.Max) ~= "number")
-    then
+--- Check that a slider setting's Min and Max options are numbers.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.BlueprintMinAndMaxForSliderShouldBeNumbers(setting)
+    local opts = setting:GetOptions()
+    if type(opts) == "table" and (type(opts.Min) ~= "number" or type(opts.Max) ~= "number") then
         MCMWarn(0, "Slider setting '%s' must have 'Options.Min' and 'Options.Max' defined as numbers.", setting:GetId())
         return false
     end
     return true
 end
 
-function BlueprintPreprocessing:BlueprintMinIsLessThanMaxForSlider(setting)
+--- Check that a slider setting's Min is less than its Max.
+---@param setting BlueprintSetting
+---@return boolean
+function BlueprintPreprocessing.BlueprintMinIsLessThanMaxForSlider(setting)
     if not setting then
         MCMWarn(0, "Slider setting is missing")
         return false
     end
 
-    if type(setting.Options) ~= "table" then
+    local opts = setting:GetOptions()
+    if type(opts) ~= "table" then
         MCMWarn(0, "Slider setting '%s' is missing Options", setting:GetId())
         return false
     end
 
-    if type(setting.Options.Min) ~= "number" or type(setting.Options.Max) ~= "number" then
+    if type(opts.Min) ~= "number" or type(opts.Max) ~= "number" then
         MCMWarn(0, "Slider setting '%s' is missing Options.Min or Options.Max", setting:GetId())
         return false
     end
 
-    if setting.Options.Min >= setting.Options.Max then
+    if opts.Min >= opts.Max then
         MCMWarn(0, "Slider setting '%s' must have 'Options.Min' less than 'Options.Max'.", setting:GetId())
         return false
     end
@@ -1586,6 +1662,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     if not self:HasSchemaVersionsEntry(blueprint) then return end
 
     if self:HasIncorrectStructure(blueprint) then
+        ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
         local modName = tostring(modUUID)
         if mod and mod.Info.Name then modName = mod.Info.Name end
@@ -1594,6 +1671,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     end
 
     if not self:VerifyIDUniqueness(blueprint) then
+        ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
         local modName = tostring(modUUID)
         if mod and mod.Info.Name then modName = mod.Info.Name end
@@ -1602,6 +1680,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     end
 
     if not self:ValidateBlueprintSettings(blueprint) then
+        ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
         local modName = tostring(modUUID)
         if mod and mod.Info.Name then modName = mod.Info.Name end
@@ -1620,12 +1699,13 @@ function BlueprintPreprocessing:SanitizeBlueprints(mods)
         local ok, sanitized = pcall(self.SanitizeBlueprint, self, mcmTable.blueprint, modUUID)
         if not ok or not sanitized then
             mods[modUUID] = nil
+            ---@type Module|nil
             local mod = Ext.Mod.GetMod(modUUID)
             local modName = tostring(modUUID)
             local modAuthor = "the mod author"
             if mod and mod.Info then
-                if mod.Info.Name then modName = mod.Info.Name end
-                if mod.Info.Author then modAuthor = mod.Info.Author end
+                modName = mod.Info.Name
+                modAuthor = mod.Info.Author
             end
             if not ok then
                 MCMWarn(
@@ -1655,16 +1735,16 @@ function BlueprintPreprocessing:HasSchemaVersionsEntry(data)
         MCMWarn(
             0,
             "No 'SchemaVersion' section found in data for mod: %s. Please contact %s about this issue.",
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+            currentModName(self),
+            currentModAuthor(self)
         )
         return false
     elseif type(data.SchemaVersion) ~= "number" then
         MCMWarn(
             0,
             "Invalid 'SchemaVersion' section (not a number) found in data for mod: %s. Please contact %s about this issue.",
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Name,
-            Ext.Mod.GetMod(self.currentmodUUID).Info.Author
+            currentModName(self),
+            currentModAuthor(self)
         )
         return false
     end

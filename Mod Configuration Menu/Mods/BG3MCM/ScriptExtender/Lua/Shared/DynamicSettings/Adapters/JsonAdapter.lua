@@ -22,7 +22,7 @@ SettingsFile.__index = SettingsFile
 ---@param fileName string File name inside the mod's Store directory
 ---@return SettingsFile
 function SettingsFile:new(moduleUUID, fileName)
-    local o = setmetatable({}, self)
+    local o = _MetaClass.New(self, {})
     o.ModuleUUID = moduleUUID
     o.FileName = fileName
     o.Data = {}
@@ -34,6 +34,7 @@ end
 
 ---Generates a file path based on the mod's directory.
 function SettingsFile:_generatePath()
+    ---@type Module|nil
     local modInfo = Ext.Mod.GetMod(self.ModuleUUID)
     local mcmDirectory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
     local directory = "UnknownDirectory"
@@ -51,6 +52,7 @@ end
 function SettingsFile:Load()
     if self.Loaded then return end
 
+    ---@type string|nil
     local content = Ext.IO.LoadFile(self.FilePath)
     if content and content ~= "" then
         -- Expects Ext.Json.Parse to throw on a corrupt settings file; the warning below reports it.
@@ -69,11 +71,17 @@ function SettingsFile:Load()
     self.Loaded = true
 end
 
+--- Get a value from the settings file, loading it first if needed.
+---@param key string
+---@return StorageValue
 function SettingsFile:Get(key)
     self:Load()
     return self.Data[key]
 end
 
+--- Set a value in the settings file and save it.
+---@param key string
+---@param value StorageValue
 ---@return boolean saved False when the file is unreadable or the write fails; the value is then not kept
 function SettingsFile:Set(key, value)
     self:Load()
@@ -103,8 +111,10 @@ Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 JsonStorageManager = {}
 setmetatable(JsonStorageManager, { __index = IStorageAdapter })
 JsonStorageManager.__index = JsonStorageManager
-JsonStorageManager._cache = {} -- table<string, table<string, SettingsFile>> cache[moduleUUID][fileName]
-JsonStorageManager._fileNames = {} -- table<string, table<string, string>> fileNames[moduleUUID][varName]
+---@type table<string, table<string, SettingsFile>>
+JsonStorageManager._cache = {}
+---@type table<string, table<string, string>>
+JsonStorageManager._fileNames = {}
 
 -- Default configuration for JSON storage
 JsonStorageManager.DEFAULTS = {
@@ -132,8 +142,13 @@ end
 ---@param key string
 ---@return string fileName
 function JsonStorageManager:_resolveFileName(moduleUUID, key)
+    ---@type table<string, string>|nil
     local byMod = self._fileNames[moduleUUID]
-    if byMod and byMod[key] then return byMod[key] end
+    if byMod then
+        ---@type string|nil
+        local fileName = byMod[key]
+        if fileName then return fileName end
+    end
     return DEFAULT_FILE_NAME
 end
 
@@ -166,6 +181,7 @@ function JsonStorageManager:EnsureRegistered(key, moduleUUID, storageConfig)
     end
 
     self._fileNames[moduleUUID] = self._fileNames[moduleUUID] or {}
+    ---@type string|nil
     local registeredFileName = self._fileNames[moduleUUID][key]
     if registeredFileName and registeredFileName ~= fileName then
         local message = string.format(
@@ -195,9 +211,9 @@ end
 --- Read the raw Lua value
 ---@param key string
 ---@param moduleUUID string
----@param storageConfig? table Optional storage-specific configuration
+---@param _storageConfig? table Optional storage-specific configuration
 ---@return StorageValue
-function JsonStorageManager:GetValue(key, moduleUUID, storageConfig)
+function JsonStorageManager:GetValue(key, moduleUUID, _storageConfig)
     local cached = StorageSyncService:GetCachedValue("json", moduleUUID, key)
     if cached ~= nil then return cached end
 

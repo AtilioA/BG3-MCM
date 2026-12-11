@@ -175,7 +175,7 @@ function KeyPresentationMapping:GetViewKey(sdlKey)
 end
 
 --- Returns the presentation string for a keyboard or mouse binding.
---- @param keybinding table A table containing keyboard or mouse binding fields.
+--- @param keybinding table|nil A table containing keyboard or mouse binding fields.
 --- @return string The view string; if no mapping is found, returns the original value.
 function KeyPresentationMapping:GetKBViewKey(keybinding)
     if not keybinding then return UNASSIGNED_KEYBOARD_MOUSE_STRING end
@@ -202,6 +202,9 @@ function KeyPresentationMapping:GetKBViewKey(keybinding)
     return table.concat(modifiers, " + ") .. separator .. keyStr
 end
 
+--- Returns the presentation string for a mouse binding.
+---@param mouseBinding table
+---@return string
 function KeyPresentationMapping:GetMouseViewKey(mouseBinding)
     if not mouseBinding or not mouseBinding.Button or mouseBinding.Button == 0 then
         return UNASSIGNED_KEYBOARD_MOUSE_STRING
@@ -220,6 +223,10 @@ function KeyPresentationMapping:GetMouseViewKey(mouseBinding)
     return table.concat(modifiers, " + ") .. separator .. buttonStr
 end
 
+--- Returns the presentation string for a setting's keybinding value.
+---@param settingId string
+---@param modUUID string
+---@return string
 function KeyPresentationMapping:GetViewKeyForSetting(settingId, modUUID)
     local keybinding = MCMAPI:GetSettingValue(settingId, modUUID)
     if not keybinding then return UNASSIGNED_KEYBOARD_MOUSE_STRING end

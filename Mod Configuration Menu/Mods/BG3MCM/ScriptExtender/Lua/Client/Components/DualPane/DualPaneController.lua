@@ -27,7 +27,7 @@
 ---@field fadeGeneration number|nil Invalidates pending fade callbacks
 ---@field sidebarHolds table<string, boolean>? Active sidebar hold keys
 ---@field windowOpacity number Base alpha of the sidebar when fully shown (window_opacity setting)
----@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
+---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem)|nil, skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
 ---@field SetVisibleFrame fun(self: DualPaneController, modUUID: string, shouldEmitEvent?: boolean)
 ---@field _shouldSkipCollapseOrFade fun(self: DualPaneController)
@@ -38,9 +38,9 @@
 ---@field animateSidebar fun(self: DualPaneController, targetWidth: number, targetAlphaFactor: number, expectedState: SidebarAnimation, onComplete: fun()|nil): nil
 ---@field SetWindowOpacity fun(self: DualPaneController, opacity: number): nil
 ---@field setupHoverHandlers fun(self: DualPaneController, targetWindow: unknown, onEnter: unknown, onLeave: unknown)
----@field InitWithWindow fun(self: DualPaneController, window: unknown)
+---@field InitWithWindow fun(self: DualPaneController, window: unknown): DualPaneController
 ---@field initLayout fun(self: DualPaneController)
----@field NormalizeTabName fun(self: DualPaneController, str: unknown)
+---@field NormalizeTabName fun(self: DualPaneController, str: unknown): string
 ---@field GenerateTabId fun(self: DualPaneController, modUUID: string, tabName: string|nil): string
 ---@field AttachHoverListeners fun(self: DualPaneController)
 ---@field FadeSidebarOutAlpha fun(self: DualPaneController, durationInS: number): nil
@@ -50,18 +50,18 @@
 ---@field Collapse fun(self: DualPaneController)
 ---@field ToggleSidebar fun(self: DualPaneController)
 ---@field CreateModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
----@field FindTab fun(self: DualPaneController, modUUID: unknown, tabIdentifier: unknown)
+---@field FindTab fun(self: DualPaneController, modUUID: string, tabIdentifier: string|nil): ExtuiTabItem|nil
 ---@field ActivateTab fun(self: DualPaneController, modUUID: string, targetTab: ExtuiTabItem, shouldOpenWindow: boolean|nil)
 ---@field HandleSidebarStateChange fun(self: DualPaneController, keepSidebarState: unknown)
 ---@field UnselectTabAfterDelay fun(self: DualPaneController, targetTab: unknown)
 ---@field OpenModPage fun(self: DualPaneController, modUUID: string, tabIdentifier: string|nil, shouldEmitEvent: boolean|nil, keepSidebarState: boolean|nil, shouldOpenWindow: boolean|nil)
 ---@field _getContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup|nil
 ---@field _findKeybindingsGroup fun(self: DualPaneController, hotkeysGroup: KeybindingsGroupNode|ExtuiGroup|nil): KeybindingsGroupNode|ExtuiStyledRenderable|nil
----@field _computeTargetHeaderId fun(self: DualPaneController, modUUID: unknown)
+---@field _computeTargetHeaderId fun(self: DualPaneController, modUUID: string|nil): string|nil
 ---@field _toggleCollapsingHeaders fun(self: DualPaneController, group: KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil, targetHeaderId: string|nil)
 ---@field OpenKeybindingsPage fun(self: DualPaneController, modUUID: string|nil)
 ---@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: unknown)
----@field DoesModPageExist fun(self: DualPaneController, ID: unknown)
+---@field DoesModPageExist fun(self: DualPaneController, ID: string): boolean
 ---@field AddMenuSection fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string)
 ---@field CreateContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup
 ---@field AddMenuSectionWithContent fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string): ExtuiGroup
@@ -161,8 +161,9 @@ function DualPaneController:HoldSidebar(key, held)
             if key == "drag" then
                 local generation = self.fadeGeneration
                 Ext.Timer.WaitFor(HOVER_DELAY_MS, function()
+                    local currentGeneration = self.fadeGeneration
                     if
-                        generation == self.fadeGeneration
+                        generation == currentGeneration
                         and not self.isHovered
                         and not self:_shouldSkipCollapseOrFade()
                     then
@@ -181,7 +182,7 @@ end
 function DualPaneController:_isPointerInSidebar()
     ---@type unknown
     local statusFlags = self.menuScrollChildWindow.StatusFlags
-    ---@cast statusFlags string[]
+    ---@cast statusFlags GuiItemStatusFlags[]
     for _, flag in ipairs(statusFlags) do
         if flag == "HoveredRect" then return true end
     end
@@ -194,7 +195,8 @@ function DualPaneController:_afterPointerLeaves(onLeft)
     self:CancelAutoCollapse()
     local generation = self.fadeGeneration
     local function check()
-        if generation ~= self.fadeGeneration then return end
+        local currentGeneration = self.fadeGeneration
+        if generation ~= currentGeneration then return end
         if self:_isPointerInSidebar() then
             self.menuScrollChildWindow:SetStyle("Alpha", self.windowOpacity)
             Ext.Timer.WaitFor(0, check)
@@ -222,18 +224,19 @@ end
 ---@param onComplete fun()|nil
 ---@return nil
 function DualPaneController:animateSidebar(targetWidth, targetAlphaFactor, expectedState, onComplete)
-    local colDef = self.mainLayoutTable.ColumnDefs[1]
+    local colDef = assert(self.mainLayoutTable.ColumnDefs[1])
     self.animationGeneration = (self.animationGeneration or 0) + 1
     local generation = self.animationGeneration
 
     -- Capture starting state
     local startWidth = colDef.Width
-    local startAlphaFactor = self.menuScrollChildWindow:GetStyle("Alpha") / self.windowOpacity
+    local startAlphaFactor = assert(self.menuScrollChildWindow:GetStyle("Alpha")) / self.windowOpacity
     local startTime = Ext.Timer.MonotonicTime()
 
     local function step()
         -- Guard: Stop if state changed (user clicked something else)
-        if self.currentAnimation ~= expectedState or generation ~= self.animationGeneration then return end
+        local currentGeneration = self.animationGeneration
+        if self.currentAnimation ~= expectedState or generation ~= currentGeneration then return end
 
         local now = Ext.Timer.MonotonicTime()
         local elapsed = now - startTime
@@ -270,24 +273,32 @@ end
 ---@param opacity number Validated window_opacity setting (greater than zero)
 ---@return nil
 function DualPaneController:SetWindowOpacity(opacity)
-    local alphaFactor = self.menuScrollChildWindow:GetStyle("Alpha") / self.windowOpacity
+    local alphaFactor = assert(self.menuScrollChildWindow:GetStyle("Alpha")) / self.windowOpacity
     self.windowOpacity = opacity
     self.contentScrollChildWindow:SetStyle("Alpha", opacity)
     self.menuScrollChildWindow:SetStyle("Alpha", alphaFactor * opacity)
 end
 
 -- Setup hover event handlers
-function DualPaneController:setupHoverHandlers(targetWindow, onEnter, onLeave)
+---@param _self DualPaneController
+---@param targetWindow unknown
+---@param onEnter unknown
+---@param onLeave unknown
+function DualPaneController.setupHoverHandlers(_self, targetWindow, onEnter, onLeave)
     targetWindow.OnHoverEnter = onEnter
     targetWindow.OnHoverLeave = onLeave
 end
 
-function DualPaneController:InitWithWindow(window)
+--- Create the controller and panes for the MCM window.
+---@param _self DualPaneController
+---@param window unknown
+---@return DualPaneController
+function DualPaneController.InitWithWindow(_self, window)
     local self = setmetatable({}, DualPaneController)
     self.window = window
     self:initLayout()
-    self.leftPane = LeftPane:New(self.menuScrollChildWindow)
-    self.rightPane = RightPane:New(self.contentScrollChildWindow)
+    self.leftPane = LeftPane.New(self.menuScrollChildWindow)
+    self.rightPane = RightPane.New(self.contentScrollChildWindow)
     -- Every close path emits this; OPENED also fires while MCM stays open
     ModEventManager:Subscribe(EventChannels.MCM_WINDOW_CLOSED, function()
         self.leftPane:StartRankingSession()
@@ -305,7 +316,7 @@ function DualPaneController:InitWithWindow(window)
     -- Initialize the UI state based on the collapsed setting
     if startCollapsed then
         self.menuScrollChildWindow.Visible = false
-        self.mainLayoutTable.ColumnDefs[1].Width = TARGET_WIDTH_COLLAPSED
+        assert(self.mainLayoutTable.ColumnDefs[1]).Width = TARGET_WIDTH_COLLAPSED
         self.menuScrollChildWindow:SetStyle("Alpha", 0)
     end
 
@@ -326,7 +337,7 @@ function DualPaneController:initLayout()
 
     local contentWindow = contentCell:AddChildWindow("MainContentScrollChildWindow")
 
-    HeaderActionsInstance = HeaderActions:New(contentWindow)
+    HeaderActionsInstance = HeaderActions.New(contentWindow)
 
     self.menuScrollChildWindow = menuCell:AddChildWindow("MenuScrollChildWindow")
     -- Important to set as, by default, the style (alpha) would be unknown when calling GetStyle
@@ -334,12 +345,21 @@ function DualPaneController:initLayout()
     self.contentScrollChildWindow = contentWindow:AddChildWindow("ContentScrollChildWindow")
 end
 
-function DualPaneController:NormalizeTabName(str)
+--- Normalize a tab name or ID for matching.
+---@param _self DualPaneController
+---@param str unknown
+---@return string
+function DualPaneController.NormalizeTabName(_self, str)
     if not str or str == "" then return "" end
 
     return string.lower(str:gsub(" ", "_"))
 end
 
+--- Whether a tab matches the identifier by stored ID suffix or stored name.
+---@param modUUID string
+---@param identifier unknown
+---@param tab ExtuiTabItem
+---@return boolean
 local function isMatchingTab(modUUID, identifier, tab)
     ---@type { tabId?: string, tabName?: string }|nil
     local userData = tab.UserData
@@ -382,8 +402,8 @@ function DualPaneController:AttachHoverListeners()
         end)
     else
         self:setupHoverHandlers(HeaderActionsInstance.expandBtn, function()
-            local enabledHover = MCMAPI:GetSettingValue("enable_hover", ModuleUUID)
-            if not enabledHover then return end
+            local hoverEnabled = MCMAPI:GetSettingValue("enable_hover", ModuleUUID)
+            if not hoverEnabled then return end
             self.isHovered = true
             self.userHasInteracted = true
             self:CancelAutoCollapse()
@@ -417,8 +437,9 @@ function DualPaneController:FadeSidebarOutAlpha(durationInS)
 
     local function stepFade()
         -- If the user re-enters before fade-out completes, cancel further fade steps.
+        local currentGeneration = self.fadeGeneration
         if
-            generation ~= self.fadeGeneration
+            generation ~= currentGeneration
             or self.isHovered
             or self.currentAnimation
             or not MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
@@ -559,6 +580,7 @@ end
 ---@return ExtuiText|nil disclaimerElement
 function DualPaneController:CreateTabWithDisclaimer(modUUID, tabName, disclaimerLocaKey, tabId)
     local tab = self:CreateModTab(modUUID, tabName, tabId)
+    ---@type ExtuiText|nil
     local disclaimerElement = nil
 
     if tab then
@@ -574,7 +596,7 @@ end
 
 ---@param modUUID string
 ---@param tabName string|nil Display name; required only when the tab does not exist yet
----@param callback fun(tab: ExtuiTabItem)
+---@param callback fun(tab: ExtuiTabItem)|nil
 ---@param skipDisclaimer? boolean
 ---@param tabId? string Blueprint TabId of the target tab
 ---@return ExtuiTabItem|nil
@@ -590,6 +612,10 @@ local function isTablessSpecialPage(modUUID)
     return modUUID == ClientGlobals.MCM_HOTKEYS or modUUID == ClientGlobals.MCM_PROFILES
 end
 
+--- Find a mod tab by identifier, rendering the page first when needed.
+---@param modUUID string
+---@param tabIdentifier string|nil
+---@return ExtuiTabItem|nil
 function DualPaneController:FindTab(modUUID, tabIdentifier)
     if modUUID == ClientGlobals.MCM_HOTKEYS then
         KeybindingsUI.EnsurePopulated()
@@ -598,7 +624,7 @@ function DualPaneController:FindTab(modUUID, tabIdentifier)
     end
     local modTabBar = self.rightPane:GetModTabBar(modUUID)
     if not modTabBar then
-        if tabIdentifier and tabIdentifier ~= "" and not isTablessSpecialPage(modUUID) then
+        if tabIdentifier ~= nil and tabIdentifier ~= "" and not isTablessSpecialPage(modUUID) then
             MCMWarn(1, "Tab bar not found for mod %s", modUUID)
         end
         return nil
@@ -631,7 +657,7 @@ end
 function DualPaneController:HandleSidebarStateChange(keepSidebarState)
     if keepSidebarState == true then return end
     local enableAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
-    if enableAutoCollapse then
+    if enableAutoCollapse == true then
         self:Collapse()
     else
         self:Expand()
@@ -639,7 +665,10 @@ function DualPaneController:HandleSidebarStateChange(keepSidebarState)
 end
 
 -- Helper to avoid select lockdown by unselecting the tab after a few ticks
-function DualPaneController:UnselectTabAfterDelay(targetTab)
+--- Unselect a tab after a few ticks to avoid select lockdown.
+---@param _self DualPaneController
+---@param targetTab unknown
+function DualPaneController.UnselectTabAfterDelay(_self, targetTab)
     VCTimer:OnTicks(2, function()
         if not targetTab then return end
         targetTab.SetSelected = false
@@ -679,18 +708,20 @@ end
 ---@field SetOpen? fun(self: unknown, open: boolean, cond?: string)
 ---@field Selected? boolean
 
+---@param _self DualPaneController
 ---@param hotkeysGroup KeybindingsGroupNode|ExtuiGroup|nil
 ---@return KeybindingsGroupNode|ExtuiStyledRenderable|nil
-function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
+function DualPaneController._findKeybindingsGroup(_self, hotkeysGroup)
     if not hotkeysGroup or not hotkeysGroup.Children then return nil end
     for _, child in ipairs(hotkeysGroup.Children) do
-        if child and child.IDContext == "MCM Keybindings" then return child end
+        if child.IDContext == "MCM Keybindings" then return child end
     end
 
     for _, child in ipairs(hotkeysGroup.Children) do
-        if child and child.Children then
+        if child.Children then
             for _, sub in ipairs(child.Children) do
-                if sub and sub.IDContext and string.find(sub.IDContext, "_CollapsingHeader", 1, true) then
+                local idContext = sub.IDContext
+                if idContext ~= nil and string.find(idContext, "_CollapsingHeader", 1, true) ~= nil then
                     return child
                 end
             end
@@ -699,19 +730,25 @@ function DualPaneController:_findKeybindingsGroup(hotkeysGroup)
     return nil
 end
 
-function DualPaneController:_computeTargetHeaderId(modUUID)
+--- Collapsing header ID for a mod keybindings section, or nil without a mod.
+---@param _self DualPaneController
+---@param modUUID string|nil
+---@return string|nil
+function DualPaneController._computeTargetHeaderId(_self, modUUID)
     if modUUID then return modUUID .. "_CollapsingHeader" end
     return nil
 end
 
+---@param _self DualPaneController
 ---@param group KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil
 ---@param targetHeaderId string|nil
-function DualPaneController:_toggleCollapsingHeaders(group, targetHeaderId)
+function DualPaneController._toggleCollapsingHeaders(_self, group, targetHeaderId)
     if not group or not group.Children then return end
     for _, elem in ipairs(group.Children) do
-        if elem and elem.IDContext and string.find(elem.IDContext, "_CollapsingHeader", 1, true) then
-            MCMDebug(0, "Found collapsing header: %s", elem.IDContext)
-            local isTarget = (targetHeaderId ~= nil) and (elem.IDContext == targetHeaderId)
+        local idContext = elem.IDContext
+        if idContext ~= nil and string.find(idContext, "_CollapsingHeader", 1, true) ~= nil then
+            MCMDebug(0, "Found collapsing header: %s", idContext)
+            local isTarget = (targetHeaderId ~= nil) and (idContext == targetHeaderId)
             elem:SetOpen(isTarget, "Always")
             elem.Selected = isTarget
         end
@@ -779,6 +816,9 @@ function DualPaneController:SwitchVisibleContent(_button, uuid)
     self.leftPane:SetActiveItem(uuid)
 end
 
+--- Whether a mod page exists or is pending render.
+---@param ID string
+---@return boolean
 function DualPaneController:DoesModPageExist(ID)
     local modTabBar = self.rightPane:GetModTabBar(ID)
     return modTabBar ~= nil or (MCMClientState ~= nil and MCMClientState:HasPendingModPage(ID))

@@ -7,7 +7,7 @@
 ---@field optionsLabels string[]
 ---@field new fun(self: EnumIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): EnumIMGUIWidget
 ---@field createOptionLabels fun(self: EnumIMGUIWidget, setting: unknown)
----@field getLocalizedValue fun(self: EnumIMGUIWidget, setting: BlueprintSetting, index: integer): string
+---@field getLocalizedValue fun(setting: BlueprintSetting, index: integer): string
 ---@field setInitialSelection fun(self: EnumIMGUIWidget, initialValue: unknown)
 ---@field setOnChangeCallback fun(self: EnumIMGUIWidget, setting: unknown, modUUID: unknown)
 ---@field UpdateCurrentValue fun(self: EnumIMGUIWidget, value: unknown)
@@ -37,13 +37,16 @@ function EnumIMGUIWidget:new(group, setting, initialValue, modUUID)
     return instance
 end
 
+--- Builds the localized labels for the setting's choices and their value lookup.
+---@param setting BlueprintSetting
+---@return string[]
 function EnumIMGUIWidget:createOptionLabels(setting)
     ---@type MCMSettingValue[]
     local options = setting:GetOptions().Choices or {}
     local optionsLabels = {}
     self.Widget.UserData.OptionsLookup = {}
     for i, value in ipairs(options) do
-        local localizedValue = self:getLocalizedValue(setting, i)
+        local localizedValue = EnumIMGUIWidget.getLocalizedValue(setting, i)
         table.insert(optionsLabels, localizedValue)
         self.Widget.UserData.OptionsLookup[localizedValue] = value
     end
@@ -53,7 +56,7 @@ end
 ---@param setting BlueprintSetting
 ---@param index integer
 ---@return string
-function EnumIMGUIWidget:getLocalizedValue(setting, index)
+function EnumIMGUIWidget.getLocalizedValue(setting, index)
     local settingHandles = setting:GetHandles()
     ---@type string[]|nil
     local choices = setting:GetOptions().Choices
@@ -62,6 +65,8 @@ function EnumIMGUIWidget:getLocalizedValue(setting, index)
     return VCString:ResolveBlueprintText(handle, choices and choices[index]) --[[@as string]]
 end
 
+--- Selects the option whose underlying value matches the initial value.
+---@param initialValue unknown
 function EnumIMGUIWidget:setInitialSelection(initialValue)
     self.Widget.SelectedIndex = -1
     for i, value in ipairs(self.optionsLabels) do
@@ -72,6 +77,9 @@ function EnumIMGUIWidget:setInitialSelection(initialValue)
     end
 end
 
+--- Saves the underlying value of the selected option on change.
+---@param setting BlueprintSetting
+---@param modUUID string
 function EnumIMGUIWidget:setOnChangeCallback(setting, modUUID)
     self.Widget.OnChange = function(value)
         IMGUIAPI:SetSettingValue(
@@ -82,6 +90,8 @@ function EnumIMGUIWidget:setOnChangeCallback(setting, modUUID)
     end
 end
 
+--- Selects the option whose underlying value matches the new value.
+---@param value MCMSettingValue
 function EnumIMGUIWidget:UpdateCurrentValue(value)
     -- Match by the underlying option value
     for i, label in ipairs(self.optionsLabels) do
@@ -92,6 +102,8 @@ function EnumIMGUIWidget:UpdateCurrentValue(value)
     end
 end
 
+--- Rebuilds the option labels and selects the option matching the new value.
+---@param value MCMSettingValue
 function EnumIMGUIWidget:RefreshChoices(value)
     self.optionsLabels = self:createOptionLabels(self.Setting)
     self.Widget.Options = self.optionsLabels

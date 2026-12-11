@@ -1,3 +1,7 @@
+---@class EventButtonActionEvent
+---@field success boolean
+---@field cooldown number|nil
+
 ---@class EventButtonWidgetState
 ---@field Group ExtuiGroup
 ---@field Setting BlueprintSetting
@@ -35,12 +39,12 @@ local LOG_LEVEL_VERBOSE = 3
 ---@field HasLabel fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): boolean
 ---@field HasIcon fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): boolean|nil
 ---@field GetButtonLabel fun(self: EventButtonIMGUIWidget, setting?: BlueprintSetting): string
----@field CreateButton fun(self: EventButtonIMGUIWidget)
+---@field CreateButton fun(self: EventButtonIMGUIWidget): ExtuiButton|ExtuiImageButton
 ---@field new fun(self: EventButtonIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, _currentValue: MCMSettingValue, modUUID: string): EventButtonIMGUIWidget
 ---@field CreateWidgetElements fun(self: EventButtonIMGUIWidget)
----@field GetCooldown fun(self: EventButtonIMGUIWidget)
+---@field GetCooldown fun(self: EventButtonIMGUIWidget): number
 ---@field HandleButtonClick fun(self: EventButtonIMGUIWidget)
----@field TriggerCallback fun(self: EventButtonIMGUIWidget)
+---@field TriggerCallback fun(self: EventButtonIMGUIWidget): boolean
 ---@field UpdateButtonState fun(self: EventButtonIMGUIWidget, registry: table|nil)
 ---@field DisableButton fun(self: EventButtonIMGUIWidget, button: ExtuiButton|ExtuiImageButton, tooltipText: string)
 ---@field EnableButton fun(self: EventButtonIMGUIWidget, button: ExtuiButton|ExtuiImageButton)
@@ -48,8 +52,8 @@ local LOG_LEVEL_VERBOSE = 3
 ---@field UpdateCurrentValue fun(self: EventButtonIMGUIWidget, _value: unknown)
 ---@field Destroy fun(self: EventButtonIMGUIWidget)
 ---@field InitActionStream fun(self: EventButtonIMGUIWidget)
----@field _HandleActionFeedback fun(self: EventButtonIMGUIWidget, event: unknown)
----@field _HandleActionCooldown fun(self: EventButtonIMGUIWidget, event: unknown)
+---@field _HandleActionFeedback fun(self: EventButtonIMGUIWidget, event: EventButtonActionEvent)
+---@field _HandleActionCooldown fun(self: EventButtonIMGUIWidget, event: EventButtonActionEvent)
 ---@field UpdateFeedback fun(self: EventButtonIMGUIWidget, message: string, feedbackType?: string, duration?: number)
 ---@field SetupTooltip fun(self: EventButtonIMGUIWidget)
 EventButtonIMGUIWidget = _Class:Create("EventButtonIMGUIWidget", IMGUIWidget, {
@@ -153,11 +157,12 @@ local function createImageButton(container, label, icon, settingId)
 
     -- AddImageButton throws on an invalid size, before it creates a child.
     local success, err = pcall(function()
-        local iconSize = IMGUIWidget:GetIconSizes(2)
+        local iconSize = IMGUIWidget.GetIconSizes(2)
         if icon.Size then iconSize = { icon.Size.Width, icon.Size.Height } end
 
-        button = container:AddImageButton(label, icon.Name, iconSize)
-        isUsable = button.Image and button.Image.Icon ~= ""
+        local createdButton = container:AddImageButton(label, icon.Name, iconSize)
+        button = createdButton
+        isUsable = createdButton.Image and createdButton.Image.Icon ~= ""
     end)
     if not success then MCMWarn(0, "Failed to load icon for event_button '%s': %s", settingId, err) end
 
@@ -168,19 +173,25 @@ local function createImageButton(container, label, icon, settingId)
     return nil
 end
 
+--- Creates the configured image or text button and its cooldown group.
+---@return ExtuiButton|ExtuiImageButton
 function EventButtonIMGUIWidget:CreateButton()
     local buttonLabel = self:GetButtonLabel()
     local setting = self.Widget.Setting
+    ---@type table
     local options = setting:GetOptions() or {}
+    ---@type boolean|nil
     local useIcon = options.Icon and options.Icon.Name and options.Icon.Name ~= ""
     local buttonContainer = self.Widget.Group
 
-    local button = nil
+    ---@type (ExtuiButton|ExtuiImageButton)|nil
+    local button
     if useIcon then button = createImageButton(buttonContainer, buttonLabel, options.Icon, setting:GetId()) end
     if not button then button = buttonContainer:AddButton(buttonLabel) end
     self.Widget.Button = button
 
     self.Widget.CooldownGroup = buttonContainer:AddGroup("CooldownGroup_" .. setting:GetId())
+    return button
 end
 
 ---@param group ExtuiGroup
@@ -218,13 +229,13 @@ function EventButtonIMGUIWidget:CreateWidgetElements()
     buttonContainer.IDContext = modUUID .. "_" .. setting:GetId() .. "_EventButtonContainer"
     buttonContainer.SameLine = false
 
-    self:CreateButton()
+    local button = self:CreateButton()
 
     -- Set button properties
-    self.Widget.Button.IDContext = modUUID .. "_" .. setting:GetId() .. "_EventButton"
+    button.IDContext = modUUID .. "_" .. setting:GetId() .. "_EventButton"
 
     -- Set the click callback for the button
-    self.Widget.Button.OnClick = function()
+    button.OnClick = function()
         self:HandleButtonClick()
     end
 
@@ -239,6 +250,8 @@ function EventButtonIMGUIWidget:CreateWidgetElements()
     -- self:UpdateButtonState(EventButtonRegistry.GetRegistry())
 end
 
+--- Returns the configured cooldown in seconds, or 0 when none is configured.
+---@return number
 function EventButtonIMGUIWidget:GetCooldown()
     local setting = self.Widget.Setting
     local options = setting:GetOptions() or {}
@@ -260,11 +273,14 @@ function EventButtonIMGUIWidget:HandleButtonClick()
     -- If confirmation dialog is configured, show it before triggering the event
     if confirmOptions then
         local title, message, okLabel, cancelLabel
+        ---@type table
         local settingHandles = setting:GetHandles() or {}
         ---@type { TitleHandle?: string, MessageHandle?: string, ConfirmTextHandle?: string, CancelTextHandle?: string }
         local cdHandles = {}
-        if settingHandles.EventButtonHandles and settingHandles.EventButtonHandles.ConfirmDialogHandles then
-            cdHandles = settingHandles.EventButtonHandles.ConfirmDialogHandles --[[@as { TitleHandle?: string, MessageHandle?: string, ConfirmTextHandle?: string, CancelTextHandle?: string }]]
+        ---@type table|nil
+        local eventButtonHandles = settingHandles.EventButtonHandles
+        if eventButtonHandles and eventButtonHandles.ConfirmDialogHandles then
+            cdHandles = eventButtonHandles.ConfirmDialogHandles --[[@as { TitleHandle?: string, MessageHandle?: string, ConfirmTextHandle?: string, CancelTextHandle?: string }]]
         end
         title = resolveConfirmText(
             cdHandles.TitleHandle,
@@ -313,6 +329,8 @@ function EventButtonIMGUIWidget:HandleButtonClick()
     end
 end
 
+--- Runs the registered callback for this button and disables the button permanently when the cooldown is -1.
+---@return boolean
 function EventButtonIMGUIWidget:TriggerCallback()
     -- Retrieve and execute the callback registered for this event button
     local reg = EventButtonRegistry.GetRegistry()
@@ -326,7 +344,9 @@ function EventButtonIMGUIWidget:TriggerCallback()
         settingId = settingId,
     })
 
-    local callbackEntry = reg[modUUID] and reg[modUUID][settingId]
+    local modEntries = reg[modUUID]
+    ---@type EventButtonRegistryEntry|nil
+    local callbackEntry = modEntries and modEntries[settingId]
     local callback = callbackEntry and callbackEntry.eventButtonCallback
 
     if type(callback) == "function" then
@@ -338,8 +358,10 @@ function EventButtonIMGUIWidget:TriggerCallback()
         -- Permanent disable when Cooldown == -1 (disable until reload/reset)
         local cooldown = self:GetCooldown()
         if cooldown == -1 then
+            local button = self.Widget.Button
+            ---@cast button ExtuiButton|ExtuiImageButton
             self:DisableButton(
-                self.Widget.Button,
+                button,
                 Ext.Loca.GetTranslatedString("h7e3aa28155fe43919d388881ea27a45d0a6b")
                     or "Action disabled until reload/reset"
             )
@@ -400,7 +422,7 @@ end
 ---@param button ExtuiButton|ExtuiImageButton The button to enable
 function EventButtonIMGUIWidget:EnableButton(button)
     button.Disabled = false
-    if button.SetColor then button:SetColor("Text", UIStyle.Colors.Text) end
+    button:SetColor("Text", UIStyle.Colors.Text)
     if self._feedbackTooltip then
         IMGUIHelpers.DestroyChildren(self._feedbackTooltip)
         self._feedbackTooltip.Visible = false
@@ -414,6 +436,7 @@ function EventButtonIMGUIWidget:RegisterCallbackSub()
 
     local subject = EventButtonRegistry.GetSubject()
     self:UpdateButtonState(subject:GetValue())
+    ---@type boolean
     local initialReplay = true
     local observer = RX.Observer.Create(function(newRegistry)
         if initialReplay then
@@ -426,6 +449,8 @@ function EventButtonIMGUIWidget:RegisterCallbackSub()
     subject:Subscribe(observer)
 end
 
+--- Event buttons have no value to update; kept for the IMGUIWidget interface.
+---@param _value unknown
 function EventButtonIMGUIWidget:UpdateCurrentValue(_value)
     -- Event buttons don't have a value to update, they only execute callbacks
 end
@@ -442,11 +467,9 @@ function EventButtonIMGUIWidget:Destroy()
     end
 
     -- Unregister the widget from EventButtonRegistry
-    if self.Widget and self.Widget.Setting then
-        EventButtonRegistry.RemoveWidget(self.Widget.ModUUID, self.Widget.Setting:GetId(), self)
-    end
+    EventButtonRegistry.RemoveWidget(self.Widget.ModUUID, self.Widget.Setting:GetId(), self)
 
-    if self.Widget and self.Widget.Group then self.Widget.Group:Destroy() end
+    self.Widget.Group:Destroy()
 end
 
 function EventButtonIMGUIWidget:InitActionStream()
@@ -459,16 +482,20 @@ function EventButtonIMGUIWidget:InitActionStream()
 end
 
 ---@private
+--- Shows success or error feedback for a handled action.
+---@param event EventButtonActionEvent
 function EventButtonIMGUIWidget:_HandleActionFeedback(event)
     -- Clear previous press feedback
     if self._actionFeedbackLabel then
         self._actionFeedbackLabel:Destroy()
         self._actionFeedbackLabel = nil
     end
+    local cooldownGroup = self.Widget.CooldownGroup
+    ---@cast cooldownGroup ExtuiGroup
     -- Show success or error feedback
     if event.success then
         -- Needs translation: Action executed feedback
-        local label = self.Widget.CooldownGroup:AddText(
+        local label = cooldownGroup:AddText(
             VCString:ResolveBlueprintText("hbaeea4f4db8b46ed98f47a36a38cbe72c463", "Action executed!") --[[@as string]]
         )
         label.SameLine = false
@@ -481,10 +508,10 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
             end
         end)
     else
-        local author = Ext.Mod.GetMod(self.Widget.ModUUID).Info.Author
-        local label = self.Widget.CooldownGroup:AddText(
-            VCString:InterpolateLocalizedMessage("h56d95a2dbb034ce6a8145626d3abf55fg274", author)
-        )
+        local mod = Ext.Mod.GetMod(self.Widget.ModUUID)
+        local author = (mod and mod.Info and mod.Info.Author) or "the mod author"
+        local label =
+            cooldownGroup:AddText(VCString:InterpolateLocalizedMessage("h56d95a2dbb034ce6a8145626d3abf55fg274", author))
         label.SameLine = false
         label:SetColor("Text", Color.NormalizedRGBA(table.unpack(ACTION_ERROR_COLOR)))
         self._actionFeedbackLabel = label
@@ -492,28 +519,40 @@ function EventButtonIMGUIWidget:_HandleActionFeedback(event)
 end
 
 ---@private
+--- Starts the cooldown countdown when the action succeeded and a cooldown is configured.
+---@param event EventButtonActionEvent
 function EventButtonIMGUIWidget:_HandleActionCooldown(event)
+    ---@type EventButtonActionEvent
+    local actionEvent = event
+
+    ---@type ExtuiText
+    local countdownText
+
+    --- Disables the button and updates the countdown label on each tick.
+    ---@param el ExtuiStyledRenderable
+    ---@param remaining number
+    local onTick = function(el, remaining)
+        el.Disabled = true
+        countdownText.Label = VCString:InterpolateLocalizedMessage("hb31fa6f91735475eb72da548b26a3516af31", remaining)
+            .. Ext.Loca.GetTranslatedString("hcd9314b58f0946be8df07686c2cb9518b95g")
+    end
+
+    --- Re-enables the button and removes the countdown label.
+    ---@param el ExtuiStyledRenderable
+    local onComplete = function(el)
+        el.Disabled = false
+        countdownText:Destroy()
+    end
+
     -- Start cooldown if configured
-    if event.success and event.cooldown and event.cooldown > 0 then
+    if actionEvent.success and actionEvent.cooldown and actionEvent.cooldown > 0 then
         local button = self.Widget.Button
         ---@cast button ExtuiButton|ExtuiImageButton
-        local countdownText = self.Widget.CooldownGroup:AddText("")
+        local cooldownGroup = self.Widget.CooldownGroup
+        ---@cast cooldownGroup ExtuiGroup
+        countdownText = cooldownGroup:AddText("")
         countdownText.SameLine = false
-        local function onTick(el, remaining)
-            el.Disabled = true
-            if countdownText then
-                countdownText.Label = VCString:InterpolateLocalizedMessage(
-                    "hb31fa6f91735475eb72da548b26a3516af31",
-                    remaining
-                ) .. Ext.Loca.GetTranslatedString("hcd9314b58f0946be8df07686c2cb9518b95g")
-            end
-            return false
-        end
-        local function onComplete(el)
-            el.Disabled = false
-            if countdownText then countdownText:Destroy() end
-        end
-        CooldownHelper:StartCooldown(button, event.cooldown, onTick, onComplete)
+        CooldownHelper.StartCooldown(button, actionEvent.cooldown, onTick, onComplete)
     end
 end
 
@@ -545,7 +584,9 @@ function EventButtonIMGUIWidget:UpdateFeedback(message, feedbackType, duration)
     end
 
     -- Create and display the feedback label
-    local label = self.Widget.CooldownGroup:AddText(message)
+    local cooldownGroup = self.Widget.CooldownGroup
+    ---@cast cooldownGroup ExtuiGroup
+    local label = cooldownGroup:AddText(message)
     label.SameLine = false
 
     -- Set color based on feedback type

@@ -12,7 +12,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     D.test("TestAddKeysMissingFromBlueprintShouldUseOldIdOnlyIfNoValueOnCurrentId", function()
@@ -32,7 +32,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             setting1 = oldValue,
         }
 
-        LoadedSettingsRepair:AddKeysMissingFromBlueprint(blueprint, settings)
+        LoadedSettingsRepair.AddKeysMissingFromBlueprint(blueprint, settings)
 
         D.expect(settings["setting2"]).toBe(oldValue)
         D.expect(settings["setting1"]).toBe(oldValue)
@@ -57,7 +57,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             setting2 = value,
         }
 
-        LoadedSettingsRepair:AddKeysMissingFromBlueprint(blueprint, settings)
+        LoadedSettingsRepair.AddKeysMissingFromBlueprint(blueprint, settings)
 
         D.expect(settings["setting2"]).toBe(value)
         D.expect(settings["setting1"]).toBe(oldValue)
@@ -65,7 +65,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldFlattenMigrateAndValidate", function(ctx)
         local notifications = {}
-        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_self, spec)
+        ctx.stub(NotificationManager, "CreateIMGUINotification", function(_, spec)
             table.insert(notifications, spec.options)
         end)
         local modUUID = TestConstants.ModuleUUIDs[1]
@@ -221,7 +221,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             ["unknown-value"] = "remove me",
         }
 
-        LoadedSettingsRepair:RemoveDeprecatedKeys(blueprint, settings)
+        LoadedSettingsRepair.RemoveDeprecatedKeys(blueprint, settings)
 
         D.expect(settings["known-setting"]).toBe(false)
         D.expect(settings["unknown-empty"]).toEqual({})
@@ -315,7 +315,7 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
         ctx.stub(config, "GetSettingsFilePath", function()
             return "mock/settings.json"
         end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, _, data)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_, data)
             saved = data
         end)
         ---@cast config ModConfig

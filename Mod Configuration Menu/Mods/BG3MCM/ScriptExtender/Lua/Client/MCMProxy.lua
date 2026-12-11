@@ -22,7 +22,6 @@ function MCMProxy.IsMainMenu()
 end
 
 --- Load mod configurations
----@param self MCMProxy
 function MCMProxy:LoadConfigs()
     local function loadConfigs()
         local _mods = ModConfig:GetSettings()
@@ -46,7 +45,6 @@ function MCMProxy:LoadConfigs()
 end
 
 --- Build the game-state handler for one tab insertion request.
----@param self MCMProxy
 ---@param modUUID string The UUID of the mod
 ---@param tabName string|nil The name of the tab to be inserted, required only when the tab does not exist yet
 ---@param tabCallback function The callback function to create the tab
@@ -111,7 +109,6 @@ function MCMProxy:CreateTabInsertionHandler(modUUID, tabName, tabCallback, skipD
 end
 
 --- Insert a mod menu tab
----@param self MCMProxy
 ---@param modUUID string The UUID of the mod
 ---@param tabName string|nil The name of the tab to be inserted, required only when the tab does not exist yet
 ---@param tabCallback function The callback function to create the tab
@@ -134,7 +131,7 @@ function MCMProxy:GetSettingValue(settingId, modUUID)
     if MCMProxy.IsMainMenu() then
         return MCMAPI:GetSettingValue(settingId, modUUID)
     else
-        return MCMClientState:GetClientStateValue(settingId, modUUID)
+        return MCMRendering.GetClientStateValue(settingId, modUUID)
     end
 end
 
@@ -217,7 +214,7 @@ function MCMProxy:ResetSettingValue(settingId, modUUID)
     if MCMProxy.IsMainMenu() then
         -- Handle locally
         MCMAPI:ResetSettingValue(settingId, modUUID)
-        MCMClientState:SetClientStateValue(settingId, MCMAPI:GetSettingValue(settingId, modUUID), modUUID)
+        MCMRendering.SetClientStateValue(settingId, MCMAPI:GetSettingValue(settingId, modUUID), modUUID)
     else
         NetChannels.MCM_CLIENT_REQUEST_RESET_SETTING_VALUE:RequestToServer({
             modUUID = modUUID,

@@ -10,7 +10,7 @@ D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
         sandbox:Isolate(ctx)
     end)
     D.afterEach(function()
-        sandbox:Restore()
+        sandbox.Restore()
     end)
 
     D.test("validates and copies choice arrays", function()
@@ -64,6 +64,7 @@ D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
             end,
         }
         D.expect(EnumChoicesHelper.ApplyChoices(setting --[[@as BlueprintSetting]], { "a" }, { "handle" })).toBe(true)
+        ---@cast setting { options: { Choices: string[] }, handles: { ChoicesHandles: string[] } }
         D.expect(setting.options.Choices[1]).toBe("a")
         D.expect(setting.handles.ChoicesHandles[1]).toBe("handle")
     end)
@@ -75,8 +76,9 @@ D.describe("Enum choices", { tags = { "enum-choices", "unit" } }, function()
         D.expect(EnumChoicesHelper.ApplyChoices(nil, {})).toBe(false)
         D.expect(EnumChoicesHelper.ApplyChoices(BlueprintSetting:New({ Type = "text" }), {})).toBe(false)
         -- Reject a numeric choice.
-        ---@diagnostic disable-next-line: assign-type-mismatch
-        D.expect(EnumChoicesHelper.ApplyChoices(setting, { 1 })).toBe(false)
+        local invalidChoices = {}
+        table.insert(invalidChoices, 1)
+        D.expect(EnumChoicesHelper.ApplyChoices(setting, invalidChoices)).toBe(false)
         D.expect(setting:GetOptions().Choices[1]).toBe("old")
     end)
 

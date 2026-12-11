@@ -33,84 +33,109 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
     ---@field fields table<string, unknown>
     ---@field parent NativeFakeNodeState?
 
+    ---@class NativeKeybindingFakeTree
+    ---@field deadAccesses integer
+    ---@field log string[]
+    ---@field failAdd table|nil
+    ---@field failDestroyKind string|nil
+    ---@field onDestroy (fun(kind: string))|nil
+    ---@field Root fun(): table
+    ---@field Children fun(node: table): string[]
+    ---@field Count fun(node: table, kind: string): integer
+
+    --- Counts a dead-handle access on the tree and raises as the BG3SE proxy does
+    ---@param tree NativeKeybindingFakeTree
+    local function DeadAccess(tree)
+        tree.deadAccesses = tree.deadAccesses + 1
+        error("IMGUI object no longer exists", 0)
+    end
+
+    --- Retires a node and its whole subtree
+    ---@param state NativeFakeNodeState
+    local function RetireNode(state)
+        state.alive = false
+        for _, child in ipairs(state.children) do
+            RetireNode(child)
+        end
+    end
+
+    --- Creates one fake node under a parent state
+    ---@param tree NativeKeybindingFakeTree
+    ---@param states table<table, NativeFakeNodeState>
+    ---@param parentState NativeFakeNodeState?
+    ---@param kind string
+    ---@param label? string
+    ---@return table node
+    ---@return NativeFakeNodeState state
+    local function NewFakeNode(tree, states, parentState, kind, label)
+        ---@type NativeFakeNodeState
+        local state = { alive = true, kind = kind, label = label, children = {}, fields = {}, parent = parentState }
+        local node = {}
+        local methods = {}
+
+        function methods.Destroy()
+            if tree.failDestroyKind == kind then
+                tree.failDestroyKind = nil
+                error("destroy failed", 0)
+            end
+            table.insert(tree.log, "destroy:" .. kind)
+            if tree.onDestroy then tree.onDestroy(kind) end
+            if state.parent then
+                for index, sibling in ipairs(state.parent.children) do
+                    if sibling == state then
+                        table.remove(state.parent.children, index)
+                        break
+                    end
+                end
+            end
+            RetireNode(state)
+        end
+
+        function methods.SetColor() end
+
+        setmetatable(node, {
+            __index = function(_, key)
+                if not state.alive then DeadAccess(tree) end
+                if methods[key] then return methods[key] end
+                local addedKind = type(key) == "string" and key:match("^Add(.+)$")
+                if not addedKind then return state.fields[key] end
+                return function(_, childLabel)
+                    local fail = tree.failAdd
+                    if fail and fail.parentKind == kind and fail.kind == addedKind then
+                        tree.failAdd = nil
+                        error("add failed", 0)
+                    end
+                    local child, childState = NewFakeNode(tree, states, state, addedKind, childLabel)
+                    table.insert(state.children, childState)
+                    return child
+                end
+            end,
+            __newindex = function(_, key, value)
+                if not state.alive then DeadAccess(tree) end
+                state.fields[key] = value
+            end,
+        })
+        states[node] = state
+        return node, state
+    end
+
     --- Fake IMGUI tree: destroying a node retires its subtree, and any access to a retired node throws as the BG3SE proxy does
-    ---@return { deadAccesses: integer, log: string[], failAdd: table|nil, failDestroyKind: string|nil, onDestroy: (fun(kind: string))|nil, Root: fun(): { AddGroup: fun(self: table, label: string): table }, Children: fun(node: table): string[], Count: fun(node: table, kind: string): integer } tree
+    ---@return NativeKeybindingFakeTree tree
     local function NewTree()
-        local tree = { deadAccesses = 0, log = {}, failAdd = nil, failDestroyKind = nil, onDestroy = nil }
+        local tree = {
+            deadAccesses = 0,
+            log = {},
+            failAdd = nil --[[@as table|nil ]],
+            failDestroyKind = nil,
+            onDestroy = nil --[[@as (fun(kind: string))|nil ]],
+        }
         ---@type table<table, NativeFakeNodeState>
         local states = {}
 
-        local function deadAccess()
-            tree.deadAccesses = tree.deadAccesses + 1
-            error("IMGUI object no longer exists", 0)
-        end
-
-        ---@param state NativeFakeNodeState
-        local function retire(state)
-            state.alive = false
-            for _, child in ipairs(state.children) do
-                retire(child)
-            end
-        end
-
-        ---@param parentState NativeFakeNodeState?
-        ---@param kind string
-        ---@param label? string
-        ---@return table, NativeFakeNodeState
-        local function newNode(parentState, kind, label)
-            ---@type NativeFakeNodeState
-            local state = { alive = true, kind = kind, label = label, children = {}, fields = {}, parent = parentState }
-            local node = {}
-            local methods = {}
-
-            function methods.Destroy()
-                if tree.failDestroyKind == kind then
-                    tree.failDestroyKind = nil
-                    error("destroy failed", 0)
-                end
-                table.insert(tree.log, "destroy:" .. kind)
-                if tree.onDestroy then tree.onDestroy(kind) end
-                if state.parent then
-                    for index, sibling in ipairs(state.parent.children) do
-                        if sibling == state then
-                            table.remove(state.parent.children, index)
-                            break
-                        end
-                    end
-                end
-                retire(state)
-            end
-
-            function methods.SetColor() end
-
-            setmetatable(node, {
-                __index = function(_, key)
-                    if not state.alive then deadAccess() end
-                    if methods[key] then return methods[key] end
-                    local addedKind = type(key) == "string" and key:match("^Add(.+)$")
-                    if not addedKind then return state.fields[key] end
-                    return function(_, childLabel)
-                        local fail = tree.failAdd
-                        if fail and fail.parentKind == kind and fail.kind == addedKind then
-                            tree.failAdd = nil
-                            error("add failed", 0)
-                        end
-                        local child, childState = newNode(state, addedKind, childLabel)
-                        table.insert(state.children, childState)
-                        return child
-                    end
-                end,
-                __newindex = function(_, key, value)
-                    if not state.alive then deadAccess() end
-                    state.fields[key] = value
-                end,
-            })
-            states[node] = state
-            return node, state
-        end
-
+        --- Creates the root node
+        ---@return table root
         function tree.Root()
-            local root = newNode(nil, "Root", "Root")
+            local root = NewFakeNode(tree, states, nil, "Root", "Root")
             return root
         end
 
@@ -186,13 +211,26 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         return page
     end
 
+    --- Builds one page on the dual pane and returns its hotkeys group and search subject
+    ---@param dualPane table
+    ---@return ExtuiGroup hotkeys
+    ---@return ReplaySubject subject
+    local function BuildPage(dualPane)
+        ---@diagnostic disable-next-line: param-type-mismatch
+        local hotkeys = KeybindingsUI.CreateKeybindingsPage(dualPane)
+        return hotkeys, assert(KeybindingsUI.SearchBar).SearchSubject
+    end
+
     --- Drives the production page owner on a fake tree; only the MCM widget and the dual pane are doubles
     ---@param ctx table DribbleSpec test context
     ---@return table owner
     local function NewOwner(ctx)
         local tree = NewTree()
         local root = tree.Root()
-        local owner = { tree = tree, mcmDestroyError = nil }
+        local owner = {
+            tree = tree,
+            mcmDestroyError = nil --[[@as string|nil ]],
+        }
         ctx.stub(KeybindingsUI, "GetNativeKeybindings", function()
             return NATIVE_CATEGORIES
         end)
@@ -215,13 +253,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
                 return root:AddGroup("Hotkeys")
             end,
         }
-        --- Builds one page and returns its hotkeys group and search subject
-        ---@return ExtuiGroup hotkeys
-        ---@return ReplaySubject subject
-        function owner.Build()
-            ---@diagnostic disable-next-line: param-type-mismatch
-            local hotkeys = KeybindingsUI.CreateKeybindingsPage(dualPane)
-            return hotkeys, KeybindingsUI.SearchBar.SearchSubject
+        owner.Build = function()
+            return BuildPage(dualPane)
         end
         return owner
     end
@@ -238,7 +271,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local newHotkeys, newSubject = owner.Build()
 
         D.expect(#oldSubject.observers).toBe(0)
-        D.expect(KeybindingsUI.NativeKeybindingWidget == oldWidget).toBe(false)
+        local currentWidget = KeybindingsUI.NativeKeybindingWidget
+        D.expect(currentWidget == oldWidget).toBe(false)
         -- The old page keeps its search and MCM groups; only the native group is retired.
         D.expect(#owner.tree.Children(oldHotkeys)).toBe(2)
         D.expect(#owner.tree.Children(newHotkeys)).toBe(3)
@@ -260,7 +294,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local ok, err = pcall(owner.Build)
         D.expect(ok).toBe(false)
         D.expect(err).toBe("add failed")
-        local failedSubject = KeybindingsUI.SearchBar.SearchSubject
+        local failedSubject = assert(KeybindingsUI.SearchBar).SearchSubject
         D.expect(#failedSubject.observers).toBe(1)
 
         ---@type ExtuiGroup
@@ -282,7 +316,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         local ok, err = pcall(owner.Build)
         D.expect(ok).toBe(false)
         D.expect(err).toBe("mcm destroy failed")
-        D.expect(KeybindingsUI.NativeKeybindingWidget == widget).toBe(true)
+        local currentWidget = KeybindingsUI.NativeKeybindingWidget
+        D.expect(currentWidget == widget).toBe(true)
         D.expect(#subject.observers).toBe(1)
 
         owner.mcmDestroyError = nil

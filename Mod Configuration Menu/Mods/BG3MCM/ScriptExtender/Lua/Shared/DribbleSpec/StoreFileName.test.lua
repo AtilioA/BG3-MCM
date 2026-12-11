@@ -34,9 +34,13 @@ D.describe("MCM.Store fileName", { tags = { "store", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a fixture variable in the store.
+    ---@param varName string
+    ---@param options table
+    ---@return boolean
     local function registerFixtureVar(varName, options)
         -- The filename tests pass malformed registration options through this helper.
         ---@diagnostic disable-next-line: param-type-mismatch

@@ -42,9 +42,13 @@ D.describe("StorageSync registration", { tags = { "storage-sync", "store", "unit
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a fixture variable in the store.
+    ---@param varName string
+    ---@param options table
+    ---@return boolean
     local function registerFixtureVar(varName, options)
         return MCM.Store.RegisterVar(varName, options)
     end

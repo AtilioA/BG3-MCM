@@ -10,23 +10,27 @@ local StorageManager = {}
 ---@param moduleUUID string The UUID of the module to discover variables for
 ---@return integer count Number of ModVars discovered for this module
 local function discoverModVars(moduleUUID)
+    ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(moduleUUID)
     if not vars then return 0 end
 
     local count = 0
+    ---@type boolean
+    local foundAny = false
     for varName, _ in pairs(vars) do
         SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, AdapterFactory.StorageType.ModVar)
         count = count + 1
+        foundAny = true
     end
 
-    if count > 0 then MCMDebug(2, "Discovered %d ModVars for module %s", count, moduleUUID) end
+    if foundAny then MCMDebug(2, "Discovered %d ModVars for module %s", count, moduleUUID) end
 
     return count
 end
 
 --- Discover all ModConfig variables for a specific module (future functionality)
----@param moduleUUID string The UUID of the module to discover variables for
-local function discoverModConfig(moduleUUID)
+---@param _moduleUUID string The UUID of the module to discover variables for
+local function discoverModConfig(_moduleUUID)
     -- This is a stub for future functionality
     -- When ScriptExtender adds ModConfig API, this function will be updated
     -- For now, it does nothing

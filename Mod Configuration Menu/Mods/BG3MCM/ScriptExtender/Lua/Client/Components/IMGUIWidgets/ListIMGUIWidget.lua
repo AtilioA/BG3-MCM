@@ -1,3 +1,5 @@
+---@class ListTextInput : ExtuiInputText
+
 ---@class ListWidgetState
 ---@field List string[]
 ---@field Group ExtuiGroup
@@ -51,7 +53,7 @@ function ListIMGUIWidget:RenderList()
         textObject.TextWrapPos = 0
 
         ---@type ExtuiButton|ExtuiImageButton
-        local removeButton = buttonCell:AddImageButton("[X]", "popin_closeIco_d", IMGUIWidget:GetIconSizes())
+        local removeButton = buttonCell:AddImageButton("[X]", "popin_closeIco_d", IMGUIWidget.GetIconSizes())
 
         if not removeButton.Image or removeButton.Image.Icon == "" then
             removeButton:Destroy()
@@ -80,7 +82,8 @@ function ListIMGUIWidget:AddInputAndAddButton()
 
     ---@type string
     local newText = ""
-    local textInput = self.Widget.InputGroup:AddInputText("", newText)
+    local textInput = self.Widget.InputGroup:AddInputText("", newText) --[[@as ListTextInput]]
+    ---@type ExtuiButton
     local addButton
     textInput.OnChange = function(newValue)
         ---@cast newValue ExtuiInputText
@@ -119,6 +122,8 @@ function ListIMGUIWidget:Refresh()
     self:RenderList()
 end
 
+--- Replaces the list entries and re-renders the table.
+---@param value string[]
 function ListIMGUIWidget:UpdateCurrentValue(value)
     self.Widget.List = value
     self:Refresh()

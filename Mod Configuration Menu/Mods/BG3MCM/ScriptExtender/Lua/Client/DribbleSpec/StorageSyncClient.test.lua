@@ -4,7 +4,7 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("StorageSyncService client", { tags = { "storage-sync", "store", "unit" } }, function()
-    ---@type { Isolate: fun(self: table, ctx: table), Restore: fun(self: table), sentToServer: table[] }
+    ---@type { Isolate: fun(self: table, ctx: table), Restore: fun(), sentToServer: table[] }
     local syncStateFixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
 
     D.beforeEach(function(ctx)
@@ -12,7 +12,7 @@ D.describe("StorageSyncService client", { tags = { "storage-sync", "store", "uni
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("TestStoreSyncFlowSendsLocalWritesAndAppliesRemoteValuesWithoutEcho", function(ctx)

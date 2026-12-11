@@ -31,6 +31,9 @@ D.describe(
             state.Children = {}
             state.DestroyCalls = 0
 
+            --- Builds one child-element factory
+            ---@param kind string
+            ---@return fun(_: any, label: string): SubscriptionTestElement addChild
             local function add(kind)
                 return function(_, label)
                     local child = FakeElement(tree, { Kind = kind, Label = label })
@@ -73,26 +76,26 @@ D.describe(
                 Type = "event_button",
                 Options = options or {},
             })
-            setting.GetOptions = function()
+            rawset(setting, "GetOptions", function()
                 return options or {}
-            end
-            setting.GetHandles = function()
+            end)
+            rawset(setting, "GetHandles", function()
                 return {}
-            end
-            setting.GetLocaName = function()
+            end)
+            rawset(setting, "GetLocaName", function()
                 return "Setting name"
-            end
-            setting.GetId = function()
+            end)
+            rawset(setting, "GetId", function()
                 return SETTING_ID
-            end
+            end)
             return setting
         end
 
         --- Replaces the registry's subject and widget map, so no test touches the live coordinator
         ---@param ctx table
-        ---@return { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm: fun(), tooltipThrows: boolean|nil } world subject (a real BehaviorSubject), widgets, warnings, errors, tooltips, cooldowns
+        ---@return { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm?: fun(), tooltipThrows: boolean|nil } world subject (a real BehaviorSubject), widgets, warnings, errors, tooltips, cooldowns
         local function IsolatedWorld(ctx)
-            ---@type { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm: fun(), tooltipThrows: boolean|nil }
+            ---@type { subject: table, registry: table, widgets: table<string, table>, warnings: string[], errors: string[], tooltips: string[], cooldowns: table[], queuedConfirm?: fun(), tooltipThrows: boolean|nil }
             local world = {
                 subject = BehaviorSubject.Create({}),
                 registry = {},
@@ -135,7 +138,7 @@ D.describe(
                 table.insert(world.tooltips, text)
                 return { Destroy = function() end }
             end)
-            ctx.stub(CooldownHelper, "StartCooldown", function(_, element, duration, onTick, onComplete)
+            ctx.stub(CooldownHelper, "StartCooldown", function(element, duration, onTick, onComplete)
                 local run = { element = element, duration = duration, onTick = onTick, onComplete = onComplete }
                 table.insert(world.cooldowns, run)
                 onTick(element, math.floor(duration))
@@ -161,6 +164,10 @@ D.describe(
             return widget
         end
 
+        --- Builds one registry snapshot entry
+        ---@param callback function
+        ---@param disabled? boolean
+        ---@return table entry
         local function Entry(callback, disabled)
             return { [MOD_UUID] = { [SETTING_ID] = { eventButtonCallback = callback, disabled = disabled } } }
         end
@@ -259,7 +266,7 @@ D.describe(
             local ok, err = pcall(NewWidget)
 
             D.expect(ok).toBe(false)
-            D.expect(err:find("tooltip failed", 1, true) ~= nil).toBe(true)
+            D.expect(tostring(err):find("tooltip failed", 1, true) ~= nil).toBe(true)
             D.expect(#world.subject.observers).toBe(0)
             D.expect(world.widgets[SETTING_ID]).toBe(nil)
         end)
@@ -271,8 +278,9 @@ D.describe(
             end)
             ctx.stub(EventButtonRegistry.GetSubject(), "OnNext", function() end)
             local original = EventButtonRegistry.Registry[MOD_UUID]
-            ---@type EventButtonRegistryEntry
             local entry = { eventButtonCallback = function() end }
+            ---@cast entry table
+            ---@cast entry EventButtonRegistryEntry
             EventButtonRegistry.Registry[MOD_UUID] = { [SETTING_ID] = entry }
 
             ---@diagnostic disable-next-line: param-type-mismatch -- This invalid tooltip exercises the registry's fallback behavior.
@@ -364,6 +372,11 @@ D.describe(
         end)
 
         D.describe("click and cooldown", function()
+            --- Builds a widget whose first click runs the callback
+            ---@param world table
+            ---@param callback function
+            ---@param cooldown number
+            ---@return table widget
             local function ClickableWidget(world, callback, cooldown)
                 world.registry = Entry(callback)
                 world.subject:OnNext(world.registry)
@@ -381,7 +394,7 @@ D.describe(
 
                 D.expect(runs).toBe(1)
                 D.expect(#world.cooldowns).toBe(1)
-                D.expect(world.cooldowns[1].duration).toBe(3)
+                D.expect(assert(world.cooldowns[1]).duration).toBe(3)
                 D.expect(widget.Widget.Button.Disabled).toBe(true)
             end)
 
@@ -395,14 +408,14 @@ D.describe(
 
                 D.expect(#world.cooldowns).toBe(0)
                 D.expect(#world.errors).toBe(1)
-                D.expect(world.errors[1]:find("author failure", 1, true) ~= nil).toBe(true)
+                D.expect(assert(world.errors[1]):find("author failure", 1, true) ~= nil).toBe(true)
             end)
 
             D.test("re-enables the button when the cooldown completes", function(ctx)
                 local world = IsolatedWorld(ctx)
                 local widget = ClickableWidget(world, function() end, 3)
                 widget.Widget.Button.OnClick()
-                local run = world.cooldowns[1]
+                local run = assert(world.cooldowns[1])
 
                 D.expect(run.onTick(run.element, 2)).toBe(false)
                 run.onComplete(run.element)
@@ -423,7 +436,7 @@ D.describe(
 
                 D.expect(runs).toBe(1)
                 D.expect(#world.cooldowns).toBe(1)
-                D.expect(world.cooldowns[1].element).toBe(first.Widget.Button)
+                D.expect(assert(world.cooldowns[1]).element).toBe(first.Widget.Button)
             end)
 
             D.test("a queued confirmation still runs the callback after a second render", function(ctx)
@@ -437,7 +450,7 @@ D.describe(
                 D.expect(runs).toBe(0)
 
                 NewWidget({ ConfirmDialog = {} })
-                world.queuedConfirm()
+                assert(world.queuedConfirm)()
 
                 D.expect(runs).toBe(1)
             end)
@@ -455,7 +468,8 @@ D.describe(
                 D.expect(label.Label).toBe("Done")
 
                 ctx.waitUntil(function()
-                    return widget._actionFeedbackLabel == nil
+                    local currentLabel = widget._actionFeedbackLabel
+                    return currentLabel == nil
                 end, { timeoutTicks = 60 })
                 D.expect(label.DestroyCalls).toBe(1)
             end)
@@ -472,7 +486,8 @@ D.describe(
                 widget:UpdateFeedback("Updated", "success", 1)
 
                 D.expect(label.DestroyCalls).toBe(1)
-                D.expect(widget._actionFeedbackLabel.Label).toBe("Updated")
+                local updatedLabel = widget._actionFeedbackLabel
+                D.expect(updatedLabel.Label).toBe("Updated")
             end)
         end)
     end

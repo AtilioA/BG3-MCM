@@ -3,14 +3,28 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
         local a = "00000000-0000-0000-0000-0000000000a1"
         local b = "00000000-0000-0000-0000-0000000000b2"
         local group = { Children = {} }
-        function group:AddText()
-            return {}
-        end
-        function group:AddTree(label)
+        --- Builds one header with a recorded open state
+        ---@param label string
+        ---@return table header
+        local function FakeHeader(label)
             local header = { Label = label }
+            --- Records the open state
+            ---@param open boolean
             function header:SetOpen(open)
                 self.open = open
             end
+            return header
+        end
+        --- Adds a text row
+        ---@return table text
+        function group:AddText()
+            return {}
+        end
+        --- Adds a header and records it in Children
+        ---@param label string
+        ---@return table header
+        function group:AddTree(label)
+            local header = FakeHeader(label)
             table.insert(self.Children, header)
             return header
         end
@@ -51,14 +65,25 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
         end)
         local row = {}
         ---@type KeybindingUIMod
-        local a =
-            { ModUUID = "mod-a", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
+        local a = {
+            ModUUID = "mod-a",
+            ModName = "Same name",
+            Actions = {},
+            KeybindingSortMode = KeybindingSortMode.DEFAULT,
+        }
         ---@type KeybindingUIMod
-        local b =
-            { ModUUID = "mod-b", ModName = "Same name", Actions = {}, KeybindingSortMode = KeybindingSortMode.DEFAULT }
+        local b = {
+            ModUUID = "mod-b",
+            ModName = "Same name",
+            Actions = {},
+            KeybindingSortMode = KeybindingSortMode.DEFAULT,
+        }
         local action = { ActionId = "action", Enabled = true }
+        ---@cast action table
         ---@cast action KeybindingUIAction
         local controls = {}
+        --- Adds the enabled cell controls for one row
+        ---@return table cell
         function row:AddCell()
             return {
                 AddCheckbox = function()
@@ -68,9 +93,10 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
                 end,
             }
         end
+        ---@cast row table
         ---@cast row ExtuiTableRow
-        KeybindingV2IMGUIWidget:RenderEnabledCell(row, a, action)
-        KeybindingV2IMGUIWidget:RenderEnabledCell(row, b, action)
+        KeybindingV2IMGUIWidget.RenderEnabledCell(row, a, action)
+        KeybindingV2IMGUIWidget.RenderEnabledCell(row, b, action)
         D.expect(controls[1].IDContext).toBe("mod-a_Enabled_action")
         D.expect(controls[2].IDContext).toBe("mod-b_Enabled_action")
         D.expect(ids).toEqual({ "mod-a_Enabled_action_TOOLTIP", "mod-b_Enabled_action_TOOLTIP" })

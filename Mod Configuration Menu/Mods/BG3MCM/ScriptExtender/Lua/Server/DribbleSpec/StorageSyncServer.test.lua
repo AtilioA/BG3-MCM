@@ -13,15 +13,24 @@ D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "uni
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a synced variable in the JSON store.
+    ---@param varName string
+    ---@param syncToClient boolean
+    ---@param syncToServer boolean
     local function register(varName, syncToClient, syncToServer)
         D.expect(MCM.Store.RegisterVar(varName, {
             storageConfig = { fileName = FILE_NAME, SyncToClient = syncToClient, SyncToServer = syncToServer },
         })).toBe(true)
     end
 
+    --- Send a client set request for one variable through the sync service.
+    ---@param varName string
+    ---@param value any
+    ---@param userID integer
+    ---@return table
     local function clientSet(varName, value, userID)
         return StorageSyncService:HandleClientSet(
             { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value },
@@ -29,6 +38,9 @@ D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "uni
         )
     end
 
+    --- Read one variable's persisted value from the sync store file.
+    ---@param varName string
+    ---@return any
     local function fileValue(varName)
         local directory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
         local path = string.format("%s/Profiles/Default/%s/%s", directory, directory, FILE_NAME)
@@ -59,7 +71,7 @@ D.describe("StorageSyncService server", { tags = { "storage-sync", "store", "uni
     end)
 
     D.test("TestServerRebroadcastsClientSetToOtherClientsOnce", function(ctx)
-        syncStateFixture:StubConnectedUsers(ctx)
+        syncStateFixture.StubConnectedUsers(ctx)
         register("shared", true, true)
 
         D.expect(clientSet("shared", "first", 3)).toEqual({ success = true })

@@ -38,9 +38,14 @@ D.describe("Sidebar fade", { tags = { "sidebar_fade", "client", "unit" } }, func
         end)
         ---@type FakeSidebarWindow
         local window = { alpha = opacity, Visible = true, writes = 0, StatusFlags = {} }
+        --- Returns the current alpha
+        ---@return number alpha
         function window:GetStyle()
             return self.alpha
         end
+        --- Sets alpha and counts the write
+        ---@param _ any
+        ---@param value number
         function window:SetStyle(_, value)
             self.alpha = value
             self.writes = self.writes + 1
@@ -57,14 +62,14 @@ D.describe("Sidebar fade", { tags = { "sidebar_fade", "client", "unit" } }, func
             userHasInteracted = true,
         }
         setmetatable(controller, DualPaneController)
+        ---@cast controller table
         ---@cast controller FakeSidebarController
         return controller, clock
     end
 
     ---@param clock table
     local function runNext(clock)
-        local callback = table.remove(clock.callbacks, 1)
-        callback()
+        assert(table.remove(clock.callbacks, 1))()
     end
 
     D.test("hovered fade does not dim", function(ctx)

@@ -2,6 +2,7 @@ Font = {}
 
 -- Key-value map of logical size -> numeric value (px)
 -- These are also BG3SE's built-in font names; the engine's implicit default is Medium, not Default.
+---@type table<string, number>
 Font.FONT_SIZE_OPTIONS = {
     Tiny = 24.0,
     Small = 28.0,
@@ -50,7 +51,8 @@ local appliedFont = nil
 ---@return boolean
 function Font.CouldCrashStaticLargeAtlas(language, seVersion)
     local resolvedVersion = seVersion or Ext.Utils.Version()
-    local resolvedLanguage = language or Ext.Utils.GetGlobalSwitches().Language
+    local globalSwitches = Ext.Utils.GetGlobalSwitches()
+    local resolvedLanguage = language or (globalSwitches and globalSwitches.Language) or ""
     return resolvedVersion < DYNAMIC_FONT_ATLAS_SE_VERSION and LARGE_GLYPH_LANGUAGES[resolvedLanguage] == true
 end
 
@@ -67,6 +69,10 @@ function Font.ResolveMCMFontName(typeface, fontSize, applyToAllMods)
     return sizeKey
 end
 
+--- Load the MCM custom font for the chosen typeface and size.
+---@param typeface string|nil A FONT_DEFINITIONS key; nil selects the native font.
+---@param fontSize string|number|nil A FONT_SIZE_OPTIONS key or its pixel value.
+---@return boolean
 function Font.ApplyMCMFont(typeface, fontSize)
     local resolvedTypeface = typeface or ""
     local path = FONT_DEFINITIONS[resolvedTypeface]
@@ -98,6 +104,8 @@ local function _normalizeSizeKey(fontSize)
     return VCString.ToTitleCase(s)
 end
 
+--- Returns the built-in font size names, smallest to largest.
+---@return string[]
 function Font.GetFontSizeOptions()
     ---@type string[]
     local out = {}
@@ -111,11 +119,18 @@ end
 ---@param fontSize string|number|nil The font size key (e.g., "Default", "large") or its pixel value
 ---@return string|nil
 function Font.GetSizeKey(fontSize)
+    ---@type string|nil
     local key = _normalizeSizeKey(fontSize)
-    if key and Font.FONT_SIZE_OPTIONS[key] then return key end
+    ---@type number|nil
+    local sizeValue
+    if key then sizeValue = Font.FONT_SIZE_OPTIONS[key] end
+    if sizeValue then return key end
     return nil
 end
 
+--- Returns the pixel value for a font size, or nil if the size is unknown.
+---@param fontSize string|number|nil The font size key or its pixel value.
+---@return number|nil
 function Font.GetSizeValue(fontSize)
     local key = Font.GetSizeKey(fontSize)
     if key then return Font.FONT_SIZE_OPTIONS[key] end
@@ -126,10 +141,9 @@ end
 
 ---@return string[]
 local function getBuiltinSizeOrder()
-    if
-        Ext.Utils.Version() < DYNAMIC_FONT_ATLAS_SE_VERSION
-        and REDUCED_ATLAS_LANGUAGES[Ext.Utils.GetGlobalSwitches().Language]
-    then
+    local globalSwitches = Ext.Utils.GetGlobalSwitches()
+    local language = globalSwitches and globalSwitches.Language
+    if Ext.Utils.Version() < DYNAMIC_FONT_ATLAS_SE_VERSION and language and REDUCED_ATLAS_LANGUAGES[language] then
         return REDUCED_ATLAS_SIZE_ORDER
     end
     return FONT_SIZE_ORDER
@@ -139,7 +153,7 @@ end
 ---@return string
 local function describeFont(font)
     local family = font.typeface
-    if font.typeface == "" then family = "native" end
+    if family == "" then family = "native" end
     return string.format("%s/%s", family, font.sizeKey or "own sizes")
 end
 
@@ -147,7 +161,7 @@ end
 ---@param font AppliedGlobalFont
 ---@return string|nil failedKey
 local function loadBuiltinEntries(font)
-    local fontPath = FONT_DEFINITIONS[font.typeface]
+    local fontPath = FONT_DEFINITIONS[font.typeface] or ""
     for _, builtinName in ipairs(getBuiltinSizeOrder()) do
         local sizeValue = Font.FONT_SIZE_OPTIONS[font.sizeKey or builtinName]
         if not Ext.IMGUI.LoadFont(builtinName, fontPath, sizeValue) then return builtinName end

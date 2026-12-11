@@ -14,11 +14,16 @@ D.describe("Radio reset visibility", { tags = { "radio_reset_visibility", "clien
             table.insert(writes, { id = id, value = value, uuid = uuid })
         end)
 
+        --- Builds one fake element; Add* keys synthesize child elements
+        ---@param fields? table
+        ---@return RadioResetFakeElement element
         local function element(fields)
             local result = fields or {}
             result.SetColor = function() end
             result.SetStyle = function() end
             result.Destroy = function() end
+            --- Returns a fresh tooltip element
+            ---@return RadioResetFakeElement tooltip
             function result:Tooltip()
                 return element()
             end
@@ -30,6 +35,7 @@ D.describe("Radio reset visibility", { tags = { "radio_reset_visibility", "clien
                     end
                 end,
             })
+            ---@cast fakeElement ExtuiTreeParent
             ---@cast fakeElement RadioResetFakeElement
             return fakeElement
         end
@@ -40,41 +46,42 @@ D.describe("Radio reset visibility", { tags = { "radio_reset_visibility", "clien
             Default = "first",
             Options = { Choices = { "first", "second" } },
         })
-        setting.GetId = function()
+        rawset(setting, "GetId", function()
             return "radio-test"
-        end
-        setting.GetLocaName = function()
+        end)
+        rawset(setting, "GetLocaName", function()
             return "Radio test"
-        end
-        setting.GetType = function()
+        end)
+        rawset(setting, "GetType", function()
             return "radio"
-        end
-        setting.GetOptions = function()
+        end)
+        rawset(setting, "GetOptions", function()
             return { Choices = { "first", "second" } }
-        end
-        setting.GetDefault = function()
+        end)
+        rawset(setting, "GetDefault", function()
             return "first"
-        end
-        setting.GetDescription = function()
+        end)
+        rawset(setting, "GetDescription", function()
             return nil
-        end
-        setting.GetTooltip = function()
+        end)
+        rawset(setting, "GetTooltip", function()
             return nil
-        end
-        setting.GetHandles = function()
+        end)
+        rawset(setting, "GetHandles", function()
             return {}
-        end
+        end)
         local widget = IMGUIWidget:Create(element({ IDContext = "group" }), setting, "first", modUUID, RadioIMGUIWidget)
         assert(widget)
         ---@cast widget RadioIMGUIWidget
 
-        D.expect(widget._resetButton.Visible).toBe(false)
-        widget.Widget[2].OnChange(widget.Widget[2])
+        local options = widget.Widget
+        D.expect(assert(widget._resetButton).Visible).toBe(false)
+        assert(options[2]).OnChange(assert(options[2]))
         D.expect(widget._currentValue).toBe("second")
-        D.expect(widget._resetButton.Visible).toBe(true)
-        widget.Widget[1].OnChange(widget.Widget[1])
+        D.expect(assert(widget._resetButton).Visible).toBe(true)
+        assert(options[1]).OnChange(assert(options[1]))
         D.expect(widget._currentValue).toBe("first")
-        D.expect(widget._resetButton.Visible).toBe(false)
+        D.expect(assert(widget._resetButton).Visible).toBe(false)
         D.expect(writes).toEqual({
             { id = "radio-test", value = "second", uuid = modUUID },
             { id = "radio-test", value = "first", uuid = modUUID },

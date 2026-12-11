@@ -36,7 +36,7 @@
 ---@field MCM_SERVER_SEND_STORE_BOOTSTRAP NetChannel
 ---@field _LEGACY table<string, string>
 
----@type NetChannels
+---@type Partial<NetChannels>
 NetChannels = {}
 
 -- Helper to create NetChannel objects

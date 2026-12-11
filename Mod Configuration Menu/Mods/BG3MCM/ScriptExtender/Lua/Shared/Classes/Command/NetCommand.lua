@@ -12,8 +12,7 @@ NetCommand.__index = NetCommand
 --- @param callback function The callback function to be executed when the command is executed.
 --- @return NetCommand
 function NetCommand:new(callback)
-    local cmd = setmetatable({}, self)
-    ---@cast cmd NetCommand
+    local cmd = _MetaClass.New(self, {})
     cmd.callback = callback
     return cmd
 end

@@ -45,48 +45,56 @@ local function areVersionsEqual(version1, version2)
     return true
 end
 
+--- Check whether the loaded dependency has version info, recording an issue if it does not.
+---@param mod Module The mod that requires the dependency.
+---@param dependency ModuleInfo The required dependency.
+---@param loadedDependencyMod Module The loaded dependency mod.
+---@param issues table The table to record issues in.
+---@return boolean
+local function checkIfDependencyHasVersionInfo(mod, dependency, loadedDependencyMod, issues)
+    if not areVersionsEqual(loadedDependencyMod.Info.ModVersion, { 0, 0, 0, 0 }) then return false end
+
+    ---@type Module|nil
+    local depMod = Ext.Mod.GetMod(dependency.ModuleUUIDString)
+    ---@type ModuleInfo|table
+    local dependencyInfo = {}
+    if depMod and depMod.Info then dependencyInfo = depMod.Info end
+
+    local issueID = string.format(
+        "Dependency_Missing_Version_Info_%s_Requires_%s",
+        mod.Info.ModuleUUID,
+        dependency.ModuleUUIDString
+    )
+    local resultMessage = VCString:InterpolateLocalizedMessage(
+        "h5ab91d6d4bd04b9696355aa0c34b5be63740",
+        dependencyInfo.Name,
+        mod.Info.Name,
+        dependencyInfo.Author,
+        dependencyInfo.Name
+    )
+
+    table.insert(issues, {
+        id = issueID,
+        modName = mod.Info.Name,
+        dependencyName = dependency.Name,
+        resultMessage = resultMessage,
+        severity = "warning",
+    })
+    return true
+end
+
 --- Checks if the loaded mod version is compatible with the required dependency version.
 ---@param mod Module The mod that requires the dependency.
 ---@param dependency ModuleInfo The required dependency.
 ---@param loadedDependencyMod Module The loaded dependency mod.
 ---@param issues table The table to record issues in.
 local function checkVersionCompatibility(mod, dependency, loadedDependencyMod, issues)
-    local function checkIfDependencyHasVersionInfo()
-        if not areVersionsEqual(loadedDependencyMod.Info.ModVersion, { 0, 0, 0, 0 }) then return false end
-
-        local depMod = Ext.Mod.GetMod(dependency.ModuleUUIDString)
-        local dependencyInfo = {}
-        if depMod and depMod.Info then dependencyInfo = depMod.Info end
-
-        local issueID = string.format(
-            "Dependency_Missing_Version_Info_%s_Requires_%s",
-            mod.Info.ModuleUUID,
-            dependency.ModuleUUIDString
-        )
-        local resultMessage = VCString:InterpolateLocalizedMessage(
-            "h5ab91d6d4bd04b9696355aa0c34b5be63740",
-            dependencyInfo.Name,
-            mod.Info.Name,
-            dependencyInfo.Author,
-            dependencyInfo.Name
-        )
-
-        table.insert(issues, {
-            id = issueID,
-            modName = mod.Info.Name,
-            dependencyName = dependency.Name,
-            resultMessage = resultMessage,
-            severity = "warning",
-        })
-        return true
-    end
-
     local mainModVersion = mod.Info.ModVersion
     local loadedDependencyVersion = loadedDependencyMod.Info.ModVersion
     local requiredVersion = dependency.ModVersion
 
     -- Necessary due to old/broken meta.lsx
-    if checkIfDependencyHasVersionInfo() then return end
+    if checkIfDependencyHasVersionInfo(mod, dependency, loadedDependencyMod, issues) then return end
 
     MCMDebug(
         DEBUG_LEVEL_DETAIL,
@@ -183,16 +191,18 @@ end
 
 --- Checks mod dependencies and returns a list of issues.
 ---@return DependencyCheckResult[] issues A list of issues with mod dependencies.
-function DependencyCheck:EvaluateLoadOrderDependencies()
+function DependencyCheck.EvaluateLoadOrderDependencies()
     local issues = {}
 
+    ---@type ModManager|nil
     local modManager = Ext.Mod.GetModManager()
+    ---@type Module[]
     local availableMods = {}
-    if modManager and modManager.AvailableMods then availableMods = modManager.AvailableMods end
+    if modManager then availableMods = modManager.AvailableMods or {} end
 
     MCMPrint(1, "Evaluating load order dependencies for available mods.")
     for _, mod in ipairs(availableMods) do
-        if ModValidation:IsModRelevant(mod) and mod.Dependencies then
+        if ModValidation.IsModRelevant(mod) and mod.Dependencies then
             checkModDependencies(mod, mod.Dependencies, issues)
         end
     end

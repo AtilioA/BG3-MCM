@@ -41,11 +41,12 @@ EHandlers.SFX_CLOSE_MCM_WINDOW = "1b54367f-364a-5cb2-d151-052822622d0c"
 local ModVarAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 
+---@type boolean
 local hasIssuedSessionWarnings = false
 local NPAKM_WARNING_DELAY_TICKS = 4
 
 local function warnAboutNPAKM()
-    if LoadOrderHealthCheck:ShouldWarnAboutNPAKM() then
+    if LoadOrderHealthCheck.ShouldWarnAboutNPAKM() then
         local host = Osi.GetHostCharacter()
         if host then
             local message = Ext.Loca.GetTranslatedString("h41e2dbf1773848eca2001fde456cca4d0156")
@@ -58,7 +59,7 @@ end
 function EHandlers.IssueSessionWarningsOnce()
     if hasIssuedSessionWarnings then return end
     hasIssuedSessionWarnings = true
-    ModEventManager:IssueDeprecationWarning()
+    ModEventManager.IssueDeprecationWarning()
     VCTimer:OnTicks(NPAKM_WARNING_DELAY_TICKS, warnAboutNPAKM)
 end
 
@@ -71,7 +72,7 @@ function EHandlers.OnClientRequestConfigs(_data, userID)
     MCMDebug(2, "Received MCM settings request from user: %s", userID)
 
     if not MCMAPI.mods or next(MCMAPI.mods) == nil or not MCMAPI.profiles or next(MCMAPI.profiles) == nil then
-        MCMServer:LoadAndSendSettings()
+        MCMServer.LoadAndSendSettings()
         return { success = true, message = "Loading configurations..." }
     else
         MCMServer:LoadAndSendSettingsToUser(userID)
@@ -225,6 +226,7 @@ function EHandlers.OnUserClosedWindow(data)
     if data.playSound and data.userId then MCMUtils:PlaySound(data.userId, EHandlers.SFX_CLOSE_MCM_WINDOW) end
 end
 
+---@param userCharacter string
 local function showTroubleshootingNotification(userCharacter)
     Osi.OpenMessageBox(userCharacter, Ext.Loca.GetTranslatedString("h62488e121c3345bf81777731789205cd2154"))
 end
@@ -239,7 +241,7 @@ local function updateNotificationStatus(userId, MCMModVars)
         or {}
     if not MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"][tostring(userId)] then
         MCMModVars.Notifications["MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION"][tostring(userId)] = true
-        MCMUtils:SyncModVars(ModuleUUID)
+        MCMUtils.SyncModVars(ModuleUUID)
         return true
     end
     return false
@@ -252,7 +254,8 @@ end
 function EHandlers.OnUserSpamMCMButton(_data, userID)
     MCMDebug(1, "User is spamming MCM button; showing troubleshooting notification")
 
-    local userCharacter = MCMUtils:GetUserCharacter(userID)
+    ---@type string|nil
+    local userCharacter = MCMUtils.GetUserCharacter(userID)
     if userCharacter then
         local MCMModVars = Ext.Vars.GetModVariables(ModuleUUID)
         if updateNotificationStatus(userID, MCMModVars) then showTroubleshootingNotification(userCharacter) end

@@ -20,6 +20,10 @@ local TITLE_BG_COLORS = {
 ---@field titleBg RGBAColor The RGBA color of the title background
 ---@class NotificationStyles
 ---@field [string] NotificationStyle
+---@field error NotificationStyle
+---@field warning NotificationStyle
+---@field info NotificationStyle
+---@field success NotificationStyle
 ---@field GetStyleBorderColor fun(self: NotificationStyles, severity: NotificationSeverity): RGBAColor
 ---@field GetStyleIcon fun(self: NotificationStyles, severity: NotificationSeverity): string
 ---@field GetStyleTitleBg fun(self: NotificationStyles, severity: NotificationSeverity): RGBAColor
@@ -63,6 +67,7 @@ end
 ---@param severity NotificationSeverity The severity of the notification
 ---@return string
 function NotificationStyles:GetStyleIcon(severity)
+    ---@type NotificationStyle
     local style = self[severity]
     return style.icon
 end
@@ -71,6 +76,7 @@ end
 ---@param severity NotificationSeverity The severity of the notification
 ---@return RGBAColor
 function NotificationStyles:GetStyleTitleBg(severity)
+    ---@type NotificationStyle
     local style = self[severity]
     return style.titleBg
 end
@@ -79,6 +85,7 @@ end
 ---@param severity NotificationSeverity The severity of the notification
 ---@return RGBAColor
 function NotificationStyles:GetStyleTitleBgActive(severity)
+    ---@type NotificationStyle
     local style = self[severity]
     return style.titleBgActive
 end

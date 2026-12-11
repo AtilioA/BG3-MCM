@@ -6,7 +6,7 @@ ModValidation = _Class:Create("ModValidation", nil, {})
 --- A relevant mod is one that is loaded and non-vanilla.
 --- @param mod Module? The mod to check.
 --- @return boolean|nil True if the mod is relevant, false otherwise.
-function ModValidation:IsModRelevant(mod)
+function ModValidation.IsModRelevant(mod)
     return mod
         and mod.Info
         and mod.Info.ModuleUUID

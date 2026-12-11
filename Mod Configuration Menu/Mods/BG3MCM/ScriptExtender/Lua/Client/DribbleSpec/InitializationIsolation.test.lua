@@ -30,7 +30,7 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
             table.insert(calls, "error")
         end)
 
-        LoadOrderHealthCheckToggles:RunAllChecks()
+        LoadOrderHealthCheckToggles.RunAllChecks()
 
         D.expect(calls).toEqual({ "dependencies", "error", "conflicts" })
     end)
@@ -49,7 +49,7 @@ D.describe("MCM initialization isolation", { tags = { "initialization", "client"
         ctx.stub(InputCallbackManager, "Initialize", function()
             observed.dispatcher = true
         end)
-        ctx.stub(ModEventManager, "Emit", function(_self, eventName, _payload)
+        ctx.stub(ModEventManager, "Emit", function(_, eventName, _payload)
             if eventName == EventChannels.MCM_KEYBINDINGS_LOADED then observed.event = true end
         end)
         ctx.stub(InputCallbackManager.KeybindingsLoadedSubject, "OnNext", function(_subject, ready)

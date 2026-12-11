@@ -10,18 +10,18 @@ local MAX_SUGGESTION_DISTANCE = 9
 local DEBUG_LEVEL_DETAIL = 3
 
 ---@class MCMAPI: MetaClass
----@field mods table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> A table of modUUIDs that has a table of blueprints and settings for each mod
----@field private profiles table<string, table> A table of profile data
+---@field mods table<string, ModConfigData> A table of modUUIDs that has a table of blueprints and settings for each mod
+---@field profiles ProfileManager A table of profile data
 ---@field ConfigsLoaded ReplaySubject
 ---@field private _debouncedWarnings table<string, function>?
 ---@field LoadConfigs fun(self: MCMAPI): nil
 ---@field CreateProfile fun(self: MCMAPI, profileName: string): boolean, string|nil
----@field GetProfiles fun(self: MCMAPI): table<string, table>
+---@field GetProfiles fun(self: MCMAPI): ProfileManager
 ---@field GetCurrentProfile fun(self: MCMAPI): string
 ---@field SetProfile fun(self: MCMAPI, profileName: string): boolean
 ---@field DeleteProfile fun(self: MCMAPI, profileName: string): boolean
----@field GetAllModSettings fun(self: MCMAPI, modUUID: GUIDSTRING): table<string, MCMSettingValue>
----@field GetModBlueprint fun(self: MCMAPI, modUUID: GUIDSTRING): Blueprint|nil
+---@field GetAllModSettings fun(self: MCMAPI, modUUID: GUIDSTRING): table<string, any>|nil
+---@field GetModBlueprint fun(self: MCMAPI, modUUID: GUIDSTRING|nil): Blueprint|nil
 ---@field GetBlueprintSetting fun(self: MCMAPI, settingId: string, modUUID: GUIDSTRING): BlueprintSetting|nil
 ---@field ApplyEnumChoices fun(self: MCMAPI, settingId: string, choices: string[], choicesHandles?: string[], modUUID: GUIDSTRING): BlueprintSetting|nil
 ---@field SetEnumChoices fun(self: MCMAPI, settingId: string, choices: string[], choicesHandles?: string[], modUUID: GUIDSTRING, shouldEmitEvent?: boolean): boolean
@@ -86,7 +86,7 @@ function MCMAPI:CreateProfile(profileName)
 end
 
 --- Get the table of MCM profiles
----@return table<string, table> The table of profiles
+---@return ProfileManager The table of profiles
 function MCMAPI:GetProfiles()
     return ModConfig:GetProfiles()
 end
@@ -129,7 +129,7 @@ end
 
 --- Get the settings table for a mod
 ---@param modUUID GUIDSTRING The UUID of the mod to retrieve settings from
----@return table<string, MCMSettingValue> The settings table for the mod
+---@return table<string, any>|nil The settings table for the mod
 function MCMAPI:GetAllModSettings(modUUID)
     if not modUUID then
         MCMWarn(0, "modUUID is nil. Cannot get mod settings.")
@@ -151,7 +151,7 @@ function MCMAPI:GetAllModSettings(modUUID)
 end
 
 --- Get the Blueprint table for a mod
----@param modUUID GUIDSTRING The UUID of the mod.
+---@param modUUID GUIDSTRING|nil The UUID of the mod.
 ---@return Blueprint|nil The Blueprint for the mod, or nil if the mod was not found
 function MCMAPI:GetModBlueprint(modUUID)
     if modUUID and self.mods and self.mods[modUUID] then
@@ -235,6 +235,7 @@ function MCMAPI:SetEnumChoices(settingId, choices, choicesHandles, modUUID, shou
     end
 
     if shouldEmitEvent ~= false then
+        ---@type string[]|nil
         local copiedHandles = nil
         if choicesHandles then copiedHandles = EnumChoicesHelper.CopyChoices(choicesHandles) end
         ModEventManager:Emit(EventChannels.MCM_ENUM_CHOICES_UPDATED, {
@@ -263,7 +264,7 @@ function MCMAPI:IsSettingValueValid(settingId, value, modUUID)
     local setting = self:GetBlueprintSetting(settingId, modUUID)
     if not setting then return false end
 
-    local isValid = DataPreprocessing:ValidateSetting(setting, value)
+    local isValid = DataPreprocessing.ValidateSetting(setting, value)
     if not isValid then MCMWarn(0, "Value %s is invalid for setting '%s' in mod '%s'.", value, settingId, modUUID) end
     return isValid
 end
@@ -315,7 +316,9 @@ function MCMAPI:HandleMissingSetting(settingId, modSettingsTable, modUUID)
     local warningKey = modUUID .. "_" .. settingId
     if not self._debouncedWarnings[warningKey] then
         self._debouncedWarnings[warningKey] = VCTimer:Debounce(MISSING_SETTING_DEBOUNCE_MS, function()
-            local modInfo = Ext.Mod.GetMod(modUUID).Info
+            local mod = Ext.Mod.GetMod(modUUID)
+            local modName = (mod and mod.Info and mod.Info.Name) or modUUID
+            local modAuthor = (mod and mod.Info and mod.Info.Author) or "the mod author"
             local closestMatch, distance =
                 VCString:FindClosestMatch(settingId, self:GetSettingsIDs(modSettingsTable), false)
             if closestMatch and distance < MAX_SUGGESTION_DISTANCE then
@@ -323,17 +326,17 @@ function MCMAPI:HandleMissingSetting(settingId, modSettingsTable, modUUID)
                     0,
                     "Setting '%s' not found for mod '%s'. Did you mean '%s'? Please contact %s about this issue.",
                     settingId,
-                    modInfo.Name,
+                    modName,
                     closestMatch,
-                    modInfo.Author
+                    modAuthor
                 )
             else
                 MCMWarn(
                     0,
                     "Setting '%s' not found for mod '%s'. Please contact %s about this issue.",
                     settingId,
-                    modInfo.Name,
-                    modInfo.Author
+                    modName,
+                    modAuthor
                 )
             end
         end)
@@ -432,7 +435,7 @@ end
 --- Reset all settings for a mod to their default values
 -- function MCMAPI:ResetAllSettings(modUUID)
 --     local modBlueprint = self.blueprints[modUUID]
---     local defaultSettings = Blueprint:GetDefaultSettingsFromBlueprint(modBlueprint)
+--     local defaultSettings = Blueprint.GetDefaultSettingsFromBlueprint(modBlueprint)
 
 --     ModConfig:UpdateAllSettingsForMod(modUUID, defaultSettings)
 -- end

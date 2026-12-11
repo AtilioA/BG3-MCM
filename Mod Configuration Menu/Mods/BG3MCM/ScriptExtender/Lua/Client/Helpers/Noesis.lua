@@ -27,7 +27,11 @@ local function findNoesisElementByName(element, name)
 end
 
 -- TODO: move this to a separate file
+---@type boolean
 local isMessageUpdated = false
+--- Updates the MCM button message and reverts it after a delay.
+---@param newMessage string
+---@param revertTime integer
 local function updateButtonMessage(newMessage, revertTime)
     if isMessageUpdated then return end
     isMessageUpdated = true
@@ -81,8 +85,11 @@ local MCM_BUTTONS = {
     MainMenu = MAIN_MENU_BUTTON,
     MainMenu_c = MAIN_MENU_BUTTON,
 }
+---@type boolean
 local isBindScheduled = false
+---@type boolean
 local isSubscribing = false
+---@type boolean
 local isListening = false
 -- Tracks widgets bound in this Lua VM generation so surviving widgets rebind after a client reset.
 ---@type table<string, boolean>
@@ -113,12 +120,15 @@ local function forEachMCMButton(fn)
     ---@cast contentRoot NoesisChildContainer
     for i = 1, contentRoot.ChildrenCount do
         local widget = contentRoot:Child(i)
+        ---@type { name: string, hideSetting: string, hasServer: boolean }|nil
         local buttonConfig = MCM_BUTTONS[widget.Name]
         local button = buttonConfig and findNoesisElementByName(widget, buttonConfig.name)
-        if button then fn(widget, button, buttonConfig) end
+        if button and buttonConfig then fn(widget, button, buttonConfig) end
     end
 end
 
+---@param button NoesisVisual
+---@param isHidden boolean
 local function setButtonHidden(button, isHidden)
     local visibility = "Visible"
     if isHidden then visibility = "Collapsed" end
@@ -201,7 +211,7 @@ end
 --- Binds MCM's main menu and game menu buttons whenever their menu opens, however it was opened.
 --- Noesis access outside Ext.UI.Defer can crash, hence the Defer.
 --- Do not call at script load; a subscription made during LoadModule receives no LSElementAttached events.
-function Noesis:ListenForMCMButtons()
+function Noesis.ListenForMCMButtons()
     scheduleBind()
     if isSubscribing or isListening then return end
     isSubscribing = true

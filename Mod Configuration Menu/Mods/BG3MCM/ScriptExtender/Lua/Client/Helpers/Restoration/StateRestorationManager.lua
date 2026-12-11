@@ -6,7 +6,7 @@
 ---@class StateRestorationManager
 ---@field isInitialized boolean Whether the manager has been initialized
 ---@field services table<string, any> Table of registered restoration services
----@field CheckModExists fun(self: StateRestorationManager, pageId: unknown)
+---@field CheckModExists fun(pageId: unknown): boolean
 ---@field RegisterService fun(self: StateRestorationManager, name: string, service: table)
 ---@field InitializeServices fun(self: StateRestorationManager)
 StateRestorationManager = {
@@ -15,7 +15,7 @@ StateRestorationManager = {
 }
 
 -- Check if a page exists (mod or special page)
-function StateRestorationManager:CheckModExists(pageId)
+function StateRestorationManager.CheckModExists(pageId)
     if not pageId or pageId == "" then return false end
 
     -- Check special pages first
@@ -26,7 +26,10 @@ function StateRestorationManager:CheckModExists(pageId)
     end
 
     -- Then check for actual mods
-    if MCMClientState and MCMClientState.mods and MCMClientState.mods[pageId] then return true end
+    ---@type table<string, ModSettings>|nil
+    local mods = nil
+    if MCMClientState then mods = MCMClientState.mods end
+    if mods and mods[pageId] then return true end
 
     return false
 end

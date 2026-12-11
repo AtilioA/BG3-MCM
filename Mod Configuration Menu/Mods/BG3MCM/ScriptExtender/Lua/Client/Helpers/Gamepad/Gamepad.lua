@@ -1,9 +1,14 @@
 Gamepad = {}
 
+--- Returns whether the host player uses a gamepad.
+--- @return boolean
 function Gamepad.IsHostUsingGamepad()
     return Gamepad.IsPlayerUsingGamepad(0)
 end
 
+--- Returns whether the player uses a gamepad.
+--- @param playerIndex integer? Zero-based player index; defaults to host.
+--- @return boolean
 function Gamepad.IsPlayerUsingGamepad(playerIndex)
     local inputManager = Ext.Input.GetInputManager()
     if not inputManager then
@@ -20,6 +25,9 @@ function Gamepad.IsPlayerUsingGamepad(playerIndex)
     -- return deviceId ~= 65535 and deviceId ~= 256 and deviceId ~= 1
 end
 
+--- Returns whether the entity uses controller mode.
+--- @param entity EntityHandle? Entity to check.
+--- @return boolean
 function Gamepad.IsEntityControllerMode(entity)
     if not Ext.IsClient() then
         MCMWarn(1, "isEntityControllerMode called on server")

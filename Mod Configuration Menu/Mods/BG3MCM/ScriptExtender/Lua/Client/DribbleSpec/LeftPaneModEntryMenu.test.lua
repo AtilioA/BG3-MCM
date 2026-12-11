@@ -12,7 +12,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     local function FakeStore(values, unreadable)
         values = values or {}
         ---@cast values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
-        return {
+        ---@type LeftPaneMenuFakeStore
+        local store = {
             values = values,
             RegisterVar = function()
                 return true
@@ -27,7 +28,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 values[var] = value
                 return true
             end,
+            GetAll = function(_modUUIDOrArgs)
+                ---@type table<string, StorageValue>
+                local all = {}
+                return all
+            end,
         }
+        return store
     end
 
     --- Popup stand-in that records one entry per menu row; a bullet and its selectable are one row
@@ -46,16 +53,26 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             Children = {},
             items = {} --[[@as table[] ]],
         }
+        --- Adds a text row
+        ---@param label string
+        ---@return table text
         function popup:AddText(label)
             local text = { Label = label, SetColor = noop }
             self.texts = self.texts or {}
             table.insert(self.texts, text)
             return text
         end
+        --- Adds an input row
+        ---@param _ any
+        ---@param value string
+        ---@return table input
         function popup:AddInputText(_, value)
             self.input = { Text = value, Activate = noop }
             return self.input
         end
+        --- Adds a button row
+        ---@param label string
+        ---@return table button
         function popup:AddButton(label)
             local button = { Label = label }
             self.buttons = self.buttons or {}
@@ -68,11 +85,16 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             self.items = {}
         end
         function popup:AddSeparator() end
+        --- Adds a bullet row
+        ---@return table row
         function popup:AddBulletText()
             local row = { SetColor = noop, SetStyle = noop }
             table.insert(self.items, row)
             return row
         end
+        --- Adds a selectable row
+        ---@param label string
+        ---@return table row
         function popup:AddSelectable(label)
             local row = self.items[#self.items]
             if not row then
@@ -83,6 +105,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return row
         end
         popup.SetColor = noop
+        --- Records the Alpha style
+        ---@param key string
+        ---@param value any
         function popup:SetStyle(key, value)
             if key == "Alpha" then self.alpha = value end
         end
@@ -120,9 +145,11 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 },
             },
             visibility = ModListState:New(store),
+            -- Rebuilding the navigation needs a real window; these tests only check what the item saves
+            RebuildModEntries = function()
+                return {}
+            end,
         }, LeftPane)
-        -- Rebuilding the navigation needs a real window; these tests only check what the item saves
-        leftPane.RebuildModEntries = function() end
         leftPane:OpenModEntryMenu(MOD_A, isHidden)
         return popup
     end
@@ -133,9 +160,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
         -- The menu lists the detach action first, then the visibility action
         D.expect(#popup.items).toBe(5)
-        popup.items[2].OnClick()
+        assert(popup.items[2]).OnClick()
 
-        D.expect(store.values.UI.Mods[MOD_A]).toEqual({ HiddenFromList = true })
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Mods)[MOD_A]).toEqual({ HiddenFromList = true })
     end)
 
     D.test("a hidden-by-default entry without a choice offers one Show that saves an explicit choice", function()
@@ -143,9 +171,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local popup = OpenMenu(store, true, true)
 
         D.expect(#popup.items).toBe(5)
-        popup.items[2].OnClick()
+        assert(popup.items[2]).OnClick()
 
-        D.expect(store.values.UI.Mods[MOD_A]).toEqual({ HiddenFromList = false })
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Mods)[MOD_A]).toEqual({ HiddenFromList = false })
     end)
 
     D.test("the default-marked Show removes a Hide choice and keeps other state", function()
@@ -155,7 +184,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local popup = OpenMenu(store, false, true)
 
         D.expect(#popup.items).toBe(5)
-        popup.items[2].OnClick()
+        assert(popup.items[2]).OnClick()
 
         D.expect(store.values).toEqual({
             UI = { Other = "kept", Mods = { [MOD_B] = { HiddenFromList = true } } },
@@ -169,7 +198,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local popup = OpenMenu(store, true, false)
 
         D.expect(#popup.items).toBe(5)
-        popup.items[2].OnClick()
+        assert(popup.items[2]).OnClick()
 
         D.expect(store.values).toEqual({ UI = { Other = "kept", Mods = {} } })
     end)
@@ -179,9 +208,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local popup = OpenMenu(store, true, true)
 
         D.expect(#popup.items).toBe(5)
-        popup.items[2].OnClick()
+        assert(popup.items[2]).OnClick()
 
-        D.expect(store.values.UI.Mods[MOD_A]).toEqual({ HiddenFromList = false })
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Mods)[MOD_A]).toEqual({ HiddenFromList = false })
     end)
 
     D.test("pin and move actions save the selected mod", function()
@@ -211,10 +241,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, LeftPane)
         pane:OpenModEntryMenu(MOD_A, false)
         D.expect(#popup.items).toBe(6)
-        popup.items[3].OnClick()
-        D.expect(store.values.UI.Mods[MOD_A].Pinned).toBe(true)
-        popup.items[5].OnClick()
-        D.expect(store.values.UI.Mods[MOD_A].Folder).toBe("f")
+        assert(popup.items[3]).OnClick()
+        D.expect(assert(assert(store.values.UI).Mods)[MOD_A].Pinned).toBe(true)
+        assert(popup.items[5]).OnClick()
+        D.expect(assert(assert(store.values.UI).Mods)[MOD_A].Folder).toBe("f")
     end)
 
     D.test("folder menu deletes a folder and returns its mods to the main list", function()
@@ -231,17 +261,21 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             mods = {},
             RebuildModEntries = function() end,
         }, LeftPane)
-        pane:OpenFolderMenu({
+        local folderEntry = {
             kind = "folder",
             id = "f",
             name = "Folder",
             items = { { kind = "mod", id = MOD_A, name = "A" } },
             members = { MOD_A },
-        })
+        }
+        ---@cast folderEntry table
+        ---@cast folderEntry ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry)
         D.expect(#popup.items).toBe(4)
-        popup.items[2].OnClick()
-        D.expect(store.values.UI.Folders.f).toBe(nil)
-        D.expect(store.values.UI.Mods[MOD_A].Folder).toBe(false)
+        assert(popup.items[2]).OnClick()
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Folders).f).toBe(nil)
+        D.expect(assert(ui.Mods)[MOD_A].Folder).toBe(false)
     end)
 
     D.test("folder menu hides and shows a folder and resets its window expansion state", function()
@@ -258,21 +292,29 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             mods = {},
             RebuildModEntries = function() end,
         }, LeftPane)
-        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", hidden = false, items = {}, members = {} })
+        local folderEntry = { kind = "folder", id = "f", name = "Folder", hidden = false, items = {}, members = {} }
+        ---@cast folderEntry table
+        ---@cast folderEntry ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry)
         D.expect(#popup.items).toBe(4)
-        popup.items[4].OnClick()
-        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+        assert(popup.items[4]).OnClick()
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Folders).f.HiddenFromList).toBe(true)
         D.expect(pane.expandedGroups.f).toBeNil()
 
         pane.expandedGroups.f = true
-        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", hidden = true, items = {}, members = {} })
-        popup.items[4].OnClick()
-        D.expect(store.values.UI.Folders.f.HiddenFromList).toBeNil()
+        local folderEntry2 = { kind = "folder", id = "f", name = "Folder", hidden = true, items = {}, members = {} }
+        ---@cast folderEntry2 table
+        ---@cast folderEntry2 ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry2)
+        assert(popup.items[4]).OnClick()
+        D.expect(assert(ui.Folders).f.HiddenFromList).toBeNil()
         D.expect(pane.expandedGroups.f).toBeNil()
     end)
 
     D.test("blank sidebar menu only creates folders", function()
         local popup = FakePopup()
+        local opened = false
         local pane = setmetatable({
             parent = {
                 AddPopup = function()
@@ -282,14 +324,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             visibility = ModListState:New(FakeStore()),
             mods = {},
             RebuildModEntries = function() end,
+            OpenFolderNamePopup = function(_, folder, mod)
+                opened = folder == nil and mod == nil
+            end,
         }, LeftPane)
-        local opened = false
-        pane.OpenFolderNamePopup = function(_, folder, mod)
-            opened = folder == nil and mod == nil
-        end
         pane:OpenBlankSpaceMenu()
         D.expect(#popup.items).toBe(1)
-        popup.items[1].OnClick()
+        assert(popup.items[1]).OnClick()
         D.expect(opened).toBe(true)
     end)
 
@@ -311,8 +352,11 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 error("must not rebuild")
             end,
         }, LeftPane)
-        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", members = {} })
-        popup.items[2].OnClick()
+        local folderEntry = { kind = "folder", id = "f", name = "Folder", members = {} }
+        ---@cast folderEntry table
+        ---@cast folderEntry ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry)
+        assert(popup.items[2]).OnClick()
         D.expect(warnings).toBe(1)
     end)
 
@@ -332,18 +376,19 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        popup.input.Text = "  "
-        popup.buttons[1].OnClick()
-        D.expect(store.values.UI.Mods).toBe(nil)
-        popup.input.Text = " existing "
-        popup.input.OnChange()
-        D.expect(store.values.UI.Mods).toBe(nil)
-        popup.input.Text = " New folder "
-        popup.input.OnChange()
-        local created = store.values.UI.Mods[MOD_A].Folder
-        D.expect(created).toBe("fld-1")
+        assert(popup.input).Text = "  "
+        assert(assert(popup.buttons)[1]).OnClick()
+        local ui = assert(store.values.UI)
+        D.expect(ui.Mods or false).toBe(false)
+        assert(popup.input).Text = " existing "
+        assert(popup.input).OnChange()
+        D.expect(ui.Mods or false).toBe(false)
+        assert(popup.input).Text = " New folder "
+        assert(popup.input).OnChange()
+        local created = assert(ui.Mods)[MOD_A].Folder
         ---@cast created string
-        D.expect(store.values.UI.Folders[created].Name).toBe("New folder")
+        D.expect(created).toBe("fld-1")
+        D.expect(assert(ui.Folders)[created].Name).toBe("New folder")
         D.expect(pane.expandedGroups.f).toBe(false)
         D.expect(pane:isGroupExpanded(created)).toBe(true)
         D.expect(store.values.ModListPreferences).toBeNil()
@@ -394,8 +439,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     --- Submit a new folder name through the real popup and return what the player sees
     local function CreateThroughPopup(pane, popup, name)
         pane:OpenFolderNamePopup(nil, nil)
-        popup.input.Text = name
-        popup.input.OnChange()
+        assert(popup.input).Text = name
+        assert(popup.input).OnChange()
         return popup.texts[#popup.texts]
     end
 
@@ -434,16 +479,23 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             mods = {},
             RebuildModEntries = function() end,
         }, LeftPane)
-        unchanged:OpenFolderMenu({ kind = "folder", id = old, name = "Old", members = {} })
-        unchangedPopup.items[2].OnClick()
+        local unchangedEntry = { kind = "folder", id = old, name = "Old", members = {} }
+        ---@cast unchangedEntry table
+        ---@cast unchangedEntry ResolvedModListEntry
+        unchanged:OpenFolderMenu(unchangedEntry)
+        assert(unchangedPopup.items[2]).OnClick()
         D.expect(unchanged.expandedGroups[old]).toBe(false)
-        pane:OpenFolderMenu({ kind = "folder", id = old, name = "Old", members = {} })
-        popup.items[2].OnClick()
-        D.expect(store.values.UI.Folders[old]).toBeNil()
+        local folderEntry = { kind = "folder", id = old, name = "Old", members = {} }
+        ---@cast folderEntry table
+        ---@cast folderEntry ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry)
+        assert(popup.items[2]).OnClick()
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Folders)[old]).toBeNil()
         CreateThroughPopup(pane, popup, "New")
         ---@type string|nil
         local created
-        for id, folder in pairs(store.values.UI.Folders) do
+        for id, folder in pairs(assert(ui.Folders)) do
             if folder.Name == "New" then created = id end
         end
         ---@cast created string
@@ -470,7 +522,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 RebuildModEntries = function() end,
             }, LeftPane)
             CreateThroughPopup(pane, popup, "New")
-            D.expect(store.values.UI.Folders["fld-1"].Name).toBe("New")
+            D.expect(assert(assert(store.values.UI).Folders)["fld-1"].Name).toBe("New")
             D.expect(pane:isGroupExpanded("fld-1")).toBe(true)
         end
     end)
@@ -513,10 +565,14 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             resolved = { main = {} },
             RebuildModEntries = function() end,
         }, LeftPane)
-        pane:OpenFolderMenu({ kind = "folder", id = "f", name = "Folder", members = {} })
-        popup.items[2].OnClick()
-        D.expect(store.values.UI.Folders.f).toBeNil()
-        D.expect(store.values.ModListPreferences.CollapsedFolders).toEqual({ f = true })
+        local folderEntry = { kind = "folder", id = "f", name = "Folder", members = {} }
+        ---@cast folderEntry table
+        ---@cast folderEntry ResolvedModListEntry
+        pane:OpenFolderMenu(folderEntry)
+        assert(popup.items[2]).OnClick()
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Folders).f).toBeNil()
+        D.expect(assert(assert(store.values.ModListPreferences).CollapsedFolders)).toEqual({ f = true })
         local id = pane.visibility:NextFolderId(pane.resolved)
         D.expect(id ~= "f").toBe(true)
         assert(id)
@@ -539,11 +595,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        popup.input.Text = "Tools##x"
-        popup.input.OnChange()
-        D.expect(store.values.UI.Folders["fld-3"].Name).toBe("Toolsx")
-        D.expect(store.values.UI.Mods[MOD_A].Folder).toBe("fld-3")
-        D.expect(store.values.UI.NextFolder).toBe(4)
+        assert(popup.input).Text = "Tools##x"
+        assert(popup.input).OnChange()
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Folders)["fld-3"].Name).toBe("Toolsx")
+        D.expect(assert(assert(ui.Mods)[MOD_A].Folder)).toBe("fld-3")
+        D.expect(assert(ui.NextFolder)).toBe(4)
     end)
 
     ---@class FakeWidget
@@ -557,6 +614,10 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     ---@field OnCollapse fun()|nil
     ---@field OnExpand fun()|nil
     ---@field OnDragDrop fun(self: FakeWidget, source: table)|nil
+    ---@field SetColor? function
+    ---@field SetStyle? function
+    ---@field SetOpen? function
+    ---@field AddRow? fun(self: FakeWidget): table
 
     ---@class FakeContainer : ExtuiTreeParent
 
@@ -574,32 +635,59 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     local function FakeContainer(widgets)
         local noop = function() end
         local container = { Children = {}, SetColor = noop }
+        --- Records a widget in creation order
+        ---@param widget FakeWidget
+        ---@return FakeWidget widget
         local function add(widget)
             widget.SetColor, widget.SetStyle = noop, noop
             table.insert(widgets, widget)
             return widget
         end
+        --- Adds a tree widget
+        ---@param label string
+        ---@return FakeWidget widget
         function container:AddTree(label)
             return add({ kind = "tree", Label = label, SetOpen = noop })
         end
+        --- Adds a button widget
+        ---@param label string
+        ---@return FakeWidget widget
         function container:AddButton(label)
             return add({ kind = "button", Label = label })
         end
+        --- Adds a text widget
+        ---@param label string
+        ---@return FakeWidget widget
         function container:AddText(label)
             return add({ kind = "text", Label = label })
         end
+        --- Adds a selectable widget
+        ---@param label string
+        ---@param _ any
+        ---@param size number[]|nil
+        ---@return FakeWidget widget
         function container:AddSelectable(label, _, size)
             return add({ kind = "empty", Label = label, Size = size })
         end
+        --- Adds a separator label widget
+        ---@param label string
+        ---@return FakeWidget widget
         function container:AddSeparatorText(label)
             return add({ kind = "pinned", Label = label })
         end
+        --- Adds a separator widget
+        ---@return FakeWidget widget
         function container:AddSeparator()
             return add({ kind = "separator" })
         end
+        --- Adds a table widget with one row factory
+        ---@return table box
         function container:AddTable()
             local box = add({ kind = "box" })
-            function box:AddRow()
+            --- Adds a table row
+            ---@param _self FakeWidget
+            ---@return table row
+            box.AddRow = function(_self)
                 return {
                     AddCell = function()
                         return FakeContainer(widgets)
@@ -608,6 +696,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             end
             return box
         end
+        ---@cast container table
+        ---@cast container FakeContainer
         return container
     end
 
@@ -627,6 +717,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             ModListPreferences = preferences,
             UI = { Folders = { f = { Name = "Tools" } }, Mods = { [MOD_C] = { Folder = "f" } } },
         })
+        --- Builds one mod entry stand-in
+        ---@param name string
+        ---@return table mod
         local function mod(name)
             return {
                 blueprint = {
@@ -653,12 +746,14 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             entryButtons = {},
             visibility = ModListState:New(store),
         }, LeftPane)
-        ctx.stub(assert(DualPane), "SwitchVisibleContent", function(_, _, uuid)
+        ctx.stub(DualPane, "SwitchVisibleContent", function(_, _, uuid)
             pane:SetActiveItem(uuid)
         end)
         ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
         local view = { pane = pane, widgets = widgets, store = store }
+        --- Labels of the rendered menu buttons
+        ---@return (string|nil)[] labels
         function view.buttons()
             local labels = {}
             for _, widget in ipairs(widgets) do
@@ -668,16 +763,23 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             end
             return labels
         end
+        --- Clicks the rendered button with this label
+        ---@param name string
         function view.click(name)
             for _, widget in ipairs(widgets) do
-                if widget.kind == "button" and widget.Label:gsub("^> ", "") == name then return widget.OnClick() end
+                if widget.kind == "button" and widget.Label:gsub("^> ", "") == name then
+                    assert(widget.OnClick)()
+                    return
+                end
             end
             error("no rendered button " .. name)
         end
+        --- Whether the Tools folder box is visible
+        ---@return boolean|nil visible
         function view.folderOpen()
             for index, widget in ipairs(widgets) do
                 if widget.kind == "tree" and widget.Label:find("##folder_f", 1, true) then
-                    return widgets[index + 1].Visible
+                    return assert(widgets[index + 1]).Visible
                 end
             end
         end
@@ -782,6 +884,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             writes = writes + 1
             return set(var, value)
         end
+        --- Renders the sidebar once and returns the pane and its trees by label suffix
+        ---@return LeftPane pane
+        ---@return table<string, FakeWidget> trees
         local function render()
             ---@type FakeWidget[]
             local widgets = {}
@@ -805,14 +910,16 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         D.expect(pane:isGroupExpanded("a")).toBe(true)
         D.expect(pane:isGroupExpanded("b")).toBe(false)
         trees.b.OnExpand()
-        pane.RebuildModEntries = function() end
+        rawset(pane, "RebuildModEntries", function()
+            return {}
+        end)
         trees.a.OnCollapse()
         D.expect(writes).toBe(2)
         local reopened = render()
         D.expect(writes).toBe(2)
         D.expect(reopened:isGroupExpanded("a")).toBe(false)
         D.expect(reopened:isGroupExpanded("b")).toBe(true)
-        D.expect(store.values.ModListPreferences.SortMode).toBe("manual")
+        D.expect(assert(assert(store.values.ModListPreferences).SortMode)).toBe("manual")
     end)
 
     D.test("an author-suggested folder appears open without a write, with a stable ID", function(ctx)
@@ -852,7 +959,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, LeftPane)
         ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
-        D.expect(pane.resolved.main[1].id).toBe("suggested:tools")
+        local resolved = assert(pane.resolved)
+        D.expect(assert(resolved.main[1]).id).toBe("suggested:tools")
         D.expect(pane:isGroupExpanded("suggested:tools")).toBe(true)
         D.expect(writes).toBe(0)
     end)
@@ -895,12 +1003,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeWidget[]
         local widgets = {}
         pane:CreateEmptyFolderDropTarget(FakeContainer(widgets), "f")
-        local target = widgets[1]
+        local target = assert(widgets[1])
         D.expect(target.Size).toEqual({ 0, 50 })
         D.expect(target.CanDrag).toBe(false)
-        target.OnDragDrop(target, { UserData = { kind = "mod", id = MOD_A, group = "Main" } })
-        D.expect(store.values.UI.Mods[MOD_A].Folder).toBe("f")
-        D.expect(store.values.UI.Mods[MOD_A].Pinned).toBe(true)
+        assert(target.OnDragDrop)(target, { UserData = { kind = "mod", id = MOD_A, group = "Main" } })
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Mods)[MOD_A].Folder).toBe("f")
+        D.expect(assert(ui.Mods)[MOD_A].Pinned).toBe(true)
         D.expect(rebuilt).toBe(true)
     end)
 
@@ -918,11 +1027,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeWidget[]
         local widgets = {}
         pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
-        local header = widgets[1]
+        local header = assert(widgets[1])
         D.expect(header.CanDrag).toBe(false)
-        header.OnDragDrop(header, { UserData = { kind = "mod", id = MOD_B, group = "Main" } })
-        D.expect(store.values.UI.Mods[MOD_B].Pinned).toBe(true)
-        D.expect(store.values.UI.Order.Main).toEqual({ MOD_B, MOD_A })
+        assert(header.OnDragDrop)(header, { UserData = { kind = "mod", id = MOD_B, group = "Main" } })
+        local ui = assert(store.values.UI)
+        D.expect(assert(ui.Mods)[MOD_B].Pinned).toBe(true)
+        D.expect(assert(ui.Order).Main).toEqual({ MOD_B, MOD_A })
     end)
 
     --- Render Main for section drops, keeping real drop callbacks on every section and folder header
@@ -941,11 +1051,11 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             mods = {},
             createModEntries = function() end,
             RebuildModEntries = function() end,
+            RenderModListGroup = function(_, group)
+                targets[group.id] = {}
+                return targets[group.id]
+            end,
         }, LeftPane)
-        pane.RenderModListGroup = function(_, group)
-            targets[group.id] = {}
-            return targets[group.id]
-        end
         ---@type FakeWidget[]
         local widgets = {}
         pane:RenderModListItems(FakeContainer(widgets), assert(resolved.groups)[ModListState.MAIN_GROUP], {})
@@ -1022,11 +1132,15 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeStyledRenderable
         local target = {}
         local uiSource, uiTarget = source, target
+        ---@cast uiSource table
+        ---@cast uiTarget table
+        ---@cast uiSource table
         ---@cast uiSource ExtuiStyledRenderable
+        ---@cast uiTarget table
         ---@cast uiTarget ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiSource, "folder", "second", "Main")
         pane:ConfigureModListDrag(uiTarget, "folder", "first", "Main")
-        target.OnDragDrop(target, source)
+        assert(target.OnDragDrop)(target, source)
         D.expect(moved).toEqual({ second, "Main", "Main", first })
     end)
 
@@ -1063,11 +1177,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeStyledRenderable
         local target = {}
         local uiSource, uiTarget = source, target
+        ---@cast uiSource table
         ---@cast uiSource ExtuiStyledRenderable
+        ---@cast uiTarget table
         ---@cast uiTarget ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiSource, "folder", "folder", "Main")
         pane:ConfigureModListDropTarget(uiTarget, "group", "other", "other")
-        target.OnDragDrop(target, source)
+        assert(target.OnDragDrop)(target, source)
         D.expect(refusal).toBe("nested")
     end)
 
@@ -1090,12 +1206,14 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeStyledRenderable
         local target = {}
         local uiSource, uiTarget = source, target
+        ---@cast uiSource table
         ---@cast uiSource ExtuiStyledRenderable
+        ---@cast uiTarget table
         ---@cast uiTarget ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiSource, "folder", "f", "Main")
         pane:ConfigureModListDrag(uiTarget, "group", "Hidden", "Hidden")
-        target.OnDragDrop(target, source)
-        D.expect(store.values.UI.Folders.f.HiddenFromList).toBe(true)
+        assert(target.OnDragDrop)(target, source)
+        D.expect(assert(assert(store.values.UI).Folders).f.HiddenFromList).toBe(true)
         D.expect(pane.expandedGroups.f).toBeNil()
         D.expect(rebuilt).toBe(true)
     end)
@@ -1140,19 +1258,21 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         D.expect(folderBox.Visible).toBe(false)
 
         -- Expanding Hidden reveals the collapsed hidden folder without writing preferences
-        hiddenHeader.OnExpand()
+        assert(hiddenHeader.OnExpand)()
         D.expect(hiddenBox.Visible).toBe(true)
         D.expect(folderBox.Visible).toBe(false)
         D.expect(writes).toBe(0)
 
         -- Expanding the hidden folder does not write to CollapsedFolders
-        folderHeader.OnExpand()
+        assert(folderHeader.OnExpand)()
         D.expect(folderBox.Visible).toBe(true)
         D.expect(writes).toBe(0)
 
         -- Collapsing Hidden resets nested hidden folders back to collapsed
-        pane.RebuildModEntries = function() end
-        hiddenHeader.OnCollapse()
+        rawset(pane, "RebuildModEntries", function()
+            return {}
+        end)
+        assert(hiddenHeader.OnCollapse)()
         D.expect(pane.expandedGroups.Hidden).toBe(false)
         D.expect(pane.expandedGroups.f).toBeNil()
         D.expect(pane:isGroupExpanded("f")).toBe(false)
@@ -1202,7 +1322,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, LeftPane)
         ---@cast mods table<string, ModSettings>
         pane:RebuildModEntries(mods)
-        D.expect(pane.hiddenModsHeader.Label)
+        D.expect(assert(pane.hiddenModsHeader).Label)
             .toBe(VCString:InterpolateLocalizedMessage("h31b35bbef8544e26b213f5a93c926ecc7865", 3))
     end)
 
@@ -1228,6 +1348,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeStyledRenderable
         local source = { Label = "> Mod" }
         local uiSource = source
+        ---@cast uiSource table
         ---@cast uiSource ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiSource, "mod", MOD_A, "folder-1")
         local preview = {
@@ -1235,11 +1356,11 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 source.previewText = text
             end,
         }
-        source.OnDragStart(source, preview)
+        assert(source.OnDragStart)(source, preview)
         D.expect(source.previewText).toBe("Mod")
         D.expect(pane.mainDropTargets["folder-1"].Visible).toBe(true)
         D.expect(pane.mainDropTargets["folder-2"].Visible).toBe(false)
-        source.OnDragEnd(source)
+        assert(source.OnDragEnd)(source)
         D.expect(pane.mainDropTargets["folder-1"].Visible).toBe(false)
     end)
 
@@ -1274,7 +1395,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("folder dialog only holds the sidebar while its input is active", function(ctx)
         local held = false
-        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
+        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()
@@ -1289,9 +1410,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, nil)
         D.expect(held).toBe(false)
-        popup.input.OnActivate()
+        assert(popup.input).OnActivate()
         D.expect(held).toBe(true)
-        popup.input.OnDeactivate()
+        assert(popup.input).OnDeactivate()
         D.expect(held).toBe(false)
     end)
 
@@ -1330,12 +1451,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return true
         end)
         local toggled, switched = false, false
-        ctx.stub(assert(DualPane), "SwitchVisibleContent", function()
+        ctx.stub(DualPane, "SwitchVisibleContent", function()
             switched = true
         end)
-        ctx.stub(assert(DualPane), "ToggleSidebar", function()
+        ctx.stub(DualPane, "ToggleSidebar", function()
             toggled = true
         end)
+        ---@type { SetStyle: function, SetColor: function, OnClick: (fun()|nil) }
         local button = { SetStyle = function() end, SetColor = function() end }
         local pane = setmetatable({
             parent = {
@@ -1345,19 +1467,20 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             },
         }, LeftPane)
         pane:CreateMenuButton("Mod", nil, MOD_A)
-        button.OnClick()
+        assert(button.OnClick)()
         D.expect(switched).toBe(true)
         D.expect(toggled).toBe(false)
     end)
 
     D.test("folder and mod context titles hold the sidebar while hovered", function(ctx)
         local held = false
-        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
+        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         -- ctx.stub replaces only functions; this field is a table, and the menu reads its detached windows.
         local previousRightPane = DualPane.rightPane
         local fakeRightPane = { detachedWindows = {} }
+        ---@cast fakeRightPane table
         ---@cast fakeRightPane RightPane
         DualPane.rightPane = fakeRightPane
         ctx.sandbox:TrackRestore(function()
@@ -1387,7 +1510,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             else
                 pane:OpenModEntryMenu(ModuleUUID, false)
             end
-            local title = popup.texts[1]
+            local title = assert(assert(popup.texts)[1])
             title.OnHoverEnter()
             D.expect(held).toBe(true)
             title.OnHoverLeave()
@@ -1397,7 +1520,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("a popup row holds the sidebar until hover leave or click", function(ctx)
         local held = false
-        ctx.stub(assert(DualPane), "HoldSidebar", function(_, _, value)
+        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()
@@ -1412,7 +1535,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             resolved = { main = {} },
         }, LeftPane)
         pane:OpenBlankSpaceMenu()
-        local row = popup.items[1]
+        local row = assert(popup.items[1])
         row.OnHoverEnter()
         D.expect(held).toBe(true)
         row.OnHoverLeave()
@@ -1438,8 +1561,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             resolved = { main = {} },
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, nil)
-        local expectedAlpha = 1
-        if DualPane and DualPane.windowOpacity then expectedAlpha = DualPane.windowOpacity end
+        ---@type number
+        local expectedAlpha = DualPane.windowOpacity
         D.expect(popup.alpha).toBe(expectedAlpha)
     end)
 
@@ -1475,12 +1598,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenModEntryMenu(MOD_A, false)
-        D.expect(popup.items[5].Label).toBe("Main list##folder_f")
-        D.expect(popup.items[5].Selected).toBe(true)
-        D.expect(popup.items[5].Disabled).toBe(true)
-        D.expect(popup.items[6].Label).toBe("Main list##folder_g")
-        popup.items[3].OnClick()
-        D.expect(store.values.UI.Mods[MOD_A].Pinned).toBe(true)
+        D.expect(assert(popup.items[5]).Label).toBe("Main list##folder_f")
+        D.expect(assert(popup.items[5]).Selected).toBe(true)
+        D.expect(assert(popup.items[5]).Disabled).toBe(true)
+        D.expect(assert(popup.items[6]).Label).toBe("Main list##folder_g")
+        assert(popup.items[3]).OnClick()
+        D.expect(assert(assert(store.values.UI).Mods)[MOD_A].Pinned).toBe(true)
     end)
 
     D.test("failed folder save keeps input and popup", function()
@@ -1499,12 +1622,13 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        local errorText = popup.texts[#popup.texts]
+        local texts = assert(popup.texts)
+        local errorText = assert(texts[#texts])
         D.expect(errorText.Visible).toBe(false)
-        popup.input.Text = "Tools"
-        popup.buttons[1].OnClick()
+        assert(popup.input).Text = "Tools"
+        assert(assert(popup.buttons)[1]).OnClick()
         D.expect(pane.namePopup).toBe(popup)
-        D.expect(popup.input.Text).toBe("Tools")
+        D.expect(assert(popup.input).Text).toBe("Tools")
         D.expect(errorText.Label ~= "").toBe(true)
         D.expect(errorText.Visible).toBe(true)
     end)
@@ -1521,12 +1645,12 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             resolved = { main = {} },
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, nil)
-        D.expect(#popup.buttons).toBe(2)
-        for _, button in ipairs(popup.buttons) do
+        D.expect(#assert(popup.buttons)).toBe(2)
+        for _, button in ipairs(assert(popup.buttons)) do
             D.expect(button.Size).toEqual({ -1, 0 })
             D.expect(button.SameLine).toBe(nil)
         end
-        popup.buttons[2].OnClick()
+        assert(assert(popup.buttons)[2]).OnClick()
         D.expect(pane.namePopup).toBe(nil)
     end)
 
@@ -1554,6 +1678,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         ---@type FakeStyledRenderable
         local widget = {}
         local uiWidget = widget
+        ---@cast uiWidget table
         ---@cast uiWidget ExtuiStyledRenderable
         pane:ConfigureModListDrag(uiWidget, "mod", ModuleUUID, "Main")
         D.expect(widget.CanDrag).toBe(false)

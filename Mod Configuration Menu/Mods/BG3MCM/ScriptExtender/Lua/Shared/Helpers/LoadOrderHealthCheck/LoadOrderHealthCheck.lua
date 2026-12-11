@@ -9,8 +9,8 @@ local EXAMPLE_DURATION_MAX_SEC = 10
 local EXAMPLE_COUNTDOWN_MAX_SEC = 7
 
 -- Evaluates mod conflicts and shows notifications for any issues found.
-function LoadOrderHealthCheck:WarnAboutModConflicts()
-    local issues = ConflictCheck:EvaluateLoadOrderConflicts() or {}
+function LoadOrderHealthCheck.WarnAboutModConflicts()
+    local issues = ConflictCheck.EvaluateLoadOrderConflicts() or {}
     for _, issue in ipairs(issues) do
         local conflictTitle = VCString:InterpolateLocalizedMessage(
             "h0acfde6fg6f34g4904g8526g6f1e1c0865e3",
@@ -29,7 +29,7 @@ function LoadOrderHealthCheck:WarnAboutModConflicts()
 end
 
 -- Checks if a compatibility warning for "No Press Any Key Menu" should be shown.
-function LoadOrderHealthCheck:ShouldWarnAboutNPAKM()
+function LoadOrderHealthCheck.ShouldWarnAboutNPAKM()
     local NoPressAnyKeyMenuUUID = "2bae5aa8-bf6a-d196-069c-4269f71d22a3"
     local NoPressAnyKeyMenuMCMUUID = "eb263453-0cc2-4f0c-2375-f4e0f60e8a12"
     local NoPressAnyKeyMenuPTSDUUID = "8c417ab1-195a-2c2a-abbf-70a2da9166da"
@@ -58,7 +58,7 @@ end
 
 -- Checks whether to warn about NPAKM and, if so, creates an IMGUI notification and logs a warning.
 function LoadOrderHealthCheck:WarnAboutNPAKM()
-    if not self:ShouldWarnAboutNPAKM() then return end
+    if not self.ShouldWarnAboutNPAKM() then return end
 
     self:CreateNPAKMIMGUIWarning()
     MCMWarn(
@@ -69,8 +69,8 @@ function LoadOrderHealthCheck:WarnAboutNPAKM()
 end
 
 -- Evaluates load order dependencies (via DependencyCheck) and shows notifications for any issues.
-function LoadOrderHealthCheck:WarnAboutLoadOrderDependencies()
-    local issues = DependencyCheck:EvaluateLoadOrderDependencies()
+function LoadOrderHealthCheck.WarnAboutLoadOrderDependencies()
+    local issues = DependencyCheck.EvaluateLoadOrderDependencies()
     for _, issue in ipairs(issues) do
         local dependencyIssueTitle = VCString:InterpolateLocalizedMessage(
             "he1d69e96b7e44957b6d9373635ef69100180",
@@ -91,12 +91,12 @@ function LoadOrderHealthCheck:WarnAboutLoadOrderDependencies()
 end
 
 -- Scans for mods with a "null" UUID (00000000-0000-0000-0000-000000000000) and warns the user.
-function LoadOrderHealthCheck:WarnAboutInvalidUUIDs()
+function LoadOrderHealthCheck.WarnAboutInvalidUUIDs()
     local invalidMods = {}
     local modManager = Ext.Mod.GetModManager()
     if not modManager then return invalidMods end
 
-    invalidMods = InvalidMods:GetInvalidModsFromLoadOrder(modManager)
+    invalidMods = InvalidMods.GetInvalidModsFromLoadOrder(modManager)
 
     -- Show a notification for each invalid mod found
     for _, mod in ipairs(invalidMods) do
@@ -124,7 +124,7 @@ function LoadOrderHealthCheck:WarnAboutInvalidUUIDs()
 end
 
 -- Example function that creates one notification of each severity level.
-function LoadOrderHealthCheck:CreateNotificationForEachLevel()
+function LoadOrderHealthCheck.CreateNotificationForEachLevel()
     -- Info
     local infoId = "MCM_Dependency_Info"
     local infoOptions = {
@@ -228,11 +228,11 @@ function LoadOrderHealthCheck:CreateNotificationForEachLevel()
     })
 end
 
-function LoadOrderHealthCheck:WarnAboutMCMPrecedence()
+function LoadOrderHealthCheck.WarnAboutMCMPrecedence()
     local mcmUUID = ModuleUUID
     local violations = MCMPrecedenceCheck.GetPrecedenceViolations()
     for _, uuid in ipairs(violations) do
-        local modInfo = Ext.Mod.GetMod(uuid).Info
+        local modInfo = assert(Ext.Mod.GetMod(uuid)).Info
         local title = VCString:InterpolateLocalizedMessage("hbb05ad5f055141f5846365e1d6175ae74fb4", modInfo.Name, false)
         local message = VCString:InterpolateLocalizedMessage(
             "h695e89a6bc5e4064b183454101463d0e3g4e",

@@ -1,6 +1,7 @@
 -- Handles the creation and injection of the MCM table into mod tables
 
 local MCMAPIMethods = Ext.Require("Shared/Helpers/MCM/GlobalTable/MCMAPIMethods.lua")
+---@type table|nil
 local MetatableInjection = nil
 
 -- Ensure that the mod's MCM table exists and attach common functions.
@@ -45,13 +46,20 @@ local function exposeMCMInGlobals(mcmTable)
     copyNestedTables(mcmTable, _G.Mods.BG3MCM)
 end
 
+--- Load the MetatableInjection module on first use.
+---@return table
+local function loadMetatableInjection()
+    if not MetatableInjection then
+        MetatableInjection = Ext.Require("Shared/Helpers/MCM/GlobalTable/MetatableInjection.lua")
+    end
+    return assert(MetatableInjection)
+end
+
 -- Main function to inject MCM into the mod table
 ---@param originalModUUID GUIDSTRING The UUID of the mod to inject MCM into
 local function injectMCMToModTable(originalModUUID)
     -- Ensure MetatableInjection is loaded
-    if not MetatableInjection then
-        MetatableInjection = Ext.Require("Shared/Helpers/MCM/GlobalTable/MetatableInjection.lua")
-    end
+    local metatableInjection = loadMetatableInjection()
 
     if MCMPrinter:IsEnabled("print", 2) then
         MCMPrint(
@@ -62,7 +70,7 @@ local function injectMCMToModTable(originalModUUID)
         )
     end
 
-    local modTable, modTableName = MetatableInjection.getModTableForUUID(originalModUUID)
+    local modTable, modTableName = metatableInjection.getModTableForUUID(originalModUUID)
     if not modTable then return end
 
     MCMPrint(2, "Mod table name: %s", modTableName)
@@ -77,19 +85,17 @@ end
 -- Initialize the MCM table injection system
 function Initialize()
     -- Ensure MetatableInjection is loaded
-    if not MetatableInjection then
-        MetatableInjection = Ext.Require("Shared/Helpers/MCM/GlobalTable/MetatableInjection.lua")
-    end
+    local metatableInjection = loadMetatableInjection()
 
     -- Expose the BG3MCM API in the global table as well for console purposes
     local bg3mcmInstance = MCMAPIMethods.createMCMAPIMethods(ModuleUUID)
     exposeMCMInGlobals(bg3mcmInstance)
 
     -- Initialize the reverse lookup table with existing Config.json files
-    MetatableInjection.initializeReverseLookupTable(ModUUIDToModTableName)
+    metatableInjection.initializeReverseLookupTable(ModUUIDToModTableName)
 
     -- Set up the metatable to handle future additions to Mods and possible MCM injection
-    MetatableInjection.setupModsMetatable()
+    metatableInjection.setupModsMetatable()
 
     MCMPrint(1, "MCM Table Injector initialized successfully")
 end

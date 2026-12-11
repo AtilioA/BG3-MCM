@@ -14,14 +14,38 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     end)
 
     D.afterEach(function()
-        DualPane = savedDualPane
+        _G.DualPane = savedDualPane
         MCMClientState.UIReady = savedUIReady
     end)
+
+    --- Records the call and returns the tab and disclaimer element
+    ---@param self table
+    ---@return table tab
+    ---@return table element
+    local function CreateTabWithDisclaimer(self, ...)
+        local name = self.name
+        table.insert(self.disclaimerCalls, { ... })
+        if self.failures > 0 then
+            self.failures = self.failures - 1
+            error("transient disclaimer failure", 0)
+        end
+        local tab = { name = name .. " tab" }
+        local element = { Label = name .. " disclaimer" }
+        table.insert(self.disclaimers, element)
+        return tab, element
+    end
 
     ---@param name string
     ---@return table view
     local function FakeView(name)
-        local view = { name = name, inserts = {}, disclaimers = {}, disclaimerCalls = {}, failures = 0 }
+        local view = {
+            name = name,
+            inserts = {},
+            disclaimers = {},
+            disclaimerCalls = {},
+            failures = 0 --[[@as integer ]],
+            onInsert = nil --[[@as fun(...)|nil ]],
+        }
 
         function view:InsertModTab(...)
             if self.failures > 0 then
@@ -29,19 +53,11 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
                 error("transient insert failure", 0)
             end
             table.insert(self.inserts, { ... })
-            if self.onInsert then self.onInsert(...) end
+            local onInsert = self.onInsert
+            if onInsert then onInsert(...) end
         end
 
-        function view:CreateTabWithDisclaimer(...)
-            table.insert(self.disclaimerCalls, { ... })
-            if self.failures > 0 then
-                self.failures = self.failures - 1
-                error("transient disclaimer failure", 0)
-            end
-            local element = { Label = name .. " disclaimer" }
-            table.insert(self.disclaimers, element)
-            return { name = name .. " tab" }, element
-        end
+        view.CreateTabWithDisclaimer = CreateTabWithDisclaimer
 
         return view
     end
@@ -73,7 +89,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
     ---@param view table
     local function BuildView(view)
-        DualPane = view --[[@as DualPaneController]]
+        _G.DualPane = view --[[@as DualPaneController]]
         MCMClientState.UIReady:OnNext(true)
     end
 
@@ -88,7 +104,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
     D.test("waits two ticks and then for readiness before creating the disclaimer", function(ctx)
         local view = FakeView("A")
-        DualPane = view --[[@as DualPaneController]]
+        _G.DualPane = view --[[@as DualPaneController]]
         local scheduled = {}
         ctx.stub(VCTimer, "OnTicks", function(_, ticks, fn)
             table.insert(scheduled, { ticks = ticks, fn = fn })
@@ -147,7 +163,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         ---@type string|nil
         local labelAtInsert
         view.onInsert = function()
-            labelAtInsert = view.disclaimers[1].Label
+            labelAtInsert = assert(view.disclaimers[1]).Label
         end
         local enter, callback = BeginRequest(ctx, nil, "TAB_ID")
 
@@ -162,6 +178,9 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
     D.test("still inserts when the disclaimer handle is dead", function(ctx)
         local view = FakeView("A")
         local attempts = 0
+        --- Returns a dead disclaimer handle instead of a real element
+        ---@return table tab
+        ---@return table element
         function view:CreateTabWithDisclaimer()
             return {},
                 setmetatable({}, {
@@ -220,8 +239,8 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
         handle("Running")
         handle("Running")
-        queued[1]()
-        queued[2]()
+        assert(queued[1])()
+        assert(queued[2])()
 
         D.expect(#view.inserts).toBe(2)
     end)
@@ -281,7 +300,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         local enter = BeginRequest(ctx)
         enter("Running")
         local later = SubscribeLaterObserver()
-        DualPane = view --[[@as DualPaneController]]
+        _G.DualPane = view --[[@as DualPaneController]]
         view.failures = 1
 
         -- Expects the fake view's transient emission error.

@@ -13,10 +13,11 @@ local CHANNEL_RANGES = {
 
 --- Read one channel of a hex color as a normalized value
 ---@param hex_color string Hex color without the leading hash
----@param channelRange integer[] First and last character of the channel
+---@param channelRange [integer, integer] First and last character of the channel
 ---@return number
 local function parseHexChannel(hex_color, channelRange)
-    return tonumber(hex_color:sub(channelRange[1], channelRange[2]), HEX_RADIX) / COLOR_CHANNEL_MAX
+    local channel = assert(tonumber(hex_color:sub(channelRange[1], channelRange[2]), HEX_RADIX))
+    return channel / COLOR_CHANNEL_MAX
 end
 
 --- Create a table for the RGBA values from a hex color

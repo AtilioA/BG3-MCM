@@ -21,84 +21,84 @@ MCMAPIImplementations.CLIENT_ONLY_METHODS = {
     ["SetKeybindingCallback"] = true,
 }
 
----@class MCMGetArgs
+---@class MCMGetImplArgs
 ---@field settingId string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMSetArgs
+---@class MCMSetImplArgs
 ---@field settingId string
 ---@field value any
----@field modUUID? string
+---@field modUUID string
 ---@field shouldEmitEvent? boolean
 
----@class MCMKeybindingGetArgs
+---@class MCMKeybindingGetImplArgs
 ---@field settingId string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMKeybindingSetCallbackArgs
+---@class MCMKeybindingSetCallbackImplArgs
 ---@field settingId string
 ---@field callback function
----@field modUUID? string
+---@field modUUID string
 
----@class MCMListGetArgs
+---@class MCMListGetImplArgs
 ---@field listSettingId string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMListIsEnabledArgs
+---@class MCMListIsEnabledImplArgs
 ---@field listSettingId string
 ---@field itemName string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMListSetEnabledArgs
+---@class MCMListSetEnabledImplArgs
 ---@field listSettingId string
 ---@field itemName string
 ---@field enabled boolean
----@field modUUID? string
+---@field modUUID string
 ---@field shouldEmitEvent? boolean
 
----@class MCMListInsertSuggestionsArgs
+---@class MCMListInsertSuggestionsImplArgs
 ---@field listSettingId string
 ---@field suggestions string[]
----@field modUUID? string
+---@field modUUID string
 
----@class MCMEnumSetChoicesArgs
+---@class MCMEnumSetChoicesImplArgs
 ---@field settingId string
 ---@field choices string[]
 ---@field choicesHandles? string[]
----@field modUUID? string
+---@field modUUID string
 
----@class MCMEventButtonStateArgs
+---@class MCMEventButtonStateImplArgs
 ---@field buttonId string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMEventButtonFeedbackArgs
+---@class MCMEventButtonFeedbackImplArgs
 ---@field buttonId string
 ---@field message string
 ---@field feedbackType string
----@field modUUID? string
+---@field modUUID string
 ---@field durationInMs? number
 
----@class MCMEventButtonCallbackArgs
+---@class MCMEventButtonCallbackImplArgs
 ---@field buttonId string
 ---@field callback function
----@field modUUID? string
+---@field modUUID string
 
----@class MCMEventButtonSetDisabledArgs
+---@class MCMEventButtonSetDisabledImplArgs
 ---@field buttonId string
 ---@field disabled boolean
 ---@field tooltipText? string
----@field modUUID? string
+---@field modUUID string
 
----@class MCMOpenModPageArgs
+---@class MCMOpenModPageImplArgs
 ---@field tabName string
----@field modUUID? string
+---@field modUUID string
 ---@field shouldEmitEvent? boolean
 
----@class MCMInsertModMenuTabArgs
+---@class MCMInsertModMenuTabImplArgs
 ---@field tabName? string Display name; required only when the tab does not exist yet
 ---@field tabId? string Blueprint TabId of the target tab; matches regardless of language
 ---@field tabCallback function
----@field modUUID? string
+---@field modUUID string
 ---@field skipDisclaimer? boolean
 
 ---@alias MCMEmptyArgs {}
@@ -111,28 +111,28 @@ MCMAPIImplementations.CLIENT_ONLY_METHODS = {
 ---@field validate? fun(value: unknown): (boolean, string)? Optional validation function
 ---@field modUUID? string Optional mod UUID, defaults to caller mod
 
----@class MCMStoreGetArgs
+---@class MCMStoreGetImplArgs
 ---@field var string The name/key of the variable to retrieve
----@field modUUID? string Optional mod UUID, defaults to caller mod
+---@field modUUID string Optional mod UUID, defaults to caller mod
 
----@class MCMStoreSetArgs
+---@class MCMStoreSetImplArgs
 ---@field var string The name/key of the variable to set
 ---@field value StorageValue The value to set
----@field modUUID? string Optional mod UUID, defaults to caller mod
+---@field modUUID string Optional mod UUID, defaults to caller mod
 
----@class MCMStoreGetAllArgs
----@field modUUID? string Optional mod UUID, defaults to caller mod
+---@class MCMStoreGetAllImplArgs
+---@field modUUID string Optional mod UUID, defaults to caller mod
 ---@field storage? StorageType Storage backend to read values from. Defaults to "json". Unknown values warn and fall back to "json".
 
 --- Implementation: Get the value of a setting
----@param args MCMGetArgs
+---@param args MCMGetImplArgs
 ---@return MCMSettingValue The value of the setting, or nil if not found
 local function Get_Impl(args)
     return MCMAPI:GetSettingValue(args.settingId, args.modUUID)
 end
 
 --- Implementation: Set the value of a setting
----@param args MCMSetArgs
+---@param args MCMSetImplArgs
 ---@return boolean success True if the setting was successfully updated
 local function Set_Impl(args)
     if Ext.IsClient() then
@@ -170,21 +170,21 @@ function MCMAPIImplementations.createCoreMethods(originalModUUID)
 end
 
 --- Implementation: Get a human-readable string representation of a keybinding
----@param args MCMKeybindingGetArgs
+---@param args MCMKeybindingGetImplArgs
 ---@return string The formatted keybinding string
 local function KeybindingGet_Impl(args)
     return KeyPresentationMapping:GetViewKeyForSetting(args.settingId, args.modUUID)
 end
 
 --- Implementation: Get the raw keybinding data
----@param args MCMKeybindingGetArgs
----@return KeybindingV2Value|nil The raw keybinding data structure or nil if not found
+---@param args MCMKeybindingGetImplArgs
+---@return MCMSettingValue The raw keybinding data structure or nil if not found
 local function KeybindingGetRaw_Impl(args)
     return MCMAPI:GetSettingValue(args.settingId, args.modUUID)
 end
 
 --- Implementation: Set a callback for keyboard or mouse down/up events.
----@param args MCMKeybindingSetCallbackArgs
+---@param args MCMKeybindingSetCallbackImplArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by the shared API table; only the call is client-only.
 local function KeybindingSetCallback_Impl(args)
@@ -193,7 +193,7 @@ local function KeybindingSetCallback_Impl(args)
 end
 
 --- Implementation: Set a callback for KeyDown events only
----@param args MCMKeybindingSetCallbackArgs
+---@param args MCMKeybindingSetCallbackImplArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by the shared API table; only the call is client-only.
 local function KeybindingSetKeyDownCallback_Impl(args)
@@ -202,7 +202,7 @@ local function KeybindingSetKeyDownCallback_Impl(args)
 end
 
 --- Implementation: Set a callback for KeyUp events only
----@param args MCMKeybindingSetCallbackArgs
+---@param args MCMKeybindingSetCallbackImplArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by the shared API table; only the call is client-only.
 local function KeybindingSetKeyUpCallback_Impl(args)
@@ -273,12 +273,12 @@ function MCMAPIImplementations.createKeybindingAPI(originalModUUID)
 end
 
 --- Implementation: Get the names of enabled items in a list setting, in list order
----@param args MCMListGetArgs
+---@param args MCMListGetImplArgs
 ---@return string[] enabledNames
 local function ListGetEnabledNames_Impl(args)
     local setting = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
     local enabledNames = {}
-    if setting and setting.enabled and setting.elements then
+    if type(setting) == "table" and setting.enabled and setting.elements then
         for _, element in ipairs(setting.elements) do
             if element.enabled then table.insert(enabledNames, element.name) end
         end
@@ -287,7 +287,7 @@ local function ListGetEnabledNames_Impl(args)
 end
 
 --- Implementation: Get a set of enabled items in a list setting
----@param args MCMListGetArgs
+---@param args MCMListGetImplArgs
 ---@return table<string, true> enabledItems
 local function ListGetEnabled_Impl(args)
     local enabledItems = {}
@@ -298,18 +298,18 @@ local function ListGetEnabled_Impl(args)
 end
 
 --- Implementation: Get the raw list setting data
----@param args MCMListGetArgs
----@return ListV2SettingValue|nil The raw list setting data or nil if not found
+---@param args MCMListGetImplArgs
+---@return MCMSettingValue The raw list setting data or nil if not found
 local function ListGetRaw_Impl(args)
     return MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
 end
 
 --- Implementation: Check if a specific item is enabled in a list setting
----@param args MCMListIsEnabledArgs
+---@param args MCMListIsEnabledImplArgs
 ---@return boolean enabled
 local function ListIsEnabled_Impl(args)
     local setting = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
-    if setting and setting.enabled and setting.elements then
+    if type(setting) == "table" and setting.enabled and setting.elements then
         for _, element in ipairs(setting.elements) do
             if element.name == args.itemName then return element.enabled == true end
         end
@@ -318,7 +318,7 @@ local function ListIsEnabled_Impl(args)
 end
 
 --- Implementation: Set the enabled state of an item in a list setting
----@param args MCMListSetEnabledArgs
+---@param args MCMListSetEnabledImplArgs
 ---@return boolean success
 local function ListSetEnabled_Impl(args)
     if type(args.itemName) ~= "string" or args.itemName == "" or type(args.enabled) ~= "boolean" then return false end
@@ -358,7 +358,7 @@ local function ListSetEnabled_Impl(args)
 end
 
 --- Implementation: Insert search suggestions for a list_v2 setting
----@param args MCMListInsertSuggestionsArgs
+---@param args MCMListInsertSuggestionsImplArgs
 ---@return boolean success
 local function ListInsertSuggestions_Impl(args)
     if not VCString:IsStringArray(args.suggestions) then
@@ -371,7 +371,7 @@ local function ListInsertSuggestions_Impl(args)
 end
 
 --- Implementation: Update enum choices at runtime.
----@param args MCMEnumSetChoicesArgs
+---@param args MCMEnumSetChoicesImplArgs
 ---@return boolean success
 local function EnumSetChoices_Impl(args)
     if type(args.choices) ~= "table" then
@@ -482,7 +482,7 @@ function MCMAPIImplementations.createListAPI(originalModUUID)
 end
 
 --- Implementation: Check if an event button is enabled
----@param args MCMEventButtonStateArgs
+---@param args MCMEventButtonStateImplArgs
 ---@return boolean|nil isEnabled
 local function EventButtonIsEnabled_Impl(args)
     local isDisabled = MCMAPI:IsEventButtonDisabled(tostring(args.modUUID), args.buttonId)
@@ -491,7 +491,7 @@ local function EventButtonIsEnabled_Impl(args)
 end
 
 --- Implementation: Show feedback message for an event button
----@param args MCMEventButtonFeedbackArgs
+---@param args MCMEventButtonFeedbackImplArgs
 ---@return boolean success
 local function EventButtonShowFeedback_Impl(args)
     return MCMAPI:ShowEventButtonFeedback(
@@ -504,7 +504,7 @@ local function EventButtonShowFeedback_Impl(args)
 end
 
 --- Implementation: Register a callback function for an event button
----@param args MCMEventButtonCallbackArgs
+---@param args MCMEventButtonCallbackImplArgs
 ---@return boolean success
 -- bg3-lint: allow BG3-MOVABLE -- the API table is built on both sides; false on the server
 local function EventButtonRegisterCallback_Impl(args)
@@ -524,7 +524,7 @@ local function EventButtonRegisterCallback_Impl(args)
 end
 
 --- Implementation: Unregister a callback function for an event button
----@param args MCMEventButtonStateArgs
+---@param args MCMEventButtonStateImplArgs
 ---@return boolean success
 -- bg3-lint: allow BG3-MOVABLE -- the API table is built on both sides; false on the server
 local function EventButtonUnregisterCallback_Impl(args)
@@ -549,7 +549,7 @@ local function EventButtonUnregisterCallback_Impl(args)
 end
 
 --- Implementation: Set the disabled state of an event button
----@param args MCMEventButtonSetDisabledArgs
+---@param args MCMEventButtonSetDisabledImplArgs
 ---@return boolean success
 -- bg3-lint: allow BG3-MOVABLE -- the API table is built on both sides; false on the server
 local function EventButtonSetDisabled_Impl(args)
@@ -642,16 +642,37 @@ function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
     return EventButtonAPI
 end
 
+--- Create a deprecated alias wrapper that warns once, then calls the replacement.
+---@param modUUID string
+---@param oldName string
+---@param newPath string
+---@param impl function
+---@return function
+local function makeDeprecatedWrapper(modUUID, oldName, newPath, impl)
+    --- Warn once, then call the replacement method.
+    ---@param ... any
+    ---@return any
+    local function wrapper(...)
+        MCMAPIUtils.WarnOnce(
+            modUUID,
+            oldName,
+            string.format("MCM.%s is deprecated. Use MCM.%s instead.", oldName, newPath)
+        )
+        return impl(...)
+    end
+    return wrapper
+end
+
+--- Add deprecated alias methods that warn once per mod.
+---@param MCMInstance table The MCM instance to add deprecated methods to
+---@param modUUID string The UUID of the mod receiving the methods
 function MCMAPIImplementations.addDeprecatedMethods(MCMInstance, modUUID)
+    --- Register a deprecated alias that warns once, then calls the replacement.
+    ---@param oldName string
+    ---@param newPath string
+    ---@param impl function
     local function deprecated(oldName, newPath, impl)
-        MCMInstance[oldName] = function(...)
-            MCMAPIUtils.WarnOnce(
-                modUUID,
-                oldName,
-                string.format("MCM.%s is deprecated. Use MCM.%s instead.", oldName, newPath)
-            )
-            return impl(...)
-        end
+        MCMInstance[oldName] = makeDeprecatedWrapper(modUUID, oldName, newPath, impl)
     end
 
     deprecated("SetKeybindingCallback", "Keybinding.SetCallback", MCMInstance.Keybinding.SetCallback)
@@ -660,25 +681,25 @@ function MCMAPIImplementations.addDeprecatedMethods(MCMInstance, modUUID)
 end
 
 --- Implementation: Open the MCM window
----@param args MCMEmptyArgs
+---@param _args MCMEmptyArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
-local function OpenMCMWindow_Impl(args)
+local function OpenMCMWindow_Impl(_args)
     if not Ext.IsClient() then return end
     IMGUIAPI:OpenMCMWindow(true)
 end
 
 --- Implementation: Close the MCM window
----@param args MCMEmptyArgs
+---@param _args MCMEmptyArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
-local function CloseMCMWindow_Impl(args)
+local function CloseMCMWindow_Impl(_args)
     if not Ext.IsClient() then return end
     IMGUIAPI:CloseMCMWindow(true)
 end
 
 --- Implementation: Open a mod page in the MCM
----@param args MCMOpenModPageArgs
+---@param args MCMOpenModPageImplArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
 local function OpenModPage_Impl(args)
@@ -687,7 +708,7 @@ local function OpenModPage_Impl(args)
 end
 
 --- Implementation: Insert a new tab for a mod in the MCM
----@param args MCMInsertModMenuTabArgs
+---@param args MCMInsertModMenuTabImplArgs
 ---@return nil
 -- bg3-lint: allow BG3-MOVABLE -- Built by addClientOnlyMethods; only the body is client-only.
 local function InsertModMenuTab_Impl(args)
@@ -791,7 +812,7 @@ local function Store_RegisterVar_Impl(varName, options, modUUID)
 end
 
 --- Implementation: Get a stored value
----@param args MCMStoreGetArgs
+---@param args MCMStoreGetImplArgs
 ---@return StorageValue value
 local function Store_Get_Impl(args)
     if not args.var then
@@ -803,7 +824,7 @@ local function Store_Get_Impl(args)
 end
 
 --- Implementation: Set a stored value
----@param args MCMStoreSetArgs
+---@param args MCMStoreSetImplArgs
 ---@return boolean success
 local function Store_Set_Impl(args)
     if not args.var then
@@ -815,7 +836,7 @@ local function Store_Set_Impl(args)
 end
 
 --- Implementation: Get all stored values for a mod
----@param args MCMStoreGetAllArgs
+---@param args MCMStoreGetAllImplArgs
 ---@return table<string, StorageValue>
 local function Store_GetAll_Impl(args)
     local storage = resolveStorageType(args.storage, "MCM.Store.GetAll")

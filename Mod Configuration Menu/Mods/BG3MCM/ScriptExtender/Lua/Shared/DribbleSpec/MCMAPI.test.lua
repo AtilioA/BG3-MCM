@@ -12,6 +12,12 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         ModConfig.mods = originalModConfigMods
     end)
 
+    --- Build a blueprint and mods table with one dynamic enum setting.
+    ---@param defaultValue string
+    ---@param currentValue string
+    ---@return string modUUID
+    ---@return Blueprint blueprint
+    ---@return table<string, ModConfigData> mods
     local function CreateDynamicEnumBlueprint(defaultValue, currentValue)
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprint = Blueprint:New({
@@ -51,12 +57,15 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
         end)
-        ctx.stub(ModEventManager, "Emit", function(...) end)
+        ctx.stub(ModEventManager, "Emit", function() end)
 
         MCMAPI:SetEnumChoices("dynamic-enum", { "option-1", "option-2" }, nil, modUUID)
 
         D.expect(blueprint:GetAllSettings()["dynamic-enum"]:GetOptions().Choices).toEqual({ "option-1", "option-2" })
-        D.expect(mods[modUUID].settingsValues["dynamic-enum"]).toBe("option-2")
+        local mod = mods[modUUID]
+        local settingsValues = mod.settingsValues
+        assert(settingsValues)
+        D.expect(settingsValues["dynamic-enum"]).toBe("option-2")
     end)
 
     D.test("TestSetEnumChoicesShouldFallbackInvalidValueToFirstChoiceWhenDefaultIsUnavailable", function(ctx)
@@ -69,12 +78,15 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
         end)
-        ctx.stub(ModEventManager, "Emit", function(...) end)
+        ctx.stub(ModEventManager, "Emit", function() end)
 
         MCMAPI:SetEnumChoices("dynamic-enum", { "option-1", "option-2" }, nil, modUUID)
 
         D.expect(blueprint:GetAllSettings()["dynamic-enum"]:GetOptions().Choices).toEqual({ "option-1", "option-2" })
-        D.expect(mods[modUUID].settingsValues["dynamic-enum"]).toBe("option-1")
+        local mod = mods[modUUID]
+        local settingsValues = mod.settingsValues
+        assert(settingsValues)
+        D.expect(settingsValues["dynamic-enum"]).toBe("option-1")
     end)
 
     D.test("TestSetEnumChoicesShouldPreserveValidValue", function(ctx)
@@ -87,18 +99,25 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
         end)
-        ctx.stub(ModEventManager, "Emit", function(...) end)
+        ctx.stub(ModEventManager, "Emit", function() end)
 
         MCMAPI:SetEnumChoices("dynamic-enum", { "option-1", "option-2" }, nil, modUUID)
 
         D.expect(blueprint:GetAllSettings()["dynamic-enum"]:GetOptions().Choices).toEqual({ "option-1", "option-2" })
-        D.expect(mods[modUUID].settingsValues["dynamic-enum"]).toBe("option-1")
+        local mod = mods[modUUID]
+        local settingsValues = mod.settingsValues
+        assert(settingsValues)
+        D.expect(settingsValues["dynamic-enum"]).toBe("option-1")
     end)
 
     D.test("TestSameSettingIdIsScopedPerMod", function(ctx)
         local firstModUUID = TestConstants.ModuleUUIDs[1]
         local secondModUUID = TestConstants.ModuleUUIDs[2]
         local settingId = "shared-setting-id"
+        --- Build a blueprint with one checkbox setting.
+        ---@param modUUID string
+        ---@param defaultValue boolean
+        ---@return Blueprint
         local function makeBlueprint(modUUID, defaultValue)
             return Blueprint:New({
                 ModUUID = modUUID,
@@ -134,7 +153,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
             self.mods[targetModUUID].settingsValues = settings
         end)
-        ctx.stub(ModEventManager, "Emit", function(...) end)
+        ctx.stub(ModEventManager, "Emit", function() end)
 
         D.expect(MCMAPI:GetSettingValue(settingId, firstModUUID)).toBe(false)
         D.expect(MCMAPI:GetSettingValue(settingId, secondModUUID)).toBe(false)
@@ -178,7 +197,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
             self.mods[targetModUUID].settingsValues = settings
         end)
-        ctx.stub(ModEventManager, "Emit", function(...) end)
+        ctx.stub(ModEventManager, "Emit", function() end)
 
         local replacement = {
             Keyboard = { Key = "J", ModifierKeys = { "RSHIFT", "LALT" } },

@@ -61,7 +61,7 @@ local function _coerceJSONString(payload, callerName)
 end
 
 ---Resolve a NetChannel object to its canonical channel identifier.
----@param channel any
+---@param channel NetChannel|string|table
 ---@param callerName string
 ---@return string|nil
 local function _getChannelId(channel, callerName)
@@ -75,22 +75,25 @@ local function _getChannelId(channel, callerName)
         return nil
     end
 
-    local channelType = type(channel)
-    if channelType ~= "table" and channelType ~= "userdata" then
-        MCMWarn(0, "%s: expected NetChannel object, got %s", callerName, channelType)
+    if type(channel) ~= "table" and type(channel) ~= "userdata" then
+        MCMWarn(0, "%s: expected NetChannel object, got %s", callerName, type(channel))
         return nil
     end
 
-    if not VCString:IsNonEmptyString(channel.Channel) then
+    ---@type string|nil
+    local channelName = channel.Channel
+    if not VCString:IsNonEmptyString(channelName) then
         MCMWarn(0, "%s: NetChannel is missing a valid Channel field", callerName)
         return nil
     end
 
-    if not VCString:IsNonEmptyString(channel.Module) then
-        MCMWarn(0, "%s: NetChannel '%s' is missing a valid Module field", callerName, channel.Channel)
+    ---@type string|nil
+    local channelModule = channel.Module
+    if not VCString:IsNonEmptyString(channelModule) then
+        MCMWarn(0, "%s: NetChannel '%s' is missing a valid Module field", callerName, channelName)
     end
 
-    return channel.Channel
+    return channelName
 end
 
 ---Compute total chunk count and log a level-1 debug message in KB.

@@ -6,6 +6,9 @@ local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sand
 -- Kept below the MCM package so the loader reads test data through Ext.IO.
 local fixtureRoot = "BG3MCM/ScriptExtender/Lua/Shared/DribbleSpec/Fixtures"
 
+--- Build fake mod data for one JSON fixture directory.
+---@param directory string
+---@return table
 local function fixtureModData(directory)
     return {
         Info = {
@@ -25,13 +28,13 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("formats malformed blueprint error details", function()
         -- Expects JSONParseError to throw; the test checks the message it builds.
         local ok, err = pcall(function()
-            JsonLayer:JSONParseError(
+            JsonLayer.JSONParseError(
                 "Failed to load MCM blueprint JSON file for mod: %s. Please contact %s about this issue.",
                 "Example Mod",
                 "Example Author"
@@ -50,7 +53,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     D.test("formats missing blueprint error details", function()
         -- Expects FileNotFoundError to throw; the test checks the message it builds.
         local ok, err = pcall(function()
-            JsonLayer:FileNotFoundError("Blueprint file not found for mod: %s", "Example Mod")
+            JsonLayer.FileNotFoundError("Blueprint file not found for mod: %s", "Example Mod")
         end)
 
         D.expect(ok).toBe(false)
@@ -113,15 +116,15 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
         syncStateFixture.files["DribbleSpec/valid.json"] = '{"a":1}'
         syncStateFixture.files["DribbleSpec/malformed.json"] = "{"
 
-        D.expect(JsonLayer:LoadJSONFile("DribbleSpec/valid.json")).toEqual({ a = 1 })
-        D.expect(JsonLayer:LoadJSONFile("DribbleSpec/malformed.json")).toBeNil()
+        D.expect(JsonLayer.LoadJSONFile("DribbleSpec/valid.json")).toEqual({ a = 1 })
+        D.expect(JsonLayer.LoadJSONFile("DribbleSpec/malformed.json")).toBeNil()
     end)
 
     D.test("TryParseModBlueprintJSON parses JSON, and returns nil without a mod UUID or for malformed JSON", function()
-        D.expect(JsonLayer:TryParseModBlueprintJSON('{"a":1}', ModuleUUID)).toEqual({ a = 1 })
+        D.expect(JsonLayer.TryParseModBlueprintJSON('{"a":1}', ModuleUUID)).toEqual({ a = 1 })
         ---@diagnostic disable-next-line: param-type-mismatch -- Intentionally test missing-UUID handling.
-        D.expect(JsonLayer:TryParseModBlueprintJSON("{}", nil)).toBeNil()
-        D.expect(JsonLayer:TryParseModBlueprintJSON("{", ModuleUUID)).toBeNil()
+        D.expect(JsonLayer.TryParseModBlueprintJSON("{}", nil)).toBeNil()
+        D.expect(JsonLayer.TryParseModBlueprintJSON("{", ModuleUUID)).toBeNil()
     end)
 
     D.test("LoadBlueprintForMod rejects mod data without a directory", function()
@@ -191,7 +194,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.test("FlattenSettingsJSON lifts nested values and keeps preserved tables", function()
-        local flat = JsonLayer:FlattenSettingsJSON({
+        local flat = JsonLayer.FlattenSettingsJSON({
             a = 1,
             tab = { b = 2, keep = { x = 1 } },
         }, function(key)

@@ -46,7 +46,7 @@ local function ReadFile(path)
 end
 
 D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_sorting", "client", "unit" } }, function()
-    ---@type { Isolate: fun(self: table, ctx: table), Restore: fun(self: table), emittedEvents: table[], sentToServer: table[] }
+    ---@type { Isolate: fun(self: table, ctx: table), Restore: fun(), emittedEvents: table[], sentToServer: table[] }
     local fixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
 
     D.beforeEach(function(ctx)
@@ -54,7 +54,7 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
     end)
 
     D.afterEach(function()
-        fixture:Restore()
+        fixture.Restore()
     end)
 
     --- Seed folders X and Y and two mods, shown as X, Y, A, B under Folders first.
@@ -199,7 +199,9 @@ D.describe("Mod list move over the real Store", { tags = { "store", "mod_list_so
         D.expect(reason).toBe("partial")
         local moved = { "y", MOD_A, "x", MOD_B }
         D.expect(ReadFile(LAYOUT_PATH)[LAYOUT_VAR].Order.Main).toEqual(moved)
-        D.expect(MCM.Store.Get(LAYOUT_VAR).Order.Main).toEqual(moved)
+        local layout = MCM.Store.Get(LAYOUT_VAR)
+        ---@cast layout table
+        D.expect(assert(layout.Order).Main).toEqual(moved)
         D.expect(ReadFile(PREFERENCES_PATH)[PREFERENCES_VAR].SortMode).toBe("recent")
         D.expect(ReadFile(PREFERENCES_PATH)[PREFERENCES_VAR].FoldersFirst).toBe(true)
         D.expect(state.preferences:GetSortMode()).toBe("recent")

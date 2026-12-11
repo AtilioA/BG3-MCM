@@ -2,21 +2,30 @@ InvalidMods = {}
 
 local NULL_UUID = "00000000-0000-0000-0000-000000000000"
 
-function InvalidMods:IsModInvalid(modUUID)
+--- Check whether a UUID is the null UUID.
+---@param modUUID string
+---@return boolean
+function InvalidMods.IsModInvalid(modUUID)
     return modUUID == NULL_UUID
 end
 
 --- Returns a list of mods that have a null UUID (00000000-0000-0000-0000-000000000000)
+---@param modManagerInstance ModManager
 ---@return table invalidMods
-function InvalidMods:GetInvalidModsFromLoadOrder(modManagerInstance)
+function InvalidMods.GetInvalidModsFromLoadOrder(modManagerInstance)
     local invalidMods = {}
     local availableMods = modManagerInstance.AvailableMods or {}
 
     for _, mod in ipairs(availableMods) do
+        ---@type Module|nil
+        local modEntry = mod
         if
-            mod
-            and mod.Info
-            and (self:IsModInvalid(mod.Info.ModuleUUID) or self:IsModInvalid(mod.Info.ModuleUUIDString))
+            modEntry
+            and modEntry.Info
+            and (
+                InvalidMods.IsModInvalid(modEntry.Info.ModuleUUID)
+                or InvalidMods.IsModInvalid(modEntry.Info.ModuleUUIDString)
+            )
         then
             table.insert(invalidMods, mod)
         end

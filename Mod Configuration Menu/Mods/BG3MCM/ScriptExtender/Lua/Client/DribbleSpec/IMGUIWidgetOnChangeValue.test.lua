@@ -27,6 +27,8 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         element.SetColor = noop
         element.SetStyle = noop
         element.Destroy = noop
+        --- Returns a fresh tooltip element
+        ---@return OnChangeTestElement tooltip
         function element:Tooltip()
             return FakeElement()
         end
@@ -59,30 +61,30 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
             Default = default,
             Options = options or {},
         })
-        setting.GetId = function()
+        rawset(setting, "GetId", function()
             return SETTING_ID
-        end
-        setting.GetLocaName = function()
+        end)
+        rawset(setting, "GetLocaName", function()
             return "Test setting"
-        end
-        setting.GetType = function()
+        end)
+        rawset(setting, "GetType", function()
             return settingType
-        end
-        setting.GetOptions = function()
+        end)
+        rawset(setting, "GetOptions", function()
             return options or {}
-        end
-        setting.GetDefault = function()
+        end)
+        rawset(setting, "GetDefault", function()
             return default
-        end
-        setting.GetDescription = function()
+        end)
+        rawset(setting, "GetDescription", function()
             return nil
-        end
-        setting.GetTooltip = function()
+        end)
+        rawset(setting, "GetTooltip", function()
             return nil
-        end
-        setting.GetHandles = function()
+        end)
+        rawset(setting, "GetHandles", function()
             return {}
-        end
+        end)
         return setting
     end
 
@@ -114,6 +116,7 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
         local enumWidget = setmetatable({
             Widget = { UserData = { OptionsLookup = { ["Label B"] = "second" } } },
         }, { __index = EnumIMGUIWidget })
+        ---@cast enumWidget table
         ---@cast enumWidget FakeEnumExtractWidget
         local cases = {
             { CheckboxIMGUIWidget, { Checked = false }, false },
@@ -131,11 +134,13 @@ D.describe("IMGUIWidget OnChange value", { tags = { "imgui_widget_onchange", "cl
 
         for _, case in ipairs(cases) do
             local widget = setmetatable({}, { __index = case[1] })
-            D.expect(IMGUIWidget:ExtractValueFromWidgetEvent(widget, case[2])).toEqual(case[3])
+            ---@cast widget table
+            ---@cast widget IMGUIWidget
+            D.expect(IMGUIWidget.ExtractValueFromWidgetEvent(widget, case[2])).toEqual(case[3])
         end
 
         local enumEvent = { Options = { "Label A", "Label B" }, SelectedIndex = 1 }
-        D.expect(IMGUIWidget:ExtractValueFromWidgetEvent(enumWidget, enumEvent)).toBe("second")
+        D.expect(IMGUIWidget.ExtractValueFromWidgetEvent(enumWidget, enumEvent)).toBe("second")
     end)
 
     D.test("color picker tracks RGBA and runs its handler once with the original event", function(ctx)

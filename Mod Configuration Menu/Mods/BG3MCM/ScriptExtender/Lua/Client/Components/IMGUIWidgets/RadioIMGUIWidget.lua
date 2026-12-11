@@ -2,12 +2,12 @@
 ---@field Widget ExtuiRadioButton[]
 ---@field new fun(self: RadioIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): RadioIMGUIWidget|nil
 ---@field ApplyWidgetStyle fun(self: RadioIMGUIWidget, styleName: string)
----@field CreateRadioButtons fun(self: RadioIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: any): ExtuiRadioButton[]
----@field getLocalizedValue fun(self: RadioIMGUIWidget, setting: BlueprintSetting, index: integer): string|nil
+---@field CreateRadioButtons fun(group: ExtuiGroup, setting: BlueprintSetting, initialValue: any): ExtuiRadioButton[]
+---@field getLocalizedValue fun(setting: BlueprintSetting, index: integer): string|nil
 ---@field SetRadioButtonCallbacks fun(self: RadioIMGUIWidget, buttons: ExtuiRadioButton[], setting: BlueprintSetting, modUUID: string)
----@field UncheckOtherRadioButtons fun(self: RadioIMGUIWidget, buttons: ExtuiRadioButton[], activeButton: any)
+---@field UncheckOtherRadioButtons fun(buttons: ExtuiRadioButton[], activeButton: any)
 ---@field UpdateCurrentValue fun(self: RadioIMGUIWidget, value: unknown)
----@field GetOnChangeValue fun(self: RadioIMGUIWidget, value: unknown): string
+---@field GetOnChangeValue fun(self: RadioIMGUIWidget, value: { UserData?: { OriginalValue: string }, Label: string }): string
 ---@field SetupTooltip fun(self: RadioIMGUIWidget, widget: ExtuiRadioButton[], setting: BlueprintSetting)
 RadioIMGUIWidget = _Class:Create("RadioIMGUIWidget", IMGUIWidget)
 
@@ -21,7 +21,7 @@ function RadioIMGUIWidget:new(group, setting, initialValue, modUUID)
 
     local instance = setmetatable({}, { __index = RadioIMGUIWidget })
     ---@cast instance RadioIMGUIWidget
-    instance.Widget = self:CreateRadioButtons(group, setting, initialValue)
+    instance.Widget = RadioIMGUIWidget.CreateRadioButtons(group, setting, initialValue)
     instance:SetRadioButtonCallbacks(instance.Widget, setting, modUUID)
     return instance
 end
@@ -38,13 +38,13 @@ end
 ---@param setting BlueprintSetting The setting containing the radio button options
 ---@param initialValue any The current value of the setting
 ---@return ExtuiRadioButton[]
-function RadioIMGUIWidget:CreateRadioButtons(group, setting, initialValue)
+function RadioIMGUIWidget.CreateRadioButtons(group, setting, initialValue)
     local buttons = {}
     ---@type MCMSettingValue[]
     local options = { table.unpack(setting:GetOptions().Choices) }
     for i, option in ipairs(options) do
         local isActive = option == initialValue
-        local localizedValue = self:getLocalizedValue(setting, i)
+        local localizedValue = RadioIMGUIWidget.getLocalizedValue(setting, i)
         ---@cast localizedValue string
         local radioButton = group:AddRadioButton(localizedValue, isActive)
         radioButton.UserData = { OriginalValue = option }
@@ -58,7 +58,7 @@ end
 ---@param setting BlueprintSetting
 ---@param index integer
 ---@return string|nil
-function RadioIMGUIWidget:getLocalizedValue(setting, index)
+function RadioIMGUIWidget.getLocalizedValue(setting, index)
     local settingHandles = setting:GetHandles()
     ---@type string[]|nil
     local choices = setting:GetOptions().Choices
@@ -73,10 +73,12 @@ end
 function RadioIMGUIWidget:SetRadioButtonCallbacks(buttons, setting, modUUID)
     for _, button in ipairs(buttons) do
         button.OnChange = function(value)
-            if value and button.UserData and button.UserData.OriginalValue ~= nil then
-                IMGUIAPI:SetSettingValue(setting:GetId(), button.UserData.OriginalValue, modUUID)
-                self:UncheckOtherRadioButtons(buttons, button)
-                self:UpdateCurrentValue(button.UserData.OriginalValue)
+            ---@cast value ExtuiRadioButton
+            local originalValue = button.UserData and button.UserData.OriginalValue
+            if value and originalValue ~= nil then
+                IMGUIAPI:SetSettingValue(setting:GetId(), originalValue, modUUID)
+                RadioIMGUIWidget.UncheckOtherRadioButtons(buttons, button)
+                self:UpdateCurrentValue(originalValue)
             end
         end
     end
@@ -84,23 +86,27 @@ end
 
 ---@param buttons ExtuiRadioButton[] The radio buttons to uncheck
 ---@param activeButton any The currently active radio button
-function RadioIMGUIWidget:UncheckOtherRadioButtons(buttons, activeButton)
+function RadioIMGUIWidget.UncheckOtherRadioButtons(buttons, activeButton)
     activeButton.Active = true
     for _, button in ipairs(buttons) do
         if button ~= activeButton then button.Active = false end
     end
 end
 
+--- Checks the button whose underlying value matches the new value, and unchecks the rest.
+---@param value string
 function RadioIMGUIWidget:UpdateCurrentValue(value)
     for _, button in ipairs(self.Widget) do
         button.Active = button.UserData and button.UserData.OriginalValue == value
     end
 end
 
----@param value { UserData: table?, Label: string }
+---@param value { UserData?: { OriginalValue: string }, Label: string }
 ---@return string
 function RadioIMGUIWidget:GetOnChangeValue(value)
-    if value.UserData and value.UserData.OriginalValue then return value.UserData.OriginalValue end
+    ---@type { OriginalValue: string }|nil
+    local userData = value.UserData
+    if userData and userData.OriginalValue then return userData.OriginalValue end
     return value.Label
 end
 

@@ -40,10 +40,10 @@ local CATEGORY_HEADER_PADDING = 5
 ---@field ClearDynamicElements fun(self: NativeKeybindingIMGUIWidget)
 ---@field Destroy fun(self: NativeKeybindingIMGUIWidget)
 ---@field RefreshUI fun(self: NativeKeybindingIMGUIWidget)
----@field SortCategoriesByTranslatedName fun(self: NativeKeybindingIMGUIWidget, categories: NativeKeybindingCategory[]): SortedNativeCategory[]
----@field SortActionsByTranslatedName fun(self: NativeKeybindingIMGUIWidget, actions: NativeKeybindingCategoryAction[]): SortedNativeAction[]
----@field RenderKeybindingCell fun(self: NativeKeybindingIMGUIWidget, cell: ExtuiTableCell, action: NativeKeybindingCategoryAction)
----@field RenderCategory fun(self: NativeKeybindingIMGUIWidget, nativeHeader: ExtuiCollapsingHeader, categoryItem: SortedNativeCategory)
+---@field SortCategoriesByTranslatedName fun(categories: NativeKeybindingCategory[]): SortedNativeCategory[]
+---@field SortActionsByTranslatedName fun(actions: NativeKeybindingCategoryAction[]): SortedNativeAction[]
+---@field RenderKeybindingCell fun(cell: ExtuiTableCell, action: NativeKeybindingCategoryAction)
+---@field RenderCategory fun(nativeHeader: ExtuiCollapsingHeader, categoryItem: SortedNativeCategory)
 ---@field RenderKeybindingTables fun(self: NativeKeybindingIMGUIWidget)
 ---@field FilterCategories fun(self: NativeKeybindingIMGUIWidget, categories: NativeKeybindingCategory[]): NativeKeybindingCategory[]
 NativeKeybindingIMGUIWidget = _Class:Create("NativeKeybindingIMGUIWidget", IMGUIWidget)
@@ -100,13 +100,15 @@ end
 --- Sorts categories by their translated names
 ---@param categories NativeKeybindingCategory[] List of category objects
 ---@return SortedNativeCategory[] Sorted list of categories with translated names
-function NativeKeybindingIMGUIWidget:SortCategoriesByTranslatedName(categories)
+function NativeKeybindingIMGUIWidget.SortCategoriesByTranslatedName(categories)
     ---@type SortedNativeCategory[]
     local sortedCategories = {}
     for _, category in ipairs(categories) do
         local catName = Ext.Loca.GetTranslatedString("hf3ff49ff1f6745f3baab4ed65795b61a300b") or "Uncategorized"
-        if category.CategoryName and category.CategoryName ~= "" then
-            catName = NativeKeybindingsTranslator.GetCategoryString(category.CategoryName) or category.CategoryName
+        ---@type string|nil
+        local categoryName = category.CategoryName
+        if categoryName and categoryName ~= "" then
+            catName = NativeKeybindingsTranslator.GetCategoryString(categoryName) or categoryName
         end
         table.insert(sortedCategories, {
             original = category,
@@ -124,7 +126,7 @@ end
 --- Sorts actions by their translated names
 ---@param actions NativeKeybindingCategoryAction[] List of action objects
 ---@return SortedNativeAction[] Sorted list of actions with display names
-function NativeKeybindingIMGUIWidget:SortActionsByTranslatedName(actions)
+function NativeKeybindingIMGUIWidget.SortActionsByTranslatedName(actions)
     ---@type SortedNativeAction[]
     local sortedActions = {}
     for _, action in ipairs(actions) do
@@ -146,7 +148,7 @@ end
 --- Renders the keybinding cell for an action
 ---@param cell ExtuiTableCell The IMGUI cell to render into
 ---@param action NativeKeybindingCategoryAction The action to render bindings for
-function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
+function NativeKeybindingIMGUIWidget.RenderKeybindingCell(cell, action)
     if not action.Bindings or #action.Bindings == 0 then
         -- Show unassigned state if no bindings at all
         local kbButton = cell:AddButton(ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING)
@@ -163,6 +165,7 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingCell(cell, action)
         local bindingText = ClientGlobals.UNASSIGNED_KEYBOARD_MOUSE_STRING
 
         if binding.InputId then
+            ---@type integer|nil
             local mouseButton = nil
             if binding.InputType == "Mouse" then
                 mouseButton = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
@@ -199,7 +202,7 @@ end
 --- Renders a single category with its actions
 ---@param nativeHeader ExtuiCollapsingHeader The parent header to add the category to
 ---@param categoryItem SortedNativeCategory The category item to render
-function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
+function NativeKeybindingIMGUIWidget.RenderCategory(nativeHeader, categoryItem)
     local category = categoryItem.original
     local catName = categoryItem.translatedName
 
@@ -211,7 +214,7 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
     categoryHeader:AddDummy(CATEGORY_HEADER_PADDING, CATEGORY_HEADER_PADDING)
 
     -- Sort actions by translated names
-    local sortedActions = self:SortActionsByTranslatedName(category.Actions)
+    local sortedActions = NativeKeybindingIMGUIWidget.SortActionsByTranslatedName(category.Actions)
 
     -- Create table for this category
     local imguiTable = categoryHeader:AddTable(catName .. "_table", 2)
@@ -239,8 +242,10 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
         local nameText = nameCell:AddText(item.displayName)
         nameText:SetColor("Text", Color.HEXToRGBA("#EEEEEE"))
 
-        if action.Description and action.Description ~= "" then
-            local descriptionText = nameCell:AddText(action.Description)
+        ---@type string|nil
+        local description = action.Description
+        if description and description ~= "" then
+            local descriptionText = nameCell:AddText(description)
             nameText.TextWrapPos = 0
             descriptionText.TextWrapPos = 0
             nameText.IDContext = "Native_ActionName_" .. (action.ActionId or action.ActionName or "")
@@ -249,7 +254,7 @@ function NativeKeybindingIMGUIWidget:RenderCategory(nativeHeader, categoryItem)
 
         -- Render keybinding cell
         local kbCell = row:AddCell()
-        self:RenderKeybindingCell(kbCell, action)
+        NativeKeybindingIMGUIWidget.RenderKeybindingCell(kbCell, action)
     end
 end
 
@@ -266,6 +271,7 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
 
     -- Show message if no keybindings found
     if not categories or #categories == 0 then
+        ---@type string|nil
         local msg = nil
         if self.Widget.SearchText and self.Widget.SearchText ~= "" then
             msg = VCString:InterpolateLocalizedMessage("h57485812cafd494fb9760145f24a4545529e", self.Widget.SearchText)
@@ -274,6 +280,7 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
             msg = Ext.Loca.GetTranslatedString("h8b7aadb821514fb2afdd0f2e6f5db0a4c17g")
                 or "No native keybindings found."
         end
+        ---@cast msg string
         local noResults = group:AddText(msg)
         self.Widget.DynamicElements.NoResultsText = noResults
         return
@@ -287,9 +294,9 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
     nativeHeader:AddText(Ext.Loca.GetTranslatedString("hef97155533604ba6adf42a09c666469c0c4c"))
 
     -- Sort and render categories
-    local sortedCategories = self:SortCategoriesByTranslatedName(categories)
+    local sortedCategories = NativeKeybindingIMGUIWidget.SortCategoriesByTranslatedName(categories)
     for _, categoryItem in ipairs(sortedCategories) do
-        self:RenderCategory(nativeHeader, categoryItem)
+        NativeKeybindingIMGUIWidget.RenderCategory(nativeHeader, categoryItem)
     end
 
     -- group:AddDummy(0, 5)

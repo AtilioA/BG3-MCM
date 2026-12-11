@@ -31,29 +31,30 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 --- Creating IMGUI widgets for each setting in the mod's blueprint
 --- Sending messages to the server to update setting values
 ---@class MCMRendering: MetaClass
+---@field welcomeText ExtuiText|nil
 ---@field mods table<string, ModSettings>
 ---@field UIReady ReplaySubject
 ---@field private profiles table<string, table>
 ---@field _pendingModPages table<string, boolean>
 ---@field _renderedModPages table<string, boolean>
 ---@field _pendingModTabs table<string, fun()[]>
----@field SetClientStateValue fun(self: MCMRendering, settingId: unknown, value: unknown, modUUID: unknown)
----@field UpdateSettingValue fun(self: MCMRendering, mod: ModSettings, settingId: string, value: any, modUUID: string)
----@field GetMCMFontSize fun(self: MCMRendering)
----@field GetMCMFontName fun(self: MCMRendering): string|nil
----@field ApplyFontSettings fun(self: MCMRendering)
----@field ApplyWindowOpacity fun(self: MCMRendering): nil
+---@field SetClientStateValue fun(settingId: unknown, value: unknown, modUUID: unknown)
+---@field UpdateSettingValue fun(mod: ModSettings, settingId: string, value: any, modUUID: string)
+---@field GetMCMFontSize fun(): any
+---@field GetMCMFontName fun(): string|nil
+---@field ApplyFontSettings fun()
+---@field ApplyWindowOpacity fun(): nil
 ---@field GetModName fun(self: MCMRendering, modUUID: string): string|nil
----@field GetClientStateValue fun(self: MCMRendering, settingId: unknown, modUUID: unknown)
----@field GetMCMWindowSizeConstraints fun(self: MCMRendering)
----@field EnsureWindowIsWithinViewport fun(self: MCMRendering): boolean
----@field EnsureWindowFocused fun(self: MCMRendering)
+---@field GetClientStateValue fun(settingId: unknown, modUUID: unknown)
+---@field GetMCMWindowSizeConstraints fun(): {number, number}
+---@field EnsureWindowIsWithinViewport fun(): boolean
+---@field EnsureWindowFocused fun()
 ---@field CreateMainIMGUIWindow fun(self: MCMRendering)
----@field NotifyMCMWindowReady fun(self: MCMRendering)
+---@field NotifyMCMWindowReady fun()
 ---@field LoadMods fun(self: MCMRendering, mods: unknown)
 ---@field CreateModMenu fun(self: MCMRendering): nil
 ---@field ConvertModTablesToBlueprints fun(self: MCMRendering): nil
----@field CreateProfileManagementHeader fun(self: MCMRendering): nil
+---@field CreateProfileManagementHeader fun(): nil
 ---@field HasPendingModPage fun(self: MCMRendering, modUUID: string|nil): boolean
 ---@field RunWhenModPageRendered fun(self: MCMRendering, modUUID: string, fn: fun()): nil
 ---@field EnsureModPageRendered fun(self: MCMRendering, modUUID: string|nil): boolean
@@ -62,9 +63,9 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, table>, modUUID: string): nil
 ---@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, table>, modUUID: string): nil
 ---@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, table>, modUUID: string): ExtuiGroup|nil
----@field GetAllKeybindings fun(self: MCMRendering): table<string, table>
+---@field GetAllKeybindings fun(): table<string, table>
 ---@field RegisterAndInitializeKeybindings fun(self: MCMRendering): nil
----@field CreateKeybindingsPage fun(self: MCMRendering): ExtuiGroup
+---@field CreateKeybindingsPage fun(): ExtuiGroup
 MCMRendering = _Class:Create("MCMRendering", nil, {
     mods = {},
     UIReady = RX.ReplaySubject.Create(1),
@@ -79,13 +80,20 @@ MCMClientState = MCMRendering:New()
 ---@type DualPaneController
 DualPane = nil --[[@as DualPaneController]] -- will be assigned in CreateMainIMGUIWindow
 
-function MCMRendering:SetClientStateValue(settingId, value, modUUID)
+---@type ExtuiWindow
+MCM_WINDOW = nil --[[@as ExtuiWindow]] -- will be assigned in CreateMainIMGUIWindow
+
+--- Updates a client-side setting value and refreshes its widget.
+---@param settingId unknown
+---@param value unknown
+---@param modUUID unknown
+function MCMRendering.SetClientStateValue(settingId, value, modUUID)
     modUUID = modUUID or ModuleUUID
     if not modUUID or not settingId then return end
     local mod = MCMClientState.mods[modUUID]
     if not mod or not mod.settingsValues then return end
 
-    self:UpdateSettingValue(mod, settingId, value, modUUID)
+    MCMRendering.UpdateSettingValue(mod, settingId, value, modUUID)
 end
 
 --- Update the client-side and server-side value of one setting
@@ -93,10 +101,11 @@ end
 ---@param settingId string The ID of the setting
 ---@param value any The new value of the setting
 ---@param modUUID string The UUID of the mod
-function MCMRendering:UpdateSettingValue(mod, settingId, value, modUUID)
+function MCMRendering.UpdateSettingValue(mod, settingId, value, modUUID)
     -- Update client values for the setting
     mod.settingsValues[settingId] = value
-    MCMAPI.mods[modUUID].settingsValues[settingId] = value
+    local apiMod = MCMAPI.mods and MCMAPI.mods[modUUID]
+    if apiMod and apiMod.settingsValues then apiMod.settingsValues[settingId] = value end
 
     local blueprint = MCMAPI:GetModBlueprint(modUUID)
     if not blueprint then return end
@@ -105,24 +114,26 @@ function MCMRendering:UpdateSettingValue(mod, settingId, value, modUUID)
     IMGUIAPI:UpdateSettingUIValue(settingId, value, modUUID)
 end
 
-function MCMRendering:GetMCMFontSize()
+--- Returns the configured MCM font size, or nil when the window does not exist.
+---@return any
+function MCMRendering.GetMCMFontSize()
     if not MCM_WINDOW then return end
-    return MCMClientState:GetClientStateValue("font_size", ModuleUUID)
+    return MCMRendering.GetClientStateValue("font_size", ModuleUUID)
 end
 
 ---@return string|nil
-function MCMRendering:GetMCMFontName()
-    local typeface = MCMClientState:GetClientStateValue("typeface", ModuleUUID)
-    local fontSize = MCMClientState:GetClientStateValue("font_size", ModuleUUID)
-    local sizeAllMods = MCMClientState:GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
+function MCMRendering.GetMCMFontName()
+    local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
+    local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
+    local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
     return Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
 end
 
 --- Applies the saved typeface to the built-in IMGUI fonts used by MCM and other mods, and the font size to MCM or to all of them
-function MCMRendering:ApplyFontSettings()
-    local typeface = MCMClientState:GetClientStateValue("typeface", ModuleUUID)
-    local fontSize = MCMClientState:GetClientStateValue("font_size", ModuleUUID)
-    local sizeAllMods = MCMClientState:GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
+function MCMRendering.ApplyFontSettings()
+    local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
+    local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
+    local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
     local globalTypeface = ""
     local globalFontSize = nil
     if sizeAllMods then
@@ -147,8 +158,10 @@ function MCMRendering:ApplyFontSettings()
     end
 
     IMGUIHelpers.SetFont(MCM_WINDOW, targetFont)
-    if DualPane and DualPane.rightPane then
-        for _, detachedWindow in pairs(DualPane.rightPane.detachedWindows) do
+    ---@type DualPaneController|nil
+    local dualPane = DualPane
+    if dualPane and dualPane.rightPane then
+        for _, detachedWindow in pairs(dualPane.rightPane.detachedWindows) do
             IMGUIHelpers.SetFont(detachedWindow, targetFont)
         end
     end
@@ -156,7 +169,7 @@ end
 
 --- Applies the window opacity (base opacity) setting to the MCM window and its child panes.
 ---@return nil
-function MCMRendering:ApplyWindowOpacity()
+function MCMRendering.ApplyWindowOpacity()
     if not MCM_WINDOW then return end
 
     local opacity = MCM.Get("window_opacity")
@@ -189,7 +202,11 @@ function MCMRendering:GetModName(modUUID)
     return modUUID
 end
 
-function MCMRendering:GetClientStateValue(settingId, modUUID)
+--- Returns a client-side setting value.
+---@param settingId unknown
+---@param modUUID unknown
+---@return any
+function MCMRendering.GetClientStateValue(settingId, modUUID)
     modUUID = modUUID or ModuleUUID
     if not modUUID or not settingId then return nil end
 
@@ -199,25 +216,29 @@ function MCMRendering:GetClientStateValue(settingId, modUUID)
     return mod.settingsValues[settingId]
 end
 
-function MCMRendering:GetMCMWindowSizeConstraints()
+--- Returns the MCM window size constraints derived from the viewport.
+---@return {number, number}
+function MCMRendering.GetMCMWindowSizeConstraints()
     local viewportSize = Ext.IMGUI.GetViewportSize()
     return { viewportSize[1] / VIEWPORT_SIZE_DIVISOR, viewportSize[2] / VIEWPORT_SIZE_DIVISOR }
 end
 
 --- Ensures the MCM window is within the viewport bounds
 --- @return boolean True if window was repositioned, false otherwise
-function MCMRendering:EnsureWindowIsWithinViewport()
+function MCMRendering.EnsureWindowIsWithinViewport()
     if not MCM_WINDOW then return false end
 
     -- Define margin from screen edges
     local SCREEN_MARGIN = 30
     local DEFAULT_WINDOW_POSITION = { 10, 10 }
 
+    ---@param vec2 number[]
+    ---@return boolean
     local function checkVec2IsZero(vec2)
         return vec2[1] == 0 and vec2[2] == 0
     end
 
-    local shouldRepositionWindow = MCMClientState:GetClientStateValue("reposition_window_if_out_of_bounds", ModuleUUID)
+    local shouldRepositionWindow = MCMRendering.GetClientStateValue("reposition_window_if_out_of_bounds", ModuleUUID)
     if shouldRepositionWindow == nil then shouldRepositionWindow = true end
 
     if not shouldRepositionWindow then return false end
@@ -252,7 +273,7 @@ function MCMRendering:EnsureWindowIsWithinViewport()
 end
 
 --- Ensure the MCM window is focused under the right conditions
-function MCMRendering:EnsureWindowFocused()
+function MCMRendering.EnsureWindowFocused()
     if not MCM_WINDOW then return end
 
     -- If not in controller mode, don't focus the window
@@ -298,25 +319,27 @@ function MCMRendering:CreateMainIMGUIWindow()
     ---@type ExtuiWindow
     MCM_WINDOW = Ext.IMGUI.NewWindow(modMenuTitle .. " " .. modVersion)
     MCM_WINDOW.Scaling = "Scaled"
-    IMGUIHelpers.SetFont(MCM_WINDOW, self:GetMCMFontName())
+    IMGUIHelpers.SetFont(MCM_WINDOW, MCMRendering.GetMCMFontName())
 
     MCM_WINDOW.AlwaysAutoResize = false
 
     IMGUIHelpers:ApplyDefaultStylesToIMGUIElement(MCM_WINDOW)
 
-    local minWidth, minHeight = table.unpack(self:GetMCMWindowSizeConstraints())
+    local minWidth, minHeight = table.unpack(MCMRendering.GetMCMWindowSizeConstraints())
     MCM_WINDOW:SetStyle("WindowMinSize", minWidth, minHeight)
     MCM_WINDOW.IDContext = "MCM_WINDOW"
 
-    local shouldOpenOnStart = OpenOnStartHelper:ShouldOpenOnStart()
+    local shouldOpenOnStart = OpenOnStartHelper.ShouldOpenOnStart()
 
     MCM_WINDOW.NoFocusOnAppearing = true
 
-    self:EnsureWindowIsWithinViewport()
+    MCMRendering.EnsureWindowIsWithinViewport()
 
     MCM_WINDOW.Visible = shouldOpenOnStart
     MCM_WINDOW.Open = shouldOpenOnStart
-    MCM_WINDOW.OnClose = function()
+    ---@type ExtuiTreeParent
+    local windowTreeParent = MCM_WINDOW
+    windowTreeParent.OnClose = function()
         ModEventManager:Emit(EventChannels.MCM_WINDOW_CLOSED, {}, true)
     end
 
@@ -340,23 +363,25 @@ function MCMRendering:CreateMainIMGUIWindow()
     return true
 end
 
-function MCMRendering:NotifyMCMWindowReady()
+function MCMRendering.NotifyMCMWindowReady()
     ModEventManager:Emit(EventChannels.MCM_WINDOW_READY, {})
 end
 
+--- Loads mods and (re)creates the MCM window and menu.
+---@param mods unknown
 function MCMRendering:LoadMods(mods)
     self.mods = mods or {}
     self:ConvertModTablesToBlueprints()
     self:RegisterAndInitializeKeybindings()
     -- Apply before the window guard below, so other mods get the font even when MCM is never opened
-    self:ApplyFontSettings()
+    MCMRendering.ApplyFontSettings()
 
     -- if MCM_WINDOW then MCM_WINDOW:Destroy() end
     local createdWindow = self:CreateMainIMGUIWindow()
     if not createdWindow then return end
-    self:ApplyWindowOpacity()
+    MCMRendering.ApplyWindowOpacity()
     self:CreateModMenu()
-    self:NotifyMCMWindowReady()
+    MCMRendering.NotifyMCMWindowReady()
 end
 
 --- Create the main MCM menu, which contains a tree view for each mod that has MCM settings
@@ -366,8 +391,8 @@ function MCMRendering:CreateModMenu()
     --     return
     -- end
 
-    self:CreateProfileManagementHeader()
-    self:CreateKeybindingsPage()
+    MCMRendering.CreateProfileManagementHeader()
+    MCMRendering.CreateKeybindingsPage()
     self:CreateMainTable()
 
     StateRestorationManager:InitializeServices()
@@ -390,9 +415,9 @@ end
 
 --- Create profile management header
 ---@return nil
-function MCMRendering:CreateProfileManagementHeader()
+function MCMRendering.CreateProfileManagementHeader()
     if MCMProxy:IsMainMenu() or Ext.Net.IsHost() then
-        UIProfileManager:CreateProfileContent()
+        UIProfileManager.CreateProfileContent()
         MCM_WINDOW:AddDummy(0, PROFILE_HEADER_BOTTOM_SPACING)
     end
 end
@@ -422,7 +447,7 @@ end
 ---@param rendering MCMRendering
 ---@param modUUID string
 ---@param rightPane RightPane|nil
----@param prevCurrentMod { group: ExtuiGroup|nil, modUUID: string|nil }|nil
+---@param prevCurrentMod RightPaneCurrentMod|nil
 local function finalizeDeferredModPage(rendering, modUUID, rightPane, prevCurrentMod)
     if rightPane and rightPane.contentGroups then
         local group = rightPane.contentGroups[modUUID]
@@ -528,8 +553,10 @@ local function addConditionalSpacingDummy(parent, modUUID, visibleIf, height)
     return dummy
 end
 
+--- Renders one mod's page content into its right-pane group.
+---@param modUUID unknown
 function MCMRendering:RenderMenuPageContent(modUUID)
-    local modInfo = Ext.Mod.GetMod(modUUID).Info
+    local modInfo = assert(Ext.Mod.GetMod(modUUID)).Info
     local modBlueprint = self.mods[modUUID].blueprint
     local modSettings = self.mods[modUUID].settingsValues
     local blueprintTabs = modBlueprint:GetTabs() or {}
@@ -625,6 +652,7 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
         }, true)
     end
 
+    ---@type VisibleIfConditionGroup|string|nil
     local blueprintVisibleIf = blueprintTab:GetVisibleIf()
     if blueprintVisibleIf then VisibilityManager.registerCondition(modUUID, imguiTab, blueprintVisibleIf) end
 
@@ -677,8 +705,10 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     local sectionGroup = modGroup:AddGroup(sectionId)
     sectionGroup.IDContext = modUUID .. "_" .. sectionId .. "_Group"
 
-    if section:GetVisibleIf() and section:GetVisibleIf().Conditions then
-        VisibilityManager.registerCondition(modUUID, sectionGroup, section:GetVisibleIf())
+    ---@type VisibleIfConditionGroup|string|nil
+    local sectionVisibleIf = section:GetVisibleIf()
+    if sectionVisibleIf and type(sectionVisibleIf) == "table" and sectionVisibleIf.Conditions then
+        VisibilityManager.registerCondition(modUUID, sectionGroup, sectionVisibleIf)
     end
 
     ---@type ExtuiTreeParent
@@ -734,12 +764,13 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
     local settingValue = modSettings[setting:GetId()]
     local createWidget = InputWidgetFactory[setting:GetType()]
     if not createWidget then
+        local modInfo = assert(Ext.Mod.GetMod(modUUID)).Info
         MCMWarn(
             0,
             "No compatible widget found for setting type '%s'. Please contact %s about this issue (mod %s).",
             setting:GetType(),
-            Ext.Mod.GetMod(modUUID).Info.Author,
-            Ext.Mod.GetMod(modUUID).Info.Name
+            modInfo.Author,
+            modInfo.Name
         )
         return nil
     else
@@ -747,7 +778,9 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
         widgetGroup.IDContext = modUUID .. "_" .. setting:GetId() .. "_Group"
 
         local widget = createWidget(widgetGroup, setting, settingValue, modUUID)
-        VisibilityManager.registerCondition(modUUID, widgetGroup, setting:GetVisibleIf())
+        ---@type VisibleIfConditionGroup|string|nil
+        local settingVisibleIf = setting:GetVisibleIf()
+        if settingVisibleIf then VisibilityManager.registerCondition(modUUID, widgetGroup, settingVisibleIf) end
         self.mods[modUUID].widgets[setting:GetId()] = widget
         return widgetGroup
     end
@@ -755,7 +788,7 @@ end
 
 --- Gets all keybinding settings from loaded mods
 ---@return table<string, table> A table of keybinding settings organized by mod UUID
-function MCMRendering:GetAllKeybindings()
+function MCMRendering.GetAllKeybindings()
     return KeybindingsUI.GetAllKeybindings()
 end
 
@@ -763,7 +796,7 @@ end
 ---@return nil
 function MCMRendering:RegisterAndInitializeKeybindings()
     -- Load and register keybindings
-    local allModKeybindings = self:GetAllKeybindings()
+    local allModKeybindings = self.GetAllKeybindings()
     if #allModKeybindings == 0 then MCMDebug(1, "No keybinding settings found for any mod.") end
 
     -- Register the keybindings in the centralized registry
@@ -788,7 +821,7 @@ end
 
 --- Creates the keybindings page in the MCM UI (deferred unless Hotkeys is the restored last-used page)
 ---@return ExtuiGroup The created hotkeys group
-function MCMRendering:CreateKeybindingsPage()
+function MCMRendering.CreateKeybindingsPage()
     ---@type ExtuiGroup
     local hotkeysGroup
     local shouldDefer = true

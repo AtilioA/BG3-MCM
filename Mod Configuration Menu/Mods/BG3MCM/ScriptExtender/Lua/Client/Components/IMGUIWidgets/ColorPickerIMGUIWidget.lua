@@ -1,5 +1,7 @@
+---@class ColorPickerIMGUIWidget.Widget : ExtuiColorPicker
+
 ---@class ColorPickerIMGUIWidget: IMGUIWidget
----@field Widget ExtuiColorPicker
+---@field Widget ColorPickerIMGUIWidget.Widget
 ---@field new fun(self: ColorPickerIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: RGBAColor, modUUID: string): ColorPickerIMGUIWidget
 ---@field UpdateCurrentValue fun(self: ColorPickerIMGUIWidget, value: vec4)
 ---@field GetOnChangeValue fun(self: ColorPickerIMGUIWidget, value: unknown): vec4
@@ -17,7 +19,7 @@ function ColorPickerIMGUIWidget:new(group, setting, initialValue, modUUID)
     local instance = setmetatable({}, { __index = ColorPickerIMGUIWidget })
     ---@cast instance ColorPickerIMGUIWidget
     local rgb = { initialValue[1], initialValue[2], initialValue[RGB_BLUE_INDEX] }
-    instance.Widget = group:AddColorPicker("", rgb)
+    instance.Widget = group:AddColorPicker("", rgb) --[[@as ColorPickerIMGUIWidget.Widget]]
     instance.Widget.OnChange = function(value)
         IMGUIAPI:SetSettingValue(setting:GetId(), value.Color, modUUID)
     end

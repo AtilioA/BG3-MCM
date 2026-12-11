@@ -29,9 +29,12 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a local-only variable in the store.
+    ---@param varName string
+    ---@param options table|nil
     local function register(varName, options)
         options = options or {}
         options.storageConfig = options.storageConfig or LOCAL_ONLY
@@ -216,7 +219,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         ctx.stub(MCMUtils, "IsClientMainMenu", function()
             return false
         end)
-        syncStateFixture:StubConnectedUsers(ctx)
+        syncStateFixture.StubConnectedUsers(ctx)
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })
         register("local")

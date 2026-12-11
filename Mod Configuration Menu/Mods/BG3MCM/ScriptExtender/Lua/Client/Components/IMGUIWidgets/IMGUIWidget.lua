@@ -13,22 +13,22 @@
 ---@field _originalUpdateCurrentValue (fun(self: IMGUIWidget, value: MCMSettingValue))|nil The original UpdateCurrentValue method before interception
 ---@field _needsOnChangeIntercept boolean|nil Whether OnChange should be intercepted after initialization
 ---@field UserData table|nil Optional metadata attached by widget subclasses
----@field EstimateIconSize fun(self: IMGUIWidget, height: integer): number
----@field GetIconSizes fun(self: IMGUIWidget, multiplier?: number): vec2
+---@field EstimateIconSize fun(height: integer): number
+---@field GetIconSizes fun(multiplier?: number): vec2
 ---@field new fun(self: IMGUIWidget, _group: ExtuiTreeParent, _setting: BlueprintSetting, _initialValue: MCMSettingValue, _modUUID: string): IMGUIWidget|nil
 ---@field Create fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, initialValue: MCMSettingValue, modUUID: string, widgetClass: IMGUIWidget): IMGUIWidget|nil
 ---@field UpdateCurrentValue fun(self: IMGUIWidget, _value: unknown)
 ---@field ApplyWidgetStyle fun(self: IMGUIWidget, styleName: string)
 ---@field GetOnChangeValue fun(self: IMGUIWidget, _value: unknown): MCMSettingValue
----@field ExtractValueFromWidgetEvent fun(self: IMGUIWidget, widget: IMGUIWidget, eventValue: unknown): MCMSettingValue
+---@field ExtractValueFromWidgetEvent fun(widget: IMGUIWidget, eventValue: unknown): MCMSettingValue
 ---@field UpdateResetButtonVisibility fun(self: IMGUIWidget)
 ---@field IsValueEqualToDefault fun(self: IMGUIWidget, currentValue: unknown, defaultValue: unknown): boolean
----@field CreateTitle fun(self: IMGUIWidget, group: ExtuiTreeParent, titleText: string): ExtuiText|nil
----@field InitializeWidget fun(self: IMGUIWidget, widget: unknown, group: unknown, setting: unknown)
----@field BindTitleHover fun(self: IMGUIWidget, group: ExtuiTreeParent, title: ExtuiText|nil, description: ExtuiText|nil)
+---@field CreateTitle fun(group: ExtuiTreeParent, titleText: string): ExtuiText|nil
+---@field InitializeWidget fun(widget: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
+---@field BindTitleHover fun(group: ExtuiTreeParent, title: ExtuiText|nil, description: ExtuiText|nil)
 ---@field AddResetButton fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, modUUID: string): nil
----@field SetupTooltip fun(self: IMGUIWidget, widget: unknown, setting: unknown)
----@field SetupDescription fun(self: IMGUIWidget, widget: ExtuiStyledRenderable, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
+---@field SetupTooltip fun(self: IMGUIWidget, widget: unknown, setting: unknown): ExtuiStyledRenderable|nil
+---@field SetupDescription fun(widget: ExtuiStyledRenderable, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
 ---@field ApplyDisabledStyle fun(self: IMGUIWidget, element: ExtuiStyledRenderable): nil
 IMGUIWidget = _Class:Create("IMGUIWidget", nil, {
     Widget = nil,
@@ -50,7 +50,7 @@ local DISABLED_TEXT_COLOR = { 140, 140, 140, 1 }
 -- This is used to scale the icon size based on the resolution, so that it looks good on all resolutions
 ---@param height integer The height of the viewport
 ---@return number iconSize The estimated icon size
-function IMGUIWidget:EstimateIconSize(height)
+function IMGUIWidget.EstimateIconSize(height)
     -- Base icon size calculation from viewport height
     local baseIconSize = ICON_SIZE_HEIGHT_FACTOR * height + ICON_SIZE_BASE
     return math.floor(baseIconSize + ROUNDING_OFFSET)
@@ -60,11 +60,12 @@ end
 --- This is used to set the size of the icon for the widget
 --- @param multiplier? number The multiplier to apply to the icon size
 ---@return vec2 A table containing the icon sizes, e.g. { 32, 32 }
-function IMGUIWidget:GetIconSizes(multiplier)
+function IMGUIWidget.GetIconSizes(multiplier)
     multiplier = multiplier or 1
     -- Calculate font size scaling
     local fontSizeScaling = 1.0
-    local currentFontSize = MCMClientState:GetMCMFontSize()
+    ---@type string|number|nil
+    local currentFontSize = MCMClientState.GetMCMFontSize()
     local referenceSize = REFERENCE_FONT_SIZE
 
     if currentFontSize and Font and Font.GetSizeValue then
@@ -88,39 +89,40 @@ function IMGUIWidget:new(_group, _setting, _initialValue, _modUUID)
     )
 end
 
----@param owner IMGUIWidget
+---@param _owner IMGUIWidget
 ---@param group ExtuiTreeParent
 ---@param setting BlueprintSetting
 ---@param widgetName string
 ---@param settingType string
 ---@return ExtuiText|nil
-local function createSettingTitle(owner, group, setting, widgetName, settingType)
+local function createSettingTitle(_owner, group, setting, widgetName, settingType)
     if settingType == "checkbox" then
         local options = setting:GetOptions()
         -- Only create normal title if InlineTitle is explicitly false
-        if options and options.InlineTitle == false then return owner:CreateTitle(group, widgetName) end
+        if options and options.InlineTitle == false then return IMGUIWidget.CreateTitle(group, widgetName) end
         return nil
     end
     if settingType == "event_button" then
         -- For event_button, avoid duplicate text: if neither Label nor Icon are provided, do not create a separate title.
         local hasLabel = EventButtonIMGUIWidget:HasLabel(setting)
         local hasIcon = EventButtonIMGUIWidget:HasIcon(setting)
-        if hasLabel or hasIcon then return owner:CreateTitle(group, widgetName) end
+        if hasLabel or hasIcon then return IMGUIWidget.CreateTitle(group, widgetName) end
         return nil
     end
-    return owner:CreateTitle(group, widgetName)
+    return IMGUIWidget.CreateTitle(group, widgetName)
 end
 
 ---@param widget IMGUIWidget
 local function interceptUpdateCurrentValue(widget)
     if widget._originalUpdateCurrentValue then return end
-    widget._originalUpdateCurrentValue = widget.UpdateCurrentValue
+    local originalUpdateCurrentValue = widget.UpdateCurrentValue
+    widget._originalUpdateCurrentValue = originalUpdateCurrentValue
     widget.UpdateCurrentValue = function(self, value)
         -- Update internal value tracking
         self._currentValue = value
 
         -- Call the original method
-        self:_originalUpdateCurrentValue(value)
+        originalUpdateCurrentValue(self, value)
 
         -- Update reset button visibility
         self:UpdateResetButtonVisibility()
@@ -130,11 +132,12 @@ end
 ---@param owner IMGUIWidget
 ---@param widget IMGUIWidget
 local function interceptOnChange(owner, widget)
+    if not widget.Widget then return end
     local originalOnChange = widget.Widget.OnChange
     if not originalOnChange then return end
     widget.Widget.OnChange = function(value)
         -- Update internal tracking before executing original handler
-        local actualValue = owner:ExtractValueFromWidgetEvent(widget, value)
+        local actualValue = owner.ExtractValueFromWidgetEvent(widget, value)
         widget._currentValue = actualValue
 
         -- Call original handler
@@ -169,7 +172,9 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     local inputStyleName = UIStyle.InputStyleByType[settingType]
     if inputStyleName then widget:ApplyWidgetStyle(inputStyleName) end
 
-    widget.Widget.IDContext = modUUID .. "_" .. setting:GetId()
+    local inputWidget = widget.Widget
+    ---@cast inputWidget ExtuiInputWidget
+    inputWidget.IDContext = modUUID .. "_" .. setting:GetId()
 
     widget._group = group
 
@@ -183,18 +188,14 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     widget._needsOnChangeIntercept = true
 
     -- Add reset button after we've set up the widget
-    if widget.AddResetButton then
-        widget:AddResetButton(group, setting, modUUID)
-    else
-        self:AddResetButton(group, setting, modUUID)
-    end
+    widget:AddResetButton(group, setting, modUUID)
 
-    local description = self:InitializeWidget(widget, group, setting)
-    self:BindTitleHover(group, title or (widget.UserData and widget.UserData.LabelWidget), description)
+    local description = IMGUIWidget.InitializeWidget(widget, group, setting)
+    IMGUIWidget.BindTitleHover(group, title or (widget.UserData and widget.UserData.LabelWidget), description)
 
     -- Now intercept OnChange handlers if needed
     -- We do this after initialization because some widgets might set up their OnChange handlers during initialization
-    if widget._needsOnChangeIntercept and widget.Widget then
+    if widget._needsOnChangeIntercept and inputWidget then
         interceptOnChange(self, widget)
         widget._needsOnChangeIntercept = nil
     end
@@ -205,6 +206,8 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     return widget
 end
 
+--- Updates the widget from a new setting value; subclasses must override this.
+---@param _value unknown
 function IMGUIWidget:UpdateCurrentValue(_value)
     error("IMGUIWidget:UpdateCurrentValue must be overridden in a derived class")
 end
@@ -213,7 +216,9 @@ end
 --- Subclasses holding multiple elements (e.g. radio button arrays) override this.
 ---@param styleName string
 function IMGUIWidget:ApplyWidgetStyle(styleName)
-    IMGUIHelpers:ApplyInputStyle(self.Widget, styleName)
+    local widget = self.Widget
+    ---@cast widget ExtuiInputWidget
+    IMGUIHelpers:ApplyInputStyle(widget, styleName)
 end
 
 --- Extract the value from the widget's OnChange event
@@ -229,7 +234,7 @@ end
 --- @param widget IMGUIWidget The widget instance
 --- @param eventValue unknown The value from the OnChange event
 --- @return MCMSettingValue The extracted value
-function IMGUIWidget:ExtractValueFromWidgetEvent(widget, eventValue)
+function IMGUIWidget.ExtractValueFromWidgetEvent(widget, eventValue)
     return widget:GetOnChangeValue(eventValue)
 end
 
@@ -282,40 +287,46 @@ end
 ---@param group ExtuiTreeParent The IMGUI group to add the title to
 ---@param titleText string The text to display as the title
 ---@return ExtuiText|nil
-function IMGUIWidget:CreateTitle(group, titleText)
+function IMGUIWidget.CreateTitle(group, titleText)
     if not titleText or titleText == "" then return end
 
     local widgetNameText = group:AddText(titleText)
     widgetNameText.TextWrapPos = 0
-    IMGUIHelpers:ApplyTextStyle(widgetNameText, "SettingTitle")
+    IMGUIHelpers.ApplyTextStyle(widgetNameText, "SettingTitle")
     return widgetNameText
 end
 
-function IMGUIWidget:InitializeWidget(widget, group, setting)
-    if widget and widget.SetupTooltip then
-        widget:SetupTooltip(widget.Widget, setting)
-    else
-        self:SetupTooltip(widget.Widget, setting)
-    end
+--- Sets up the widget tooltip and description; subclasses may override this to customize tooltip placement.
+---@param widget IMGUIWidget
+---@param group ExtuiTreeParent
+---@param setting BlueprintSetting
+---@return ExtuiText|nil
+function IMGUIWidget.InitializeWidget(widget, group, setting)
+    local inputWidget = widget.Widget
+    ---@cast inputWidget ExtuiInputWidget
+    widget:SetupTooltip(inputWidget, setting)
 
-    return self:SetupDescription(widget.Widget, group, setting)
+    return IMGUIWidget.SetupDescription(inputWidget, group, setting)
 end
 
 --- Brighten the title and description while the setting group is hovered
 ---@param group ExtuiTreeParent
 ---@param title ExtuiText|nil
 ---@param description ExtuiText|nil
-function IMGUIWidget:BindTitleHover(group, title, description)
+function IMGUIWidget.BindTitleHover(group, title, description)
     if not title and not description then return end
-    local onEnter, onLeave = group.OnHoverEnter, group.OnHoverLeave
+    ---@type function|nil
+    local onEnter = group.OnHoverEnter
+    ---@type function|nil
+    local onLeave = group.OnHoverLeave
     group.OnHoverEnter = function(...)
-        if title then IMGUIHelpers:ApplyTextStyle(title, "SettingTitleHovered") end
-        if description then IMGUIHelpers:ApplyTextStyle(description, "SettingDescriptionHovered") end
+        if title then IMGUIHelpers.ApplyTextStyle(title, "SettingTitleHovered") end
+        if description then IMGUIHelpers.ApplyTextStyle(description, "SettingDescriptionHovered") end
         if onEnter then onEnter(...) end
     end
     group.OnHoverLeave = function(...)
-        if title then IMGUIHelpers:ApplyTextStyle(title, "SettingTitle") end
-        if description then IMGUIHelpers:ApplyTextStyle(description, "SettingDescription") end
+        if title then IMGUIHelpers.ApplyTextStyle(title, "SettingTitle") end
+        if description then IMGUIHelpers.ApplyTextStyle(description, "SettingDescription") end
         if onLeave then onLeave(...) end
     end
 end
@@ -332,7 +343,7 @@ function IMGUIWidget:AddResetButton(group, setting, modUUID)
     local resetButton = group:AddImageButton(
         Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479"),
         ClientGlobals.RESET_SETTING_BUTTON_ICON,
-        IMGUIWidget:GetIconSizes()
+        IMGUIWidget.GetIconSizes()
     )
     if not resetButton.Image or resetButton.Image.Icon == "" then
         resetButton:Destroy()
@@ -373,6 +384,10 @@ function IMGUIWidget:AddResetButton(group, setting, modUUID)
     -- Initial visibility will be set by the caller in Create()
 end
 
+--- Adds the setting tooltip to the widget.
+---@param widget ExtuiStyledRenderable
+---@param setting BlueprintSetting
+---@return ExtuiStyledRenderable|nil
 function IMGUIWidget:SetupTooltip(widget, setting)
     return IMGUIHelpers.AddSettingTooltip(widget, setting)
 end
@@ -382,7 +397,7 @@ end
 ---@param group ExtuiTreeParent
 ---@param setting BlueprintSetting
 ---@return ExtuiText|nil
-function IMGUIWidget:SetupDescription(widget, group, setting)
+function IMGUIWidget.SetupDescription(widget, group, setting)
     if not setting:GetDescription() or setting:GetDescription() == "" then
         MCMDebug(2, "No description found for setting: %s", setting:GetId())
         return
@@ -400,7 +415,7 @@ function IMGUIWidget:SetupDescription(widget, group, setting)
 
     addedDescription.IDContext = group.IDContext .. "_Description"
 
-    IMGUIHelpers:ApplyTextStyle(addedDescription, "SettingDescription")
+    IMGUIHelpers.ApplyTextStyle(addedDescription, "SettingDescription")
     return addedDescription
 end
 

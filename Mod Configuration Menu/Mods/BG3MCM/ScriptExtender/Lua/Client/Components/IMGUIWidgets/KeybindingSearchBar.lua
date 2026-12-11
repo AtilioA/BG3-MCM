@@ -1,5 +1,7 @@
 local ReplaySubject = Ext.Require("Lib/reactivex/subjects/replaysubject.lua")
 
+---@class KeybindingSearchInput : ExtuiInputText
+
 ---@class KeybindingSearchBar
 --- Handles search functionality for keybindings UI
 ---@field SearchSubject ReplaySubject
@@ -20,7 +22,7 @@ KeybindingSearchBar.SearchSubject = nil
 ---@param onSearchChanged? function Optional callback when search text changes
 ---@return KeybindingSearchBar
 function KeybindingSearchBar:new(onSearchChanged)
-    local instance = setmetatable({}, KeybindingSearchBar)
+    local instance = setmetatable({}, { __index = KeybindingSearchBar })
     ---@cast instance KeybindingSearchBar
 
     instance._searchText = ""
@@ -58,7 +60,7 @@ function KeybindingSearchBar:Render(group)
     local searchLabel = group:AddText(Ext.Loca.GetTranslatedString("h2f1eda98ddb949d09792e1e1bc45ecddg446"))
     searchLabel.SameLine = true
 
-    local searchInput = group:AddInputText("", self._searchText)
+    local searchInput = group:AddInputText("", self._searchText) --[[@as KeybindingSearchInput]]
     IMGUIHelpers:ApplyInputStyle(searchInput, "default")
     searchInput.IDContext = "SearchInput"
     searchInput.AutoSelectAll = true

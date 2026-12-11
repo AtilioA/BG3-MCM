@@ -19,13 +19,16 @@ local function warnOnce(modUUID, key)
         return
     end
 
+    ---@type table<string, boolean>|nil
     local shownForMod = warningShown[modUUID]
     if not shownForMod then
         shownForMod = {}
         warningShown[modUUID] = shownForMod
     end
 
-    if shownForMod[key] then return end
+    ---@type boolean|nil
+    local alreadyShown = shownForMod[key]
+    if alreadyShown then return end
     shownForMod[key] = true
 
     local info = Ext.Mod.GetMod(modUUID).Info
@@ -54,6 +57,7 @@ local function getCallingModUUID(modUUIDsByDirectory)
     return modUUIDsByDirectory[directory]
 end
 
+--- Hide internal API values behind a warning metatable on the BG3MCM table.
 local function activate()
     local environment = Mods.BG3MCM
     local metatable = getmetatable(environment)
@@ -62,7 +66,7 @@ local function activate()
     local modUUIDsByDirectory = {}
 
     for _, modUUID in ipairs(Ext.Mod.GetLoadOrder()) do
-        local info = Ext.Mod.GetMod(modUUID).Info
+        local info = assert(Ext.Mod.GetMod(modUUID)).Info
         modUUIDsByDirectory[info.Directory] = modUUID
     end
 

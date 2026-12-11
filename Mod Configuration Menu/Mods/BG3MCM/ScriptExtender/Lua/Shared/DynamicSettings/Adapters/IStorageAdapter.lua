@@ -31,22 +31,22 @@ end
 --- Ensure the underlying storage prototype is registered for (moduleUUID, key).
 --- MUST be safe to call at bootstrap (before SessionLoaded), since some backends (e.g. SE ModVariables) require registration before the savegame restores values.
 --- Default implementation is a no-op for backends that need no registration (e.g. JSON).
----@param key string The key/variable name
----@param moduleUUID string The UUID of the module
----@param storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
+---@param _key string The key/variable name
+---@param _moduleUUID string The UUID of the module
+---@param _storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
 ---@return boolean success False when the registration is rejected
 ---@return string? message Reason for a rejection
-function IStorageAdapter:EnsureRegistered(key, moduleUUID, storageConfig)
+function IStorageAdapter:EnsureRegistered(_key, _moduleUUID, _storageConfig)
     -- No registration required by default.
     return true
 end
 
 --- Whether (moduleUUID, key) is registered. Remote sync writes only registered variables.
 --- Default implementation accepts every variable; override it to drop remote values for unregistered variables.
----@param key string The key/variable name
----@param moduleUUID string The UUID of the module
+---@param _key string The key/variable name
+---@param _moduleUUID string The UUID of the module
 ---@return boolean registered
-function IStorageAdapter:IsRegistered(key, moduleUUID)
+function IStorageAdapter:IsRegistered(_key, _moduleUUID)
     return true
 end
 
@@ -57,31 +57,33 @@ function IStorageAdapter:RunWhenReady(fn)
 end
 
 --- Whether this context seeds and repairs defaults for a variable. Default implementation lets every context initialize its local value (e.g. JSON).
----@param storageConfig? StorageConfig Optional storage-specific configuration
+---@param _storageConfig? StorageConfig Optional storage-specific configuration
 ---@return boolean owns
-function IStorageAdapter:OwnsDefaults(storageConfig)
+function IStorageAdapter:OwnsDefaults(_storageConfig)
     return true
 end
 
 --- Read the raw Lua value (boolean/number/string/table/etc.) for (moduleUUID, key).
 --- Returns nil if the variable is not set.
----@param key string The key to read
----@param moduleUUID string The UUID of the module
----@param storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
+---@param _key string The key to read
+---@param _moduleUUID string The UUID of the module
+---@param _storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
 ---@return StorageValue value The raw Lua value or nil if not set
-function IStorageAdapter:GetValue(key, moduleUUID, storageConfig)
+function IStorageAdapter:GetValue(_key, _moduleUUID, _storageConfig)
     MCMError(0, "IStorageAdapter:GetValue() not implemented")
+    return nil
 end
 
 --- Write the raw Lua value (boolean/number/string/table/etc.) for (moduleUUID, key).
 --- If value == nil, nullify the variable.
----@param key string The key to write
----@param value StorageValue The value to write (nil to delete)
----@param moduleUUID string The UUID of the module
----@param storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
+---@param _key string The key to write
+---@param _value StorageValue The value to write (nil to delete)
+---@param _moduleUUID string The UUID of the module
+---@param _storageConfig? StorageConfig Optional storage-specific configuration (e.g., SE ModVar parameters)
 ---@return boolean? saved False when the backend refuses the write; nil or true otherwise
-function IStorageAdapter:SetValue(key, value, moduleUUID, storageConfig)
+function IStorageAdapter:SetValue(_key, _value, _moduleUUID, _storageConfig)
     MCMError(0, "IStorageAdapter:SetValue() not implemented")
+    return nil
 end
 
 --- Read all persisted values for this adapter, grouped by moduleUUID and variable name

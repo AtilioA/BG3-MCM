@@ -1,29 +1,29 @@
 ---@class ModConfigData
 ---@field blueprint Blueprint
----@field settingsValues? table<string, unknown>
+---@field settingsValues? table<string, any>
 
 ---@class ModConfig
 ---@field mods table<string, ModConfigData> Blueprint and settings values for each mod, keyed by modUUID
 ---@field profileManager ProfileManager A table of profile data
 ---@field MCMParamsFilename string
----@field CheckMCMDependency fun(self: ModConfig, modUUID: unknown, blueprint: unknown)
+---@field CheckMCMDependency fun(modUUID: unknown, blueprint: unknown)
 ---@field GetSettingsFilePath fun(self: ModConfig, modUUID: GUIDSTRING, profileName?: string): string
----@field BuildSettingsJSON fun(self: ModConfig, blueprint: Blueprint, settings: table<string, any>): table
+---@field BuildSettingsJSON fun(blueprint: Blueprint, settings: table<string, any>|nil): table
 ---@field SaveSettingsForMod fun(self: ModConfig, modUUID: GUIDSTRING)
 ---@field SaveAllSettings fun(self: ModConfig)
 ---@field UpdateAllSettingsForMod fun(self: ModConfig, modUUID: unknown, settings: unknown)
 ---@field GetMCMParamsFilePath fun(self: ModConfig)
----@field LoadMCMParams fun(self: ModConfig): table
+---@field LoadMCMParams fun(): table
 ---@field GetProfiles fun(self: ModConfig): ProfileManager
 ---@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean
----@field GetSettings fun(self: ModConfig): table
+---@field GetSettings fun(self: ModConfig): table<string, ModConfigData>
 ---@field LoadSettingsForMod fun(self: ModConfig, modUUID: string, blueprint: Blueprint, prepareOnly?: boolean, profileName?: string): table|nil
 ---@field HandleLoadedSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settings: table, settingsFilePath: string, prepareOnly?: boolean): table|nil
 ---@field HandleMissingSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settingsFilePath: string, prepareOnly?: boolean): table|nil
 ---@field SubmitBlueprint fun(self: ModConfig, data: table, modUUID: string): nil
 ---@field LoadBlueprints fun(self: ModConfig): nil
 ---@field LoadBlueprintForMod fun(self: ModConfig, uuid: string): nil
----@field HandleLoadBlueprintError fun(self: ModConfig, modData: Module, err: unknown|nil)
+---@field HandleLoadBlueprintError fun(modData: Module, err: unknown|nil)
 -- The ModConfig class orchestrates the management of mod configuration values within MCM.
 -- It provides methods for loading settings, saving settings, updating settings, calling validation, and managing the overall configuration *state* of the mods.
 -- It relies on helper classes such as the JsonLayer and ProfileManager to handle the details of working with JSON files and managing user profiles.
@@ -56,9 +56,9 @@ local DEBUG_LEVEL_DETAIL = 3
 
 --- Checks if a mod that has a blueprint has added MCM as a dependency. If it has not and MCM is not optional, a warning is logged.
 -- bg3-lint: allow BG3-MOVABLE -- shared config loading calls it; only the client logs the warning. FIXME: call it only from the client load path and move it to a Client/ ModConfig extension
-function ModConfig:CheckMCMDependency(modUUID, blueprint)
+function ModConfig.CheckMCMDependency(modUUID, blueprint)
     -- Avoid unnecessary verbosity.
-    if Ext.IsServer() or modUUID == ModuleUUID or InvalidMods:IsModInvalid(modUUID) or blueprint:GetOptional() then
+    if Ext.IsServer() or modUUID == ModuleUUID or InvalidMods.IsModInvalid(modUUID) or blueprint:GetOptional() then
         return
     end
 
@@ -109,16 +109,17 @@ function ModConfig:GetSettingsFilePath(modUUID, profileName)
 end
 
 ---@param blueprint Blueprint
----@param settings table<string, any>
+---@param settings table<string, any>|nil
 ---@return table
-function ModConfig:BuildSettingsJSON(blueprint, settings)
+function ModConfig.BuildSettingsJSON(blueprint, settings)
+    settings = settings or {}
     local updatedSettings = {}
 
     BlueprintShape:ForEachSetting(blueprint, function(setting, containerPath)
         local settingId = setting:GetId()
         local updatedSetting = settings[settingId]
         if updatedSetting == nil then updatedSetting = setting:GetDefault() end
-        BlueprintShape:SetNestedSettingValue(updatedSettings, containerPath, settingId, updatedSetting)
+        BlueprintShape.SetNestedSettingValue(updatedSettings, containerPath, settingId, updatedSetting)
     end)
 
     return updatedSettings
@@ -128,8 +129,8 @@ end
 --- @param modUUID GUIDSTRING The mod's UUID to save the settings for.
 function ModConfig:SaveSettingsForMod(modUUID)
     local mod = self.mods[modUUID]
-    local updatedSettings = self:BuildSettingsJSON(mod.blueprint, mod.settingsValues)
-    JsonLayer:SaveJSONFile(self:GetSettingsFilePath(modUUID), updatedSettings)
+    local updatedSettings = ModConfig.BuildSettingsJSON(mod.blueprint, mod.settingsValues)
+    JsonLayer.SaveJSONFile(self:GetSettingsFilePath(modUUID), updatedSettings)
 end
 
 --- Save the settings for all mods to the settings files.
@@ -154,6 +155,9 @@ function ModConfig:GetMCMParamsFilePath()
     return mcmFolder .. "/" .. self.MCMParamsFilename
 end
 
+--- Check whether parsed MCM params data has a valid Profiles feature shape.
+---@param data any
+---@return boolean
 local function isValidMCMParams(data)
     if type(data) ~= "table" or type(data.Features) ~= "table" or type(data.Features.Profiles) ~= "table" then
         return false
@@ -184,13 +188,16 @@ end
 
 ---Loads the MCM params file from the specified file path, used to load the profiles.
 ---@return table data parsed MCM params data, or a copy of the default config if missing or invalid.
-function ModConfig:LoadMCMParams()
+function ModConfig.LoadMCMParams()
+    --- Load MCM params from a file, or create defaults if missing or invalid.
+    ---@param paramsFilepath string
+    ---@return table
     local function loadMCMParamsFromFile(paramsFilepath)
         local configFileContent = Ext.IO.LoadFile(paramsFilepath)
         if not configFileContent or configFileContent == "" then
             MCMWarn(1, "MCM config file not found: %s. Creating default config.", paramsFilepath)
             local defaultConfig = table.deepcopy(ProfileManager.DefaultConfig)
-            JsonLayer:SaveJSONFile(paramsFilepath, defaultConfig)
+            JsonLayer.SaveJSONFile(paramsFilepath, defaultConfig)
             return defaultConfig
         end
 
@@ -205,7 +212,7 @@ function ModConfig:LoadMCMParams()
                     paramsFilepath,
                     paramsFilepath
                 )
-                JsonLayer:SaveJSONFile(paramsFilepath, defaultConfig)
+                JsonLayer.SaveJSONFile(paramsFilepath, defaultConfig)
             else
                 MCMWarn(
                     0,
@@ -241,8 +248,9 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
     local failed = {}
     for modUUID, mod in pairs(self.mods) do
         -- Invalid settings belong to this mod; continue loading the other mods.
+        ---@type boolean
         local ok, result = pcall(self.LoadSettingsForMod, self, modUUID, mod.blueprint, prepareOnly, profileName)
-        if ok and (not prepareOnly or type(result) == "table") then
+        if ok == true and (prepareOnly ~= true or type(result) == "table") then
             if prepareOnly then prepared[modUUID] = result end
         else
             local errMsg = tostring(result)
@@ -277,10 +285,10 @@ end
 
 --- Load the blueprint for each mod and try to load the settings from the settings file.
 --- If the settings file does not exist, the default values from the blueprint are used and the settings file is created.
----@return table<string, { blueprint: Blueprint, settingsValues: table<string, boolean|string|number|table|nil> }> self.mods The settings for each mod
+---@return table<string, ModConfigData> self.mods The settings for each mod
 function ModConfig:GetSettings()
     -- Load the base MCM configuration file, which contains the profiles
-    local profileManager = ProfileManager:Create(self:LoadMCMParams())
+    local profileManager = ProfileManager.Create(self.LoadMCMParams())
     if profileManager then self.profileManager = profileManager end
 
     -- Get settings for each mod given the profile
@@ -299,7 +307,7 @@ end
 ---@return table|nil
 function ModConfig:LoadSettingsForMod(modUUID, blueprint, prepareOnly, profileName)
     local settingsFilePath = self:GetSettingsFilePath(modUUID, profileName)
-    local settings = JsonLayer:LoadJSONFile(settingsFilePath)
+    local settings = JsonLayer.LoadJSONFile(settingsFilePath)
     if settings then
         return self:HandleLoadedSettings(modUUID, blueprint, settings, settingsFilePath, prepareOnly)
     else
@@ -320,8 +328,8 @@ function ModConfig:HandleLoadedSettings(modUUID, blueprint, settings, settingsFi
     assert(type(repairedSettings) == "table", string.format("Invalid loaded settings for mod %s.", modUUID))
     if prepareOnly then return repairedSettings end
 
-    local rebuiltSettings = self:BuildSettingsJSON(blueprint, repairedSettings)
-    if not valuesEqual(settings, rebuiltSettings) then JsonLayer:SaveJSONFile(settingsFilePath, rebuiltSettings) end
+    local rebuiltSettings = ModConfig.BuildSettingsJSON(blueprint, repairedSettings)
+    if not valuesEqual(settings, rebuiltSettings) then JsonLayer.SaveJSONFile(settingsFilePath, rebuiltSettings) end
 
     self.mods[modUUID].settingsValues = repairedSettings
 
@@ -335,18 +343,18 @@ end
 ---@param prepareOnly? boolean
 ---@return table|nil
 function ModConfig:HandleMissingSettings(modUUID, blueprint, settingsFilePath, prepareOnly)
-    local defaultSettingsJSON = Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
+    local defaultSettingsJSON = Blueprint.GetDefaultSettingsFromBlueprint(blueprint)
     if prepareOnly then return defaultSettingsJSON end
     self.mods[modUUID].settingsValues = defaultSettingsJSON
     if MCMPrinter:IsEnabled("warn", 1) then
         MCMWarn(
             1,
             "Settings file not found for mod '%s', trying to save default settings to JSON file '%s'",
-            Ext.Mod.GetMod(modUUID).Info.Name,
+            assert(Ext.Mod.GetMod(modUUID)).Info.Name,
             settingsFilePath
         )
     end
-    JsonLayer:SaveJSONFile(settingsFilePath, self:BuildSettingsJSON(blueprint, defaultSettingsJSON))
+    JsonLayer.SaveJSONFile(settingsFilePath, ModConfig.BuildSettingsJSON(blueprint, defaultSettingsJSON))
 end
 
 --- SECTION: BLUEPRINT HANDLING
@@ -360,10 +368,10 @@ function ModConfig:SubmitBlueprint(data, modUUID)
     }
 
     local modBlueprint = self.mods[modUUID].blueprint
-    ModConfig:CheckMCMDependency(modUUID, modBlueprint)
+    ModConfig.CheckMCMDependency(modUUID, modBlueprint)
 
     if MCMPrinter:IsEnabled("success", 2) then
-        MCMSuccess(2, "Blueprint for mod '%s' is ready to be used.", Ext.Mod.GetMod(modUUID).Info.Name)
+        MCMSuccess(2, "Blueprint for mod '%s' is ready to be used.", assert(Ext.Mod.GetMod(modUUID)).Info.Name)
     end
 end
 
@@ -396,13 +404,13 @@ function ModConfig:LoadBlueprintForMod(uuid)
         self:SubmitBlueprint(blueprintData, modData.Info.ModuleUUID)
     end)
 
-    if not status then self:HandleLoadBlueprintError(modData, err) end
+    if not status then ModConfig.HandleLoadBlueprintError(modData, err) end
 end
 
 --- Handle errors that occur when loading a blueprint for a mod.
 ---@param modData Module The mod data for the mod that the blueprint was being loaded for
 ---@param err unknown|nil The error that occurred when loading the blueprint (thrown by JsonLayer)
-function ModConfig:HandleLoadBlueprintError(modData, err)
+function ModConfig.HandleLoadBlueprintError(modData, err)
     if not err then
         MCMWarn(
             0,

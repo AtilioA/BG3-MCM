@@ -31,8 +31,8 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field private _alpha number
 ---@field private _timer number|nil
 ---@field modUUID string
----@field GetWindows fun(self: NotificationManager): ExtuiWindow[]
----@field GetAvailableNotificationOptions fun(self: NotificationManager): table<string, string>
+---@field GetWindows fun(): ExtuiWindow[]
+---@field GetAvailableNotificationOptions fun(): table<string, string>
 ---@field new fun(self: NotificationManager, spec: NotificationSpec): NotificationManager
 ---@field InitializeNotificationWindow fun(self: NotificationManager)
 ---@field CreateCustomButtons fun(self: NotificationManager, buttons: table<string, function>): nil
@@ -43,12 +43,12 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field ConfigureWindowStyle fun(self: NotificationManager): nil
 ---@field CreateMessageGroup fun(self: NotificationManager): nil
 ---@field CreateDontShowAgainButton fun(self: NotificationManager, countdownTimeInSec: number?): nil
----@field CreateIMGUIDontShowAgainButton fun(self: NotificationManager, countdown: number, label: string): ExtuiButton
+---@field CreateIMGUIDontShowAgainButton fun(self: NotificationManager, countdown: number|nil, label: string): ExtuiButton|nil
 ---@field SetupDontShowAgainButtonOnClick fun(self: NotificationManager, button: ExtuiButton): nil
 ---@field StartButtonCountdown fun(self: NotificationManager, button: unknown, countdown: unknown)
 ---@field CreateIMGUINotification fun(self: NotificationManager, spec: unknown)
 ---@field InjectNotificationManagerToModTable fun(self: NotificationManager, modUUID: unknown)
----@field CreateNotificationFunctions fun(self: NotificationManager, modUUID: unknown)
+---@field CreateNotificationFunctions fun(self: NotificationManager, modUUID: string): table<string, function>
 NotificationManager = _Class:Create("NotificationManager", nil, {
     IMGUIwindow = nil,
     notificationSeverity = "info",
@@ -66,14 +66,14 @@ NotificationManager = _Class:Create("NotificationManager", nil, {
 
 --- Returns the live windows created through MCM's notification manager.
 ---@return ExtuiWindow[]
-function NotificationManager:GetWindows()
+function NotificationManager.GetWindows()
     return notificationRegistry:GetWindows()
 end
 
 --- Returns a table of all possible NotificationOptions fields
 --- The keys will be the possible fields from NotificationOptions
 ---@return table<string, string>
-function NotificationManager:GetAvailableNotificationOptions()
+function NotificationManager.GetAvailableNotificationOptions()
     return {
         duration = "integer|nil",
         dontShowAgainButton = "boolean|nil",
@@ -95,7 +95,7 @@ end
 ---@return NotificationManager instance The notification instance created by the manager
 function NotificationManager:new(spec)
     -- Preprocess options for validity
-    local options = NotificationOptions:PreprocessOptions(spec.options)
+    local options = NotificationOptions.PreprocessOptions(spec.options)
     local dontShowAgainButton = options.dontShowAgainButton
     if dontShowAgainButton == nil then dontShowAgainButton = DEFAULT_DONT_SHOW_AGAIN_BUTTON end
 
@@ -123,8 +123,9 @@ end
 ---@return nil
 -- bg3-lint: context client -- only CreateIMGUINotification reaches this, after its server return
 function NotificationManager:InitializeNotificationWindow()
-    self.IMGUIwindow = Ext.IMGUI.NewWindow(self.title)
-    self.IMGUIwindow.IDContext = self.modUUID .. self.id
+    local window = Ext.IMGUI.NewWindow(self.title)
+    self.IMGUIwindow = window
+    window.IDContext = self.modUUID .. self.id
     self:ConfigureWindowStyle()
     self:CreateMessageGroup()
     self:CreateDontShowAgainButton()
@@ -143,15 +144,17 @@ function NotificationManager:InitializeNotificationWindow()
 end
 
 --- Creates custom buttons from the options, if provided, and assigns their callbacks
----@param buttons table<string, function> The button labels and their callbacks
+---@param buttons table<string, function>|nil The button labels and their callbacks
 ---@return nil
 function NotificationManager:CreateCustomButtons(buttons)
     if not buttons then return end
     if table.isEmpty(buttons) then return end
+    local window = self.IMGUIwindow
+    if not window then return end
 
     local hasDontShowAgainButton = self.options.dontShowAgainButton
 
-    local buttonCallbacksGroup = self.IMGUIwindow:AddGroup("button_callbacks_group")
+    local buttonCallbacksGroup = window:AddGroup("button_callbacks_group")
 
     if hasDontShowAgainButton then
         buttonCallbacksGroup:AddDummy(0, BUTTON_GROUP_SPACING)
@@ -160,7 +163,7 @@ function NotificationManager:CreateCustomButtons(buttons)
 
     local isFirstButton = true
     for label, callback in pairs(buttons) do
-        local button = self.IMGUIwindow:AddButton(label)
+        local button = window:AddButton(label)
 
         if isFirstButton and not hasDontShowAgainButton then
             buttonCallbacksGroup:AddDummy(0, BUTTON_SPACING)
@@ -200,7 +203,7 @@ end
 ---@return nil
 function NotificationManager:HandleDisplayOnceOnly()
     if self.options.displayOnceOnly == true then
-        NotificationPreferences:StoreUserDontShowPreference(self.modUUID, self.id)
+        NotificationPreferences.StoreUserDontShowPreference(self.modUUID, self.id)
     end
 end
 
@@ -227,10 +230,12 @@ function NotificationManager:StartFadeOutTimer()
 
     local startTime = self._timer or Ext.Utils.MonotonicTime()
 
+    ---@return boolean done
     local function updateAlpha()
         -- TODO: update title with remaining duration?
-        self._timer = Ext.Utils.MonotonicTime()
-        local timePassed = (self._timer - startTime) / MS_PER_SECOND
+        local now = Ext.Utils.MonotonicTime()
+        self._timer = now
+        local timePassed = (now - startTime) / MS_PER_SECOND
 
         if timePassed >= fadeStartTime then
             local fadeRatio = (notificationDuration - timePassed) / FADE_OUT_DURATION
@@ -256,28 +261,33 @@ end
 --- Configures the style of the notification window
 ---@return nil
 function NotificationManager:ConfigureWindowStyle()
-    self.IMGUIwindow:SetStyle("Alpha", 1.0)
-    self.IMGUIwindow:SetColor("WindowBg", Color.NormalizedRGBA(WINDOW_BG_GRAY, WINDOW_BG_GRAY, WINDOW_BG_GRAY, 1))
-    self.IMGUIwindow:SetColor("Text", Color.NormalizedRGBA(COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, 1))
-    self.IMGUIwindow.AlwaysAutoResize = true
-    -- self.IMGUIwindow:SetSize({500, 250})
-    self.IMGUIwindow.Closeable = false
-    self.IMGUIwindow.Visible = true
-    self.IMGUIwindow.Open = true
-    self.IMGUIwindow.NoCollapse = true
+    local window = self.IMGUIwindow
+    if not window then return end
+    window:SetStyle("Alpha", 1.0)
+    window:SetColor("WindowBg", Color.NormalizedRGBA(WINDOW_BG_GRAY, WINDOW_BG_GRAY, WINDOW_BG_GRAY, 1))
+    window:SetColor("Text", Color.NormalizedRGBA(COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, COLOR_CHANNEL_MAX, 1))
+    window.AlwaysAutoResize = true
+    -- window:SetSize({500, 250})
+    window.Closeable = false
+    window.Visible = true
+    window.Open = true
+    window.NoCollapse = true
 
-    self.IMGUIwindow:SetColor("TitleBg", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
-    self.IMGUIwindow:SetColor("TitleBgActive", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
-    self.IMGUIwindow:SetColor("TitleBgCollapsed", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
+    window:SetColor("TitleBg", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
+    window:SetColor("TitleBgActive", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
+    window:SetColor("TitleBgCollapsed", NotificationStyles:GetStyleTitleBg(self.notificationSeverity))
 end
 
 --- Creates a message group within the notification window
 ---@return nil
 function NotificationManager:CreateMessageGroup()
-    local messageGroup = self.IMGUIwindow:AddGroup("message_group")
+    local window = self.IMGUIwindow
+    if not window then return end
+    local messageGroup = window:AddGroup("message_group")
     local borderColor = NotificationStyles:GetStyleBorderColor(self.notificationSeverity)
     local icon = NotificationStyles:GetStyleIcon(self.notificationSeverity)
 
+    ---@type ExtuiImage|nil
     local itemIcon = messageGroup:AddImage(icon, { ICON_SIZE, ICON_SIZE })
     if itemIcon then
         itemIcon.SameLine = true
@@ -296,26 +306,34 @@ end
 ---@return nil
 function NotificationManager:CreateDontShowAgainButton(countdownTimeInSec)
     if self.options.dontShowAgainButton ~= true then return end
+    local window = self.IMGUIwindow
+    if not window then return end
 
-    self.IMGUIwindow:AddDummy(0, BUTTON_SPACING)
+    window:AddDummy(0, BUTTON_SPACING)
 
-    local countdown = (countdownTimeInSec or self.options.dontShowAgainButtonCountdownInSec) + 1
+    local countdownBase = countdownTimeInSec
+        or self.options.dontShowAgainButtonCountdownInSec
+        or DEFAULT_DONT_SHOW_AGAIN_BUTTON_COUNTDOWN
+    local countdown = countdownBase + 1
     local dontShowAgainButtonLocalizedLabel = Ext.Loca.GetTranslatedString("h8fdf52dfb8b14895a479a2bb6bd2a4af9d4f")
     local dontShowAgainButton = self:CreateIMGUIDontShowAgainButton(countdown, dontShowAgainButtonLocalizedLabel)
+    if not dontShowAgainButton then return end
 
     self:SetupDontShowAgainButtonOnClick(dontShowAgainButton)
     self:StartButtonCountdown(dontShowAgainButton, countdown)
 end
 
 --- Creates a button for the notification
----@param countdown number The countdown time for the button
+---@param countdown number|nil The countdown time for the button
 ---@param label string The label for the button
----@return ExtuiButton button The created button
+---@return ExtuiButton|nil button The created button
 function NotificationManager:CreateIMGUIDontShowAgainButton(countdown, label)
+    local window = self.IMGUIwindow
+    if not window then return nil end
     local buttonLabel = label
     if countdown then buttonLabel = buttonLabel .. " (" .. countdown .. ")" end
 
-    local button = self.IMGUIwindow:AddButton(buttonLabel)
+    local button = window:AddButton(buttonLabel)
     button.UserData = button.UserData or {}
     button.UserData.originalColor = button:GetColor("Button")
     button.SameLine = false
@@ -329,7 +347,7 @@ end
 function NotificationManager:SetupDontShowAgainButtonOnClick(button)
     button.OnClick = function()
         MCMDebug(1, "Saving user preference to suppress notification: %s.", self.id)
-        NotificationPreferences:StoreUserDontShowPreference(self.modUUID, self.id)
+        NotificationPreferences.StoreUserDontShowPreference(self.modUUID, self.id)
         self:Destroy()
     end
 end
@@ -360,13 +378,15 @@ function NotificationManager:StartButtonCountdown(button, countdown)
         element.Label = localizedLabel .. " (" .. remaining .. ")"
         return false
     end
+    ---@param element ExtuiButton The button being counted down
     local function onComplete(element)
         element.Disabled = false
         element.Label = originalLabel
-        self.IMGUIwindow.Closeable = true
+        local window = self.IMGUIwindow
+        if window then window.Closeable = true end
         element:SetColor("Button", UIStyle.Colors.Button)
     end
-    CooldownHelper:StartCooldown(button, countdown, onTick, onComplete)
+    CooldownHelper.StartCooldown(button, countdown, onTick, onComplete)
 end
 
 --- Creates a new IMGUI notification or returns an existing one with the same title and message
@@ -408,6 +428,7 @@ function NotificationManager:CreateIMGUINotification(spec)
     end
 
     -- Create and register new notification
+    ---@type NotificationManager|nil
     local newNotification = NotificationManager:new({
         id = id,
         severity = spec.severity,
@@ -440,14 +461,17 @@ function NotificationManager:InjectNotificationManagerToModTable(modUUID)
     ---@type string|nil
     local modTableName = ModUUIDToModTableName[modUUID]
     MCMPrint(2, "Mod table name: %s", modTableName)
-    ---@type table|nil
+    ---@type table<string, unknown>|nil
     local modTable = Mods[modTableName]
     if not modTable then
         MCMWarn(2, "Mod table not found for modUUID: %s", modUUID)
         return
     end
 
-    if modTable.NotificationManager then
+    ---@type table<string, unknown>
+    local modTableView = modTable
+    local existingNotificationManager = modTableView.NotificationManager
+    if existingNotificationManager then
         MCMPrint(
             1,
             "NotificationManager already exists in mod table for modUUID: %s. Skipping metatable injection.",
@@ -457,11 +481,14 @@ function NotificationManager:InjectNotificationManagerToModTable(modUUID)
     end
 
     modTable.NotificationManager = self:CreateNotificationFunctions(modUUID)
-    modTable.NotificationManager.NotificationOptions = NotificationManager:GetAvailableNotificationOptions()
+    modTable.NotificationManager.NotificationOptions = NotificationManager.GetAvailableNotificationOptions()
 
     MCMSuccess(2, "Successfully injected NotificationManager to mod table for modUUID: %s", modUUID)
 end
 
+--- Creates the per-mod notification functions injected into a mod's table.
+---@param modUUID string
+---@return table<string, function>
 function NotificationManager:CreateNotificationFunctions(modUUID)
     return {
         --- Displays a warning message to the user

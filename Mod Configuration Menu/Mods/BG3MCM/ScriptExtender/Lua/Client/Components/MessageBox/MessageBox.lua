@@ -1,4 +1,5 @@
 ---@enum MessageBoxMode
+---@type { Ok: MessageBoxMode, OkCancel: MessageBoxMode, YesNo: MessageBoxMode, YesNoCancel: MessageBoxMode }
 MessageBoxMode = {
     Ok = "ok",
     OkCancel = "okcancel",
@@ -64,7 +65,8 @@ local function CreateResponseHandler(box, callbackField)
         local callback = box[callbackField]
         if callback then callback() end
         -- The callback may have shown a replacement popup, which must stay open
-        if box.PopupGeneration == generation then box:Close() end
+        local currentGeneration = box.PopupGeneration
+        if currentGeneration == generation then box:Close() end
     end
 end
 
@@ -224,7 +226,9 @@ end
 ---@return ExtuiButton The button object
 function MessageBox:AddOkButton()
     local buttonText = self.OkLabel or Ext.Loca.GetTranslatedString("hf03356ba46684764b32d26ff28d3e709af5a") or "OK"
-    local button = self.PopupDialog:AddButton(buttonText)
+    local popupDialog = self.PopupDialog
+    ---@cast popupDialog ExtuiPopup
+    local button = popupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_OkButton"
     button.Size = { -1, 0 }
     button:SetColor("Button", Color.NormalizedRGBA(table.unpack(OK_BUTTON_COLOR)))
@@ -238,7 +242,9 @@ function MessageBox:AddCancelButton()
     local buttonText = self.CancelLabel
         or Ext.Loca.GetTranslatedString("he43ef9b250584bc2840b8b291c73e4b53cb4")
         or "Cancel"
-    local button = self.PopupDialog:AddButton(buttonText)
+    local popupDialog = self.PopupDialog
+    ---@cast popupDialog ExtuiPopup
+    local button = popupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_CancelButton"
     button.Size = { -1, 0 }
     button.OnClick = CreateResponseHandler(self, "CancelCallback")
@@ -249,7 +255,9 @@ end
 ---@return ExtuiButton The button object
 function MessageBox:AddYesButton()
     local buttonText = self.YesLabel or Ext.Loca.GetTranslatedString("ha639028d9ca54b76a72e88059e3d24acd9a7") or "Yes"
-    local button = self.PopupDialog:AddButton(buttonText)
+    local popupDialog = self.PopupDialog
+    ---@cast popupDialog ExtuiPopup
+    local button = popupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_YesButton"
     button.Size = { -1, 0 }
     button.OnClick = CreateResponseHandler(self, "YesCallback")
@@ -260,7 +268,9 @@ end
 ---@return ExtuiButton The button object
 function MessageBox:AddNoButton()
     local buttonText = self.NoLabel or Ext.Loca.GetTranslatedString("h2f7a7913be50404cbbdd9878ee774cca2113") or "No"
-    local button = self.PopupDialog:AddButton(buttonText)
+    local popupDialog = self.PopupDialog
+    ---@cast popupDialog ExtuiPopup
+    local button = popupDialog:AddButton(buttonText)
     button.IDContext = self.ModUUID .. "_" .. self.ContextId .. "_NoButton"
     button.Size = { -1, 0 }
     button.OnClick = CreateResponseHandler(self, "NoCallback")

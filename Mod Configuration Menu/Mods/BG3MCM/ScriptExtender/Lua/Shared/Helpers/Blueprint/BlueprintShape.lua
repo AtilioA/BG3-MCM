@@ -39,7 +39,7 @@ end
 
 ---@param element any
 ---@return BlueprintTab[]
-function BlueprintShape:GetTabs(element)
+function BlueprintShape.GetTabs(element)
     if not element then return EMPTY_LIST end
 
     if element.GetTabs then return element:GetTabs() or EMPTY_LIST end
@@ -49,7 +49,7 @@ end
 
 ---@param element any
 ---@return BlueprintSection[]
-function BlueprintShape:GetSections(element)
+function BlueprintShape.GetSections(element)
     if not element then return EMPTY_LIST end
 
     if element.GetSections then return element:GetSections() or EMPTY_LIST end
@@ -59,7 +59,7 @@ end
 
 ---@param element any
 ---@return BlueprintSetting[]
-function BlueprintShape:GetSettings(element)
+function BlueprintShape.GetSettings(element)
     if not element then return EMPTY_LIST end
 
     if element.GetSettings then return element:GetSettings() or EMPTY_LIST end
@@ -70,18 +70,21 @@ end
 ---@param blueprint Blueprint
 ---@param callback fun(element: any, elementType: string)
 function BlueprintShape:ForEachElement(blueprint, callback)
+    --- Visit an element and its nested sections, tabs, and settings.
+    ---@param element any
+    ---@param elementType string
     local function visitElement(element, elementType)
         callback(element, elementType)
 
-        for _, section in ipairs(self:GetSections(element)) do
+        for _, section in ipairs(self.GetSections(element)) do
             visitElement(section, "section")
         end
 
-        for _, tab in ipairs(self:GetTabs(element)) do
+        for _, tab in ipairs(self.GetTabs(element)) do
             visitElement(tab, "tab")
         end
 
-        for _, setting in ipairs(self:GetSettings(element)) do
+        for _, setting in ipairs(self.GetSettings(element)) do
             callback(setting, "setting")
         end
     end
@@ -92,34 +95,38 @@ end
 ---@param blueprint Blueprint
 ---@param callback fun(tab: BlueprintTab)
 function BlueprintShape:ForEachTab(blueprint, callback)
+    --- Visit tabs and their nested tabs and sections.
+    ---@param tabs BlueprintTab[]
     local function visitTabs(tabs)
         for _, tab in ipairs(tabs or {}) do
             callback(tab)
-            visitTabs(self:GetTabs(tab))
+            visitTabs(self.GetTabs(tab))
 
-            for _, section in ipairs(self:GetSections(tab)) do
-                visitTabs(self:GetTabs(section))
+            for _, section in ipairs(self.GetSections(tab)) do
+                visitTabs(self.GetTabs(section))
             end
         end
     end
 
-    visitTabs(self:GetTabs(blueprint))
+    visitTabs(self.GetTabs(blueprint))
 
-    for _, section in ipairs(self:GetSections(blueprint)) do
-        visitTabs(self:GetTabs(section))
+    for _, section in ipairs(self.GetSections(blueprint)) do
+        visitTabs(self.GetTabs(section))
     end
 end
 
 ---@param blueprint Blueprint
 ---@param callback fun(section: BlueprintSection)
 function BlueprintShape:ForEachSection(blueprint, callback)
+    --- Visit sections under an element.
+    ---@param element any
     local function visitElement(element)
-        for _, section in ipairs(self:GetSections(element)) do
+        for _, section in ipairs(self.GetSections(element)) do
             callback(section)
             visitElement(section)
         end
 
-        for _, tab in ipairs(self:GetTabs(element)) do
+        for _, tab in ipairs(self.GetTabs(element)) do
             visitElement(tab)
         end
     end
@@ -140,7 +147,7 @@ function BlueprintShape:_BuildIndex(blueprint)
     ---@param element Blueprint|BlueprintTab|BlueprintSection
     ---@param path BlueprintSettingPath
     local function visitElement(element, path)
-        for _, setting in ipairs(self:GetSettings(element)) do
+        for _, setting in ipairs(self.GetSettings(element)) do
             local settingId = getElementId(setting)
             if settingId then
                 index.byId[settingId] = setting
@@ -154,11 +161,11 @@ function BlueprintShape:_BuildIndex(blueprint)
             index.hasAnySettings = true
         end
 
-        for _, section in ipairs(self:GetSections(element)) do
+        for _, section in ipairs(self.GetSections(element)) do
             visitElement(section, appendPath(path, getElementId(section)))
         end
 
-        for _, tab in ipairs(self:GetTabs(element)) do
+        for _, tab in ipairs(self.GetTabs(element)) do
             visitElement(tab, appendPath(path, getElementId(tab)))
         end
     end
@@ -167,16 +174,17 @@ function BlueprintShape:_BuildIndex(blueprint)
     return index
 end
 
----@param root Blueprint|BlueprintTab|BlueprintSection
----@return BlueprintCacheIndex
-local function buildIndexForRoot(root)
-    return BlueprintShape:_BuildIndex(root)
-end
-
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection
 ---@return BlueprintCacheIndex
 function BlueprintShape:GetIndex(blueprint)
-    return BlueprintCache:GetOrBuild(blueprint, buildIndexForRoot)
+    --- Build the shape index for a root element.
+    ---@param root Blueprint|BlueprintTab|BlueprintSection
+    ---@return BlueprintCacheIndex
+    local function buildIndex(root)
+        return self:_BuildIndex(root)
+    end
+
+    return BlueprintCache:GetOrBuild(blueprint, buildIndex)
 end
 
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection
@@ -258,7 +266,7 @@ function BlueprintShape:RetrieveDefaultValueForSetting(blueprint, settingId)
     return setting:GetDefault()
 end
 
-function BlueprintShape:InvalidateCache()
+function BlueprintShape.InvalidateCache()
     BlueprintCache:InvalidateAll()
 end
 
@@ -266,7 +274,7 @@ end
 ---@param path BlueprintSettingPath
 ---@param key string
 ---@param value MCMSettingValue
-function BlueprintShape:SetNestedSettingValue(output, path, key, value)
+function BlueprintShape.SetNestedSettingValue(output, path, key, value)
     local target = output
 
     for _, pathKey in ipairs(path or {}) do

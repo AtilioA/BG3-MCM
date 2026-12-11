@@ -38,8 +38,8 @@
 ---@field SetOptions fun(self: BlueprintSetting, value: unknown)
 ---@field SetHandles fun(self: BlueprintSetting, value: unknown)
 ---@field GetValue fun(self: BlueprintSetting): MCMSettingValue
----@field SetValue fun(self: BlueprintSetting, _value: MCMSettingValue)
----@field ResetToDefault fun(self: BlueprintSetting)
+---@field SetValue fun(_value: MCMSettingValue)
+---@field ResetToDefault fun()
 BlueprintSetting = _Class:Create("BlueprintSetting", nil, {
     Id = "",
     OldId = "",
@@ -59,81 +59,92 @@ BlueprintSetting = _Class:Create("BlueprintSetting", nil, {
 --- @param options table
 --- @return BlueprintSetting
 function BlueprintSetting:New(options)
-    local self = setmetatable({}, BlueprintSetting)
-    ---@cast self BlueprintSetting
+    local instance = _MetaClass.New(self, {})
 
-    if options.Id ~= nil then self.Id = options.Id end
+    if options.Id ~= nil then instance.Id = options.Id end
 
     if options.OldId ~= nil then
-        self.OldId = options.OldId
+        instance.OldId = options.OldId
     else
-        self.OldId = ""
+        instance.OldId = ""
     end
 
     if options.Name ~= nil then
-        self.Name = options.Name
+        instance.Name = options.Name
     else
-        self.Name = ""
+        instance.Name = ""
     end
 
     if options.Type ~= nil then
-        self.Type = options.Type
+        instance.Type = options.Type
     else
-        self.Type = ""
+        instance.Type = ""
     end
 
-    self.VisibleIf = options.VisibleIf or ""
+    instance.VisibleIf = options.VisibleIf or ""
 
-    self.Default = options.Default
+    instance.Default = options.Default
 
     if options.Description ~= nil then
-        self.Description = options.Description
+        instance.Description = options.Description
     else
-        self.Description = ""
+        instance.Description = ""
     end
 
     if options.Tooltip ~= nil then
-        self.Tooltip = options.Tooltip
+        instance.Tooltip = options.Tooltip
     else
-        self.Tooltip = ""
+        instance.Tooltip = ""
     end
 
-    self.Options = options.Options or {}
-    self.Handles = options.Handles or {}
-    self.ModUUID = options.ModUUID
+    instance.Options = options.Options or {}
+    instance.Handles = options.Handles or {}
+    instance.ModUUID = options.ModUUID
 
-    return self
+    return instance
 end
 
+--- Get the setting name.
+---@return string
 function BlueprintSetting:GetName()
     return self.Name
 end
 
+--- Get the localized setting name.
+---@return string|nil
 function BlueprintSetting:GetLocaName()
     if not self.Name then return self:GetId() end
 
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.NameHandle, self.Name)
 end
 
+--- Get the setting ID.
+---@return string
 function BlueprintSetting:GetId()
     return self.Id
 end
 
 --- UUID of the mod that owns this setting, stamped by the Blueprint at construction.
 
----@return string
+---@return string|nil
 function BlueprintSetting:GetModUUID()
     return self.ModUUID
 end
 
+--- Set the owning mod UUID.
+---@param modUUID unknown
 function BlueprintSetting:SetModUUID(modUUID)
     self.ModUUID = modUUID
 end
 
+--- Get the previous setting ID.
+---@return string
 function BlueprintSetting:GetOldId()
     return self.OldId
 end
 
+--- Get the setting type.
+---@return string
 function BlueprintSetting:GetType()
     return self.Type
 end
@@ -154,64 +165,94 @@ function BlueprintSetting:GetDescription()
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.DescriptionHandle, self.Description or "")
 end
 
+--- Get the localized setting tooltip.
+---@return string|nil
 function BlueprintSetting:GetTooltip()
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.TooltipHandle, self.Tooltip or "")
 end
 
+--- Get the section name.
+---@return string
 function BlueprintSetting:GetSection()
     return self.Section
 end
 
+--- Get the setting options.
+---@return table
 function BlueprintSetting:GetOptions()
     return self.Options
 end
 
+--- Get the localization handles.
+---@return table
 function BlueprintSetting:GetHandles()
     return self.Handles
 end
 
+--- Get the sort order.
+---@return unknown
 function BlueprintSetting:GetSortOrder()
     return self.Options and self.Options.SortOrder
 end
 
+--- Set the sort order.
+---@param value unknown
 function BlueprintSetting:SetSortOrder(value)
     self.Options = self.Options or {}
     self.Options.SortOrder = value
 end
 
+--- Set the setting name.
+---@param value unknown
 function BlueprintSetting:SetName(value)
     self.Name = value
 end
 
+--- Set the setting ID.
+---@param value unknown
 function BlueprintSetting:SetId(value)
     self.Id = value
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
 end
 
+--- Set the setting type.
+---@param value unknown
 function BlueprintSetting:SetType(value)
     self.Type = value
 end
 
+--- Set the default value.
+---@param value unknown
 function BlueprintSetting:SetDefault(value)
     self.Default = value
 end
 
+--- Set the setting description.
+---@param value unknown
 function BlueprintSetting:SetDescription(value)
     self.Description = value
 end
 
+--- Set the setting tooltip.
+---@param value unknown
 function BlueprintSetting:SetTooltip(value)
     self.Tooltip = value
 end
 
+--- Set the section name.
+---@param value unknown
 function BlueprintSetting:SetSection(value)
     self.Section = value
 end
 
+--- Set the setting options.
+---@param value unknown
 function BlueprintSetting:SetOptions(value)
     self.Options = value
 end
 
+--- Set the localization handles.
+---@param value unknown
 function BlueprintSetting:SetHandles(value)
     self.Handles = value
 end
@@ -232,7 +273,7 @@ end
 
 --- Set the value of the setting
 ---@param _value MCMSettingValue
-function BlueprintSetting:SetValue(_value) end
+function BlueprintSetting.SetValue(_value) end
 
 --- Reset the setting to its default value
-function BlueprintSetting:ResetToDefault() end
+function BlueprintSetting.ResetToDefault() end

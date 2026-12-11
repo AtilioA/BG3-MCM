@@ -3,18 +3,30 @@
 -- Manages the mod-specific content area (tabs, groups, etc.)
 --------------------------------------------
 
+---@class RightPaneCurrentMod
+---@field group? ExtuiGroup
+---@field modUUID? string
+
+---@class ModGroupUserData
+---@field modNameWidget? ExtuiSeparatorText
+
+---@class DetachedWindowUserData
+---@field originalParent? ExtuiChildWindow
+---@field modUUID? string
+---@field originalHandle? uint64
+
 ---@class RightPane
 ---@field parent ExtuiChildWindow
----@field contentGroups table<string, ExtuiGroup>
----@field detachedWindows table<string, ExtuiWindow>
----@field currentMod table<string, any>
+---@field contentGroups table<string, ExtuiGroup|nil>
+---@field detachedWindows table<string, ExtuiWindow|nil>
+---@field currentMod RightPaneCurrentMod
 ---@field FocusModContentChildWindow fun(self: RightPane): boolean
 ---@field GetModGroup fun(self: RightPane, modUUID: string): ExtuiGroup|nil
----@field New fun(self: RightPane, parent: unknown)
+---@field New fun(parent: unknown): RightPane
 ---@field CreateModGroup fun(self: RightPane, modUUID: string, modName: string|nil, modDescription?: string, hasTabBar?: boolean): ExtuiGroup
 ---@field GetModTabBar fun(self: RightPane, modUUID: string): nil|ExtuiTabBar
 ---@field CreateTab fun(self: RightPane, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
----@field InsertTab fun(self: RightPane, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem), skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
+---@field InsertTab fun(self: RightPane, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem)|nil, skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field SetVisibleGroup fun(self: RightPane, modUUID: string)
 ---@field DetachModGroup fun(self: RightPane, modUUID: string)
 ---@field ReattachModGroup fun(self: RightPane, modUUID: string)
@@ -39,7 +51,10 @@ local LOG_LEVEL_VERBOSE = 3
 local TAB_BAR_ID_SUFFIX = "_TABS"
 local TAB_BAR_ID_SUFFIX_LENGTH = -#TAB_BAR_ID_SUFFIX
 
-function RightPane:New(parent)
+--- Create the right pane content host.
+---@param parent unknown
+---@return RightPane
+function RightPane.New(parent)
     local self = setmetatable({}, RightPane)
     -- Should:tm: be the contentScrollChildWindow
     self.parent = parent
@@ -87,12 +102,15 @@ end
 --- @param modUUID string
 --- @return nil|ExtuiTabBar
 function RightPane:GetModTabBar(modUUID)
-    if not self.contentGroups[modUUID] then return nil end
+    local group = self.contentGroups[modUUID]
+    if not group then return nil end
 
-    if table.isEmpty(self.contentGroups[modUUID].Children) then return nil end
+    if table.isEmpty(group.Children) then return nil end
 
-    for _, child in ipairs(self.contentGroups[modUUID].Children) do
-        if child.IDContext and child.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
+    for _, child in ipairs(group.Children) do
+        ---@type ExtuiStyledRenderable
+        local styledChild = child
+        if styledChild.IDContext and styledChild.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
             return child --[[@as ExtuiTabBar]]
         end
     end
@@ -123,21 +141,18 @@ local function storedTabMatches(userData, normalizedTargetId, normalizedTargetNa
     return storedName == normalizedTargetId or storedName == normalizedTargetName
 end
 
----@param tab ExtuiTabItem|nil
+---@param tab ExtuiTabItem
 ---@param targetId string
 ---@param targetName string|nil
 ---@return boolean
 local function doesTabMatchCriteria(tab, targetId, targetName)
-    if not tab then return false end
-
     local normalizedTargetId = DualPaneController:NormalizeTabName(targetId)
     local normalizedTargetName = DualPaneController:NormalizeTabName(targetName)
-    local hasTargetId = normalizedTargetId ~= ""
 
-    if not hasTargetId and normalizedTargetName == "" then return false end
+    if normalizedTargetId == "" and normalizedTargetName == "" then return false end
 
     local candidateId = DualPaneController:NormalizeTabName(tab.IDContext)
-    if hasTargetId and candidateId == normalizedTargetId then return true end
+    if normalizedTargetId ~= "" and candidateId == normalizedTargetId then return true end
 
     return storedTabMatches(tab.UserData, normalizedTargetId, normalizedTargetName)
 end
@@ -211,7 +226,7 @@ end
 
 ---@param modUUID string
 ---@param tabName string|nil Display name; required only when the tab does not exist yet
----@param callback fun(tab: ExtuiTabItem)
+---@param callback fun(tab: ExtuiTabItem)|nil
 ---@param skipDisclaimer? boolean
 ---@param tabId? string Blueprint TabId of the target tab
 ---@return ExtuiTabItem|nil
@@ -223,6 +238,9 @@ function RightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
 
     if callback then
         tab.UserData.Callback = callback
+        local mod = Ext.Mod.GetMod(modUUID)
+        local modName = (mod and mod.Info and mod.Info.Name) or modUUID
+        local modAuthor = (mod and mod.Info and mod.Info.Author) or modName
         -- Expects an error thrown by a tab callback; the handler logs it so the UI keeps running.
         xpcall(function()
             callback(tab)
@@ -231,9 +249,9 @@ function RightPane:InsertTab(modUUID, tabName, callback, skipDisclaimer, tabId)
             MCMError(
                 0,
                 "Callback failed for mod %s: %s\nPlease contact %s about this issue.",
-                Ext.Mod.GetMod(modUUID).Info.Name,
+                modName,
                 err .. traceback,
-                Ext.Mod.GetMod(modUUID).Info.Author
+                modAuthor
             )
         end)
         IMGUIHelpers:ApplyCustomTabStyles(tab)
@@ -290,6 +308,9 @@ local function getDisplayName(identifier)
     return identifier
 end
 
+--- Create an empty detached window with the MCM font.
+---@param name string
+---@return ExtuiWindow
 local function createDetachedWindow(name)
     local detachedWindow = Ext.IMGUI.NewWindow(name)
     local minSize = Ext.IMGUI.GetViewportSize()
@@ -298,7 +319,7 @@ local function createDetachedWindow(name)
         minSize[1] / DETACHED_WINDOW_SIZE_DIVISOR,
         minSize[2] / DETACHED_WINDOW_SIZE_DIVISOR
     )
-    IMGUIHelpers.SetFont(detachedWindow, MCMRendering:GetMCMFontName())
+    IMGUIHelpers.SetFont(detachedWindow, MCMRendering.GetMCMFontName())
 
     return detachedWindow
 end
@@ -317,7 +338,9 @@ function RightPane:DetachModGroup(modUUID)
     end
 
     -- Hide modNameWidget when detached
-    if group.UserData and group.UserData.modNameWidget then group.UserData.modNameWidget.Visible = false end
+    ---@type ModGroupUserData|nil
+    local groupUserData = group.UserData
+    if groupUserData and groupUserData.modNameWidget then groupUserData.modNameWidget.Visible = false end
 
     local newWindow = createDetachedWindow(getDisplayName(modUUID))
     ---@type ExtuiTreeParent
@@ -337,7 +360,9 @@ function RightPane:DetachModGroup(modUUID)
     group.Visible = true
     self.detachedWindows[modUUID] = newWindow
     newWindow.Closeable = true
-    newWindow.OnClose = function()
+    ---@type ExtuiTreeParent
+    local treeWindow = newWindow
+    treeWindow.OnClose = function()
         self:ReattachModGroup(modUUID)
     end
 
@@ -356,21 +381,25 @@ function RightPane:ReattachModGroup(modUUID)
         return
     end
 
-    if not self.detachedWindows[modUUID] then
+    local detachedWin = self.detachedWindows[modUUID]
+    if not detachedWin then
         MCMWarn(0, "Mod group %s is not detached.", modUUID)
         return
     end
 
     -- Show modNameWidget when reattached
-    if group.UserData and group.UserData.modNameWidget then group.UserData.modNameWidget.Visible = true end
+    ---@type ModGroupUserData|nil
+    local groupUserData = group.UserData
+    if groupUserData and groupUserData.modNameWidget then groupUserData.modNameWidget.Visible = true end
 
-    local detachedWin = self.detachedWindows[modUUID]
     local tabBar = nil
 
     -- Find the tab bar before detachment to preserve reference
     if #group.Children > 0 then
         for _, child in ipairs(group.Children) do
-            if child.IDContext and child.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
+            ---@type ExtuiStyledRenderable
+            local styledChild = child
+            if styledChild.IDContext and styledChild.IDContext:sub(TAB_BAR_ID_SUFFIX_LENGTH) == TAB_BAR_ID_SUFFIX then
                 tabBar = child
                 break
             end
@@ -381,11 +410,9 @@ function RightPane:ReattachModGroup(modUUID)
 
     -- Get the correct parent to reattach to
     local targetParent = self.parent
-    if detachedWin.UserData and detachedWin.UserData.originalParent then
-        ---@type ExtuiChildWindow
-        local originalParent = detachedWin.UserData.originalParent
-        targetParent = originalParent
-    end
+    ---@type DetachedWindowUserData|nil
+    local detachedUserData = detachedWin.UserData
+    if detachedUserData and detachedUserData.originalParent then targetParent = detachedUserData.originalParent end
 
     -- Store children count before detaching
     local childrenBefore = #group.Children

@@ -74,10 +74,10 @@ local function validateMouseBinding(mouse)
     return true
 end
 
----@param config BlueprintSetting
+---@param _config BlueprintSetting
 ---@param value MCMSettingValue
 ---@return boolean
-function KeybindingV2Validator.Validate(config, value)
+function KeybindingV2Validator.Validate(_config, value)
     if type(value) ~= "table" then
         MCMWarn(0, "Validation failed: value is not a table.")
         return false
@@ -94,9 +94,11 @@ function KeybindingV2Validator.Validate(config, value)
         return false
     end
 
-    if hasKeyboard and hasMouse and not validateSingleInputSource(keyboard, mouse) then return false end
-    if hasKeyboard and not validateKeyboardBinding(keyboard) then return false end
-    if hasMouse and not validateMouseBinding(mouse) then return false end
+    if type(keyboard) == "table" and type(mouse) == "table" and not validateSingleInputSource(keyboard, mouse) then
+        return false
+    end
+    if type(keyboard) == "table" and not validateKeyboardBinding(keyboard) then return false end
+    if type(mouse) == "table" and not validateMouseBinding(mouse) then return false end
 
     MCMDebug(2, "Validation succeeded for keybinding configuration.")
     return true

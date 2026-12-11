@@ -1,5 +1,6 @@
 ---@type boolean
 local _hasReceivedServerConfigs = false
+---@type boolean|nil
 local _hasRequestedStoreBootstrap = nil
 
 local ModVarAdapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
@@ -26,6 +27,7 @@ local function handleCloseMCMKey()
     IMGUIAPI:CloseMCMWindow(true)
 end
 
+---@param e EclLuaControllerButtonEventParams
 local function handleControllerInput(e)
     -- NOTE: Hardcoded close MCM key
     if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then
@@ -55,12 +57,12 @@ Ext.Events.GameStateChanged:Subscribe(function(e)
         if _hasReceivedServerConfigs then MCMAPI._configsLoaded = false end
         resetServerConfigsState()
         invalidateStoreBootstrapState()
-        Noesis:ListenForMCMButtons()
+        Noesis.ListenForMCMButtons()
         InitClientMCM()
     end
 
     if e.ToState == Ext.Enums.ClientGameState["Running"] then
-        Noesis:ListenForMCMButtons()
+        Noesis.ListenForMCMButtons()
         InitClientMCM()
         requestStoreBootstrapIfNeeded()
     end
@@ -116,6 +118,9 @@ local function onConfigsReceived(mods, _profiles)
     MCMClientState:LoadMods(mods)
 end
 
+---@param payload unknown
+---@param errorMessage string|nil
+---@return table|nil
 local function parseTablePayload(payload, errorMessage)
     if type(payload) == "table" then return payload end
 
@@ -130,6 +135,7 @@ local function parseTablePayload(payload, errorMessage)
     return nil
 end
 
+---@param payload unknown
 local function onStoreSyncPayload(payload)
     local data = parseTablePayload(payload, "Failed to parse storage sync payload")
     if not data then return end
@@ -137,6 +143,7 @@ local function onStoreSyncPayload(payload)
     StorageSyncService:HandleServerSyncPayload(data)
 end
 
+---@param payload unknown
 local function onStoreBootstrapPayload(payload)
     local data = parseTablePayload(payload, "Failed to parse store bootstrap payload")
     if not data then return end
@@ -165,7 +172,7 @@ end
 Ext.Events.ResetCompleted:Subscribe(function()
     resetServerConfigsState()
     invalidateStoreBootstrapState()
-    Noesis:ListenForMCMButtons()
+    Noesis.ListenForMCMButtons()
     InitClientMCM()
     requestStoreBootstrapIfNeeded()
 end)
@@ -185,6 +192,7 @@ NetChannels.MCM_SERVER_SEND_STORE_BOOTSTRAP:SetHandler(function(payload)
     onStoreBootstrapPayload(payload)
 end)
 
+---@param data table|nil
 local function forwardRelayToServer(data)
     if not data or not data.channel then
         MCMWarn(0, "Invalid relay data received")
@@ -245,7 +253,7 @@ ModEventManager:Subscribe(EventChannels.MCM_INTERNAL_SETTING_SAVED, function(pay
         MCMDebug(1, "Rolling back rejected setting '%s' for mod '%s'.", settingId, modUUID)
     end
 
-    MCMClientState:SetClientStateValue(settingId, value, modUUID)
+    MCMRendering.SetClientStateValue(settingId, value, modUUID)
     KeybindingsRegistry.ApplyBindingValue(modUUID, settingId, value)
 
     IMGUIAPI:UpdateMCMWindowValues(settingId, value, modUUID)
@@ -260,7 +268,7 @@ ModEventManager:Subscribe(EventChannels.MCM_SETTING_RESET, function(data)
 
     -- Update the displayed value for the setting
     IMGUIAPI:UpdateSettingUIValue(settingId, defaultValue, modUUID)
-    -- MCMClientState:SetClientStateValue(settingId, defaultValue, modUUID)
+    -- MCMRendering.SetClientStateValue(settingId, defaultValue, modUUID)
 end)
 
 ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(data)
@@ -273,7 +281,7 @@ ModEventManager:Subscribe(EventChannels.MCM_SETTING_SAVED, function(data)
     IMGUIAPI:UpdateSettingUIValue(settingId, value, modUUID)
 
     -- REVIEW: Might not be needeed anymore
-    MCMClientState:SetClientStateValue(settingId, value, modUUID)
+    MCMRendering.SetClientStateValue(settingId, value, modUUID)
 
     IMGUIAPI:UpdateMCMWindowValues(settingId, value, modUUID)
 end)
@@ -313,15 +321,15 @@ ModEventManager:Subscribe(EventChannels.MCM_PROFILE_ACTIVATED, function(data)
 
     for modUUID, modSettings in pairs(newSettings) do
         for settingId, settingValue in pairs(modSettings.settingsValues or {}) do
-            MCMClientState:SetClientStateValue(settingId, settingValue, modUUID)
+            MCMRendering.SetClientStateValue(settingId, settingValue, modUUID)
             KeybindingsRegistry.ApplyBindingValue(modUUID, settingId, settingValue)
             IMGUIAPI:UpdateSettingUIValue(settingId, settingValue, modUUID)
         end
     end
 
     if newSettings[ModuleUUID] then
-        MCMClientState:ApplyFontSettings()
-        MCMClientState:ApplyWindowOpacity()
+        MCMRendering.ApplyFontSettings()
+        MCMRendering.ApplyWindowOpacity()
     end
 end)
 
@@ -329,7 +337,7 @@ MCMAPI.ConfigsLoaded:Subscribe(function(ConfigsLoaded)
     if not ConfigsLoaded then return end
 
     -- Use settings' values as soon as they are available, and before UI rendering
-    InitHandles:UpdateDynamicMCMWindowHandles()
+    InitHandles.UpdateDynamicMCMWindowHandles()
 
     MCMPrinter:UpdateLogLevels()
 end)

@@ -1,13 +1,10 @@
----@class KeybindingSortMode
----@field ALPHABETICAL string
----@field BLUEPRINT string
----@field DEFAULT string|nil
+---@enum KeybindingSortMode
+---@type { ALPHABETICAL: KeybindingSortMode, BLUEPRINT: KeybindingSortMode, DEFAULT: KeybindingSortMode }
 KeybindingSortMode = {
     ALPHABETICAL = "alphabetical",
     BLUEPRINT = "blueprint",
-    DEFAULT = nil,
+    DEFAULT = "blueprint",
 }
-KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 
 ---@class Blueprint
 ---@field private ModUUID string|nil
@@ -15,9 +12,9 @@ KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 ---@field private Optional boolean
 ---@field private ModName? string
 ---@field private ModDescription? string
----@field private Tabs? BlueprintTab[]
----@field private Settings? BlueprintSetting[]
----@field private Sections? BlueprintSection[]
+---@field private Tabs BlueprintTab[]
+---@field private Settings BlueprintSetting[]
+---@field private Sections BlueprintSection[]
 ---@field private Handles? table
 ---@field private KeybindingSortMode? string
 ---@field private ListFolder? string
@@ -45,7 +42,7 @@ KeybindingSortMode.DEFAULT = KeybindingSortMode.BLUEPRINT
 ---@field GetAllSettingsOrdered fun(self: Blueprint): BlueprintSetting[]
 ---@field GetSettingById fun(self: Blueprint, settingId: string): BlueprintSetting|nil
 ---@field RetrieveDefaultValueForSetting fun(self: Blueprint, settingId: string): MCMSettingValue
----@field GetDefaultSettingsFromBlueprint fun(self: Blueprint, blueprint: Blueprint): table<string, any>
+---@field GetDefaultSettingsFromBlueprint fun(blueprint: Blueprint): table<string, any>
 Blueprint = _Class:Create("Blueprint", nil, {
     ModUUID = nil,
     ModName = nil,
@@ -60,18 +57,26 @@ Blueprint = _Class:Create("Blueprint", nil, {
     HiddenFromList = false,
 })
 
+--- Get the mod UUID.
+---@return string|nil
 function Blueprint:GetModUUID()
     return self.ModUUID
 end
 
+--- Get the blueprint schema version.
+---@return number|nil
 function Blueprint:GetSchemaVersion()
     return self.SchemaVersion
 end
 
+--- Get whether the mod is optional.
+---@return boolean
 function Blueprint:GetOptional()
     return self.Optional
 end
 
+--- Get the keybinding sort mode.
+---@return string|nil
 function Blueprint:GetKeybindingSortMode()
     return self.KeybindingSortMode
 end
@@ -88,25 +93,35 @@ function Blueprint:GetListFolder()
     return self.ListFolder
 end
 
+--- Get the mod name, falling back to the mod's metadata.
+---@return string|nil
 function Blueprint:GetModName()
     local modName = self.ModName
     if not modName or modName == "" then
-        local modData = Ext.Mod.GetMod(self.ModUUID)
-        if modData and modData.Info then modName = modData.Info.Name end
+        if self.ModUUID then
+            local modData = Ext.Mod.GetMod(self.ModUUID)
+            if modData and modData.Info then modName = modData.Info.Name end
+        end
     end
 
     return VCString:ResolveBlueprintText(self.Handles and self.Handles.NameHandle, modName)
 end
 
+--- Set the mod name.
+---@param value unknown
 function Blueprint:SetModName(value)
     self.ModName = value
 end
 
+--- Get the mod description, falling back to the mod's metadata.
+---@return string|nil
 function Blueprint:GetModDescription()
     local modDescription = self.ModDescription
     if not modDescription then
-        local modData = Ext.Mod.GetMod(self.ModUUID)
-        if modData and modData.Info then modDescription = modData.Info.Description end
+        if self.ModUUID then
+            local modData = Ext.Mod.GetMod(self.ModUUID)
+            if modData and modData.Info then modDescription = modData.Info.Description end
+        end
     end
 
     local resolved = VCString:ResolveBlueprintText(self.Handles and self.Handles.DescriptionHandle, modDescription)
@@ -115,6 +130,8 @@ function Blueprint:GetModDescription()
     return VCString:ReplaceBrWithNewlines(resolved)
 end
 
+--- Get the localization handles.
+---@return table|nil
 function Blueprint:GetHandles()
     return self.Handles
 end
@@ -125,9 +142,11 @@ function Blueprint:GetTabs()
     return self.Tabs
 end
 
+--- Set the tabs.
+---@param value unknown
 function Blueprint:SetTabs(value)
     self.Tabs = value
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
 end
 
 --- Returns the settings of the blueprint, if any.
@@ -142,43 +161,46 @@ function Blueprint:GetSections()
     return self.Sections
 end
 
+--- Set the sections.
+---@param value unknown
 function Blueprint:SetSections(value)
     self.Sections = value
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
 end
 
+--- Set the settings.
+---@param value unknown
 function Blueprint:SetSettings(value)
     self.Settings = value
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
 end
 
 --- Constructor for the Blueprint class.
 ---@param options PreprocessedBlueprintData|table
 --- @return Blueprint
 function Blueprint:New(options)
-    local self = setmetatable({}, Blueprint)
-    ---@cast self Blueprint
-    self.ModUUID = options.ModUUID
-    self.SchemaVersion = options.SchemaVersion or nil
-    self.Optional = options.Optional or false
-    self.ModName = options.ModName or nil
-    self.ModDescription = options.ModDescription or nil
-    self.Handles = options.Handles or nil
-    self.KeybindingSortMode = options.KeybindingSortMode or KeybindingSortMode.DEFAULT
-    self.ListFolder = options.ListFolder
-    self.HiddenFromList = options.HiddenFromList or false
+    local instance = _MetaClass.New(self, {})
+    instance.ModUUID = options.ModUUID
+    instance.SchemaVersion = options.SchemaVersion or nil
+    instance.Optional = options.Optional or false
+    instance.ModName = options.ModName or nil
+    instance.ModDescription = options.ModDescription or nil
+    instance.Handles = options.Handles or nil
+    instance.KeybindingSortMode = options.KeybindingSortMode or KeybindingSortMode.DEFAULT
+    instance.ListFolder = options.ListFolder
+    instance.HiddenFromList = options.HiddenFromList or false
 
-    self.Tabs = _MetaClass.FromList(BlueprintTab, options.Tabs)
-    self.Settings = _MetaClass.FromList(BlueprintSetting, options.Settings)
-    self.Sections = _MetaClass.FromList(BlueprintSection, options.Sections)
+    instance.Tabs = _MetaClass.FromList(BlueprintTab, options.Tabs or {})
+    instance.Settings = _MetaClass.FromList(BlueprintSetting, options.Settings or {})
+    instance.Sections = _MetaClass.FromList(BlueprintSection, options.Sections or {})
 
     -- Denormalize ownership onto every setting so they carry mod UUID; needed for many operations that don't have access to the blueprint itself.
     -- Uses the uncached traversal so constructing a blueprint does not populate the shape index cache.
-    BlueprintShape:ForEachElement(self, function(element, elementType)
-        if elementType == "setting" then element:SetModUUID(self:GetModUUID()) end
+    BlueprintShape:ForEachElement(instance, function(element, elementType)
+        if elementType == "setting" then element:SetModUUID(instance:GetModUUID()) end
     end)
 
-    return self
+    return instance
 end
 
 --- Create a new section in the blueprint
@@ -192,7 +214,7 @@ function Blueprint:AddSection(name, description)
     })
 
     table.insert(self.Sections, section)
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
 
     return section
 end
@@ -204,10 +226,12 @@ function Blueprint:AddSetting(settingOptions)
     local setting = BlueprintSetting:New(settingOptions)
     setting:SetModUUID(self.ModUUID)
     table.insert(self.Settings, setting)
-    BlueprintShape:InvalidateCache()
+    BlueprintShape.InvalidateCache()
     return self
 end
 
+--- Get all settings by ID.
+---@return table<BlueprintSettingId, BlueprintSetting>
 function Blueprint:GetAllSettings()
     return BlueprintShape:GetAllSettings(self)
 end
@@ -235,7 +259,7 @@ end
 --- Retrieve all the default values for all the settings in the blueprint
 --- @param blueprint Blueprint The blueprint to use for the settings
 --- @return table<string, any> settings The plain settings table with default values
-function Blueprint:GetDefaultSettingsFromBlueprint(blueprint)
+function Blueprint.GetDefaultSettingsFromBlueprint(blueprint)
     ---@type table<string, MCMSettingValue>
     local settings = {}
 

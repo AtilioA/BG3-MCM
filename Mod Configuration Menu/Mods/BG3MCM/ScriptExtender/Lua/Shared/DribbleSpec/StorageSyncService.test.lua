@@ -21,7 +21,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("TestBootstrapRequestSendsPayloadOnStoreBootstrapChannel", function(ctx)
@@ -41,7 +41,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         D.expect(sent[1][3]).toEqual({ stores = { json = { ["mod-1"] = { k = "v" } } } })
     end)
 
-    D.test("TestStorageSyncCacheKeyedByStorageType", function(ctx)
+    D.test("TestStorageSyncCacheKeyedByStorageType", function(_ctx)
         StorageSyncService:SetCachedValue("json", "mod-1", "k", "json-v")
         StorageSyncService:SetCachedValue("yaml", "mod-1", "k", "yaml-v")
         StorageSyncService:SetCachedValue("json", "mod-1", "false-value", false)
@@ -51,7 +51,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         D.expect(StorageSyncService:GetCachedValue("json", "mod-1", "false-value")).toBe(false)
     end)
 
-    D.test("TestStorageSyncNoLoopGuards", function(ctx)
+    D.test("TestStorageSyncNoLoopGuards", function(_ctx)
         StorageSyncService:BeginRemoteApply()
         D.expect(StorageSyncService:CanBroadcastLocalWrite({ SyncToClient = true })).toBe(false)
         D.expect(StorageSyncService:CanClientSendToServer({ SyncToServer = true })).toBe(false)
@@ -65,7 +65,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         D.expect(StorageSyncService:CanClientSendToServer(nil)).toBe(false)
     end)
 
-    D.test("TestJsonResolveConfigAppliesOverridesOnDefaults", function(ctx)
+    D.test("TestJsonResolveConfigAppliesOverridesOnDefaults", function(_ctx)
         local cfg = JsonAdapter:ResolveConfig({ SyncToServer = true, Client = false })
         D.expect(cfg).toEqual({
             Server = true,
@@ -78,7 +78,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         })
     end)
 
-    D.test("TestJsonGetPrefersSyncedCache", function(ctx)
+    D.test("TestJsonGetPrefersSyncedCache", function(_ctx)
         local moduleUUID = ModuleUUID
         local varName = "dribblespec_cache_false_conflict_" .. CONTEXT
         local fileName = "mcm_dribblespec_cache_conflict_" .. CONTEXT .. ".json"
@@ -92,7 +92,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         D.expect(value).toBe(false)
     end)
 
-    D.test("TestStorageSyncBootstrapPayloadIsDeepCopy", function(ctx)
+    D.test("TestStorageSyncBootstrapPayloadIsDeepCopy", function(_ctx)
         StorageSyncService:SetCachedValue("json", "mod-1", "k", "v")
         StorageSyncService:SetCachedValue("json", "mod-1", "nested", {
             preferences = {
@@ -124,15 +124,24 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
+    --- Register a synced variable in the JSON store.
+    ---@param varName string
+    ---@param syncToClient boolean
+    ---@param syncToServer boolean
     local function register(varName, syncToClient, syncToServer)
         D.expect(MCM.Store.RegisterVar(varName, {
             storageConfig = { fileName = FILE_NAME, SyncToClient = syncToClient, SyncToServer = syncToServer },
         })).toBe(true)
     end
 
+    --- Send a client set request for one variable through the sync service.
+    ---@param varName string
+    ---@param value any
+    ---@param userID integer
+    ---@return table
     local function clientSet(varName, value, userID)
         return StorageSyncService:HandleClientSet(
             { storageType = "JSON", moduleUUID = ModuleUUID, varName = varName, value = value },
@@ -140,6 +149,9 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
         )
     end
 
+    --- Read one variable's persisted value from the sync store file.
+    ---@param varName string
+    ---@return any
     local function fileValue(varName)
         return Ext.Json.Parse(Ext.IO.LoadFile(StoreFilePath(FILE_NAME)) or "{}")[varName]
     end
@@ -163,13 +175,11 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     end)
 
     D.test("TestBootstrapPayloadAppliesSyncedValues", function()
-        local syncsHere
-        if Ext.IsServer() then
-            syncsHere = { false, true }
-        else
-            syncsHere = { true, false }
+        local syncToClient, syncToServer = false, true
+        if not Ext.IsServer() then
+            syncToClient, syncToServer = true, false
         end
-        register("boot_synced", syncsHere[1], syncsHere[2])
+        register("boot_synced", syncToClient, syncToServer)
         register("boot_local", false, false)
 
         StorageSyncService:HandleBootstrapPayload(nil)
@@ -182,13 +192,11 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
     end)
 
     D.test("TestServerSyncPayloadAppliesValueWithoutOrigin", function()
-        local syncsHere
-        if Ext.IsServer() then
-            syncsHere = { false, true }
-        else
-            syncsHere = { true, false }
+        local syncToClient, syncToServer = false, true
+        if not Ext.IsServer() then
+            syncToClient, syncToServer = true, false
         end
-        register("pushed", syncsHere[1], syncsHere[2])
+        register("pushed", syncToClient, syncToServer)
 
         StorageSyncService:HandleServerSyncPayload(nil)
         StorageSyncService:HandleServerSyncPayload({

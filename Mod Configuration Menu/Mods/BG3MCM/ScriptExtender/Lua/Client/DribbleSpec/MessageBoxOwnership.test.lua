@@ -8,47 +8,71 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
     ---@field destroyAttempts integer
     ---@field failingDestroys integer
     ---@field buttons table[]
+    ---@field Open? fun(self: FakeMessageBoxPopup)
+    ---@field AddText? fun(self: FakeMessageBoxPopup, label: string): table
+    ---@field AddButton? fun(self: FakeMessageBoxPopup, label: string): table
+    ---@field Destroy? fun(self: FakeMessageBoxPopup)
+    ---@field SetSizeConstraints? fun()
+    ---@field SetStyle? fun()
+    ---@field AddSeparator? fun()
+    ---@field AddDummy? fun()
+
+    --- Popup stand-in modeling native destruction; a dead handle raises DEAD_HANDLE
+    ---@return FakeMessageBoxPopup popup
+    local function FakePopup()
+        local noop = function() end
+        ---@type FakeMessageBoxPopup
+        local popup = {
+            live = true,
+            opened = 0,
+            destroyAttempts = 0,
+            failingDestroys = 0,
+            buttons = {}, --[[@as table[] ]]
+            SetSizeConstraints = noop,
+            SetStyle = noop,
+            AddSeparator = noop,
+            AddDummy = noop,
+        }
+        function popup:Open()
+            self.opened = self.opened + 1
+        end
+        --- Adds a text row
+        ---@param label string
+        ---@return table text
+        function popup:AddText(label)
+            return { Label = label, SetColor = noop }
+        end
+        --- Adds a button row and records it in creation order
+        ---@param label string
+        ---@return table button
+        function popup:AddButton(label)
+            local button = { Label = label, SetColor = noop }
+            table.insert(self.buttons, button)
+            return button
+        end
+        function popup:Destroy()
+            self.destroyAttempts = self.destroyAttempts + 1
+            if not self.live then error(DEAD_HANDLE) end
+            if self.failingDestroys > 0 then
+                self.failingDestroys = self.failingDestroys - 1
+                error("destroy failed")
+            end
+            self.live = false
+        end
+        return popup
+    end
 
     ---@return { popups: FakeMessageBoxPopup[], Retire: fun(self: table) } parent
     local function FakeParent()
-        local noop = function() end
         local parent = {
             popups = {} --[[@as FakeMessageBoxPopup[] ]],
         }
 
+        --- Creates one popup and records it in creation order
+        ---@return FakeMessageBoxPopup popup
         function parent:AddPopup()
             if self.retired then error(DEAD_HANDLE) end
-            local popup = {
-                live = true,
-                opened = 0,
-                destroyAttempts = 0,
-                failingDestroys = 0,
-                buttons = {},
-                SetSizeConstraints = noop,
-                SetStyle = noop,
-                AddSeparator = noop,
-                AddDummy = noop,
-            }
-            function popup:Open()
-                self.opened = self.opened + 1
-            end
-            function popup:AddText(label)
-                return { Label = label, SetColor = noop }
-            end
-            function popup:AddButton(label)
-                local button = { Label = label, SetColor = noop }
-                table.insert(self.buttons, button)
-                return button
-            end
-            function popup:Destroy()
-                self.destroyAttempts = self.destroyAttempts + 1
-                if not self.live then error(DEAD_HANDLE) end
-                if self.failingDestroys > 0 then
-                    self.failingDestroys = self.failingDestroys - 1
-                    error("destroy failed")
-                end
-                self.live = false
-            end
+            local popup = FakePopup()
             table.insert(self.popups, popup)
             return popup
         end
@@ -73,7 +97,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         return count
     end
 
-    ---@param mode string|nil
+    ---@param mode MessageBoxMode|nil
     ---@return table
     local function NewBox(mode)
         return MessageBox:Create("T", "M", mode or MessageBoxMode.Ok, "mod", "ctx")
@@ -101,8 +125,8 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
         D.expect(#parent.popups).toBe(2)
         D.expect(LiveCount(parent)).toBe(1)
-        D.expect(parent.popups[2].opened).toBe(1)
-        D.expect(parent.popups[2].buttons[1].Label).toBe("Later")
+        D.expect(assert(parent.popups[2]).opened).toBe(1)
+        D.expect(assert(assert(parent.popups[2]).buttons[1]).Label).toBe("Later")
     end)
 
     D.test("repeated Close destroys the popup once", function()
@@ -113,7 +137,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         box:Close()
         box:Close()
 
-        D.expect(parent.popups[1].destroyAttempts).toBe(1)
+        D.expect(assert(parent.popups[1]).destroyAttempts).toBe(1)
         D.expect(box.PopupDialog).toBe(nil)
     end)
 
@@ -132,7 +156,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
         D.expect(errors).toEqual({ "No parent group provided for MessageBox." })
         D.expect(LiveCount(parent)).toBe(0)
-        D.expect(parent.popups[1].destroyAttempts).toBe(2)
+        D.expect(assert(parent.popups[1]).destroyAttempts).toBe(2)
     end)
 
     D.test("failed Destroy continues, keeps the reference and a later Close retries it", function()
@@ -140,7 +164,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         local box = NewBox()
 
         box:Show(parent)
-        local popup = parent.popups[1]
+        local popup = assert(parent.popups[1])
         popup.failingDestroys = 1
 
         box:Close()
@@ -158,11 +182,11 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         local box = NewBox()
 
         box:Show(parent)
-        parent.popups[1].failingDestroys = 1
+        assert(parent.popups[1]).failingDestroys = 1
         box:Show(parent)
 
         D.expect(box.PopupDialog).toBe(parent.popups[2])
-        D.expect(parent.popups[2].opened).toBe(1)
+        D.expect(assert(parent.popups[2]).opened).toBe(1)
     end)
 
     D.test("a box that outlives its retired parent reopens under a new parent", function()
@@ -203,14 +227,14 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             ---@type boolean|nil
             local liveDuringCallback
             box[response.setter](box, function()
-                liveDuringCallback = parent.popups[1].live
+                liveDuringCallback = assert(parent.popups[1]).live
             end)
 
             box:Show(parent)
-            parent.popups[1].buttons[response.index].OnClick()
+            assert(assert(parent.popups[1]).buttons[response.index]).OnClick()
 
             D.expect(liveDuringCallback).toBe(true)
-            D.expect(parent.popups[1].live).toBe(false)
+            D.expect(assert(parent.popups[1]).live).toBe(false)
             D.expect(box.PopupDialog).toBe(nil)
         end)
 
@@ -222,10 +246,10 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             end)
 
             box:Show(parent)
-            parent.popups[1].buttons[response.index].OnClick()
+            assert(assert(parent.popups[1]).buttons[response.index]).OnClick()
 
-            D.expect(parent.popups[1].live).toBe(false)
-            D.expect(parent.popups[2].live).toBe(true)
+            D.expect(assert(parent.popups[1]).live).toBe(false)
+            D.expect(assert(parent.popups[2]).live).toBe(true)
             D.expect(box.PopupDialog).toBe(parent.popups[2])
         end)
     end
@@ -238,9 +262,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         end)
 
         box:Show(parent)
-        parent.popups[1].buttons[1].OnClick()
+        assert(assert(parent.popups[1]).buttons[1]).OnClick()
 
-        D.expect(parent.popups[1].destroyAttempts).toBe(1)
+        D.expect(assert(parent.popups[1]).destroyAttempts).toBe(1)
         D.expect(box.PopupDialog).toBe(nil)
     end)
 
@@ -253,12 +277,12 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
         box:Show(parent)
         -- Expects the author error, which the click handler must not swallow.
-        local clicked, err = pcall(parent.popups[1].buttons[1].OnClick)
+        local clicked, err = pcall(assert(assert(parent.popups[1]).buttons[1]).OnClick)
 
         D.expect(clicked).toBe(false)
         D.expect(string.find(tostring(err), "author failure", 1, true) ~= nil).toBe(true)
         D.expect(box.PopupDialog).toBe(parent.popups[1])
-        D.expect(parent.popups[1].live).toBe(true)
+        D.expect(assert(parent.popups[1]).live).toBe(true)
     end)
 
     D.test("a button uses the callback set after its popup opened", function()
@@ -273,7 +297,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         box:SetOkCallback(function()
             table.insert(calls, "second")
         end)
-        parent.popups[1].buttons[1].OnClick()
+        assert(assert(parent.popups[1]).buttons[1]).OnClick()
 
         D.expect(calls).toEqual({ "second" })
     end)
@@ -287,12 +311,12 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
         end)
 
         box:Show(parent)
-        parent.popups[1].failingDestroys = 1
+        assert(parent.popups[1]).failingDestroys = 1
         box:Show(parent)
-        parent.popups[1].buttons[1].OnClick()
+        assert(assert(parent.popups[1]).buttons[1]).OnClick()
 
         D.expect(clicks).toBe(1)
-        D.expect(parent.popups[2].live).toBe(true)
+        D.expect(assert(parent.popups[2]).live).toBe(true)
         D.expect(box.PopupDialog).toBe(parent.popups[2])
     end)
 
@@ -323,14 +347,14 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
 
             local box = Confirm(parent)
             D.expect(#parent.popups).toBe(1)
-            D.expect(parent.popups[1].opened).toBe(1)
+            D.expect(assert(parent.popups[1]).opened).toBe(1)
 
             box:SetOkLabel("Sure"):SetCancelLabel("Stop")
             box:Show(parent)
 
             D.expect(LiveCount(parent)).toBe(1)
-            D.expect(parent.popups[2].buttons[1].Label).toBe("Sure")
-            D.expect(parent.popups[2].buttons[2].Label).toBe("Stop")
+            D.expect(assert(assert(parent.popups[2]).buttons[1]).Label).toBe("Sure")
+            D.expect(assert(assert(parent.popups[2]).buttons[2]).Label).toBe("Stop")
         end)
 
         D.test("repeat Confirm reuses the cached box and its first callback", function()
@@ -344,7 +368,7 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             local second = Confirm(newParent, function()
                 table.insert(calls, "second")
             end)
-            newParent.popups[1].buttons[1].OnClick()
+            assert(assert(newParent.popups[1]).buttons[1]).OnClick()
 
             D.expect(second).toBe(first)
             D.expect(calls).toEqual({ "first" })
@@ -357,9 +381,9 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
             Confirm(parent, function()
                 Confirm(parent)
             end)
-            parent.popups[1].buttons[1].OnClick()
+            assert(assert(parent.popups[1]).buttons[1]).OnClick()
 
-            D.expect(parent.popups[2].live).toBe(true)
+            D.expect(assert(parent.popups[2]).live).toBe(true)
             D.expect(LiveCount(parent)).toBe(1)
         end)
 
@@ -372,11 +396,11 @@ D.describe("MessageBox popup ownership", { tags = { "message_box_ownership", "cl
                 DialogService:Destroy("mod", KEY)
                 replacement = Confirm(parent)
             end)
-            parent.popups[1].buttons[1].OnClick()
+            assert(assert(parent.popups[1]).buttons[1]).OnClick()
 
             D.expect(replacement == first).toBe(false)
-            D.expect(parent.popups[1].destroyAttempts).toBe(1)
-            D.expect(parent.popups[2].live).toBe(true)
+            D.expect(assert(parent.popups[1]).destroyAttempts).toBe(1)
+            D.expect(assert(parent.popups[2]).live).toBe(true)
             D.expect(DialogService.cache["mod_" .. KEY]).toBe(replacement)
         end)
     end)

@@ -14,7 +14,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
 
     D.afterEach(function()
         ModConfig.mods = originalMods
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     D.test("Profile switching preserves cross-branch settings across repeated loads", function(ctx)
@@ -59,13 +59,13 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_, id, profile)
             return (profile or manager.SelectedProfile) .. "/" .. id
         end)
-        ctx.stub(JsonLayer, "LoadJSONFile", function(_, path)
+        ctx.stub(JsonLayer, "LoadJSONFile", function(path)
             return files[path]
         end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path, value)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(path, value)
             files[path] = value
         end)
-        manager.SaveProfileValuesToConfig = function() end
+        rawset(manager, "SaveProfileValuesToConfig", function() end)
 
         ---@cast manager ProfileManager
         D.expect(manager:SetCurrentProfile("Away")).toBe(true)
@@ -77,17 +77,24 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         D.expect(values.list.elements[1].enabled).toBe(false)
         D.expect(values.enabled).toBe(false)
         D.expect(values.count).toBe(0)
-        D.expect(files["Away/" .. modUUID].A.list.elements[1].name).toBe("kept")
+        local awayFile = files["Away/" .. modUUID]
+        assert(awayFile)
+        D.expect(awayFile.A.list.elements[1].name).toBe("kept")
 
-        files["Away/" .. modUUID].A.list = { enabled = false, elements = {} }
+        awayFile.A.list = { enabled = false, elements = {} }
         D.expect(manager:SetCurrentProfile("Away")).toBe(true)
         ModConfig:LoadSettingsForMod(modUUID, blueprint)
-        D.expect(ModConfig.mods[modUUID].settingsValues.list.enabled).toBe(false)
-        D.expect(#ModConfig.mods[modUUID].settingsValues.list.elements).toBe(0)
+        local reloadedValues = ModConfig.mods[modUUID].settingsValues
+        assert(reloadedValues)
+        D.expect(reloadedValues.list.enabled).toBe(false)
+        D.expect(#reloadedValues.list.elements).toBe(0)
     end)
 
     D.test("Invalid mod is isolated on startup and rejects profile switching", function(ctx)
         local good, bad = "fixture-good", "fixture-bad"
+        --- Build a blueprint with one enabled checkbox setting.
+        ---@param id string
+        ---@return Blueprint
         local function blueprint(id)
             return Blueprint:New({
                 ModUUID = id,
@@ -116,16 +123,16 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         ctx.stub(ModConfig, "GetSettingsFilePath", function(_, id, profile)
             return (profile or manager.SelectedProfile) .. "/" .. id
         end)
-        ctx.stub(JsonLayer, "LoadJSONFile", function(_, path)
+        ctx.stub(JsonLayer, "LoadJSONFile", function(path)
             if path:find(bad, 1, true) then return "not a settings table" end
             return { enabled = false, obsolete = true }
         end)
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_, path)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(path)
             writes[path] = true
         end)
-        manager.SaveProfileValuesToConfig = function()
+        rawset(manager, "SaveProfileValuesToConfig", function()
             profileWrites = profileWrites + 1
-        end
+        end)
 
         ---@cast manager ProfileManager
         D.expect(manager:SetCurrentProfile("Away")).toBe(false)
@@ -200,7 +207,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             return "mock/settings.json"
         end)
 
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_self, path, data)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_path, data)
             capturedData = data
         end)
 
@@ -226,6 +233,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         local preprocessedData = DataPreprocessing:PreprocessData(rawData, modUUID)
         local blueprint = Blueprint:New(preprocessedData)
 
+        ---@type table<string, any>|nil
         local capturedData = nil
 
         ModConfig.mods = {
@@ -239,7 +247,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             return "mock/settings.json"
         end)
 
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_self, _path, data)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_path, data)
             capturedData = data
         end)
 
@@ -291,7 +299,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             return "mock/settings.json"
         end)
 
-        ctx.stub(JsonLayer, "SaveJSONFile", function(_self, _path, data)
+        ctx.stub(JsonLayer, "SaveJSONFile", function(_path, data)
             capturedData = data
         end)
 
@@ -326,7 +334,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         savedData = Ext.Json.Parse(assert(Ext.IO.LoadFile(path)))
         ModConfig.mods[modUUID].settingsValues = { [settingId] = true }
         ModConfig:LoadSettingsForMod(modUUID, blueprint)
-        reloadedValue = ModConfig.mods[modUUID].settingsValues[settingId]
+        local reloadedSettings = ModConfig.mods[modUUID].settingsValues
+        assert(reloadedSettings)
+        reloadedValue = reloadedSettings[settingId]
 
         D.expect(savedData).toEqual({ [settingId] = false })
         D.expect(reloadedValue).toBe(false)
@@ -379,7 +389,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         end)
 
         D.test("LoadMCMParams creates the default params file when it is missing", function()
-            local params = ModConfig:LoadMCMParams()
+            local params = ModConfig.LoadMCMParams()
 
             D.expect(params).toEqual(ProfileManager.DefaultConfig)
             D.expect(Ext.Json.Parse(syncStateFixture.files[paramsPath])).toEqual(ProfileManager.DefaultConfig)
@@ -397,13 +407,13 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             }
             syncStateFixture.files[paramsPath] = Ext.Json.Stringify(validParams)
 
-            D.expect(ModConfig:LoadMCMParams()).toEqual(validParams)
+            D.expect(ModConfig.LoadMCMParams()).toEqual(validParams)
         end)
 
         D.test("LoadMCMParams backs up and restores defaults for a malformed params file", function()
             syncStateFixture.files[paramsPath] = "{"
 
-            local params = ModConfig:LoadMCMParams()
+            local params = ModConfig.LoadMCMParams()
 
             D.expect(params).toEqual(ProfileManager.DefaultConfig)
             D.expect(syncStateFixture.files[paramsPath .. ".bak"]).toBe("{")
@@ -506,7 +516,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                     }),
                 },
             }
-            ModConfig.profileManager = ProfileManager:Create(ProfileManager.DefaultConfig)
+            local profileManager = ProfileManager.Create(ProfileManager.DefaultConfig)
+            assert(profileManager)
+            ModConfig.profileManager = profileManager
 
             ModConfig:UpdateAllSettingsForMod(modUUID, { ["updated-checkbox"] = false })
 
@@ -576,7 +588,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         D.test("CheckMCMDependency warns only on the client", function()
             fixtureMod.Dependencies = nil
 
-            ModConfig:CheckMCMDependency(modUUID, Blueprint:New({ ModUUID = modUUID, SchemaVersion = 1 }))
+            ModConfig.CheckMCMDependency(modUUID, Blueprint:New({ ModUUID = modUUID, SchemaVersion = 1 }))
 
             D.expect(#warnings > 0).toBe(Ext.IsClient())
         end)
@@ -585,10 +597,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         if Ext.IsServer() then return end
 
         D.describe("MCM dependency check", function()
+            --- Load a blueprint from raw data and run the MCM dependency check.
+            ---@param blueprintData table
             local function check(blueprintData)
                 blueprintData.ModUUID = blueprintData.ModUUID or modUUID
                 blueprintData.SchemaVersion = 1
-                ModConfig:CheckMCMDependency(blueprintData.ModUUID, Blueprint:New(blueprintData))
+                ModConfig.CheckMCMDependency(blueprintData.ModUUID, Blueprint:New(blueprintData))
             end
 
             D.test("LoadBlueprintForMod warns when a loaded mod has no dependencies", function()

@@ -1,3 +1,8 @@
+--- Evaluates a one-condition visibility group
+---@param modUUID string
+---@param operator string
+---@param expectedValue any
+---@return boolean result
 local function evaluateSingleCondition(modUUID, operator, expectedValue)
     return VisibilityManager.evaluateGroup(modUUID, {
         LogicalOperator = "and",
@@ -162,6 +167,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
         D.expect(widget.Visible).toBe(false)
         local initialUpdate = table.remove(deferred, 1)
         D.expect(initialUpdate).Not.toBeNil()
+        assert(initialUpdate)
         initialUpdate()
         D.expect(widget.Visible).toBe(true)
 
@@ -170,6 +176,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
         D.expect(widget.Visible).toBe(true)
         local otherModUpdate = table.remove(deferred, 1)
         D.expect(otherModUpdate).Not.toBeNil()
+        assert(otherModUpdate)
         otherModUpdate()
         D.expect(widget.Visible).toBe(true)
 
@@ -177,6 +184,7 @@ D.describe("VisibilityManager", { tags = { "visibility", "unit" } }, function()
         D.expect(widget.Visible).toBe(true)
         local finalUpdate = table.remove(deferred, 1)
         D.expect(finalUpdate).Not.toBeNil()
+        assert(finalUpdate)
         finalUpdate()
         D.expect(widget.Visible).toBe(false)
     end)

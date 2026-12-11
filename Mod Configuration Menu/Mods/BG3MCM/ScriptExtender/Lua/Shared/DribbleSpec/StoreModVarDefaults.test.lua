@@ -13,7 +13,7 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     end)
 
     D.afterEach(function()
-        syncStateFixture:Restore()
+        syncStateFixture.Restore()
     end)
 
     --- Isolate storage I/O while retaining the real client/server context.
@@ -40,6 +40,9 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
         return state
     end
 
+    --- Register the boolean test variable with the given storage.
+    ---@param storageType string
+    ---@param storageConfig table|nil
     local function initialize(storageType, storageConfig)
         local definition =
             { type = "boolean", default = true, storageConfig = storageConfig or { SyncToServer = true } }

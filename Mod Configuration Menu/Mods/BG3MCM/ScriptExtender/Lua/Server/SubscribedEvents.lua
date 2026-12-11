@@ -90,6 +90,7 @@ local function wireRequestHandlers()
 
     -- Wire up request/reply handlers
     for channel, registryKey in pairs(requestReplyChannels) do
+        ---@cast channel NetChannel
         ---@type NetCommand|nil
         local command = netEventsRegistry.commands[registryKey] --[[@as NetCommand|nil]]
         if command then
@@ -97,7 +98,7 @@ local function wireRequestHandlers()
                 -- Expects a command to throw; the handler logs the error.
                 local ok, result = xpcall(function()
                     ---@type integer
-                    local userID = MCMUtils:PeerToUserID(peerId)
+                    local userID = MCMUtils.PeerToUserID(peerId)
                     return command:execute(data, userID)
                 end, function(err)
                     local message = tostring(err)
@@ -120,19 +121,20 @@ local function wireRequestHandlers()
 
     -- Wire up fire-and-forget handlers
     for channel, registryKey in pairs(fireAndForgetChannels) do
+        ---@cast channel NetChannel
         ---@type NetCommand|nil
         local command = netEventsRegistry.commands[registryKey] --[[@as NetCommand|nil]]
         if command then
             channel:SetHandler(function(data, peerId)
                 ---@type integer
-                local userID = MCMUtils:PeerToUserID(peerId)
+                local userID = MCMUtils.PeerToUserID(peerId)
                 command:execute(data, userID)
             end)
         end
     end
 end
 
----@param registry table<string, function> Handlers keyed by mod event name
+---@param registry CommandRegistry Handlers keyed by mod event name
 local function registerModEventListeners(registry)
     for eventName, handler in pairs(registry) do
         ModEventManager:Subscribe(eventName, handler)
@@ -148,6 +150,7 @@ function SubscribedEvents.SubscribeToEvents()
     ---@param userName string
     ---@param userProfileID string
     Ext.Osiris.RegisterListener("UserConnected", 3, "after", function(userID, userName, userProfileID)
+        ---@cast userID integer
         MCMDebug(1, "UserConnected: %s %s %s", userID, userName, userProfileID)
         MCMServer:LoadAndSendSettingsToUser(userID)
         StorageSyncService:SendBootstrapToUser(userID)

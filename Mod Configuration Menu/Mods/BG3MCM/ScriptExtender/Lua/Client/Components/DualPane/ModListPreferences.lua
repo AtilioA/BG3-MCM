@@ -93,7 +93,7 @@ end
 ---@field private store MCMStoreAPI MCM.Store, or an in-memory stand-in in tests
 ---@field private frozenUsage ModListUsage|nil
 ---@field private warnedInvalid boolean
----@field New fun(self: ModListPreferences, store: MCMStoreAPI): ModListPreferences
+---@field New fun(store: MCMStoreAPI): ModListPreferences
 ---@field IsInvalid fun(self: ModListPreferences): boolean
 ---@field read fun(self: ModListPreferences): SavedModListPreferences
 ---@field change fun(self: ModListPreferences, change: fun(saved: SavedModListPreferences)): boolean
@@ -131,9 +131,8 @@ ModListPreferences.SORT_FREQUENT = "frequent"
 --- Register the preferences variable; no default, because Store writes defaults to the file immediately
 ---@param store MCMStoreAPI
 ---@return ModListPreferences
-function ModListPreferences:New(store)
-    local obj = setmetatable({}, ModListPreferences)
-    ---@cast obj ModListPreferences
+function ModListPreferences.New(store)
+    local obj = _MetaClass.New(ModListPreferences, {})
     obj.store = store
     store.RegisterVar(VAR_NAME, VAR_OPTIONS)
     return obj
@@ -159,7 +158,7 @@ function ModListPreferences:read()
         MCMWarn(
             0,
             "ModListPreferences: %s has invalid values. MCM keeps the file unchanged and refuses changes. Repair or delete the file, then reload.",
-            VAR_OPTIONS.storageConfig.fileName
+            assert(VAR_OPTIONS.storageConfig).fileName
         )
     end
     return {}

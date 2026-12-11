@@ -26,10 +26,14 @@ IMGUIAPI.insertedTabs = {}
 --- Returns live MCM-owned windows without retaining destroyed windows.
 ---@return ExtuiWindow[]
 function IMGUIAPI:GetMCMWindows()
-    local windows = NotificationManager:GetWindows()
-    if MCM_WINDOW then table.insert(windows, MCM_WINDOW) end
-    if DualPane and DualPane.rightPane then
-        for _, window in pairs(DualPane.rightPane.detachedWindows) do
+    local windows = NotificationManager.GetWindows()
+    ---@type ExtuiWindow|nil
+    local mainWindow = MCM_WINDOW
+    if mainWindow then table.insert(windows, mainWindow) end
+    ---@type DualPaneController|nil
+    local dualPane = DualPane
+    if dualPane and dualPane.rightPane then
+        for _, window in pairs(dualPane.rightPane.detachedWindows) do
             table.insert(windows, window)
         end
     end
@@ -78,16 +82,16 @@ function IMGUIAPI:UpdateMCMWindowValues(settingId, _value, modUUID)
 
     -- The font is global, so it must not depend on the MCM window existing
     if settingId == "typeface" or settingId == "font_size" or settingId == "font_style_all_mods" then
-        MCMClientState:ApplyFontSettings()
+        MCMRendering.ApplyFontSettings()
     end
 
     -- Apply window opacity setting
-    if settingId == "window_opacity" then MCMClientState:ApplyWindowOpacity() end
+    if settingId == "window_opacity" then MCMRendering.ApplyWindowOpacity() end
 
     if not MCM_WINDOW then return end
 
     -- if settingId == "toggle_mcm_sidebar_keybinding" then
-    --     InitHandles:UpdateMCMSidebarKeybindingHandle()
+    --     InitHandles.UpdateMCMSidebarKeybindingHandle()
     -- end
 end
 
@@ -170,6 +174,8 @@ function IMGUIAPI:ResetSettingValue(settingId, modUUID)
     MCMProxy:ResetSettingValue(settingId, modUUID)
 end
 
+--- Returns whether the MCM window is open and visible.
+---@return boolean|nil
 function IMGUIAPI:IsMCMWindowOpen()
     return MCM_WINDOW and MCM_WINDOW.Open == true and MCM_WINDOW.Visible == true
 end
@@ -184,12 +190,12 @@ function IMGUIAPI:OpenMCMWindow(playSound)
     end
 
     -- Ensure window is in visible area before showing it
-    MCMClientState:EnsureWindowIsWithinViewport()
+    MCMRendering.EnsureWindowIsWithinViewport()
 
     MCM_WINDOW.Visible = true
     MCM_WINDOW.Open = true
 
-    MCMClientState:EnsureWindowFocused()
+    MCMRendering.EnsureWindowFocused()
 
     ModEventManager:Emit(EventChannels.MCM_WINDOW_OPENED, {
         playSound = playSound,
@@ -222,7 +228,7 @@ function IMGUIAPI:ToggleMCMWindow(playSound)
         self:CloseMCMWindow(playSound)
     else
         -- Ensure window is in visible area before showing it
-        MCMClientState:EnsureWindowIsWithinViewport()
+        MCMRendering.EnsureWindowIsWithinViewport()
         self:OpenMCMWindow(playSound)
     end
 
@@ -237,6 +243,10 @@ function IMGUIAPI:ToggleMCMWindow(playSound)
     end
 end
 
+--- Opens a mod page in the MCM window.
+---@param tabName unknown
+---@param modUUID unknown
+---@param shouldEmitEvent unknown
 function IMGUIAPI:OpenModPage(tabName, modUUID, shouldEmitEvent)
     if not DualPane then
         MCMError(0, "Tried to open mod page, but DualPane doesn't exist")

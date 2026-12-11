@@ -27,12 +27,12 @@ for _, modifier in ipairs(KeybindingManager.SUPPORTED_MODIFIERS) do
 end
 
 -- Checks if a table is a keybinding table
-function KeybindingManager:IsKeybindingTable(value)
+function KeybindingManager.IsKeybindingTable(value)
     return type(value) == "table" and value.ScanCode ~= nil and value.Modifier ~= nil
 end
 
 -- Returns true if the given key is an allowed modifier.
-function KeybindingManager:IsActiveModifier(key)
+function KeybindingManager.IsActiveModifier(key)
     if type(key) ~= "string" then return false end
 
     local normalizedKey = key:upper()
@@ -46,7 +46,7 @@ function KeybindingManager:IsValidModifierKey(modifier)
     if type(modifier) ~= "string" then return false end
 
     local normalizedModifier = modifier:upper()
-    return normalizedModifier == self.MODIFIER_NONE or self:IsActiveModifier(normalizedModifier)
+    return normalizedModifier == self.MODIFIER_NONE or self.IsActiveModifier(normalizedModifier)
 end
 
 ---@param modifier any
@@ -81,7 +81,7 @@ end
 function KeybindingManager:GetActiveModifiers(modifiers)
     local active = {}
     for _, modifier in ipairs(modifiers or {}) do
-        if self:IsActiveModifier(modifier) then table.insert(active, modifier) end
+        if self.IsActiveModifier(modifier) then table.insert(active, modifier) end
     end
     return self:NormalizeModifiers(active)
 end
@@ -104,7 +104,7 @@ end
 ---Returns whether a keyboard binding has an assigned primary key.
 ---@param binding unknown
 ---@return boolean
-function KeybindingManager:IsKeyboardBindingAssigned(binding)
+function KeybindingManager.IsKeyboardBindingAssigned(binding)
     return type(binding) == "table" and binding.Key ~= nil and tostring(binding.Key) ~= ""
 end
 
@@ -120,17 +120,17 @@ function KeybindingManager:IsMouseBindingAssigned(binding)
 end
 
 ---Returns the one assigned keyboard or mouse binding from a value or binding table.
----@param value KeybindingV2Value|KeybindingKeyboardBinding|KeybindingMouseBinding|nil
+---@param value any
 ---@return KeybindingKeyboardBinding|KeybindingMouseBinding|nil
 function KeybindingManager:GetActiveV2Binding(value)
     if type(value) ~= "table" then return nil end
-    if self:IsMouseBindingAssigned(value.Mouse) then return value.Mouse end
-    if self:IsKeyboardBindingAssigned(value.Keyboard) then return value.Keyboard end
+    if self:IsMouseBindingAssigned(value.Mouse or {}) then return value.Mouse end
+    if self.IsKeyboardBindingAssigned(value.Keyboard or {}) then return value.Keyboard end
     if self:IsMouseBindingAssigned(value) then
         ---@cast value KeybindingMouseBinding
         return value
     end
-    if self:IsKeyboardBindingAssigned(value) then
+    if self.IsKeyboardBindingAssigned(value) then
         ---@cast value KeybindingKeyboardBinding
         return value
     end
@@ -138,7 +138,7 @@ function KeybindingManager:GetActiveV2Binding(value)
 end
 
 ---Returns one device-aware identity for an assigned keyboard or mouse binding.
----@param value KeybindingV2Value|KeybindingKeyboardBinding|KeybindingMouseBinding|nil
+---@param value any
 ---@return string|nil
 function KeybindingManager:GetBindingIdentity(value)
     local active = self:GetActiveV2Binding(value)
@@ -155,37 +155,39 @@ function KeybindingManager:GetBindingIdentity(value)
 end
 
 ---Compares complete values or bindings by assigned device, primary input, and modifier identity.
----@param value1 KeybindingV2Value|KeybindingKeyboardBinding|KeybindingMouseBinding|nil
----@param value2 KeybindingV2Value|KeybindingKeyboardBinding|KeybindingMouseBinding|nil
+---@param value1 any
+---@param value2 any
 ---@return boolean
 function KeybindingManager:AreBindingsEqual(value1, value2)
     return self:GetBindingIdentity(value1) == self:GetBindingIdentity(value2)
 end
 
 ---Canonicalizes a complete keybinding value to one device and complete flags.
----@param value KeybindingV2Value|nil
+---@param value KeybindingV2Input|KeybindingV2Value|nil
 ---@param fallback? { Enabled?: boolean, AllowConflict?: boolean } Flags used when value omits them
 ---@return KeybindingV2Value
 function KeybindingManager:CanonicalizeV2Value(value, fallback)
-    value = value or {}
+    ---@type KeybindingV2Input|table
+    local canonicalValue = value or {}
     fallback = fallback or {}
-    local enabled = value.Enabled
+    local enabled = canonicalValue.Enabled
     if enabled == nil then enabled = fallback.Enabled end
     if enabled == nil then enabled = true end
-    local allowConflict = value.AllowConflict
+    local allowConflict = canonicalValue.AllowConflict
     if allowConflict == nil then allowConflict = fallback.AllowConflict end
     if allowConflict == nil then allowConflict = false end
 
     ---@type KeybindingV2Value
-    local canonical = { Enabled = enabled, AllowConflict = allowConflict }
-    local active = self:GetActiveV2Binding(value)
+    local canonical = { Enabled = enabled, AllowConflict = allowConflict, Keyboard = { Key = "", ModifierKeys = {} } }
+    local active = self:GetActiveV2Binding(canonicalValue)
     if self:IsMouseBindingAssigned(active) then
         ---@cast active KeybindingMouseBinding
         canonical.Mouse = {
             Button = active.Button,
             ModifierKeys = self:NormalizeModifiers(active.ModifierKeys),
         }
-    elseif self:IsKeyboardBindingAssigned(active) then
+        canonical.Keyboard = nil
+    elseif self.IsKeyboardBindingAssigned(active) then
         ---@cast active KeybindingKeyboardBinding
         canonical.Keyboard = {
             Key = tostring(active.Key):upper(),
