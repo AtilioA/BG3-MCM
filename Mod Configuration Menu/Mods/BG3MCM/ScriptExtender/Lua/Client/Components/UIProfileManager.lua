@@ -60,10 +60,13 @@ function UIProfileManager.CreateProfileContent()
         ClientGlobals.MCM_PROFILES
     )
 
-    profilesGroup:AddSeparatorText(Ext.Loca.GetTranslatedString("hb7ee77283bd94bd5b9d3fe696b45e85ae804"))
+    local title = profilesGroup:AddSeparatorText(Ext.Loca.GetTranslatedString("hb7ee77283bd94bd5b9d3fe696b45e85ae804"))
+    IMGUIHelpers.StyleLabel(title, "PageTitle")
 
     -- Add disclaimer
-    profilesGroup:AddText(Ext.Loca.GetTranslatedString("h48e0882af2b840e18f01ed08d40bfb03ggeb"))
+    local reloadHint = profilesGroup:AddText(Ext.Loca.GetTranslatedString("h48e0882af2b840e18f01ed08d40bfb03ggeb"))
+    reloadHint.TextWrapPos = 0
+    IMGUIHelpers.StyleLabel(reloadHint, "Hint")
     profilesGroup:AddText(Ext.Loca.GetTranslatedString("hcec0ce416d41404fa1358b7deb85124cb6d8"))
 
     -- Profile selection dropdown
@@ -77,7 +80,7 @@ function UIProfileManager.CreateProfileContent()
     -- Profile creation section
     ---@type string|nil
     local separatorText = Ext.Loca.GetTranslatedString("h5788159872f84825b184d42c1fbd6a216541")
-    if separatorText then profilesGroup:AddSeparatorText(separatorText) end
+    if separatorText then IMGUIHelpers.AddSectionHeading(profilesGroup, separatorText) end
 
     local newProfileName = profilesGroup:AddInputText("") --[[@as UIProfileManagerTextInput]]
     IMGUIHelpers:ApplyInputStyle(newProfileName, "default")

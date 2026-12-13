@@ -26,6 +26,14 @@ function table.deepcopy(t)
 end
 
 dofile(luaRoot .. "Shared/MetaClass.lua")
+dofile(luaRoot .. "Shared/Helpers/VC/VCString.lua")
+dofile(luaRoot .. "Shared/Helpers/Color.lua")
+dofile(luaRoot .. "Client/Helpers/IMGUI/UIStyle.lua")
+dofile(luaRoot .. "Client/Helpers/IMGUI/Font.lua")
+dofile(luaRoot .. "Client/Helpers/IMGUI/IMGUIHelpers.lua")
+dofile(luaRoot .. "Client/Components/IMGUIWidgets/IMGUIWidget.lua")
+dofile(luaRoot .. "Client/Components/IMGUIWidgets/CheckboxIMGUIWidget.lua")
+Ext.Utils = { GetGlobalSwitches = function() return { Language = "English" } end }
 dofile(luaRoot .. "Client/Components/DualPane/ModListModel.lua")
 dofile(luaRoot .. "Client/Components/DualPane/ModListPreferences.lua")
 dofile(luaRoot .. "Client/Components/DualPane/ModListState.lua")
@@ -145,6 +153,8 @@ end
 if #suites == 0 then
     suites = {
         luaRoot .. "Client/DribbleSpec/ModListState.test.lua",
+        luaRoot .. "Client/DribbleSpec/GlobalFont.test.lua",
+        "tools/inline_text.test.lua",
     }
 end
 

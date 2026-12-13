@@ -240,13 +240,14 @@ function NativeKeybindingIMGUIWidget.RenderCategory(nativeHeader, categoryItem)
         -- Render action name cell
         local nameCell = row:AddCell()
         local nameText = nameCell:AddText(item.displayName)
-        nameText:SetColor("Text", Color.HEXToRGBA("#EEEEEE"))
+        IMGUIHelpers.StyleLabel(nameText, "SettingTitle")
+        nameText.TextWrapPos = 0
 
         ---@type string|nil
         local description = action.Description
         if description and description ~= "" then
             local descriptionText = nameCell:AddText(description)
-            nameText.TextWrapPos = 0
+            IMGUIHelpers.ApplyTextStyle(descriptionText, "SettingDescription")
             descriptionText.TextWrapPos = 0
             nameText.IDContext = "Native_ActionName_" .. (action.ActionId or action.ActionName or "")
             descriptionText.IDContext = "Native_ActionDesc_" .. (action.ActionId or action.ActionName or "")
@@ -282,6 +283,7 @@ function NativeKeybindingIMGUIWidget:RenderKeybindingTables()
         end
         ---@cast msg string
         local noResults = group:AddText(msg)
+        IMGUIHelpers.StyleLabel(noResults, "Hint")
         self.Widget.DynamicElements.NoResultsText = noResults
         return
     end

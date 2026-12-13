@@ -47,9 +47,10 @@ local COLOR = {
     TABLE_HEADER_BG = { 184, 158, 110, 0.47 },
     TABLE_ROW_BG = { 161, 176, 87, 0.25 },
     TABLE_ROW_BG_ALT = { 133, 74, 38, 0.25 },
+    TAB_ACTIVE = { 110, 73, 45, 1 },
     TAB_UNFOCUSED = { 13, 13, 13, 0.78 },
     TAB_UNFOCUSED_ACTIVE = { 13, 13, 13, 0.78 },
-    TEXT = { 219, 201, 173, 0.78 },
+    TEXT = { 229, 215, 191, 1 },
     TEXT_DISABLED = { 219, 201, 173, 0.18 },
     TEXT_SELECTED_BG = { 145, 54, 54, 0.43 },
     TITLE_BG = { 18, 18, 18, 1.0 },
@@ -58,9 +59,13 @@ local COLOR = {
 }
 
 local TEXT_COLOR = {
-    SETTING_TITLE = { 250, 240, 220, 0.9 },
+    PAGE_TITLE = { 255, 222, 158, 1 },
+    SECTION_TITLE = { 232, 193, 134, 1 },
+    LEAD = { 225, 213, 194, 1 },
+    METADATA = { 182, 168, 147, 1 },
+    SETTING_TITLE = { 230, 224, 212, 1 },
     SETTING_TITLE_HOVERED = { 255, 250, 240, 1.0 },
-    SETTING_DESCRIPTION = { 190, 170, 150, 0.9 },
+    SETTING_DESCRIPTION = { 163, 154, 140, 1 },
     SETTING_DESCRIPTION_HOVERED = { 210, 192, 172, 1.0 },
     ERROR = { 255, 55, 55, 1 },
 }
@@ -142,7 +147,7 @@ UIStyle.Colors = {
     ["SliderGrab"] = Color.NormalizedRGBA(table.unpack(COLOR.SLIDER_GRAB)),
     ["SliderGrabActive"] = Color.NormalizedRGBA(table.unpack(COLOR.SLIDER_GRAB_ACTIVE)),
     ["Tab"] = UIStyle.UnofficialColors.BoxColor,
-    ["TabActive"] = UIStyle.UnofficialColors.BoxActiveColor,
+    ["TabActive"] = Color.NormalizedRGBA(table.unpack(COLOR.TAB_ACTIVE)),
     ["TabHovered"] = UIStyle.UnofficialColors.BoxHoverColor,
     ["TableBorderLight"] = Color.NormalizedRGBA(table.unpack(COLOR.TABLE_BORDER_LIGHT)),
     ["TableBorderStrong"] = Color.NormalizedRGBA(table.unpack(COLOR.TABLE_BORDER_STRONG)),
@@ -163,6 +168,10 @@ UIStyle.Colors = {
 UIStyle.Colors["Border"] = UIStyle.Colors["ScrollbarGrab"]
 
 UIStyle.TextStyles = {
+    PageTitle = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.PAGE_TITLE)),
+    SectionTitle = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.SECTION_TITLE)),
+    Lead = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.LEAD)),
+    Metadata = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.METADATA)),
     ["SettingTitle"] = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.SETTING_TITLE)),
     ["SettingTitleHovered"] = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.SETTING_TITLE_HOVERED)),
     ["SettingDescription"] = Color.NormalizedRGBA(table.unpack(TEXT_COLOR.SETTING_DESCRIPTION)),

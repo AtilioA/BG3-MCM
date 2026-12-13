@@ -73,6 +73,12 @@ function IMGUIAPI:ToggleMCMWindowsVisibility()
     if MCM_WINDOW and self._hiddenWindowVisibility[MCM_WINDOW] then DualPane.leftPane:StartRankingSession() end
 end
 
+-- Apply once after a slider drag settles, including changes made with the step buttons.
+local FONT_DELAY_MS = 100
+local applyFontAfterDrag = VCTimer:Debounce(FONT_DELAY_MS, function()
+    MCMRendering.ApplyFontSettings()
+end)
+
 --- Update values for the MCM window
 ---@param settingId string The ID of the setting to update
 ---@param _value any The new value of the setting
@@ -81,7 +87,9 @@ function IMGUIAPI:UpdateMCMWindowValues(settingId, _value, modUUID)
     if modUUID ~= ModuleUUID then return end
 
     -- The font is global, so it must not depend on the MCM window existing
-    if settingId == "typeface" or settingId == "font_size" or settingId == "font_style_all_mods" then
+    if settingId == "font_size" then
+        applyFontAfterDrag()
+    elseif settingId == "typeface" or settingId == "font_style_all_mods" then
         MCMRendering.ApplyFontSettings()
     end
 

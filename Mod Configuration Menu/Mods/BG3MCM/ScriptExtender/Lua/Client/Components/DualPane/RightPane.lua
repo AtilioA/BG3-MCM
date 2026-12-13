@@ -80,11 +80,13 @@ end
 function RightPane:CreateModGroup(modUUID, modName, modDescription, hasTabBar)
     local group = self.parent:AddGroup(modUUID)
     local modNameWidget = group:AddSeparatorText(modName or modUUID)
+    IMGUIHelpers.StyleLabel(modNameWidget, "PageTitle")
     group.UserData = group.UserData or {}
     group.UserData.modNameWidget = modNameWidget
     if modDescription and modDescription ~= "" then
         local desc = group:AddText(VCString:AddFullStop(modDescription))
         desc.TextWrapPos = 0
+        IMGUIHelpers.ApplyTextStyle(desc, "Lead")
         group:AddDummy(0, DESCRIPTION_BOTTOM_SPACING)
     end
     self.contentGroups[modUUID] = group
@@ -319,7 +321,7 @@ local function createDetachedWindow(name)
         minSize[1] / DETACHED_WINDOW_SIZE_DIVISOR,
         minSize[2] / DETACHED_WINDOW_SIZE_DIVISOR
     )
-    IMGUIHelpers.SetFont(detachedWindow, MCMRendering.GetMCMFontName())
+    detachedWindow.Font = Font.WindowName
 
     return detachedWindow
 end

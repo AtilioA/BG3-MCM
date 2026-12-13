@@ -7,10 +7,6 @@ local FEEDBACK_SUCCESS_RGBA = { 0, 200, 0, 1 }
 local FEEDBACK_SUCCESS = Color.NormalizedRGBA(table.unpack(FEEDBACK_SUCCESS_RGBA))
 -- Gap between the sections of this pane.
 local SECTION_SPACING = 5
--- Header title, header rule and description text colours.
-local HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
-local HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
-local DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 
 -- Display order, starting with the default
 local SORT_CHOICES = {
@@ -66,12 +62,10 @@ end
 
 ---@private
 function ModListSettings:renderHeader()
-    local header = self.group:AddSeparatorText(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a00b2c3"))
-    header:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
-    header:SetColor("Separator", Color.NormalizedRGBA(table.unpack(HEADER_SEPARATOR_COLOR)))
+    IMGUIHelpers.AddSectionHeading(self.group, Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a00b2c3"))
     local description = self.group:AddText(Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a05b2c3"))
     description.TextWrapPos = 0
-    description:SetColor("Text", Color.NormalizedRGBA(table.unpack(DESCRIPTION_TEXT_COLOR)))
+    IMGUIHelpers.ApplyTextStyle(description, "Lead")
     self.group:AddDummy(0, 2)
 end
 

@@ -14,7 +14,10 @@ function MainMenu.CreateMainMenu()
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("hbdd48c8cba3e4c31931f1647cb5d73c813ef"))
 
         -- Adding content sections
-        helpTroubleshootingPopup:AddSeparatorText(Ext.Loca.GetTranslatedString("h361dd694cca74b30a87f02d035e35dcac0d4"))
+        IMGUIHelpers.AddSectionHeading(
+            helpTroubleshootingPopup,
+            Ext.Loca.GetTranslatedString("h361dd694cca74b30a87f02d035e35dcac0d4")
+        )
         local text1 =
             helpTroubleshootingPopup:AddText(Ext.Loca.GetTranslatedString("hafec095716ec4208b2319d24b3c230d969d4"))
         text1.TextWrapPos = 0
@@ -23,25 +26,37 @@ function MainMenu.CreateMainMenu()
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("h28faf9b0ffb34b109f4ad73eaed97833896g"))
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("h48cad338a0ab4c06bb9060d24a8a5e52e52e"))
 
-        helpTroubleshootingPopup:AddSeparatorText(Ext.Loca.GetTranslatedString("h52b099d222d14e21a68cbc088314712856dc"))
+        IMGUIHelpers.AddSectionHeading(
+            helpTroubleshootingPopup,
+            Ext.Loca.GetTranslatedString("h52b099d222d14e21a68cbc088314712856dc")
+        )
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("h2021eb6360bd4cce955f32816edc5b06abdg"))
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("h4d23bb6e90d2429aa85dea0d7bd5774a79ed"))
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("ha1dd54cb1e754f1099bbf9889210d19c6904"))
         helpTroubleshootingPopup:AddBulletText(Ext.Loca.GetTranslatedString("hc417ce5922854d5dae5c51d7a3dae9b46f19"))
 
-        helpTroubleshootingPopup:AddSeparatorText(Ext.Loca.GetTranslatedString("hcb35f546c52546949cbd5bda88fe2af91656"))
+        IMGUIHelpers.AddSectionHeading(
+            helpTroubleshootingPopup,
+            Ext.Loca.GetTranslatedString("hcb35f546c52546949cbd5bda88fe2af91656")
+        )
         local uiNotShowingBT = helpTroubleshootingPopup:AddBulletText(
             Ext.Loca.GetTranslatedString("h90617d43407c4d5d99fe26d08f47934abg89")
         )
         uiNotShowingBT:SetColor("Text", Color.HEXToRGBA("#FF2323"))
 
-        helpTroubleshootingPopup:AddSeparatorText(Ext.Loca.GetTranslatedString("hc8d418eb08b243dca7827e5a873295d34d9b"))
+        IMGUIHelpers.AddSectionHeading(
+            helpTroubleshootingPopup,
+            Ext.Loca.GetTranslatedString("hc8d418eb08b243dca7827e5a873295d34d9b")
+        )
         local text3 = helpTroubleshootingPopup:AddText(
             VCString:ReplaceBrWithNewlines(Ext.Loca.GetTranslatedString("hbc82ae3470f942bd843e33ae6e7498908935"))
         )
         text3.TextWrapPos = 0
 
-        helpTroubleshootingPopup:AddSeparatorText(Ext.Loca.GetTranslatedString("h1fe5d3876dd04389b53f1c4d808d2d02gfce"))
+        IMGUIHelpers.AddSectionHeading(
+            helpTroubleshootingPopup,
+            Ext.Loca.GetTranslatedString("h1fe5d3876dd04389b53f1c4d808d2d02gfce")
+        )
         local text2 =
             helpTroubleshootingPopup:AddText(Ext.Loca.GetTranslatedString("h449f8e9c50fe497e8584a92dc227759a1d5d"))
         text2.TextWrapPos = 0
@@ -54,11 +69,17 @@ function MainMenu.CreateMainMenu()
     local function CreateHelpUIPopup()
         local helpPopupUI = MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("ha41e66cbd942447c808e6bd19f0ff635f69e"))
 
-        helpPopupUI:AddSeparatorText(Ext.Loca.GetTranslatedString("h504a5f8e7f544190b496bcde61c78dcb7ba6"))
+        IMGUIHelpers.AddSectionHeading(
+            helpPopupUI,
+            Ext.Loca.GetTranslatedString("h504a5f8e7f544190b496bcde61c78dcb7ba6")
+        )
         helpPopupUI:AddText(Ext.Loca.GetTranslatedString("hfadac6e330134b9ba8e5e2f1a16cf77cd3bg"))
         local text2 = helpPopupUI:AddText(Ext.Loca.GetTranslatedString("h54470141a99c47ba95e92f57da1100de5467"))
         text2.TextWrapPos = 0
-        helpPopupUI:AddSeparatorText(Ext.Loca.GetTranslatedString("h126fa009e82d48508463fd049554b08bb8a0"))
+        IMGUIHelpers.AddSectionHeading(
+            helpPopupUI,
+            Ext.Loca.GetTranslatedString("h126fa009e82d48508463fd049554b08bb8a0")
+        )
         local text3 = helpPopupUI:AddText(Ext.Loca.GetTranslatedString("hc9997429f80b488a91c26118fd7662a2ae73"))
         text3.TextWrapPos = 0
         local text4 = helpPopupUI:AddText(Ext.Loca.GetTranslatedString("h28b119e5d1534fa581ad2c7011f8ce7f7577"))
@@ -83,7 +104,8 @@ function MainMenu.CreateMainMenu()
         local MCMModInfo = Ext.Mod.GetMod(ModuleUUID).Info
         local modAuthor = MCMModInfo.Author
         local modVersion = table.concat(MCMModInfo.ModVersion, ".")
-        aboutPopupGeneral:AddSeparatorText(
+        IMGUIHelpers.AddSectionHeading(
+            aboutPopupGeneral,
             VCString:InterpolateLocalizedMessage("h4a0ed3db05bb46c59094f7d5be8e90fa09d2", modVersion, modAuthor)
         )
         -- local aboutPopupDescription = MCM_WINDOW:AddPopup("About MCM - Description")
@@ -100,7 +122,10 @@ function MainMenu.CreateMainMenu()
     local function CreateAboutLicensePopup()
         local aboutPopupLicense =
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("h5bce8e943b4f4effa9f3b5f44caf244360ea"))
-        aboutPopupLicense:AddSeparatorText(Ext.Loca.GetTranslatedString("h2c396610bbc24069bf3ee724d868fad5g2e7"))
+        IMGUIHelpers.AddSectionHeading(
+            aboutPopupLicense,
+            Ext.Loca.GetTranslatedString("h2c396610bbc24069bf3ee724d868fad5g2e7")
+        )
         aboutPopupLicense:AddText(
             VCString:Wrap(Ext.Loca.GetTranslatedString("h63f26391dd0c4953b167c927ce04240057c7"), LICENSE_WRAP_WIDTH)
         )

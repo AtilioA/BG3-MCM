@@ -127,7 +127,7 @@ end
 --- Add a separator heading to the menu.
 ---@param text unknown
 function LeftPane:AddMenuSeparator(text)
-    self.parent:AddSeparatorText(text)
+    IMGUIHelpers.AddSectionHeading(self.parent, text)
 end
 
 ---@param text string
@@ -263,7 +263,7 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
     local titleHandle = "h3528e5d91a66432f89f8a43cf3c33feac579"
     if folderId then titleHandle = "h24ca58cb5e534e658e3ff773c73b12c4e522" end
     local title = popup:AddText(Ext.Loca.GetTranslatedString(titleHandle))
-    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    IMGUIHelpers.StyleLabel(title, "SectionTitle")
     popup:AddSeparator()
     popup:AddText(Ext.Loca.GetTranslatedString("h77a53621d61b4a3d92c841adaec0a86be116"))
     local input = popup:AddInputText("##MCM_FolderNameInput", initial)
@@ -376,7 +376,7 @@ end
 function LeftPane:beginMenuPopup(titleText)
     local popup = self:resetEntryMenu()
     local title = popup:AddText(titleText)
-    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    IMGUIHelpers.StyleLabel(title, "SectionTitle")
     holdSidebarWhileHovered(title)
     popup:AddSeparator()
     return popup
@@ -510,7 +510,7 @@ function LeftPane:OpenModEntryMenu(modUUID, isHidden)
     local menu = self:resetEntryMenu()
     local mods = assert(self.mods)
     local title = menu:AddText(mods[modUUID].blueprint:GetModName() or modUUID)
-    title:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    IMGUIHelpers.StyleLabel(title, "SectionTitle")
     holdSidebarWhileHovered(title)
     menu:AddSeparator()
     local isDetached = DualPane.rightPane.detachedWindows[modUUID] ~= nil
@@ -663,7 +663,9 @@ end
 ---@param groupId string
 ---@param section boolean|nil Whether the entry only positions a drop on a section divider
 function LeftPane:ConfigureModListDropTarget(widget, kind, id, groupId, section)
-    widget.UserData = { kind = kind, id = id, group = groupId, section = section }
+    local data = widget.UserData or {}
+    data.kind, data.id, data.group, data.section = kind, id, groupId, section
+    widget.UserData = data
     widget.DragDropType = "MCM_ModList"
     widget.CanDrag = false
     local generation = self.listGeneration
@@ -912,6 +914,11 @@ function LeftPane:RenderModListGroup(group, label, createdUUIDs, container)
     local parent = assert(container or self.modEntriesGroup)
     local header = parent:AddTree(label)
     header.CollapsingHeader = true
+    if group.isHidden then
+        IMGUIHelpers.StyleLabel(header, "SectionTitle")
+    else
+        IMGUIHelpers.ApplyTextStyle(header, "SettingTitle")
+    end
     local expanded = self:isGroupExpanded(group)
     if expanded then header:SetStyle("ItemSpacing", HEADER_ITEM_SPACING_X, 2) end
     local box = parent:AddTable("MCM_Group_" .. group.id, 1)
@@ -968,7 +975,7 @@ end
 ---@return ExtuiSeparatorText pinnedHeader
 local function addPinnedHeader(container)
     local pinnedHeader =
-        container:AddSeparatorText(Ext.Loca.GetTranslatedString("h3cccb7751f1e4b80955f55634c6a55fc524c"))
+        IMGUIHelpers.AddSectionHeading(container, Ext.Loca.GetTranslatedString("h3cccb7751f1e4b80955f55634c6a55fc524c"))
     pinnedHeader.PositionOffset = { 0, -1 }
     pinnedHeader:SetColor("Separator", UIStyle.UnofficialColors.PinnedHeaderSeparator)
     pinnedHeader:SetStyle("SeparatorTextBorderSize", 1)

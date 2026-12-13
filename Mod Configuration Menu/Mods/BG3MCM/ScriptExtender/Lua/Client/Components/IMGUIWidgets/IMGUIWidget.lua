@@ -41,8 +41,6 @@ IMGUIWidget = _Class:Create("IMGUIWidget", nil, {
 local ICON_SIZE_HEIGHT_FACTOR = 0.0194
 local ICON_SIZE_BASE = 0.048
 local ROUNDING_OFFSET = 0.5
--- "Medium" is our reference font size.
-local REFERENCE_FONT_SIZE = 32
 -- Grey used for text and widgets that a dependency has disabled.
 local DISABLED_TEXT_COLOR = { 140, 140, 140, 1 }
 
@@ -61,20 +59,7 @@ end
 --- @param multiplier? number The multiplier to apply to the icon size
 ---@return vec2 A table containing the icon sizes, e.g. { 32, 32 }
 function IMGUIWidget.GetIconSizes(multiplier)
-    multiplier = multiplier or 1
-    -- Calculate font size scaling
-    local fontSizeScaling = 1.0
-    ---@type string|number|nil
-    local currentFontSize = MCMClientState.GetMCMFontSize()
-    local referenceSize = REFERENCE_FONT_SIZE
-
-    if currentFontSize and Font and Font.GetSizeValue then
-        local sizeValue = Font.GetSizeValue(currentFontSize)
-        if sizeValue then fontSizeScaling = sizeValue / referenceSize end
-    end
-
-    local iconSize = referenceSize * fontSizeScaling * multiplier
-
+    local iconSize = Font.Size * (multiplier or 1)
     return { iconSize, iconSize }
 end
 
@@ -292,7 +277,7 @@ function IMGUIWidget.CreateTitle(group, titleText)
 
     local widgetNameText = group:AddText(titleText)
     widgetNameText.TextWrapPos = 0
-    IMGUIHelpers.ApplyTextStyle(widgetNameText, "SettingTitle")
+    IMGUIHelpers.StyleLabel(widgetNameText, "SettingTitle")
     return widgetNameText
 end
 

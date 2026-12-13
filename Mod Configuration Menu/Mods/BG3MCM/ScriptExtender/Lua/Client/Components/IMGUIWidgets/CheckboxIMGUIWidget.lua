@@ -45,7 +45,8 @@ function CheckboxIMGUIWidget:_addLabelWidget(group, setting, modUUID)
     local LabelWidget = setting:GetLocaName() or setting:GetId()
     if LabelWidget == "" then return end
 
-    local checkboxLabelWidget = group:AddText(LabelWidget)
+    local checkboxLabelWidget = IMGUIWidget.CreateTitle(group, LabelWidget)
+    if not checkboxLabelWidget then return end
 
     checkboxLabelWidget.OnClick = function()
         IMGUIAPI:SetSettingValue(setting:GetId(), not self.Widget.Checked, modUUID)
@@ -59,9 +60,7 @@ function CheckboxIMGUIWidget:_addLabelWidget(group, setting, modUUID)
         self.Widget:SetColor("FrameBg", UIStyle.Colors["FrameBg"])
     end
 
-    checkboxLabelWidget.TextWrapPos = 0
     checkboxLabelWidget.SameLine = true
-    IMGUIHelpers.ApplyTextStyle(checkboxLabelWidget, "SettingTitle")
 
     self.UserData.LabelWidget = checkboxLabelWidget
 end

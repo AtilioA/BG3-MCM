@@ -1,3 +1,5 @@
+local FONT_PIXELS = { Tiny = 24, Small = 28, Medium = 32, Default = 36, Large = 40, Big = 44 }
+
 ---@class LoadedSettingsRepair
 LoadedSettingsRepair = _Class:Create("LoadedSettingsRepair", nil)
 
@@ -74,6 +76,11 @@ end
 ---@param settings table<string, any>
 function LoadedSettingsRepair.MigrateDeprecatedKeys(blueprint, settings)
     MCMDebug(2, "Migrating deprecated keys for blueprint: %s", blueprint:GetModUUID())
+
+    -- v1.44 profiles stored the six built-in names. Convert once before slider validation.
+    if blueprint:GetModUUID() == ModuleUUID and type(settings.font_size) == "string" then
+        settings.font_size = FONT_PIXELS[settings.font_size]
+    end
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)
         LoadedSettingsRepair.HandleListV2SettingMigration(blueprint, setting, settings)

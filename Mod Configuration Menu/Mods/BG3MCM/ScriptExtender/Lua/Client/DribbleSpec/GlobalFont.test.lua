@@ -1,31 +1,22 @@
 D.describe("global IMGUI font", { tags = { "font", "client" } }, function()
+    D.test("keeps translated word order and treats substituted values as literal text", function()
+        ---@type MCMTextSpan
+        local version = { text = "1.0", style = "italic" }
+        ---@type MCMTextSpan
+        local author = { text = "100% [2]", style = "bold" }
+        local spans = IMGUIHelpers.LocalizedSpans("[2] by [1] ([3])", { author, version })
+        D.expect(spans).toEqual({ version, { text = " by " }, author, { text = " ([3])" } })
+    end)
+
     D.test("rejects an unknown typeface", function()
-        local success, errorMessage = Font.ApplyGlobalFont("NotARealTypeface", "Default")
+        local success, errorMessage = Font.ApplySettings("NotARealTypeface", 36, true)
         D.expect(success).toBe(false)
         D.expect(errorMessage).toBe("Unknown font typeface 'NotARealTypeface'")
     end)
 
-    D.test("rejects an unknown font size", function()
-        local success, errorMessage = Font.ApplyGlobalFont("", "Huge")
-        D.expect(success).toBe(false)
-        D.expect(errorMessage).toBe("Unknown font size 'Huge'")
-    end)
-
-    D.test("uses built-in font name unless MCM has a private custom typeface", function()
-        D.expect(Font.ResolveMCMFontName("", "Default", true)).toBe("Default")
-        D.expect(Font.ResolveMCMFontName("", "Large", false)).toBe("Large")
-        D.expect(Font.ResolveMCMFontName("Inter-Regular", "Large", true)).toBe("Large")
-        D.expect(Font.ResolveMCMFontName("Inter-Regular", "Large", false)).toBe(Font.CUSTOM_FONT_NAME)
-        D.expect(Font.ResolveMCMFontName("", "Huge", true)).toBeNil()
-    end)
-
-    D.test("guards static large CJK atlases only below BG3SE v34", function()
-        D.expect(Font.CouldCrashStaticLargeAtlas("Korean", 33)).toBe(true)
-        D.expect(Font.CouldCrashStaticLargeAtlas("Chinese", 33)).toBe(true)
-        D.expect(Font.CouldCrashStaticLargeAtlas("ChineseTraditional", 33)).toBe(true)
-        D.expect(Font.CouldCrashStaticLargeAtlas("Japanese", 33)).toBe(true)
-        D.expect(Font.CouldCrashStaticLargeAtlas("English", 33)).toBe(false)
-        D.expect(Font.CouldCrashStaticLargeAtlas("Korean", 34)).toBe(false)
-        D.expect(Font.CouldCrashStaticLargeAtlas("Chinese", 34)).toBe(false)
+    D.test("rejects invalid pixel sizes before loading fonts", function()
+        for _, size in ipairs({ 15, 65, 24.5, "Default" }) do
+            D.expect(Font.ApplySettings("", size, true)).toBe(false)
+        end
     end)
 end)

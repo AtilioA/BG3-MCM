@@ -293,6 +293,7 @@ function KeybindingV2IMGUIWidget:RenderKeybindingTables()
     if #self.Widget.FilteredActions > 0 then
         local hintText = group:AddText(Ext.Loca.GetTranslatedString("haafdc7e359944b89905c4d536bfed7cda1gf"))
         hintText.TextWrapPos = 0
+        IMGUIHelpers.StyleLabel(hintText, "Hint")
         self.Widget.DynamicElements.ModPageHintText = hintText
     end
 
@@ -341,11 +342,12 @@ end
 function KeybindingV2IMGUIWidget:RenderActionNameCell(row, mod, action, isDisabled)
     local nameCell = row:AddCell()
     local nameText = nameCell:AddText(action.ActionName)
-    nameText:SetColor("Text", Color.HEXToRGBA("#EEEEEE"))
+    IMGUIHelpers.StyleLabel(nameText, "SettingTitle")
+    nameText.TextWrapPos = 0
 
     if action.Description and action.Description ~= "" then
         local descriptionText = nameCell:AddText(VCString:ReplaceBrWithNewlines(action.Description))
-        nameText.TextWrapPos = 0
+        IMGUIHelpers.ApplyTextStyle(descriptionText, "SettingDescription")
         descriptionText.TextWrapPos = 0
         nameText.IDContext = mod.ModUUID .. "_ActionName_" .. action.ActionId
         descriptionText.IDContext = mod.ModUUID .. "_ActionDesc_" .. action.ActionId

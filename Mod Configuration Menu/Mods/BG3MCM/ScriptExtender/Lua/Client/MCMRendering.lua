@@ -9,12 +9,8 @@ local VIEWPORT_SIZE_DIVISOR = 3
 local ONBOARDING_NOTIFICATION_DURATION_SECONDS = 20
 local PROFILE_HEADER_BOTTOM_SPACING = 10
 local SETTING_GROUP_SPACING = 10
-local SECTION_SPACING = 5
+local SECTION_SPACING = 10
 local TAB_ACTIVATION_DEBUG_LEVEL = 3
-local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
-local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
-local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
-local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
 ---@field settingsValues table<string, any> A table of settings for the mod
@@ -40,8 +36,6 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field _pendingModTabs table<string, fun()[]>
 ---@field SetClientStateValue fun(settingId: unknown, value: unknown, modUUID: unknown)
 ---@field UpdateSettingValue fun(mod: ModSettings, settingId: string, value: any, modUUID: string)
----@field GetMCMFontSize fun(): any
----@field GetMCMFontName fun(): string|nil
 ---@field ApplyFontSettings fun()
 ---@field ApplyWindowOpacity fun(): nil
 ---@field GetModName fun(self: MCMRendering, modUUID: string): string|nil
@@ -114,55 +108,31 @@ function MCMRendering.UpdateSettingValue(mod, settingId, value, modUUID)
     IMGUIAPI:UpdateSettingUIValue(settingId, value, modUUID)
 end
 
---- Returns the configured MCM font size, or nil when the window does not exist.
----@return any
-function MCMRendering.GetMCMFontSize()
-    if not MCM_WINDOW then return end
-    return MCMRendering.GetClientStateValue("font_size", ModuleUUID)
+---@param window ExtuiWindow
+local function refreshWindowFont(window)
+    window.Font = Font.WindowName
 end
 
----@return string|nil
-function MCMRendering.GetMCMFontName()
-    local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
-    local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
-    local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
-    return Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
-end
-
---- Applies the saved typeface to the built-in IMGUI fonts used by MCM and other mods, and the font size to MCM or to all of them
 function MCMRendering.ApplyFontSettings()
-    local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
-    local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
-    local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
-    local globalTypeface = ""
-    local globalFontSize = nil
-    if sizeAllMods then
-        globalTypeface = typeface or ""
-        globalFontSize = fontSize
-    end
-    local success, errorMessage = Font.ApplyGlobalFont(globalTypeface, globalFontSize)
+    local success, message = Font.ApplySettings(
+        MCMRendering.GetClientStateValue("typeface", ModuleUUID),
+        MCMRendering.GetClientStateValue("font_size", ModuleUUID),
+        MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
+    )
     if not success then
-        MCMWarn(
-            0,
-            "Could not apply IMGUI font '%s' at size '%s': %s",
-            tostring(typeface),
-            tostring(fontSize),
-            errorMessage
-        )
-    end
-
-    local targetFont = Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
-    if targetFont == Font.CUSTOM_FONT_NAME and not Font.ApplyMCMFont(typeface, fontSize) then
-        MCMWarn(0, "Could not apply MCM font '%s' at size '%s'", tostring(typeface), tostring(fontSize))
+        MCMWarn(0, "Could not apply font settings: %s", message)
         return
     end
-
-    IMGUIHelpers.SetFont(MCM_WINDOW, targetFont)
-    ---@type DualPaneController|nil
+    ---@type ExtuiWindow?
+    local main = MCM_WINDOW
+    if main then main.Font = Font.WindowName end
+    ---@type DualPaneController?
     local dualPane = DualPane
     if dualPane and dualPane.rightPane then
-        for _, detachedWindow in pairs(dualPane.rightPane.detachedWindows) do
-            IMGUIHelpers.SetFont(detachedWindow, targetFont)
+        for _, window in pairs(dualPane.rightPane.detachedWindows) do
+            -- A detached window may close while a slider update is pending.
+            local ok, err = pcall(refreshWindowFont, window)
+            if not ok then MCMDebug(1, "Skipping closed font target: %s", err) end
         end
     end
 end
@@ -319,7 +289,7 @@ function MCMRendering:CreateMainIMGUIWindow()
     ---@type ExtuiWindow
     MCM_WINDOW = Ext.IMGUI.NewWindow(modMenuTitle .. " " .. modVersion)
     MCM_WINDOW.Scaling = "Scaled"
-    IMGUIHelpers.SetFont(MCM_WINDOW, MCMRendering.GetMCMFontName())
+    MCM_WINDOW.Font = Font.WindowName
 
     MCM_WINDOW.AlwaysAutoResize = false
 
@@ -578,15 +548,14 @@ function MCMRendering:RenderMenuPageContent(modUUID)
         uiGroupMod.IDContext = modUUID .. "_FOOTER"
         local modAuthor = modInfo.Author
         local modVersion = table.concat(modInfo.ModVersion, ".")
-        -- local modDescription = modInfo.Description
-        -- local modName = modInfo.Name
-
+        -- Keep the attribution in one wrapping widget in narrow or detached panes.
         local infoText =
-            VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor, modVersion)
-        local modInfoText = uiGroupMod:AddText(infoText)
-        modInfoText.TextWrapPos = 0
-        modInfoText:SetColor("Text", Color.NormalizedRGBA(table.unpack(FOOTER_TEXT_COLOR)))
-        modInfoText.IDContext = modUUID .. "_FOOTER"
+            VCString:InterpolateLocalizedMessage("h4c3c735aad0f47c8b13ffee7cc7fcc660338", modAuthor or "", modVersion)
+        local footer = uiGroupMod:AddText(infoText)
+        footer.TextWrapPos = 0
+        IMGUIHelpers.ApplyTextStyle(footer, "Metadata")
+        Font.StyleText(footer, "italic")
+        footer.IDContext = modUUID .. "_FOOTER"
     end
 
     if hasBlueprintTabs then
@@ -640,8 +609,9 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
     }
 
     if tabDescription and tabDescription ~= "" then
-        imguiTab:AddText(VCString:ReplaceBrWithNewlines(tabDescription))
-        imguiTab.TextWrapPos = 0
+        local intro = imguiTab:AddText(VCString:ReplaceBrWithNewlines(tabDescription))
+        intro.TextWrapPos = 0
+        IMGUIHelpers.ApplyTextStyle(intro, "Lead")
     end
 
     imguiTab.OnActivate = function()
@@ -715,12 +685,12 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     local sectionContentElement = sectionGroup
     if sectionOptions.IsCollapsible then
         local sectionCollapsingHeader = sectionGroup:AddCollapsingHeader(sectionName)
+        -- Use a bronze background for expandable sections. A bold tree would also bold its children.
+        sectionCollapsingHeader:SetColor("Header", UIStyle.UnofficialColors.GroupBoxBorder)
         sectionContentElement = sectionCollapsingHeader
     else
-        local sectionHeader = sectionContentElement:AddSeparatorText(sectionName)
+        local sectionHeader = IMGUIHelpers.AddSectionHeading(sectionContentElement, sectionName)
         sectionHeader.IDContext = modUUID .. "_" .. sectionName
-        sectionHeader:SetColor("Text", Color.NormalizedRGBA(table.unpack(SECTION_HEADER_TEXT_COLOR)))
-        sectionHeader:SetColor("Separator", Color.NormalizedRGBA(table.unpack(SECTION_HEADER_SEPARATOR_COLOR)))
     end
 
     if sectionDescription and sectionDescription ~= "" then
@@ -729,7 +699,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
         local addedDescription = sectionContentElement:AddText(sectionDescriptionText)
         addedDescription.TextWrapPos = 0
         addedDescription.IDContext = sectionGroup.IDContext .. "_Description_"
-        addedDescription:SetColor("Text", Color.NormalizedRGBA(table.unpack(SECTION_DESCRIPTION_TEXT_COLOR)))
+        IMGUIHelpers.ApplyTextStyle(addedDescription, "Lead")
         sectionContentElement:AddDummy(0, 2)
     end
 
@@ -777,7 +747,17 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
         local widgetGroup = modGroup:AddGroup(setting:GetId())
         widgetGroup.IDContext = modUUID .. "_" .. setting:GetId() .. "_Group"
 
-        local widget = createWidget(widgetGroup, setting, settingValue, modUUID)
+        local controls = widgetGroup
+        if modUUID == ModuleUUID and setting:GetId() == "typeface" and Font.IsCJK() then
+            -- Keep the saved selection bound for profile changes, but show only the native font notice.
+            IMGUIWidget.CreateTitle(widgetGroup, setting:GetLocaName() or setting:GetId())
+            local note = widgetGroup:AddText(Ext.Loca.GetTranslatedString("h94c1ae615aa94ecabff9cb49382fc8206f28"))
+            note.TextWrapPos = 0
+            IMGUIHelpers.ApplyTextStyle(note, "Lead")
+            controls = widgetGroup:AddGroup("Typeface")
+            controls.Visible = false
+        end
+        local widget = createWidget(controls, setting, settingValue, modUUID)
         ---@type VisibleIfConditionGroup|string|nil
         local settingVisibleIf = setting:GetVisibleIf()
         if settingVisibleIf then VisibilityManager.registerCondition(modUUID, widgetGroup, settingVisibleIf) end

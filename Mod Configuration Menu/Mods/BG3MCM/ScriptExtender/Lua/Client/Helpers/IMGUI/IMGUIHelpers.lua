@@ -1,27 +1,54 @@
 IMGUIHelpers = {}
 
+---@class MCMTextSpan
+---@field text string
+---@field style? MCMFontStyle Omit for regular text.
+
+--- For short runs in auto-sized containers. IMGUI cannot reflow separate widgets as one paragraph.
+--- Keep whitespace in the text, e.g. { { text = "Press " }, { text = "Enter", style = "bold" } }.
+---@param parent ExtuiTreeParent
+---@param spans MCMTextSpan[]
+---@return ExtuiText[]
+function IMGUIHelpers.AddInlineText(parent, spans)
+    local widgets = {}
+    for _, span in ipairs(spans) do
+        if span.text ~= "" then
+            local widget = parent:AddText(span.text)
+            if #widgets > 0 then
+                widget.SameLine = true
+                widget:SetStyle("ItemSpacing", 0, UIStyle.Styles.ItemSpacing)
+            end
+            if span.style then Font.StyleText(widget, span.style) end
+            widgets[#widgets + 1] = widget
+        end
+    end
+    return widgets
+end
+
 local TOOLTIP_WINDOW_PADDING = 15
 local TOOLTIP_BORDER_SHADOW = { 0, 0, 0, 0.4 }
 
---- Set the font for an MCM window (Font.CUSTOM_FONT_NAME or a built-in size key)
---- @param window ExtuiWindow|nil The window to set the font for
---- @param fontOrSize string|nil Font.CUSTOM_FONT_NAME or a font size key
-function IMGUIHelpers.SetFont(window, fontOrSize)
-    if not window then return end
-
-    ---@type string|nil
-    local fontName
-    if fontOrSize == Font.CUSTOM_FONT_NAME then
-        fontName = Font.CUSTOM_FONT_NAME
-    else
-        fontName = Font.GetSizeKey(fontOrSize)
+--- Render localized placeholders as separate spans, even when a translation reorders them.
+---@param template string
+---@param values MCMTextSpan[]
+---@return MCMTextSpan[]
+function IMGUIHelpers.LocalizedSpans(template, values)
+    local spans = {}
+    local start = 1
+    local cursor = 1
+    while true do
+        local first, last, index = template:find("%[(%d+)%]", cursor)
+        if not first or not last then break end
+        cursor = last + 1
+        local value = values[tonumber(index)]
+        if value then
+            if first > start then spans[#spans + 1] = { text = template:sub(start, first - 1) } end
+            spans[#spans + 1] = value
+            start = cursor
+        end
     end
-    if not fontName then
-        MCMWarn(1, "Invalid font '%s', skipping font setting.", fontOrSize)
-        return
-    end
-
-    window.Font = fontName
+    if start <= #template then spans[#spans + 1] = { text = template:sub(start) } end
+    return spans
 end
 
 --- Add a tooltip to a button
@@ -94,29 +121,29 @@ function IMGUIHelpers.AddTooltipWithRange(widget, setting, numberFormat)
     if not tt then return end
     ---@cast tt ExtuiTooltip
 
-    -- Match AddTooltip cursor offset on first line, empty for now; raise to indent
-    local isFirstLine = table.isEmpty(tt.Children)
+    if not table.isEmpty(tt.Children) then
+        local tooltipSeparator = tt:AddSeparator()
+        tooltipSeparator:SetColor("Separator", UIStyle.UnofficialColors["TooltipSeparator"])
+    end
+
+    local template = Ext.Loca.GetTranslatedString("h3914d63b7ccb425f950cea47eca955ad9788")
+    local options = setting:GetOptions()
+    ---@type MCMTextSpan[]
+    local bounds = {
+        { text = string.format(numberFormat, options.Min), style = "bold" },
+        { text = string.format(numberFormat, options.Max), style = "bold" },
+    }
+    for line in VCString:ReplaceBrWithNewlines(template):gmatch("[^\r\n]+") do
+        IMGUIHelpers.AddInlineText(tt, IMGUIHelpers.LocalizedSpans(line, bounds))
+    end
 
     if not table.isEmpty(tt.Children) then
         local tooltipSeparator = tt:AddSeparator()
         tooltipSeparator:SetColor("Separator", UIStyle.UnofficialColors["TooltipSeparator"])
     end
 
-    local rangeText = VCString:InterpolateLocalizedMessage(
-        "h3914d63b7ccb425f950cea47eca955ad9788",
-        string.format(numberFormat, setting:GetOptions().Min),
-        string.format(numberFormat, setting:GetOptions().Max)
-    )
-    local prefix = ""
-    if isFirstLine then prefix = "" end
-    tt:AddText(prefix .. rangeText)
-
-    if not table.isEmpty(tt.Children) then
-        local tooltipSeparator = tt:AddSeparator()
-        tooltipSeparator:SetColor("Separator", UIStyle.UnofficialColors["TooltipSeparator"])
-    end
-
-    tt:AddText(Ext.Loca.GetTranslatedString("h0dfee4b6ba51423da77eaa53e1961ade059f"))
+    local hint = tt:AddText(Ext.Loca.GetTranslatedString("h0dfee4b6ba51423da77eaa53e1961ade059f"))
+    IMGUIHelpers.StyleLabel(hint, "Hint")
 
     return tt
 end
@@ -154,6 +181,29 @@ end
 function IMGUIHelpers.ApplyTextStyle(element, styleName, onlyIfUnset)
     local color = UIStyle.TextStyles[styleName]
     if color and (not onlyIfUnset or element:GetColor("Text") == nil) then element:SetColor("Text", color) end
+end
+
+---@type table<string, MCMFontStyle>
+local LABEL_STYLES = { PageTitle = "page", SectionTitle = "section", SettingTitle = "semibold", Hint = "italic" }
+
+--- Apply hierarchy only to MCM-owned labels. A font on a tree or tab also affects its children.
+---@param element ExtuiStyledRenderable
+---@param role "PageTitle"|"SectionTitle"|"Hint"|"SettingTitle"
+function IMGUIHelpers.StyleLabel(element, role)
+    local color = role
+    if role == "Hint" then color = "Lead" end
+    IMGUIHelpers.ApplyTextStyle(element, color)
+    Font.StyleText(element, LABEL_STYLES[role])
+end
+
+---@param parent ExtuiTreeParent
+---@param text string
+---@return ExtuiSeparatorText
+function IMGUIHelpers.AddSectionHeading(parent, text)
+    local heading = parent:AddSeparatorText(text)
+    IMGUIHelpers.StyleLabel(heading, "SectionTitle")
+    heading:SetColor("Separator", UIStyle.UnofficialColors.GroupBoxBorder)
+    return heading
 end
 
 --- Apply MCM styles to controls created by a custom MCM tab.
