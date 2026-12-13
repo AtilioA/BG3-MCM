@@ -161,23 +161,32 @@ local function formatModAttribution(modUUID)
     return modName, contactSuffix
 end
 
+---@type table<string, boolean>
+local warnedUnknownKeys = {}
+
 ---@param tbl table|nil
 ---@param allowedKeys table<string, boolean>|nil
 ---@param scopeLabel string
 ---@param modUUID string|nil
 local function warnUnknownKeys(tbl, allowedKeys, scopeLabel, modUUID)
     if type(tbl) ~= "table" or type(allowedKeys) ~= "table" then return end
-    local modName, contactSuffix = formatModAttribution(modUUID)
+    local modName, contactSuffix = nil, nil
     for key, _ in pairs(tbl) do
         if type(key) ~= "string" or not allowedKeys[key] then
-            MCMWarn(
-                0,
-                "Unknown blueprint key '%s' in %s for mod %s.%s",
-                tostring(key),
-                scopeLabel,
-                modName,
-                contactSuffix
-            )
+            local keyStr = tostring(key)
+            local warnKey = tostring(modUUID) .. "|" .. scopeLabel .. "|" .. keyStr
+            if not warnedUnknownKeys[warnKey] then
+                warnedUnknownKeys[warnKey] = true
+                if not modName then modName, contactSuffix = formatModAttribution(modUUID) end
+                MCMWarn(
+                    0,
+                    "Unknown blueprint key '%s' in %s for mod %s.%s",
+                    keyStr,
+                    scopeLabel,
+                    modName,
+                    contactSuffix
+                )
+            end
         end
     end
 end

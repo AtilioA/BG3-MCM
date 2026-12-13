@@ -747,7 +747,7 @@ function DualPaneController._toggleCollapsingHeaders(_self, group, targetHeaderI
     for _, elem in ipairs(group.Children) do
         local idContext = elem.IDContext
         if idContext ~= nil and string.find(idContext, "_CollapsingHeader", 1, true) ~= nil then
-            MCMDebug(0, "Found collapsing header: %s", idContext)
+            MCMDebug(2, "Found collapsing header: %s", idContext)
             local isTarget = (targetHeaderId ~= nil) and (idContext == targetHeaderId)
             elem:SetOpen(isTarget, "Always")
             elem.Selected = isTarget
