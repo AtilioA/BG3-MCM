@@ -29,18 +29,19 @@ end
 ---@return table|nil
 function KeybindingConflictService.CheckMCMForConflicts(keybinding, currentAction, currentModUUID)
     local registry = KeybindingsRegistry.GetRegistry()
+    local currentActionId = currentAction.ActionId
     for modUUID, actions in pairs(registry) do
         for actionId, action in pairs(actions) do
-            if actionId ~= "_keybindingSortMode" then
+            if
+                actionId ~= "_keybindingSortMode"
+                and not (modUUID == currentModUUID and actionId == currentActionId)
+                and action.allowConflict ~= true
+            then
                 local actionBinding = KeybindingManager:GetActiveV2Binding({
                     Mouse = action.mouseBinding,
                     Keyboard = action.keyboardBinding,
                 })
-                if
-                    not (modUUID == currentModUUID and actionId == currentAction.ActionId)
-                    and action.allowConflict ~= true
-                    and KeybindingManager:AreBindingsEqual(keybinding, actionBinding)
-                then
+                if actionBinding and KeybindingManager:AreBindingsEqual(keybinding, actionBinding) then
                     return { ActionName = action.actionName, Keybinding = actionBinding }
                 end
             end
