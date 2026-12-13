@@ -185,7 +185,7 @@
     <content contentuid="h90ef12cdf9314d539f9712e41fe2f4bb8afd" version="1">When a mod page is opened, automatically restore the last used subtab for that mod.</content>
     <content contentuid="h62488e121c3345bf81777731789205cd2154" version="1">If you don't see the MCM window, please see the mod page for troubleshooting steps.&lt;br&gt;This is usually caused by third-party overlays or by alt-tabbing before reaching the main menu.&lt;br&gt;You may also try deleting imgui.ini inside the game's folder.</content>
     <content contentuid="h169974967d6d45bdb4fe1da9b042f51228c1" version="1">Font size</content>
-    <content contentuid="hb0581f5c946848979375a36f96a7febbg72b" version="1">Changes the text size in MCM. To also change it in other mods, turn on 'Apply font style to all mods'.&lt;br&gt;NOTE: Icons will only have correct scale after changing font size if you reload a save.</content>
+    <content contentuid="hb0581f5c946848979375a36f96a7febbg72b" version="1">Changes the text size in MCM. To also change it in other mods, turn on 'Apply font style to all mods'.&lt;br&gt;Reload a save to update icon sizes.</content>
     <content contentuid="hdeb0d5384b744247b7ce270b52ef4721ag3d" version="1">Set the IMGUI font size in pixels.</content>
     <content contentuid="h9266f4cfed894abda9378f2c27275e9bdcbc" version="1">Apply font style to all mods</content>
     <content contentuid="h1429519a1daa4a6abc00bc7142163f1bb307" version="1">When on, other mods that use the standard IMGUI fonts also use the selected font style (typeface and size). When off, only MCM uses it. Mods with custom fonts keep their styles.</content>

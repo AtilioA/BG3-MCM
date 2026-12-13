@@ -684,10 +684,8 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     ---@type ExtuiTreeParent
     local sectionContentElement = sectionGroup
     if sectionOptions.IsCollapsible then
-        local sectionCollapsingHeader = sectionGroup:AddCollapsingHeader(sectionName)
-        -- Use a bronze background for expandable sections. A bold tree would also bold its children.
-        sectionCollapsingHeader:SetColor("Header", UIStyle.UnofficialColors.GroupBoxBorder)
-        sectionContentElement = sectionCollapsingHeader
+        -- Children inherit the header's font and colors.
+        sectionContentElement = sectionGroup:AddCollapsingHeader(sectionName)
     else
         local sectionHeader = IMGUIHelpers.AddSectionHeading(sectionContentElement, sectionName)
         sectionHeader.IDContext = modUUID .. "_" .. sectionName
