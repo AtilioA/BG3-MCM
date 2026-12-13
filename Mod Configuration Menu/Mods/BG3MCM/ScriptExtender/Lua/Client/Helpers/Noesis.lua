@@ -89,8 +89,8 @@ local MCM_BUTTONS = {
 local isBindScheduled = false
 ---@type boolean
 local isSubscribing = false
----@type boolean
-local isListening = false
+---@type NoesisFrameworkElement|nil
+local subscribedRoot = nil
 -- Tracks widgets bound in this Lua VM generation so surviving widgets rebind after a client reset.
 ---@type table<string, boolean>
 local boundWidgets = {}
@@ -213,7 +213,7 @@ end
 --- Do not call at script load; a subscription made during LoadModule receives no LSElementAttached events.
 function Noesis.ListenForMCMButtons()
     scheduleBind()
-    if isSubscribing or isListening then return end
+    if isSubscribing then return end
     isSubscribing = true
     local function subscribeWhenRootIsReady()
         -- bg3-lint: allow BG3-NOESIS-DEFER -- only reached through Ext.UI.Defer; the retry is also deferred
@@ -223,8 +223,10 @@ function Noesis.ListenForMCMButtons()
             return
         end
         isSubscribing = false
-        root:Subscribe("LSElementAttached", scheduleBind)
-        isListening = true
+        if root ~= subscribedRoot then
+            root:Subscribe("LSElementAttached", scheduleBind)
+            subscribedRoot = root
+        end
         bindMCMButtons()
     end
     Ext.UI.Defer(subscribeWhenRootIsReady)
