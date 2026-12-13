@@ -62,19 +62,27 @@ function KeybindingConflictService.CheckNativeForConflicts(keybinding, nativeDat
     local activeButton = active.Button
 
     nativeData = nativeData or NativeKeybindings.GetAll()
-    for _, nativeAction in ipairs(nativeData.Public or {}) do
-        for _, binding in ipairs(nativeAction.Bindings or {}) do
+    local publicActions = nativeData.Public
+
+    for i = 1, #publicActions do
+        local nativeAction = publicActions[i]
+        local bindings = nativeAction.Bindings or {}
+        for j = 1, #bindings do
+            local binding = bindings[j]
             ---@type KeybindingKeyboardBinding|KeybindingMouseBinding|nil
             local transformed = nil
             if activeKey and binding.InputType == "Keyboard" then
-                transformed = {
-                    Key = tostring(binding.InputId),
-                    ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
-                }
+                local inputId = tostring(binding.InputId)
+                if inputId == activeKey then
+                    transformed = {
+                        Key = inputId,
+                        ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
+                    }
+                end
             elseif activeButton and binding.InputType == "Mouse" then
                 ---@type integer|nil
                 local button = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
-                if button then
+                if button == activeButton then
                     transformed =
                         { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
                 end
