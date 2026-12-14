@@ -72,6 +72,7 @@ if Mods.Dribbles then
     })
 
     RegisterMCMDribbleSpecLoader(function(requireTest)
+        requireTest("Shared/DribbleSpec/ValueTree.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintShape.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintContractParity.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintValidationHardening.test.lua")

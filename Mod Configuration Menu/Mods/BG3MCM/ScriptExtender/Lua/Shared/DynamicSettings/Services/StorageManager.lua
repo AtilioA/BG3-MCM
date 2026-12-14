@@ -1,90 +1,120 @@
--- Handles discovery and initialization of storage backends for DynamicSettings
-
-local AdapterFactory = Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
-local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
-
----@class StorageManager
+local adapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
+local tree = Ext.Require("Shared/DynamicSettings/ValueTree.lua")
 local StorageManager = {}
 
---- Discover all ModVars for a specific module
----@param moduleUUID string The UUID of the module to discover variables for
----@return integer count Number of ModVars discovered for this module
-local function discoverModVars(moduleUUID)
-    ---@type table<string, StorageValue>|nil
-    local vars = Ext.Vars.GetModVariables(moduleUUID)
-    if not vars then return 0 end
+---@param uuid string
+---@return boolean
+function StorageManager.Excluded(uuid)
+    local mod = Ext.Mod.GetMod(uuid)
+    if not mod or not mod.Info or not mod.Info.Directory then return true end
+    local marker = "Mods/" .. mod.Info.Directory .. "/MCM_DisableDiscovery.txt"
+    return Ext.IO.LoadFile(marker, "data") ~= nil
+end
 
-    local count = 0
-    ---@type boolean
-    local foundAny = false
-    for varName, _ in pairs(vars) do
-        SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, AdapterFactory.StorageType.ModVar)
-        count = count + 1
-        foundAny = true
+---@class ModVarRequest : ValueRequest
+---@field uuid string
+
+---@param uuid string
+---@return boolean
+local function hasValues(uuid)
+    if StorageManager.Excluded(uuid) then return false end
+    local vars = Ext.Vars.GetModVariables(uuid)
+    if not vars or #vars == 0 then return false end
+    for _, value in pairs(vars) do
+        if value ~= nil then return true end
     end
-
-    if foundAny then MCMDebug(2, "Discovered %d ModVars for module %s", count, moduleUUID) end
-
-    return count
+    return false
 end
 
---- Discover all ModConfig variables for a specific module (future functionality)
----@param _moduleUUID string The UUID of the module to discover variables for
-local function discoverModConfig(_moduleUUID)
-    -- This is a stub for future functionality
-    -- When ScriptExtender adds ModConfig API, this function will be updated
-    -- For now, it does nothing
-
-    -- Future implementation will look like this:
-    -- if Ext.ModConfig and Ext.ModConfig.GetModConfigVariables then
-    --   local cvars = Ext.ModConfig.GetModConfigVariables(moduleUUID)
-    --   if cvars then
-    --     for varName, _ in pairs(cvars) do
-    --       SettingsService.RegisterDiscoveredVariable(moduleUUID, varName, "ModConfig")
-    --     end
-    --   end
-    -- end
-
-    -- For now, just return without doing anything
-    return
-end
-
---- Initialize the storage backends
-function StorageManager.Initialize()
-    MCMDebug(1, "Storage backend systems initialized")
-end
-
---- Run discovery for all modules and all storage types
-function StorageManager.DiscoverAllVariables()
-    local moduleUUIDs = Ext.Mod.GetLoadOrder()
-    local totalModules = #moduleUUIDs
-    local modulesWithVars = 0
-
-    MCMDebug(1, "Starting variable discovery for %d modules", totalModules)
-
-    for _, moduleUUID in ipairs(moduleUUIDs) do
-        local count = discoverModVars(moduleUUID)
-
-        -- Discover ModConfig variables (if API is available)
-        discoverModConfig(moduleUUID)
-
-        if count > 0 then modulesWithVars = modulesWithVars + 1 end
+--- Only advertise holders with at least one value visible on this side.
+---@return table<string,boolean>
+function StorageManager.Discover()
+    local found = {}
+    if not adapter._sessionLoaded then return found end
+    for _, uuid in ipairs(Ext.Mod.GetLoadOrder()) do
+        if hasValues(uuid) then found[uuid] = true end
     end
-
-    MCMDebug(1, "\n\nVariable discovery complete. Found variables in %d/%d modules", modulesWithVars, totalModules)
+    return found
 end
 
---- Register event listeners for discovery
-function StorageManager.RegisterEventListeners()
-    -- Run discovery when a session is loading
-    -- Register with the ModEventManager for session loading
-    Ext.Events.SessionLoaded:Subscribe(function()
-        MCMDebug(1, "SessionLoaded event received, initializing storage and discovering variables")
-        StorageManager.Initialize()
-        StorageManager.DiscoverAllVariables()
+---@param entry VariableEntry
+---@param value StorageValue
+---@return boolean
+local function validForStore(entry, value)
+    if entry.type and entry.type ~= type(value) then return false end
+    if not entry.validate then return true end
+    -- Third-party validators can throw instead of returning false.
+    local ok, valid = pcall(entry.validate, value)
+    return ok and valid == true
+end
+
+---@param data ModVarRequest
+---@param roots table
+---@return {error:string}?
+local function write(data, roots)
+    local uuid, path = data.uuid, data.path
+    local target = { table.unpack(path) }
+    target[#target + 1] = data.key
+    local key = target[1]
+    if tree.At(roots, target) ~= data.expected then return { error = "changed" } end
+    local updated = tree.Replace(roots, target, data.expected, data.value)
+    if updated == nil then return { error = "invalid" } end
+    local previous = roots[key]
+    ---@type ModuleSchema|nil
+    local schema = SettingsService.schema[uuid]
+    ---@type VariableEntry|nil
+    local entry = schema and schema.modvar and schema.modvar[key]
+    if entry and not validForStore(entry, updated) then return { error = "invalid" } end
+    local saved = adapter:WriteExisting(uuid, key, updated, previous, function(actual)
+        return tree.At(actual, target, 2) == data.value
     end)
+    if not saved then return { error = "refused" } end
+    if entry then
+        ModEventManager:Emit(EventChannels.MCM_DYNAMIC_SETTING_SAVED, {
+            modUUID = uuid,
+            key = key,
+            storageType = "modvar",
+            oldValue = previous,
+            value = updated,
+        }, false)
+    end
+    roots[key] = updated
+end
 
-    -- Could add other listeners here for refreshing discovery, etc.
+---@param data ModVarRequest
+---@return ValuePage|{error:string}
+local function request(data)
+    local uuid = data.uuid
+    if not adapter._sessionLoaded then return { error = "denied" } end
+    if StorageManager.Excluded(uuid) then return { error = "excluded" } end
+    local roots = {}
+    local vars = Ext.Vars.GetModVariables(uuid)
+    if not vars then return { error = "unavailable" } end
+    for key, value in pairs(vars) do
+        roots[key] = value
+    end
+
+    local path = data.path
+    local node = tree.At(roots, path)
+    if type(node) ~= "table" then return { error = "changed" } end
+    if data.key ~= nil then
+        local failure = write(data, roots)
+        if failure then return failure end
+        node = tree.At(roots, path)
+    end
+    local result = tree.Page(node, data.page)
+    if result.skipped > 0 then MCMDebug(1, "Skipped %d unsupported entries for %s", result.skipped, uuid) end
+    return result
+end
+
+---@param data ModVarRequest
+---@return ValuePage|{error:string}
+function StorageManager.Request(data)
+    -- A mod can disappear or its variable holder can fail during a session change.
+    local ok, response = pcall(request, data)
+    if ok then return response end
+    MCMWarn(0, "ModVar browser request failed: %s", response)
+    return { error = "unavailable" }
 end
 
 return StorageManager

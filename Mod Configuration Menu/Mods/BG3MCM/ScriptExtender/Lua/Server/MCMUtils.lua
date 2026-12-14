@@ -9,8 +9,9 @@ local HOST_USER_ID = 65537
 function MCMUtils:IsUserHost(userId)
     if userId == HOST_USER_ID then return true end
 
+    ---@type string?
     local character = self.GetUserCharacter(userId)
-    if Osi.GetHostCharacter() == character then return true end
+    if character and Osi.GetHostCharacter() == character then return true end
 
     return false
 end

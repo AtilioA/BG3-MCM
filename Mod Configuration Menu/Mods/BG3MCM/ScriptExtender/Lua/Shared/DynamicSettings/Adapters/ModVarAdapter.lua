@@ -244,4 +244,35 @@ function ModVarAdapter:SetValue(key, value, moduleUUID, storageConfig)
     self:_doSetValue(key, value, moduleUUID, storageConfig)
 end
 
+--- The owner has already registered this variable. Never replace its prototype.
+---@param uuid string
+---@param key string
+---@param value StorageValue
+---@param previous StorageValue
+---@param verify fun(actual: any): boolean
+---@return boolean
+function ModVarAdapter:WriteExisting(uuid, key, value, previous, verify)
+    if not self._sessionLoaded then return false end
+    local vars = Ext.Vars.GetModVariables(uuid)
+    if not vars then return false end
+    -- SE may throw while serializing a table or flushing the variable cache.
+    local ok, saved = pcall(function()
+        vars[key] = value
+        if not verify(vars[key]) then return false end
+        Ext.Vars.DirtyModVariables(uuid, key)
+        return verify(vars[key])
+    end)
+    if ok and saved then return true end
+
+    -- A failed flush can also throw when restoring the previous value.
+    local restored, err = pcall(function()
+        if vars[key] == previous then return end
+        vars[key] = previous
+        Ext.Vars.DirtyModVariables(uuid, key)
+    end)
+    if not restored then MCMWarn(0, "ModVar rollback failed for %s / %s: %s", uuid, key, err) end
+    MCMWarn(0, "ModVar write failed for %s / %s", uuid, key)
+    return false
+end
+
 return ModVarAdapter

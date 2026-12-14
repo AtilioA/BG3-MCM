@@ -2,6 +2,7 @@ SubscribedEvents = {}
 
 local netEventsRegistry = CommandRegistry:new()
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
+local browser = Ext.Require("Shared/DynamicSettings/Services/StorageManager.lua")
 
 --- Net message handler for when the (IMGUI) client requests the MCM settings to be loaded
 netEventsRegistry:register("MCM_Client_Request_Configs", NetCommand:new(EHandlers.OnClientRequestConfigs))
@@ -60,6 +61,12 @@ netEventsRegistry:register(
 -- Wire up NetChannel request handlers using the registry
 -- This replaces the old Ext.RegisterNetListener pattern
 local function wireRequestHandlers()
+    NetChannels.MCM_MODVAR_BROWSER:SetRequestHandler(function(request, peerId)
+        if not peerId or not MCMUtils:IsUserHost(MCMUtils.PeerToUserID(peerId)) then return { error = "denied" } end
+        if request.discover then return { mods = browser.Discover() } end
+        return browser.Request(request)
+    end)
+
     -- Map request/reply channel objects to their registry keys
     -- These channels expect a response from the server
     local requestReplyChannels = {
