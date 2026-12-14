@@ -216,7 +216,6 @@ function Noesis.ListenForMCMButtons()
     if isSubscribing then return end
     isSubscribing = true
     local function subscribeWhenRootIsReady()
-        -- bg3-lint: allow BG3-NOESIS-DEFER -- only reached through Ext.UI.Defer; the retry is also deferred
         local root = Ext.UI.GetRoot()
         if not root then
             Ext.UI.Defer(subscribeWhenRootIsReady)

@@ -133,7 +133,7 @@ function IMGUIAPI:InsertListV2Suggestions(settingId, suggestions, modUUID)
         MCMWarn(
             0,
             "IMGUIAPI:InsertListV2Suggestions - Invalid suggestions for settingId: %s (expected array of strings)",
-            tostring(settingId)
+            settingId
         )
         return
     end

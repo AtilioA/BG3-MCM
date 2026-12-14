@@ -161,7 +161,7 @@ function VCString:UpdateLocalizedMessage(handle, dynamicContent)
     local originalMessage = self._originalMessages[handle]
 
     -- Escape '%' for safe gsub replacement
-    local safeContent = VCString:EscapeReplacement(tostring(dynamicContent))
+    local safeContent = VCString:EscapeReplacement(dynamicContent)
     -- Replace placeholder '[1]' with the dynamic content
     local updatedMessage = string.gsub(originalMessage, "%[1%]", safeContent)
 

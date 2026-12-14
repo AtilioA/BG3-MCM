@@ -17,7 +17,7 @@ BlueprintCache.caches = setmetatable({}, { __mode = "k" })
 
 ---@param value boolean
 function BlueprintCache:SetCacheEnabled(value)
-    self.enabled = value == true
+    self.enabled = value
     self:InvalidateAll()
 end
 

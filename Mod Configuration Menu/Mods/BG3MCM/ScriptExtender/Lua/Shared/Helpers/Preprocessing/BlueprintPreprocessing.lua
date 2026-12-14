@@ -1664,7 +1664,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     if self:HasIncorrectStructure(blueprint) then
         ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
-        local modName = tostring(modUUID)
+        local modName = modUUID
         if mod and mod.Info.Name then modName = mod.Info.Name end
         MCMWarn(0, "Blueprint for mod '%s' has incorrect structure and can't be used. %s", modName, contactAuthor(self))
         return
@@ -1673,7 +1673,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     if not self:VerifyIDUniqueness(blueprint) then
         ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
-        local modName = tostring(modUUID)
+        local modName = modUUID
         if mod and mod.Info.Name then modName = mod.Info.Name end
         MCMWarn(0, "Blueprint for mod '%s' has duplicate IDs and can't be used. %s", modName, contactAuthor(self))
         return
@@ -1682,7 +1682,7 @@ function BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
     if not self:ValidateBlueprintSettings(blueprint) then
         ---@type Module|nil
         local mod = Ext.Mod.GetMod(modUUID)
-        local modName = tostring(modUUID)
+        local modName = modUUID
         if mod and mod.Info.Name then modName = mod.Info.Name end
         MCMWarn(0, "Blueprint for mod '%s' has invalid settings and can't be used. %s", modName, contactAuthor(self))
         return
@@ -1701,7 +1701,7 @@ function BlueprintPreprocessing:SanitizeBlueprints(mods)
             mods[modUUID] = nil
             ---@type Module|nil
             local mod = Ext.Mod.GetMod(modUUID)
-            local modName = tostring(modUUID)
+            local modName = modUUID
             local modAuthor = "the mod author"
             if mod and mod.Info then
                 modName = mod.Info.Name
