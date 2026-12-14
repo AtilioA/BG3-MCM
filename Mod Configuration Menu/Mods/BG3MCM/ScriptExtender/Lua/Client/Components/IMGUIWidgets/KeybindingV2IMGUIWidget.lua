@@ -128,12 +128,14 @@ end
 function KeybindingV2IMGUIWidget.StoreKeybinding(modData, action, payload)
     local success = KeybindingsRegistry.UpdateBinding(modData.ModUUID, action.ActionId, payload, true)
     if not success then
+        local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+        local author = (mcmMod and mcmMod.Info and mcmMod.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Failed to update binding in registry for mod '%s', action '%s'. Please contact %s about this issue.",
             modData.ModName,
             action.ActionId,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author
+            author
         )
     end
     return success

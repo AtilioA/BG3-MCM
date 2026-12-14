@@ -151,7 +151,7 @@ end
 
 --- Load the MCM params file from the mod's SE directory.
 function ModConfig:GetMCMParamsFilePath()
-    local mcmFolder = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local mcmFolder = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
     return mcmFolder .. "/" .. self.MCMParamsFilename
 end
 
@@ -250,7 +250,7 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
         -- Invalid settings belong to this mod; continue loading the other mods.
         ---@type boolean
         local ok, result = pcall(self.LoadSettingsForMod, self, modUUID, mod.blueprint, prepareOnly, profileName)
-        if ok == true and (prepareOnly ~= true or type(result) == "table") then
+        if ok and (prepareOnly ~= true or type(result) == "table") then
             if prepareOnly then prepared[modUUID] = result end
         else
             local errMsg = tostring(result)
@@ -411,12 +411,14 @@ end
 ---@param modData Module The mod data for the mod that the blueprint was being loaded for
 ---@param err unknown|nil The error that occurred when loading the blueprint (thrown by JsonLayer)
 function ModConfig.HandleLoadBlueprintError(modData, err)
+    local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+    local mcmAuthor = (mcmMod and mcmMod.Info and mcmMod.Info.Author) or "the mod author"
     if not err then
         MCMWarn(
             0,
             "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue.",
             modData.Info.Name,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author
+            mcmAuthor
         )
         return
     end
@@ -431,7 +433,7 @@ function ModConfig.HandleLoadBlueprintError(modData, err)
             0,
             "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue:\n%s",
             modData.Info.Name,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author,
+            mcmAuthor,
             err
         )
     end

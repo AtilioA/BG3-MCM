@@ -62,12 +62,9 @@ local function injectMCMToModTable(originalModUUID)
     local metatableInjection = loadMetatableInjection()
 
     if MCMPrinter:IsEnabled("print", 2) then
-        MCMPrint(
-            2,
-            "Injecting MCM to mod table for modUUID: %s (%s)",
-            originalModUUID,
-            Ext.Mod.GetMod(originalModUUID).Info.Name
-        )
+        local modData = Ext.Mod.GetMod(originalModUUID)
+        local modName = (modData and modData.Info and modData.Info.Name) or "Unknown"
+        MCMPrint(2, "Injecting MCM to mod table for modUUID: %s (%s)", originalModUUID, modName)
     end
 
     local modTable, modTableName = metatableInjection.getModTableForUUID(originalModUUID)

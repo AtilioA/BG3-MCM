@@ -59,7 +59,8 @@ RequireFiles("Shared/", {
     "DynamicSettings/_Init",
 })
 
-local MODVERSION = Ext.Mod.GetMod(ModuleUUID).Info.ModVersion
+local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+local MODVERSION = mcmMod and mcmMod.Info and mcmMod.Info.ModVersion
 if MODVERSION == nil then
     MCMWarn(0, "Volitio's Baldur's Gate 3 Mod Configuration Menu loaded (version unknown)")
 else

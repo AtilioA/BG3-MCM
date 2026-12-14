@@ -138,11 +138,13 @@ function MCMAPI:GetAllModSettings(modUUID)
 
     local mod = self.mods[modUUID]
     if not mod then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Mod %s was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact %s about this issue.",
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
         return {}
     end
@@ -174,12 +176,14 @@ function MCMAPI:GetBlueprintSetting(settingId, modUUID)
 
     local setting = blueprint:GetSettingById(settingId)
     if not setting then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
         return nil
     end
@@ -415,12 +419,14 @@ function MCMAPI:ResetSettingValue(settingId, modUUID, clientRequest)
 
     local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingId)
     if defaultValue == nil then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
     else
         self:SetSettingValue(settingId, defaultValue, modUUID, not shouldEmitEvent)

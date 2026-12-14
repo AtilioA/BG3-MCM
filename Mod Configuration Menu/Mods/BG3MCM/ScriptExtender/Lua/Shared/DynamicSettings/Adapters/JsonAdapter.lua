@@ -36,7 +36,7 @@ end
 function SettingsFile:_generatePath()
     ---@type Module|nil
     local modInfo = Ext.Mod.GetMod(self.ModuleUUID)
-    local mcmDirectory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local mcmDirectory = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
     local directory = "UnknownDirectory"
     if modInfo then
         directory = modInfo.Info.Directory

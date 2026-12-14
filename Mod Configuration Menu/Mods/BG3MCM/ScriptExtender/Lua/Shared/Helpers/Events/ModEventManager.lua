@@ -210,8 +210,7 @@ function ModEventManager.IssueDeprecationWarning()
 
         for _, modUUID in ipairs(loadOrder) do
             local modData = Ext.Mod.GetMod(modUUID)
-            if not isValidModData(modData) then return end
-            ---@cast modData -nil
+            if not modData or not isValidModData(modData) then return end
 
             local modInfo = modData.Info
             local modDir = modInfo.Directory

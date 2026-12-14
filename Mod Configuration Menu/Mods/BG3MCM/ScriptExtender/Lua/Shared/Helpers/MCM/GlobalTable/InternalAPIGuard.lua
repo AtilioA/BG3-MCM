@@ -31,14 +31,16 @@ local function warnOnce(modUUID, key)
     if alreadyShown then return end
     shownForMod[key] = true
 
-    local info = Ext.Mod.GetMod(modUUID).Info
-    local modAuthor = info.Author or "unknown author"
+    local modData = Ext.Mod.GetMod(modUUID)
+    local info = modData and modData.Info
+    local modName = (info and info.Name) or tostring(modUUID)
+    local modAuthor = (info and info.Author) or "unknown author"
     MCMDeprecation(
         0,
         "Mod '%s' accessed MCM's internal API 'Mods.BG3MCM.%s'. Please contact %s about this issue. "
             .. "Use the global MCM.* public API instead (MCM.Get/Set, MCM.Keybinding, MCM.EventButton, MCM.List, etc). Check the wiki for more details."
             .. " If this is a workaround for a missing feature, please ask Volitio for a public API.",
-        info.Name,
+        modName,
         key,
         modAuthor
     )

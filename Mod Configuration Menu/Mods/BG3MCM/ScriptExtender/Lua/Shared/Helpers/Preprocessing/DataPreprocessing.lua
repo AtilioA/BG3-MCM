@@ -170,22 +170,20 @@ local warnedUnknownKeys = {}
 ---@param modUUID string|nil
 local function warnUnknownKeys(tbl, allowedKeys, scopeLabel, modUUID)
     if type(tbl) ~= "table" or type(allowedKeys) ~= "table" then return end
-    local modName, contactSuffix = nil, nil
+    ---@type string|nil
+    local modName = nil
+    ---@type string|nil
+    local contactSuffix = nil
     for key, _ in pairs(tbl) do
         if type(key) ~= "string" or not allowedKeys[key] then
             local keyStr = tostring(key)
             local warnKey = tostring(modUUID) .. "|" .. scopeLabel .. "|" .. keyStr
             if not warnedUnknownKeys[warnKey] then
                 warnedUnknownKeys[warnKey] = true
-                if not modName then modName, contactSuffix = formatModAttribution(modUUID) end
-                MCMWarn(
-                    0,
-                    "Unknown blueprint key '%s' in %s for mod %s.%s",
-                    keyStr,
-                    scopeLabel,
-                    modName,
-                    contactSuffix
-                )
+                if not modName then
+                    modName, contactSuffix = formatModAttribution(modUUID)
+                end
+                MCMWarn(0, "Unknown blueprint key '%s' in %s for mod %s.%s", keyStr, scopeLabel, modName, contactSuffix)
             end
         end
     end
@@ -396,7 +394,7 @@ end
 ---@param modUUID string The UUID of the mod that the item data belongs to
 ---@return PreprocessedBlueprintData The preprocessed data
 function DataPreprocessing:PreprocessData(data, modUUID)
-    local modLabel = "mod " .. tostring(modUUID)
+    local modLabel = "mod " .. modUUID
     warnUnknownKeys(data, BlueprintContract.AllowedKeys.Root, "root", modUUID)
     if type(data.Handles) == "table" then
         warnUnknownKeys(data.Handles, BlueprintContract.AllowedKeys.TopLevelHandles, modLabel .. " Handles", modUUID)
