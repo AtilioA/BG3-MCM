@@ -657,6 +657,20 @@ end
 
 The Store API allows mods to persist custom key-value data independently of the blueprint system. Starting with **MCM 1.40+**, it supports multiple storage backends, including Script Extender's ModVars (save-scoped) and JSON files (global).
 
+#### Mod variables and loose JSON files
+
+Use the source selector at the top of the MCM sidebar. Each view keeps its own selection while you switch views.
+
+- **Settings** shows the usual mod settings, profiles and hotkeys.
+- **JSON** lists readable files in `Script Extender/<mod directory>/` for loaded mods. This folder match cannot confirm ownership or identify settings. Check the file name. **Filter mods or files** matches mod names, UUIDs and file names. **Refresh list** next to the filter rescans for added, renamed and removed files. **Apply** writes directly to the file. Some mods read files only at startup.
+- **ModVars** shows values mods use while you play. The host can switch between **Server** and **Client**. The list shows only mods with values on the selected side. Other players see their client values. Make a backup save first. Some variables track game state. Only edit ModVars if you know what you are doing.
+
+In **ModVars**, filter by mod name or UUID. Groups that contain only values open as collapsed sections on the current page. Select a group that contains more groups to open it. Empty groups are disabled. Select a name in the path, or a hidden level from **...**, to return to that level. Numbers in brackets are numeric keys. Hover over a label to see its original key. Select **Apply** after editing each value. **Refresh values** reloads the editor. Save the game to keep persistent server changes. The mod controls persistence, write access and sync.
+
+Authors can disable discovery without a blueprint. Include `Mods/<your mod directory>/MCM_DisableDiscovery.txt` in the mod package. Its contents do not matter. The browser checks the file before each read and write. This does not disable the Store API.
+
+Some mods check only whether a flag exists. Lua treats both `"true"` and `"false"` as true in such a check. Clearing a checkbox changes the stored value and does not delete the key.
+
 The JSON storage allows saving values to JSON files without needing to define a blueprint. This is useful for storing save-independent data like user preferences and cache state.
 
 > • **JSON storage is the default**, making Store values global across save files unless `storage = "modvar"` is specified. `modvar` is still a WIP.

@@ -5,6 +5,8 @@
 -- It supports adding mod-specific content and menu sections, facilitating a structured presentation of mod configurations.
 --------------------------------------------
 
+local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
+
 ---@alias SidebarAnimation "expand"|"collapse"
 
 ---@class DualPaneController
@@ -18,6 +20,7 @@
 ---@field currentAnimationState string|nil
 ---@field currentAnimation SidebarAnimation|nil
 ---@field menuScrollChildWindow ExtuiChildWindow
+---@field showMain fun()
 ---@field contentScrollChildWindow ExtuiChildWindow
 ---@field mainLayoutTable ExtuiTable
 ---@field menuCell ExtuiTableCell
@@ -297,7 +300,6 @@ function DualPaneController.InitWithWindow(_self, window)
     local self = setmetatable({}, DualPaneController)
     self.window = window
     self:initLayout()
-    self.leftPane = LeftPane.New(self.menuScrollChildWindow)
     self.rightPane = RightPane.New(self.contentScrollChildWindow)
     -- Every close path emits this; OPENED also fires while MCM stays open
     ModEventManager:Subscribe(EventChannels.MCM_WINDOW_CLOSED, function()
@@ -342,6 +344,9 @@ function DualPaneController:initLayout()
     self.menuScrollChildWindow = menuCell:AddChildWindow("MenuScrollChildWindow")
     -- Important to set as, by default, the style (alpha) would be unknown when calling GetStyle
     self.menuScrollChildWindow:SetStyle("Alpha", 1)
+    local menu, showMain = SettingsViews.Attach(self, contentCell, contentWindow)
+    self.showMain = showMain
+    self.leftPane = LeftPane.New(menu)
     self.contentScrollChildWindow = contentWindow:AddChildWindow("ContentScrollChildWindow")
 end
 
@@ -525,6 +530,7 @@ function DualPaneController:Expand()
 end
 
 function DualPaneController:Collapse()
+    if self.sidebarHolds and self.sidebarHolds.settingsSource then return end
     self:CancelAutoCollapse()
     -- self.mainLayoutTable.Resizable = false
 
@@ -793,6 +799,7 @@ end
 ---@param modUUID string The UUID of the mod to show
 ---@param shouldEmitEvent boolean|nil If true (default), will emit events; if false, won't emit events (prevents recursive loops)
 function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
+    self.showMain()
     if modUUID == ClientGlobals.MCM_HOTKEYS then
         KeybindingsUI.EnsurePopulated()
     elseif MCMClientState then

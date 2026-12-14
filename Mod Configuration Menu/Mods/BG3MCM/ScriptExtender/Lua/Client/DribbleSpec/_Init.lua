@@ -1,6 +1,8 @@
 -- Client-only tests; Shared/DribbleSpec/_Init.lua registers the D globals first.
 if Mods.Dribbles then
     RegisterMCMDribbleSpecLoader(function(requireTest)
+        requireTest("Client/DribbleSpec/LooseJson.test.lua")
+        requireTest("Client/DribbleSpec/ValueTreeWidget.test.lua")
         requireTest("Client/DribbleSpec/KeybindingCaptureSession.test.lua")
         requireTest("Client/DribbleSpec/KeybindingConflicts.test.lua")
         requireTest("Client/DribbleSpec/KeybindingIdentity.test.lua")

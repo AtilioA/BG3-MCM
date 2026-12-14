@@ -14,6 +14,27 @@ Ext = {
     Require = function(path)
         return dofile(luaRoot .. path)
     end,
+    Loca = {
+        GetTranslatedString = function(handle)
+            return handle
+        end,
+    },
+}
+
+Color = {
+    NormalizedRGBA = function(r, g, b, a)
+        if r > 1 then r, g, b = r / 255, g / 255, b / 255 end
+        return { r, g, b, a }
+    end,
+}
+
+IMGUIWidget = {
+    GetIconSizes = function()
+        return { 24, 24 }
+    end,
+    ApplyDisabledStyle = function(_, element)
+        element:SetColor("Text", Color.NormalizedRGBA(140, 140, 140, 1))
+    end,
 }
 
 function table.deepcopy(t)
@@ -145,6 +166,8 @@ end
 if #suites == 0 then
     suites = {
         luaRoot .. "Client/DribbleSpec/ModListState.test.lua",
+        luaRoot .. "Shared/DribbleSpec/ValueTree.test.lua",
+        luaRoot .. "Client/DribbleSpec/ValueTreeWidget.test.lua",
     }
 end
 

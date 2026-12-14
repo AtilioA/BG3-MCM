@@ -2,6 +2,14 @@ IMGUIHelpers = {}
 
 local TOOLTIP_WINDOW_PADDING = 15
 local TOOLTIP_BORDER_SHADOW = { 0, 0, 0, 0.4 }
+-- Frame shared by sidebar and content popup menus.
+local POPUP_STYLE = {
+    windowPaddingX = 12,
+    windowPaddingY = 10,
+    itemSpacingX = 8,
+    itemSpacingY = 6,
+    minWidth = 200,
+}
 
 --- Set the font for an MCM window (Font.CUSTOM_FONT_NAME or a built-in size key)
 --- @param window ExtuiWindow|nil The window to set the font for
@@ -184,6 +192,27 @@ function IMGUIHelpers:ApplyDefaultStylesToIMGUIElement(element)
         element:SetColor(k, v)
     end
     self.ApplyStyleVars(element, UIStyle.Styles)
+end
+
+--- Create a popup with the MCM tooltip frame and configured window opacity.
+---@param parent ExtuiTreeParent
+---@param id string
+---@param minWidth? number
+---@return ExtuiPopup
+function IMGUIHelpers.AddStyledPopup(parent, id, minWidth)
+    local popup = parent:AddPopup(id)
+    popup:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])
+    ---@type number
+    local alpha = 1
+    ---@type DualPaneController|nil
+    local dualPane = DualPane
+    if dualPane and dualPane.windowOpacity then alpha = dualPane.windowOpacity end
+    popup:SetStyle("Alpha", alpha)
+    popup:SetStyle("PopupBorderSize", 2)
+    popup:SetStyle("WindowPadding", POPUP_STYLE.windowPaddingX, POPUP_STYLE.windowPaddingY)
+    popup:SetStyle("ItemSpacing", POPUP_STYLE.itemSpacingX, POPUP_STYLE.itemSpacingY)
+    popup:SetSizeConstraints({ minWidth or POPUP_STYLE.minWidth, 0 })
+    return popup
 end
 
 --- Destroy every child of a container; a missing or already destroyed container is skipped

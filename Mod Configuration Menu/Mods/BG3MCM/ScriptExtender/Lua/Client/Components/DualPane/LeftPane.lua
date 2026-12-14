@@ -87,14 +87,6 @@ local LIST_STRETCH_WIDTH = -2
 local MENU_ROW_HEIGHT = 28
 -- White text used by menu buttons and popup titles.
 local HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
--- Styling shared by the folder-name and context popups.
-local POPUP_STYLE = {
-    windowPaddingX = 12,
-    windowPaddingY = 10,
-    itemSpacingX = 8,
-    itemSpacingY = 6,
-    minWidth = 200,
-}
 -- Vertical text alignment that centres a label on its row.
 local TEXT_VERTICAL_CENTER = 0.5
 -- Seconds that a mod-list notification stays on screen.
@@ -117,7 +109,7 @@ local COLOR_ALPHA_INDEX = 4
 ---@return LeftPane
 function LeftPane.New(parent)
     local self = setmetatable({}, LeftPane)
-    self.parent = parent -- Should:tm: be the menuScrollChildWindow
+    self.parent = parent
     self.expandedGroups = {}
     self.entryButtons = {}
     self.visibility = ModListState:New(MCM.Store)
@@ -130,17 +122,26 @@ function LeftPane:AddMenuSeparator(text)
     self.parent:AddSeparatorText(text)
 end
 
+---@param parent ExtuiTreeParent
+---@param text string
+---@param uuid string
+---@return ExtuiButton
+function LeftPane.CreateListButton(parent, text, uuid)
+    local button = parent:AddButton(text)
+    button.Size = { LIST_STRETCH_WIDTH, LIST_ROW_HEIGHT }
+    button:SetStyle("ButtonTextAlign", 0, TEXT_VERTICAL_CENTER)
+    button.IDContext = "MenuButton_" .. text .. "_" .. uuid
+    button:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    return button
+end
+
 ---@param text string
 ---@param description string|nil
 ---@param uuid string
 ---@param parent ExtuiTreeParent|nil Container for the button. Defaults to self.parent
 ---@return ExtuiButton
 function LeftPane:CreateMenuButton(text, description, uuid, parent)
-    local button = (parent or self.parent):AddButton(text)
-    button.Size = { LIST_STRETCH_WIDTH, LIST_ROW_HEIGHT }
-    button:SetStyle("ButtonTextAlign", 0, TEXT_VERTICAL_CENTER)
-    button.IDContext = "MenuButton_" .. text .. "_" .. uuid
-    button:SetColor("Text", Color.NormalizedRGBA(table.unpack(HEADER_TEXT_COLOR)))
+    local button = LeftPane.CreateListButton(parent or self.parent, text, uuid)
     button.OnClick = function()
         self:OpenFromList(button, uuid)
     end
@@ -208,27 +209,6 @@ local function setPopupRowAction(row, action)
     end
 end
 
---- Create a sidebar popup with the MCM tooltip frame, so all sidebar popovers read as one family
----@param parent ExtuiTreeParent
----@param id string
----@return ExtuiPopup
-local function addStyledPopup(parent, id)
-    local popup = parent:AddPopup(id)
-    popup:SetColor("Border", UIStyle.UnofficialColors["TooltipBorder"])
-    -- Match the configured window opacity while avoiding the sidebar fade
-    ---@type number
-    local alpha = 1
-    ---@type DualPaneController|nil
-    local dualPane = DualPane
-    if dualPane and dualPane.windowOpacity then alpha = dualPane.windowOpacity end
-    popup:SetStyle("Alpha", alpha)
-    popup:SetStyle("PopupBorderSize", 2)
-    popup:SetStyle("WindowPadding", POPUP_STYLE.windowPaddingX, POPUP_STYLE.windowPaddingY)
-    popup:SetStyle("ItemSpacing", POPUP_STYLE.itemSpacingX, POPUP_STYLE.itemSpacingY)
-    popup:SetSizeConstraints({ POPUP_STYLE.minWidth, 0 })
-    return popup
-end
-
 --- Collect all resolved folders from both Main and Hidden groups.
 ---@param resolved ResolvedModList|nil
 ---@return ResolvedModListEntry[]
@@ -249,7 +229,7 @@ end
 ---@param modUUID string|nil
 function LeftPane:OpenFolderNamePopup(folderId, modUUID)
     if self.namePopup then self.namePopup:Destroy() end
-    local popup = addStyledPopup(self.parent, "MCM_FolderName")
+    local popup = IMGUIHelpers.AddStyledPopup(self.parent, "MCM_FolderName")
     self.namePopup = popup
     local initial = ""
     ---@type ResolvedModListEntry|nil
@@ -347,7 +327,7 @@ end
 --- Return the shared right-click menu, emptied
 ---@return ExtuiPopup
 function LeftPane:resetEntryMenu()
-    if not self.modEntryMenu then self.modEntryMenu = addStyledPopup(self.parent, "MCM_ModEntryMenu") end
+    if not self.modEntryMenu then self.modEntryMenu = IMGUIHelpers.AddStyledPopup(self.parent, "MCM_ModEntryMenu") end
     IMGUIHelpers.DestroyChildren(self.modEntryMenu)
     return self.modEntryMenu
 end
@@ -1025,7 +1005,8 @@ function LeftPane:RenderModListItems(container, group, createdUUIDs)
         local renderer = ENTRY_RENDERERS[item.kind]
         if renderer then renderer(self, item, container, group, createdUUIDs) end
         local nextItem = items[i + 1]
-        if pinned == true and nextItem ~= nil and nextItem.pinned ~= true then
+        local nextPinned = nextItem ~= nil and nextItem.pinned == true
+        if item.pinned == true and nextItem ~= nil and not nextPinned then
             local separator = container:AddSeparator()
             self:ConfigureModListDropTarget(separator, nextItem.kind, nextItem.id, group.id, true)
         end
@@ -1083,7 +1064,7 @@ end
 ---@param entry ExtuiStyledRenderable A menu entry, a mod entry, or a Hidden mods entry
 ---@param uuid string
 ---@return nil
-local function applyActiveState(entry, uuid)
+function LeftPane.ApplyActiveState(entry, uuid)
     ---@type MenuEntryUserData
     local userData = entry.UserData or {}
     entry.UserData = userData
@@ -1102,9 +1083,9 @@ end
 function LeftPane:SetActiveItem(uuid)
     self.activeUUID = uuid
     for _, child in ipairs(self.parent.Children or {}) do
-        if child ~= self.modEntriesGroup and child ~= self.modEntryMenu then applyActiveState(child, uuid) end
+        if child ~= self.modEntriesGroup and child ~= self.modEntryMenu then LeftPane.ApplyActiveState(child, uuid) end
     end
     for _, button in pairs(self.entryButtons or {}) do
-        applyActiveState(button, uuid)
+        LeftPane.ApplyActiveState(button, uuid)
     end
 end
