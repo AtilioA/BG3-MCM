@@ -553,7 +553,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                         KeybindingSortMode = "blueprint",
                         Tabs = {},
                         Sections = {},
-                        Settings = { BlueprintSetting:New({ Id = "updated-checkbox", Type = "checkbox", Default = true }) },
+                        Settings = {
+                            BlueprintSetting:New({ Id = "updated-checkbox", Type = "checkbox", Default = true }),
+                        },
                     }),
                 },
             }
@@ -629,15 +631,18 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         D.test("CheckMCMDependency warns only on the client", function()
             fixtureMod.Dependencies = nil
 
-            ModConfig.CheckMCMDependency(modUUID, Blueprint:New({
-                ModUUID = modUUID,
-                SchemaVersion = 1,
-                Optional = false,
-                KeybindingSortMode = "blueprint",
-                Tabs = {},
-                Sections = {},
-                Settings = {},
-            }))
+            ModConfig.CheckMCMDependency(
+                modUUID,
+                Blueprint:New({
+                    ModUUID = modUUID,
+                    SchemaVersion = 1,
+                    Optional = false,
+                    KeybindingSortMode = "blueprint",
+                    Tabs = {},
+                    Sections = {},
+                    Settings = {},
+                })
+            )
 
             D.expect(#warnings > 0).toBe(Ext.IsClient())
         end)
