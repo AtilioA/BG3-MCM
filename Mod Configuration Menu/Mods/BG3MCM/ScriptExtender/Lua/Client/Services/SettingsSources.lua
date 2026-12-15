@@ -88,18 +88,21 @@ Sources.Json = {
     discover = function(receive)
         storage.ClearExcludedCache()
         json.ClearCache()
-        ---@type LooseJsonDiscovery
-        local discovered = json.Discover()
-        ---@type table<string, boolean|string[]>
-        local mods = {}
-        for uuid, files in pairs(discovered.matched) do
-            if #files > 0 then mods[uuid] = files end
-        end
-        for _, entry in ipairs(UNMATCHED_BUCKETS) do
-            local bucket = discovered.unmatched[entry.category]
-            if bucket and #bucket > 0 then mods[entry.key] = bucket end
-        end
-        receive(mods)
+        ---@param discovered LooseJsonDiscovery
+        json.DiscoverAsync(function(discovered)
+            ---@type table<string, boolean|string[]>
+            local mods = {}
+            for uuid, files in pairs(discovered.matched) do
+                if #files > 0 then mods[uuid] = files end
+            end
+            for _, entry in ipairs(UNMATCHED_BUCKETS) do
+                local bucket = discovered.unmatched[entry.category]
+                if bucket and #bucket > 0 then mods[entry.key] = bucket end
+            end
+            receive(mods)
+        end, function()
+            receive({}, "unavailable")
+        end)
     end,
     ---@param data ModVarRequest
     ---@param receive fun(reply:ValueReply)

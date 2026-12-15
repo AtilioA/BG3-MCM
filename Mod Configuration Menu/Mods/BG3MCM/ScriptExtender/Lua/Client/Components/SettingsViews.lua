@@ -1,7 +1,6 @@
 local sources = Ext.Require("Client/Services/SettingsSources.lua")
 local editor = Ext.Require("Client/Components/ValueEditor.lua")
 local Views = {}
-local LOADING_DELAY_MS = 200
 local TOOLTIP_WRAP_WIDTH = 55
 local MOD_HELP = "h5ff59d7ege1c1g4d7bg81e8g2ac7b26bb264"
 local JSON_HELP = "hc1b15993gb1f5g4a30g9b93g24230bb3f68e"
@@ -206,12 +205,8 @@ local function populate(left, right, source, pane)
             render(mods)
         end)
         if pending then
-            Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
-                if pending and pane == DualPane and discoverySerial == current then
-                    status.Visible = true
-                    status.Label = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
-                end
-            end)
+            status.Visible = true
+            status.Label = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
         end
     end
     if refreshButton then

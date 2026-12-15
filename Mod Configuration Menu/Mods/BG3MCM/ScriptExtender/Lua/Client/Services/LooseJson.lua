@@ -10,6 +10,8 @@ local UNQUOTE_START = 2
 local UNQUOTE_END = -2
 local MIN_NORMALIZED_LENGTH = 3
 local MCM_PROFILES_PREFIX = "bg3mcm/profiles/"
+local DISCOVER_BUDGET_MS = 10
+local YIELD_CHECK_EVERY = 32
 local UUID_PATTERN = "%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x"
 local CATEGORY_ORDER = {
     configs = 1,
@@ -71,6 +73,34 @@ local PRESET_TOKENS = {
 }
 ---@type { file: string, source: string, data: table }?
 local activeCache
+---@type integer?
+local discoveryTickSub
+---@type thread?
+local discoveryCo
+local discoveryDeadline = 0
+local discoveryChecks = 0
+
+function LooseJson.CancelDiscover()
+    if discoveryTickSub then
+        Ext.Events.Tick:Unsubscribe(discoveryTickSub)
+        discoveryTickSub = nil
+    end
+    discoveryCo = nil
+end
+
+---@async
+---@param force? boolean
+local function maybeYieldDiscover(force)
+    if not discoveryCo then return end
+    if force then
+        coroutine.yield()
+        return
+    end
+    discoveryChecks = discoveryChecks + 1
+    if discoveryChecks < YIELD_CHECK_EVERY then return end
+    discoveryChecks = 0
+    if Ext.Timer.MonotonicTime() >= discoveryDeadline then coroutine.yield() end
+end
 
 ---@alias LooseJsonCategory "configs"|"presets"|"other"|"dumps"
 
@@ -390,8 +420,9 @@ local function collectDiscoveredFile(result, index, dirCache, raw)
     bucket[#bucket + 1] = relPath
 end
 
+---@param yieldFn? fun(force?:boolean)
 ---@return LooseJsonDiscovery
-function LooseJson.Discover()
+local function discoverInternal(yieldFn)
     ---@type LooseJsonDiscovery
     local result = {
         matched = {},
@@ -400,19 +431,60 @@ function LooseJson.Discover()
     local index = buildModIndex()
     ---@type table<string, string|false>
     local dirCache = {}
+    if yieldFn then yieldFn(true) end
     -- Script Extender root scan can fail if the directory is inaccessible.
     local ok, paths = pcall(Ext.IO.FindFiles, "", "*.json", nil, true, false)
     if not ok or type(paths) ~= "table" then return result end
+    if yieldFn then yieldFn(true) end
     for _, raw in ipairs(paths) do
         collectDiscoveredFile(result, index, dirCache, raw)
+        if yieldFn then yieldFn() end
     end
     for _, list in pairs(result.matched) do
         sortFilesByPriority(list)
+        if yieldFn then yieldFn() end
     end
     for _, bucket in pairs(result.unmatched) do
         sortFilesAlpha(bucket)
+        if yieldFn then yieldFn() end
     end
     return result
+end
+
+---@return LooseJsonDiscovery
+function LooseJson.Discover()
+    return discoverInternal()
+end
+
+---@async
+---@return LooseJsonDiscovery
+local function discoverAsyncBody()
+    return discoverInternal(maybeYieldDiscover)
+end
+
+---@param onComplete fun(result:LooseJsonDiscovery)
+---@param onError? fun(err:string)
+function LooseJson.DiscoverAsync(onComplete, onError)
+    LooseJson.CancelDiscover()
+    local co = coroutine.create(discoverAsyncBody)
+    discoveryCo = co
+    discoveryTickSub = Ext.Events.Tick:Subscribe(function()
+        if discoveryCo ~= co then return end
+        discoveryChecks = 0
+        discoveryDeadline = Ext.Timer.MonotonicTime() + DISCOVER_BUDGET_MS
+        local ok, value = coroutine.resume(co)
+        if not ok then
+            LooseJson.CancelDiscover()
+            MCMWarn(0, "Async JSON discovery failed: %s", tostring(value))
+            if onError then onError(tostring(value)) end
+            return
+        end
+        if coroutine.status(co) == "dead" then
+            LooseJson.CancelDiscover()
+            ---@cast value LooseJsonDiscovery
+            onComplete(value)
+        end
+    end)
 end
 
 ---@param file string
@@ -439,6 +511,7 @@ local function writeBatch(file, source, data, edits)
     local applied, changed, checks = {}, {}, {}
     ---@type string?
     local firstError
+    activeCache = nil
     for i, edit in ipairs(edits) do
         ---@type table<ValueKey, any>|nil
         local node = tree.At(data, edit.path)
@@ -450,8 +523,9 @@ local function writeBatch(file, source, data, edits)
         else
             local fullPath = { table.unpack(edit.path) }
             fullPath[#fullPath + 1] = edit.key
-            local patched = LooseJson.Patch(updated, fullPath, edit.value)
-            if not patched or #patched > MAX_BYTES then
+            -- Patch asserts on duplicate keys or unexpected JSON token structure.
+            local patchOk, patched = pcall(LooseJson.Patch, updated, fullPath, edit.value)
+            if not patchOk or not patched or #patched > MAX_BYTES then
                 firstError = firstError or "invalid"
             else
                 updated = patched
@@ -469,7 +543,7 @@ local function writeBatch(file, source, data, edits)
     local ok, parsed = pcall(Ext.Json.Parse, updated)
     if not ok then return { error = "invalid" } end
     for _, check in ipairs(checks) do
-        if tree.At(parsed, check.path) ~= check.value then return { error = "invalid" } end
+        if tree.At(parsed, check.path) ~= tree.At(data, check.path) then return { error = "invalid" } end
     end
     local saveError = saveAndVerify(file, source, updated)
     if saveError then return { error = saveError } end
