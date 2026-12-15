@@ -37,7 +37,6 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown): boolean
 ---@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown): boolean|nil
 ---@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown): boolean
-
 --- The MCM (Mod Configuration Menu) class is the main entry point for interacting with the Mod Configuration Menu system.
 -- It acts as a high-level interface to the underlying ModConfig and ProfileManager classes, which handle the low-level details of loading, saving, and managing the mod configurations and user profiles, as well as JSON file handling from the JsonLayer class.
 --
