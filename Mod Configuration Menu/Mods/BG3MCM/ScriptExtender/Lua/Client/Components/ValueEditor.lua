@@ -10,6 +10,13 @@ local ANCESTOR_INDENT_WIDTH = 2
 local ANCESTOR_MAX_INDENT = 3
 local TEXT_VERTICAL_CENTER = 0.5
 local POPUP_TITLE_COLOR = { 255, 255, 255, 1 }
+local STATUS_INFO_COLOR = { 205, 205, 205, 1 }
+local STATUS_SUCCESS_COLOR = { 140, 220, 150, 1 }
+local STATUS_ERROR_COLOR = { 240, 125, 125, 1 }
+local FOOTER_MIN_HEIGHT = 60
+local FOOTER_PADDING = 44
+local FOOTER_CELL_PADDING_X = 4
+local FOOTER_CELL_PADDING_Y = 2
 local POPUP_TITLE = "h3f8c2b71ga94dg4d6bg8e13g5c7a2f9b0d18"
 local POPUP_TOOLTIP = "h7a1d9e34gb6c2g4f5ag9d78g1e3f6c0a2b95"
 local APPLY_ALL = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e41"
@@ -142,6 +149,25 @@ end
 ---@field OnChange fun()
 
 ---@param parent ExtuiChildWindow
+---@return ExtuiText
+---@return ExtuiButton
+---@return string
+local function createStatusBar(parent)
+    local footer = parent:AddTable("ValueStatusBar", 2)
+    footer:SetStyle("CellPadding", FOOTER_CELL_PADDING_X, FOOTER_CELL_PADDING_Y)
+    footer:AddColumn("StatusText", "WidthStretch")
+    footer:AddColumn("StatusAction", "WidthFixed")
+    local footerRow = footer:AddRow()
+    local status = footerRow:AddCell():AddText("")
+    local applyAllBase = Ext.Loca.GetTranslatedString(APPLY_ALL)
+    local applyAll = footerRow:AddCell():AddButton(applyAllBase)
+    applyAll.IDContext = "ApplyAll"
+    applyAll.Disabled = true
+    applyAll:Tooltip():AddText(Ext.Loca.GetTranslatedString(APPLY_ALL_TOOLTIP))
+    return status, applyAll, applyAllBase
+end
+
+---@param parent ExtuiChildWindow
 ---@param alive fun():boolean
 ---@return fun(document:SettingsDocument, fileName?:string)
 ---@return fun():string|nil
@@ -158,19 +184,17 @@ function Editor.New(parent, alive)
     files.ItemWidth = -1
     ---@type integer[]
     local visibleIndices = {}
-    local refresh = parent:AddImageButton("##RefreshValues", "ico_randomize_d", IMGUIWidget.GetIconSizes())
+    local iconSize = IMGUIWidget.GetIconSizes()
+    local refresh = parent:AddImageButton("##RefreshValues", "ico_randomize_d", iconSize)
     refresh:Tooltip():AddText(Ext.Loca.GetTranslatedString("h04c15429g95afg4a86g822ag8a1677ce51de"))
-    local applyAllBase = Ext.Loca.GetTranslatedString(APPLY_ALL)
-    local applyAll = parent:AddButton(applyAllBase)
-    applyAll.SameLine = true
-    applyAll.IDContext = "ApplyAll"
-    applyAll.Disabled = true
-    applyAll:Tooltip():AddText(Ext.Loca.GetTranslatedString(APPLY_ALL_TOOLTIP))
     local trail = parent:AddGroup("Path")
     trail.SameLine = true
     parent:AddSeparator()
-    local status = parent:AddText("")
-    local content = parent:AddGroup("ValueRows")
+    local viewport = parent:AddChildWindow("ValueViewport")
+    viewport.Size = { 0, -math.max(FOOTER_MIN_HEIGHT, iconSize[2] + FOOTER_PADDING) }
+    local content = viewport:AddGroup("ValueRows")
+    parent:AddSeparator()
+    local status, applyAll, applyAllBase = createStatusBar(parent)
     ---@type ValueKey[]
     local path = {}
     ---@type integer[]
@@ -181,7 +205,17 @@ function Editor.New(parent, alive)
     local crumbsDirty = true
     local applying = false
     refresh.Disabled = true
-    status.Visible = false
+
+    ---@param text string
+    ---@param color? number[]
+    local function setStatus(text, color)
+        status.Label = text
+        status:SetColor("Text", Color.NormalizedRGBA(table.unpack(color or STATUS_INFO_COLOR)))
+    end
+
+    local function clearStatus()
+        status.Label = ""
+    end
 
     local function updateApplyAll()
         local count = 0
@@ -212,14 +246,14 @@ function Editor.New(parent, alive)
     ---@param request ValueRequestDraft
     ---@param receive fun(result:ValueReply)
     ---@param requestPath? ValueKey[]
-    ---@param onError? fun(errorKey:string)
+    ---@param onError? fun(errorKey:string, response:ValueReply)
     local function send(request, receive, requestPath, onError)
         request.path, request.page = requestPath or path, page
         if document.files then request.index = selectedFileIndex() end
         serial = serial + 1
         local current = serial
         local pending = true
-        status.Visible = false
+        clearStatus()
         content.Disabled = true
         ---@cast request ValueRequest
         document.request(request, function(response)
@@ -228,19 +262,20 @@ function Editor.New(parent, alive)
             serial = serial + 1
             if not applying then content.Disabled = false end
             if response.error and not response.saved then
-                status.Visible = true
-                status.Label = Ext.Loca.GetTranslatedString(messages[response.error] or messages.unavailable)
-                if onError then onError(response.error) end
+                setStatus(
+                    Ext.Loca.GetTranslatedString(messages[response.error] or messages.unavailable),
+                    STATUS_ERROR_COLOR
+                )
+                if onError then onError(response.error, response) end
                 return
             end
-            status.Visible = false
+            clearStatus()
             receive(response)
         end)
         if pending then
             Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
                 if current == serial and alive() then
-                    status.Visible = true
-                    status.Label = Ext.Loca.GetTranslatedString(messages.loading)
+                    setStatus(Ext.Loca.GetTranslatedString(messages.loading), STATUS_INFO_COLOR)
                 end
             end)
         end
@@ -252,8 +287,7 @@ function Editor.New(parent, alive)
     ---@param saved fun()
     local function apply(prefix, row, value, saved)
         if not tree.ValidEdit(row.value, value) then
-            status.Visible = true
-            status.Label = Ext.Loca.GetTranslatedString(messages.invalid)
+            setStatus(Ext.Loca.GetTranslatedString(messages.invalid), STATUS_ERROR_COLOR)
             return
         end
         local target = combinePath(path, prefix)
@@ -264,8 +298,7 @@ function Editor.New(parent, alive)
                 pendingEdits[id] = nil
                 updateApplyAll()
                 saved()
-                status.Visible = true
-                status.Label = Ext.Loca.GetTranslatedString(document.saved)
+                setStatus(Ext.Loca.GetTranslatedString(document.saved), STATUS_SUCCESS_COLOR)
             end,
             target,
             function(err)
@@ -280,7 +313,7 @@ function Editor.New(parent, alive)
     ---@type ValueTreeRenderOptions
     local renderOptions = {
         onDraft = function(prefix, row, value)
-            status.Visible = false
+            clearStatus()
             local target = combinePath(path, prefix)
             local id = editId(target, row.key)
             if value == nil or value == row.value or row.value == nil then
@@ -304,7 +337,7 @@ function Editor.New(parent, alive)
     ---@param nextPage integer
     ---@param key? ValueKey
     ---@param refreshing? boolean
-    ---@param postStatus? string
+    ---@param postStatus? { text: string, color: number[] }
     local function loadPage(nextPage, key, refreshing, postStatus)
         if applying then return end
         if key ~= nil then
@@ -313,7 +346,7 @@ function Editor.New(parent, alive)
             crumbsDirty = true
         end
         page = nextPage
-        parent:SetScroll({ 0, 0 })
+        viewport:SetScroll({ 0, 0 })
         if crumbsDirty then
             crumbsDirty = false
             breadcrumbs(trail, document.name, path, function(depth)
@@ -337,10 +370,7 @@ function Editor.New(parent, alive)
             IMGUIHelpers.DestroyChildren(content)
             page = result.page
             widget.Render(content, result, loadPage, apply, renderOptions)
-            if postStatus then
-                status.Visible = true
-                status.Label = postStatus
-            end
+            if postStatus then setStatus(postStatus.text, postStatus.color) end
         end)
     end
 
@@ -349,14 +379,17 @@ function Editor.New(parent, alive)
         applying = false
         content.Disabled = false
         updateApplyAll()
-        ---@type string
-        local message
         if firstError then
-            message = Ext.Loca.GetTranslatedString(messages[firstError] or messages.unavailable)
+            loadPage(page, nil, true, {
+                text = Ext.Loca.GetTranslatedString(messages[firstError] or messages.unavailable),
+                color = STATUS_ERROR_COLOR,
+            })
         else
-            message = Ext.Loca.GetTranslatedString(document.saved)
+            loadPage(page, nil, true, {
+                text = Ext.Loca.GetTranslatedString(document.saved),
+                color = STATUS_SUCCESS_COLOR,
+            })
         end
-        loadPage(page, nil, true, message)
     end
 
     ---@param ids string[]
@@ -366,24 +399,29 @@ function Editor.New(parent, alive)
         for i, id in ipairs(ids) do
             edits[i] = pendingEdits[id]
         end
+        ---@param reply ValueReply
+        local function pruneBatch(reply)
+            ---@cast reply { saved: boolean, applied?: integer[], changed?: integer[], error?: string }
+            if reply.applied then
+                for _, idx in ipairs(reply.applied) do
+                    pendingEdits[ids[idx]] = nil
+                end
+            end
+            if reply.changed then
+                for _, idx in ipairs(reply.changed) do
+                    pendingEdits[ids[idx]] = nil
+                end
+            end
+        end
         send(
             { edits = edits },
             function(reply)
-                ---@cast reply { saved?: boolean, applied?: integer[], changed?: integer[], error?: string }
-                if reply.applied then
-                    for _, idx in ipairs(reply.applied) do
-                        pendingEdits[ids[idx]] = nil
-                    end
-                end
-                if reply.changed then
-                    for _, idx in ipairs(reply.changed) do
-                        pendingEdits[ids[idx]] = nil
-                    end
-                end
+                pruneBatch(reply)
                 finishBatch(reply.error)
             end,
             nil,
-            function(err)
+            function(err, reply)
+                pruneBatch(reply)
                 finishBatch(err)
             end
         )
@@ -454,6 +492,24 @@ function Editor.New(parent, alive)
         end
     end
 
+    ---@param allFiles string[]
+    ---@param options string[]
+    ---@param indices integer[]
+    ---@param preferredFile string
+    local function prependPreferred(allFiles, options, indices, preferredFile)
+        for index, name in ipairs(allFiles) do
+            if name == preferredFile then
+                table.insert(indices, 1, index)
+                table.insert(options, 1, name)
+                if #options > MAX_COMBO_FILES then
+                    indices[#indices] = nil
+                    options[#options] = nil
+                end
+                return
+            end
+        end
+    end
+
     ---@param preferredFile string|nil
     local function rebuildFileOptions(preferredFile)
         visibleIndices = {}
@@ -465,13 +521,25 @@ function Editor.New(parent, alive)
         end
         local query = fileFilter.Text:lower()
         local selectedSlot = 0
+        local foundPreferred = false
         for index, name in ipairs(document.files) do
             if query == "" or name:lower():find(query, 1, true) ~= nil then
                 visibleIndices[#visibleIndices + 1] = index
                 options[#options + 1] = name
-                if preferredFile and name == preferredFile then selectedSlot = #options - 1 end
+                if preferredFile and name == preferredFile then
+                    selectedSlot = #options - 1
+                    foundPreferred = true
+                end
                 if #options >= MAX_COMBO_FILES then break end
             end
+        end
+        if
+            preferredFile
+            and not foundPreferred
+            and (query == "" or preferredFile:lower():find(query, 1, true) ~= nil)
+        then
+            prependPreferred(document.files, options, visibleIndices, preferredFile)
+            selectedSlot = 0
         end
         files.Options = options
         files.SelectedIndex = selectedSlot
@@ -500,12 +568,18 @@ function Editor.New(parent, alive)
         local previous = currentFile()
         rebuildFileOptions(previous)
         local after = currentFile()
-        if after ~= previous then
-            clearPendingEdits()
-            path, history = {}, {}
-            crumbsDirty = true
-            loadPage(1, nil, true)
+        if after == previous then return end
+        clearPendingEdits()
+        path, history = {}, {}
+        crumbsDirty = true
+        if not after then
+            refresh.Disabled = true
+            IMGUIHelpers.DestroyChildren(content)
+            content.Visible = true
+            setStatus(Ext.Loca.GetTranslatedString("h609dd2b9g4d1fg48dag8494g3a4ada1dfce4"), STATUS_INFO_COLOR)
+            return
         end
+        loadPage(1, nil, true)
     end
     ---@param selected SettingsDocument
     ---@param fileName string|nil

@@ -718,7 +718,7 @@
     <content contentuid="h6866194cgbeceg434fg8bb5g337946fd841c" version="1">ModVars</content>
     <content contentuid="hfd7e44aeg29aag477agb8e9g2d3ba6b7baa9" version="1">JSON</content>
     <content contentuid="h08069c14geab4g4a2fg8129gfc552b7f4d4f" version="1">Loose JSON files (experimental)</content>
-    <content contentuid="hc1b15993gb1f5g4a30g9b93g24230bb3f68e" version="1">Some mods keep settings in JSON files inside their own folders. The Settings tab shows the controls the mod author defined. Here MCM builds controls from the file contents.</content>
+    <content contentuid="hc1b15993gb1f5g4a30g9b93g24230bb3f68e" version="1">Some mods keep settings in JSON files inside their own folders, especially if they are older and/or don't use MCM. Many of these settings might have controls in MCM's Settings tab or in the mod's own window, so check there first. Here, MCM displays them based on the file contents. Changes take effect after you load a save.</content>
     <content contentuid="ha35bec7fg2501g48c9g9eacg2f7c62010ec3" version="1">Saved to file.</content>
     <content contentuid="h54691233g31f7g4579ga638g9e0bf6732ed0" version="1">Could not save the file. Refresh to check its contents.</content>
     <content contentuid="h416eac47g204eg4a36ga721g1f8dfa9bb601" version="1">Stored as text. Some mods treat both "true" and "false" as enabled.</content>
