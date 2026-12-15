@@ -157,7 +157,12 @@ function MCMAPIImplementations.createCoreMethods(originalModUUID)
     ---@param settingId string|MCMGetArgs The ID of the setting to retrieve, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return MCMSettingValue The value of the setting, or nil if not found
-    MCMInstance.Get = MCMAPIUtils.WithFlexibleArgs(Get_Impl, { "settingId", "modUUID" }, { modUUID = originalModUUID })
+    MCMInstance.Get = function(settingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(Get_Impl, { "settingId", "modUUID" }, { modUUID = originalModUUID })(
+            settingId,
+            modUUID
+        )
+    end
 
     --- Set the value of a setting
     ---@param settingId string|MCMSetArgs The ID of the setting to set, or an argument table
@@ -165,11 +170,13 @@ function MCMAPIImplementations.createCoreMethods(originalModUUID)
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@param shouldEmitEvent? boolean Whether to emit a setting changed event
     ---@return boolean success True if the setting was successfully updated
-    MCMInstance.Set = MCMAPIUtils.WithFlexibleArgs(
-        Set_Impl,
-        { "settingId", "value", "modUUID", "shouldEmitEvent" },
-        { modUUID = originalModUUID }
-    )
+    MCMInstance.Set = function(settingId, value, modUUID, shouldEmitEvent)
+        return MCMAPIUtils.WithFlexibleArgs(
+            Set_Impl,
+            { "settingId", "value", "modUUID", "shouldEmitEvent" },
+            { modUUID = originalModUUID }
+        )(settingId, value, modUUID, shouldEmitEvent)
+    end
 
     return MCMInstance
 end
@@ -226,54 +233,64 @@ function MCMAPIImplementations.createKeybindingAPI(originalModUUID)
     ---@param settingId string|MCMKeybindingGetArgs The ID of the keybinding setting, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return string The formatted keybinding string (e.g., "[Ctrl] + [C]")
-    KeybindingAPI.Get = MCMAPIUtils.WithFlexibleArgs(
-        KeybindingGet_Impl,
-        { "settingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    KeybindingAPI.Get = function(settingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            KeybindingGet_Impl,
+            { "settingId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, modUUID)
+    end
 
     --- Get the raw keybinding data
     ---@param settingId string|MCMKeybindingGetArgs The ID of the keybinding setting, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return table|nil The raw keybinding data structure or nil if not found
-    KeybindingAPI.GetRaw = MCMAPIUtils.WithFlexibleArgs(
-        KeybindingGetRaw_Impl,
-        { "settingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    KeybindingAPI.GetRaw = function(settingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            KeybindingGetRaw_Impl,
+            { "settingId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, modUUID)
+    end
 
     --- Set a callback for keyboard or mouse down/up events.
     ---@param settingId string|MCMKeybindingSetCallbackArgs The ID of the keybinding setting, or an argument table
     ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) The raw input event callback
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return nil
-    KeybindingAPI.SetCallback = MCMAPIUtils.WithFlexibleArgs(
-        KeybindingSetCallback_Impl,
-        { "settingId", "callback", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    KeybindingAPI.SetCallback = function(settingId, callback, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            KeybindingSetCallback_Impl,
+            { "settingId", "callback", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, callback, modUUID)
+    end
 
     --- Set a callback for KeyDown events only
     ---@param settingId string|MCMKeybindingSetCallbackArgs The ID of the keybinding setting, or an argument table
     ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) Called on key down or mouse press
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return nil
-    KeybindingAPI.SetKeyDownCallback = MCMAPIUtils.WithFlexibleArgs(
-        KeybindingSetKeyDownCallback_Impl,
-        { "settingId", "callback", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    KeybindingAPI.SetKeyDownCallback = function(settingId, callback, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            KeybindingSetKeyDownCallback_Impl,
+            { "settingId", "callback", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, callback, modUUID)
+    end
 
     --- Set a callback for KeyUp events only
     ---@param settingId string|MCMKeybindingSetCallbackArgs The ID of the keybinding setting, or an argument table
     ---@param callback fun(e:EclLuaKeyInputEventParams|EclLuaMouseButtonEventParams) Called on key up or mouse release
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return nil
-    KeybindingAPI.SetKeyUpCallback = MCMAPIUtils.WithFlexibleArgs(
-        KeybindingSetKeyUpCallback_Impl,
-        { "settingId", "callback", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    KeybindingAPI.SetKeyUpCallback = function(settingId, callback, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            KeybindingSetKeyUpCallback_Impl,
+            { "settingId", "callback", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, callback, modUUID)
+    end
 
     return KeybindingAPI
 end
@@ -409,11 +426,13 @@ function MCMAPIImplementations.createEnumAPI(originalModUUID)
     ---@param choicesHandles? string[] Optional parallel array of localization handles
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the enum choices were updated successfully
-    EnumAPI.SetChoices = MCMAPIUtils.WithFlexibleArgs(
-        EnumSetChoices_Impl,
-        { "settingId", "choices", "choicesHandles", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    EnumAPI.SetChoices = function(settingId, choices, choicesHandles, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EnumSetChoices_Impl,
+            { "settingId", "choices", "choicesHandles", "modUUID" },
+            { modUUID = originalModUUID }
+        )(settingId, choices, choicesHandles, modUUID)
+    end
 
     return EnumAPI
 end
@@ -429,42 +448,50 @@ function MCMAPIImplementations.createListAPI(originalModUUID)
     ---@param listSettingId string|MCMListGetArgs The ID of the list setting, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return table<string, true> enabledItems - A set where keys are enabled item names and values are always true
-    ListAPI.GetEnabled = MCMAPIUtils.WithFlexibleArgs(
-        ListGetEnabled_Impl,
-        { "listSettingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.GetEnabled = function(listSettingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListGetEnabled_Impl,
+            { "listSettingId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(listSettingId, modUUID)
+    end
 
     --- Get the names of enabled items in a list setting, in list order
     ---@param listSettingId string|MCMListGetArgs The ID of the list setting, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return string[] enabledNames - An array of enabled item names in the user's list order
-    ListAPI.GetEnabledNames = MCMAPIUtils.WithFlexibleArgs(
-        ListGetEnabledNames_Impl,
-        { "listSettingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.GetEnabledNames = function(listSettingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListGetEnabledNames_Impl,
+            { "listSettingId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(listSettingId, modUUID)
+    end
 
     --- Get the raw list setting data
     ---@param listSettingId string|MCMListGetArgs The ID of the list setting, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return table|nil The raw list setting data or nil if not found
-    ListAPI.GetRaw = MCMAPIUtils.WithFlexibleArgs(
-        ListGetRaw_Impl,
-        { "listSettingId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.GetRaw = function(listSettingId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListGetRaw_Impl,
+            { "listSettingId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(listSettingId, modUUID)
+    end
 
     --- Check if a specific item is enabled in a list setting
     ---@param listSettingId string|MCMListIsEnabledArgs The ID of the list setting, or an argument table
     ---@param itemName string The name of the item to check
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean enabled - True if the item is enabled, false otherwise
-    ListAPI.IsEnabled = MCMAPIUtils.WithFlexibleArgs(
-        ListIsEnabled_Impl,
-        { "listSettingId", "itemName", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.IsEnabled = function(listSettingId, itemName, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListIsEnabled_Impl,
+            { "listSettingId", "itemName", "modUUID" },
+            { modUUID = originalModUUID }
+        )(listSettingId, itemName, modUUID)
+    end
 
     --- Set the enabled state of an item in a list setting
     ---@param listSettingId string|MCMListSetEnabledArgs The ID of the list setting, or an argument table
@@ -473,22 +500,26 @@ function MCMAPIImplementations.createListAPI(originalModUUID)
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@param shouldEmitEvent? boolean Whether to emit a setting changed event (default: false)
     ---@return boolean success True if the update was successful
-    ListAPI.SetEnabled = MCMAPIUtils.WithFlexibleArgs(
-        ListSetEnabled_Impl,
-        { "listSettingId", "itemName", "enabled", "modUUID", "shouldEmitEvent" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.SetEnabled = function(listSettingId, itemName, enabled, modUUID, shouldEmitEvent)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListSetEnabled_Impl,
+            { "listSettingId", "itemName", "enabled", "modUUID", "shouldEmitEvent" },
+            { modUUID = originalModUUID }
+        )(listSettingId, itemName, enabled, modUUID, shouldEmitEvent)
+    end
 
     --- Insert search suggestions for a list_v2 setting
     ---@param listSettingId string|MCMListInsertSuggestionsArgs The ID of the list setting, or an argument table
     ---@param suggestions string[] Table of suggestion strings to display below the input field
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the operation was executed on client, false on server
-    ListAPI.InsertSuggestions = MCMAPIUtils.WithFlexibleArgs(
-        ListInsertSuggestions_Impl,
-        { "listSettingId", "suggestions", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    ListAPI.InsertSuggestions = function(listSettingId, suggestions, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            ListInsertSuggestions_Impl,
+            { "listSettingId", "suggestions", "modUUID" },
+            { modUUID = originalModUUID }
+        )(listSettingId, suggestions, modUUID)
+    end
 
     return ListAPI
 end
@@ -600,11 +631,13 @@ function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
     ---@param buttonId string|MCMEventButtonStateArgs The ID of the event button, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean|nil isEnabled True if enabled, false if disabled, nil if button not found
-    EventButtonAPI.IsEnabled = MCMAPIUtils.WithFlexibleArgs(
-        EventButtonIsEnabled_Impl,
-        { "buttonId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    EventButtonAPI.IsEnabled = function(buttonId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EventButtonIsEnabled_Impl,
+            { "buttonId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(buttonId, modUUID)
+    end
 
     --- Show feedback message for an event button (client only)
     ---@param buttonId string|MCMEventButtonFeedbackArgs The ID of the event button, or an argument table
@@ -613,32 +646,38 @@ function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
     ---@param modUUID? string The UUID of the mod that owns the button (defaults to current mod)
     ---@param durationInMs? number How long to display the feedback in milliseconds. Defaults to 5000ms.
     ---@return boolean success True if the feedback was shown successfully
-    EventButtonAPI.ShowFeedback = MCMAPIUtils.WithFlexibleArgs(
-        EventButtonShowFeedback_Impl,
-        { "buttonId", "message", "feedbackType", "modUUID", "durationInMs" },
-        { modUUID = originalModUUID }
-    )
+    EventButtonAPI.ShowFeedback = function(buttonId, message, feedbackType, modUUID, durationInMs)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EventButtonShowFeedback_Impl,
+            { "buttonId", "message", "feedbackType", "modUUID", "durationInMs" },
+            { modUUID = originalModUUID }
+        )(buttonId, message, feedbackType, modUUID, durationInMs)
+    end
 
     --- Register a callback function for an event button
     ---@param buttonId string|MCMEventButtonCallbackArgs The ID of the event button, or an argument table
     ---@param callback function The callback function to execute when the button is clicked
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the callback was registered successfully
-    EventButtonAPI.RegisterCallback = MCMAPIUtils.WithFlexibleArgs(
-        EventButtonRegisterCallback_Impl,
-        { "buttonId", "callback", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    EventButtonAPI.RegisterCallback = function(buttonId, callback, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EventButtonRegisterCallback_Impl,
+            { "buttonId", "callback", "modUUID" },
+            { modUUID = originalModUUID }
+        )(buttonId, callback, modUUID)
+    end
 
     --- Unregister a callback function for an event button
     ---@param buttonId string|MCMEventButtonStateArgs The ID of the event button, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the callback was unregistered successfully
-    EventButtonAPI.UnregisterCallback = MCMAPIUtils.WithFlexibleArgs(
-        EventButtonUnregisterCallback_Impl,
-        { "buttonId", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    EventButtonAPI.UnregisterCallback = function(buttonId, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EventButtonUnregisterCallback_Impl,
+            { "buttonId", "modUUID" },
+            { modUUID = originalModUUID }
+        )(buttonId, modUUID)
+    end
 
     --- Set the disabled state of an event button
     ---@param buttonId string|MCMEventButtonSetDisabledArgs The ID of the event button, or an argument table
@@ -646,11 +685,13 @@ function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
     ---@param tooltipText? string Optional tooltip text to show when disabled
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the state was updated successfully
-    EventButtonAPI.SetDisabled = MCMAPIUtils.WithFlexibleArgs(
-        EventButtonSetDisabled_Impl,
-        { "buttonId", "disabled", "tooltipText", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    EventButtonAPI.SetDisabled = function(buttonId, disabled, tooltipText, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            EventButtonSetDisabled_Impl,
+            { "buttonId", "disabled", "tooltipText", "modUUID" },
+            { modUUID = originalModUUID }
+        )(buttonId, disabled, tooltipText, modUUID)
+    end
 
     return EventButtonAPI
 end
@@ -746,11 +787,13 @@ function MCMAPIImplementations.addClientOnlyMethods(MCMInstance, originalModUUID
     ---@param modUUID? string The UUID of the mod, defaults to current mod
     ---@param shouldEmitEvent? boolean Whether to emit the mod page open event, defaults to true
     ---@return nil
-    MCMInstance.OpenModPage = MCMAPIUtils.WithFlexibleArgs(
-        OpenModPage_Impl,
-        { "tabName", "modUUID", "shouldEmitEvent" },
-        { modUUID = originalModUUID }
-    )
+    MCMInstance.OpenModPage = function(tabName, modUUID, shouldEmitEvent)
+        return MCMAPIUtils.WithFlexibleArgs(
+            OpenModPage_Impl,
+            { "tabName", "modUUID", "shouldEmitEvent" },
+            { modUUID = originalModUUID }
+        )(tabName, modUUID, shouldEmitEvent)
+    end
 
     --- Insert a new tab for a mod in the MCM
     ---@param tabName string|MCMInsertModMenuTabArgs|nil The name of the tab to be inserted (required only when the tab does not exist yet), or an argument table
@@ -759,11 +802,13 @@ function MCMAPIImplementations.addClientOnlyMethods(MCMInstance, originalModUUID
     ---@param skipDisclaimer? boolean If true, skip the disclaimer and render tab content immediately (default: false)
     ---@param tabId? string Blueprint TabId of the target tab; matches the tab regardless of language
     ---@return nil
-    MCMInstance.InsertModMenuTab = MCMAPIUtils.WithFlexibleArgs(
-        InsertModMenuTab_Impl,
-        { "tabName", "tabCallback", "modUUID", "skipDisclaimer", "tabId" },
-        { modUUID = originalModUUID }
-    )
+    MCMInstance.InsertModMenuTab = function(tabName, tabCallback, modUUID, skipDisclaimer, tabId)
+        return MCMAPIUtils.WithFlexibleArgs(
+            InsertModMenuTab_Impl,
+            { "tabName", "tabCallback", "modUUID", "skipDisclaimer", "tabId" },
+            { modUUID = originalModUUID }
+        )(tabName, tabCallback, modUUID, skipDisclaimer, tabId)
+    end
 end
 
 -- =============================================================================
@@ -876,23 +921,34 @@ function MCMAPIImplementations.createStoreAPI(originalModUUID)
     ---@param varOrArgs string|MCMStoreGetArgs The variable name, or an argument table
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return StorageValue value The stored value, or the registered default if not set
-    StoreAPI.Get = MCMAPIUtils.WithFlexibleArgs(Store_Get_Impl, { "var", "modUUID" }, { modUUID = originalModUUID })
+    StoreAPI.Get = function(varOrArgs, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(Store_Get_Impl, { "var", "modUUID" }, { modUUID = originalModUUID })(
+            varOrArgs,
+            modUUID
+        )
+    end
 
     --- Set a stored value
     ---@param varOrArgs string|MCMStoreSetArgs The variable name, or an argument table
     ---@param value? StorageValue The value to set
     ---@param modUUID? string Optional mod UUID, defaults to current mod
     ---@return boolean success True if the value was set successfully
-    StoreAPI.Set = MCMAPIUtils.WithFlexibleArgs(
-        Store_Set_Impl,
-        { "var", "value", "modUUID" },
-        { modUUID = originalModUUID }
-    )
+    StoreAPI.Set = function(varOrArgs, value, modUUID)
+        return MCMAPIUtils.WithFlexibleArgs(
+            Store_Set_Impl,
+            { "var", "value", "modUUID" },
+            { modUUID = originalModUUID }
+        )(varOrArgs, value, modUUID)
+    end
 
     --- Get all stored values for this mod
     ---@param modUUIDOrArgs? string|MCMStoreGetAllArgs Optional mod UUID or argument table
     ---@return table<string, any> values All stored key-value pairs
-    StoreAPI.GetAll = MCMAPIUtils.WithFlexibleArgs(Store_GetAll_Impl, { "modUUID" }, { modUUID = originalModUUID })
+    StoreAPI.GetAll = function(modUUIDOrArgs)
+        return MCMAPIUtils.WithFlexibleArgs(Store_GetAll_Impl, { "modUUID" }, { modUUID = originalModUUID })(
+            modUUIDOrArgs
+        )
+    end
 
     return StoreAPI
 end
