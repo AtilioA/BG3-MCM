@@ -24,35 +24,21 @@
 
 ---Represents one configurable list entry.
 ---@class ListV2Element
----@field name string
----@field enabled boolean
 
 ---Stores the enabled state and entries of a list_v2 setting.
 ---@class ListV2SettingValue
----@field enabled boolean
----@field elements ListV2Element[]
 
 ---Represents an assigned keyboard key and its modifiers.
 ---@class KeybindingKeyboardBinding
----@field Key? string
----@field ModifierKeys? string[]
 
 ---Represents an assigned mouse button and its keyboard modifiers.
 ---@class KeybindingMouseBinding
----@field Button? integer
----@field ModifierKeys? string[]
 
 ---Stores a complete keyboard-backed keybinding_v2 value.
 ---@class KeybindingV2KeyboardValue
----@field Keyboard KeybindingKeyboardBinding
----@field Enabled? boolean
----@field AllowConflict? boolean
 
 ---Stores a complete mouse-backed keybinding_v2 value.
 ---@class KeybindingV2MouseValue
----@field Mouse KeybindingMouseBinding
----@field Enabled? boolean
----@field AllowConflict? boolean
 
 ---@alias KeybindingV2Value KeybindingV2KeyboardValue|KeybindingV2MouseValue
 

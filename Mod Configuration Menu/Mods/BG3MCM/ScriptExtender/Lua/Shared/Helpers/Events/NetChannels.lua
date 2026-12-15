@@ -2,8 +2,6 @@
 -- 1.40: Modernized to actually use NetChannel API (Ext.Net.CreateChannel)
 
 ---@class NetChannel
----@field Channel string
----@field Module string
 ---@field Broadcast fun(self:NetChannel, payload:any)
 ---@field SendToClient fun(self:NetChannel, payload:any, userID:integer)
 ---@field SendToServer fun(self:NetChannel, payload:any)
