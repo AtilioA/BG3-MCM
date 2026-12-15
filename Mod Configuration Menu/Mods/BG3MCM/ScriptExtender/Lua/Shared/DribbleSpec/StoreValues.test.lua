@@ -113,8 +113,10 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         syncStateFixture.emittedEvents = {}
         MCM.Store.Set("flag", true)
-        ---@cast syncStateFixture { emittedEvents: { [1]: EmittedEventEntry } }
-        D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toBe(false)
+        ---@type EmittedEventEntry[]
+        local emittedEvents = syncStateFixture.emittedEvents
+        ---@cast emittedEvents { [1]: EmittedEventEntry }
+        D.expect(emittedEvents[1].data.oldValue).toBe(false)
     end)
 
     D.test("TestInvalidSetRevertsToDefaultAndEmitsCorrection", function()
@@ -273,8 +275,10 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         MCM.Store.Set("snapshot", { a = 2 })
         first.a = 99
 
-        ---@cast syncStateFixture { emittedEvents: { [1]: EmittedEventEntry } }
-        D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toEqual({ a = 1 })
+        ---@type EmittedEventEntry[]
+        local emittedEvents = syncStateFixture.emittedEvents
+        ---@cast emittedEvents { [1]: EmittedEventEntry }
+        D.expect(emittedEvents[1].data.oldValue).toEqual({ a = 1 })
     end)
 
     D.test("TestLocalSetReplacesSyncedCacheValue", function()

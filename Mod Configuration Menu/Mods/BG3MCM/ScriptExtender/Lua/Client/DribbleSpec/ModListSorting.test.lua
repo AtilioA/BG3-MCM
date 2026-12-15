@@ -9,7 +9,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     ---@class ModListSortingFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
 
-    ---@param values? table<string, table|false|nil>
+    ---@param values? table<string, StorageValue>
     ---@param refused? table<string, boolean>
     ---@return ModListSortingFakeStore store
     local function FakeStore(values, refused)

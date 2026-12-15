@@ -6,7 +6,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     ---@class LeftPaneMenuFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
 
-    ---@param values? table<string, table|false|nil> Initial Store values, e.g. { UI = ... }
+    ---@param values? table<string, StorageValue> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return LeftPaneMenuFakeStore store
     local function FakeStore(values, unreadable)
