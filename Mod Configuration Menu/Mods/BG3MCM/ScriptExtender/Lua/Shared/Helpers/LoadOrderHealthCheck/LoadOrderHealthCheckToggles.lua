@@ -12,7 +12,12 @@ function LoadOrderHealthCheckToggles.RunAllChecks()
             settingId = "enable_loadorder_dependencies_check",
             run = LoadOrderHealthCheck.WarnAboutLoadOrderDependencies,
         },
-        { settingId = "enable_npakm_check", run = LoadOrderHealthCheck.WarnAboutNPAKM },
+        {
+            settingId = "enable_npakm_check",
+            run = function()
+                LoadOrderHealthCheck:WarnAboutNPAKM()
+            end,
+        },
         { settingId = "enable_modconflicts_check", run = LoadOrderHealthCheck.WarnAboutModConflicts },
         { settingId = "enable_mcmprecedence_check", run = LoadOrderHealthCheck.WarnAboutMCMPrecedence },
     }
@@ -21,7 +26,7 @@ function LoadOrderHealthCheckToggles.RunAllChecks()
         if enabled == true then
             -- Expects a health check to throw; the traceback is logged and the other checks still run.
             local success, err = xpcall(function()
-                check.run(LoadOrderHealthCheck)
+                check.run()
             end, debug.traceback)
             if not success then MCMError(0, "Load-order check '%s' failed: %s", check.settingId, err) end
         end
