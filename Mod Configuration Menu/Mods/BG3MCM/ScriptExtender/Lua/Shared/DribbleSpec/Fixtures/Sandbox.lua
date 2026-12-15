@@ -187,5 +187,6 @@ return function(storageSyncService, jsonAdapter, settingsService)
         previousState = nil
     end
 
+    ---@cast fixture StorageSyncStateFixture
     return fixture
 end

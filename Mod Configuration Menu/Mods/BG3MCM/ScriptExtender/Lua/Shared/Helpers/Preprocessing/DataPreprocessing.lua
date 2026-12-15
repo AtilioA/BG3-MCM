@@ -92,8 +92,8 @@ end
 ---@param contextLabel string
 ---@return string|nil
 local function sanitizeOptionalString(value, fieldName, contextLabel)
-    if value ~= nil and type(value) ~= "string" then
-        MCMWarn(0, "Ignoring invalid %s for %s", fieldName, contextLabel)
+    if type(value) ~= "string" then
+        if value ~= nil then MCMWarn(0, "Ignoring invalid %s for %s", fieldName, contextLabel) end
         return nil
     end
     return value
@@ -105,11 +105,11 @@ end
 ---@param defaultTable table|nil
 ---@return table|nil
 local function sanitizeHandles(value, contextLabel, defaultTable)
-    if value ~= nil and type(value) ~= "table" then
-        MCMWarn(0, "Ignoring invalid Handles for %s", contextLabel)
+    if type(value) ~= "table" then
+        if value ~= nil then MCMWarn(0, "Ignoring invalid Handles for %s", contextLabel) end
         return defaultTable
     end
-    return value or defaultTable
+    return value
 end
 
 ---@alias LegacyBooleanString "true"|"false"

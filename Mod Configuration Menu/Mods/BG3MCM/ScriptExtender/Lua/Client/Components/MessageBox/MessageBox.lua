@@ -97,6 +97,7 @@ function MessageBox:Create(title, message, mode, modUUID, contextId)
     }
 
     setmetatable(instance, { __index = self })
+    ---@cast instance MessageBox
     return instance
 end
 
