@@ -222,7 +222,7 @@ function MCMRendering.GetClientStateValue(settingId, modUUID)
 end
 
 --- Returns the MCM window size constraints derived from the viewport.
----@return {number, number}
+---@return [number, number]
 function MCMRendering.GetMCMWindowSizeConstraints()
     local viewportSize = Ext.IMGUI.GetViewportSize()
     return { viewportSize[1] / VIEWPORT_SIZE_DIVISOR, viewportSize[2] / VIEWPORT_SIZE_DIVISOR }
