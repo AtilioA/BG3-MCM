@@ -27,6 +27,7 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
 
     --- Records the call and returns the tab and disclaimer element
     ---@param self MCMProxyFakeView
+    ---@param ... string|nil
     ---@return table tab
     ---@return table element
     local function CreateTabWithDisclaimer(self, ...)

@@ -12,6 +12,7 @@ D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } 
                 children = {} --[[@as table[] ]],
             }
             ---@param childKind string
+            ---@param ... any
             ---@return table
             local function add(childKind, ...)
                 local args = table.pack(...)
@@ -48,6 +49,7 @@ D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } 
                 __index = function(_, key)
                     if type(key) ~= "string" or key:sub(1, 3) ~= "Add" then return nil end
                     local childKind = key:sub(4) --[[@as string]]
+                    ---@param ... any
                     ---@return table
                     return function(_, ...)
                         return add(childKind, ...)
