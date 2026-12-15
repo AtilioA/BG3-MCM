@@ -48,7 +48,7 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field ApplyFontSettings fun()
 ---@field ApplyWindowOpacity fun(): nil
 ---@field GetModName fun(self: MCMRendering, modUUID: string): string|nil
----@field GetClientStateValue fun(settingId: unknown, modUUID: unknown): any
+---@field GetClientStateValue fun(settingId: unknown, modUUID: unknown): MCMSettingValue
 ---@field GetMCMWindowSizeConstraints fun(): [number, number]
 ---@field EnsureWindowIsWithinViewport fun(): boolean
 ---@field EnsureWindowFocused fun()
@@ -128,7 +128,9 @@ end
 ---@return string|nil
 function MCMRendering.GetMCMFontName()
     local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
+    ---@cast typeface string|nil
     local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
+    ---@cast fontSize string|number|nil
     local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
     return Font.ResolveMCMFontName(typeface, fontSize, sizeAllMods)
 end
@@ -136,7 +138,9 @@ end
 --- Applies the saved typeface to the built-in IMGUI fonts used by MCM and other mods, and the font size to MCM or to all of them
 function MCMRendering.ApplyFontSettings()
     local typeface = MCMRendering.GetClientStateValue("typeface", ModuleUUID)
+    ---@cast typeface string|nil
     local fontSize = MCMRendering.GetClientStateValue("font_size", ModuleUUID)
+    ---@cast fontSize string|number|nil
     local sizeAllMods = MCMRendering.GetClientStateValue("font_style_all_mods", ModuleUUID) ~= false
     local globalTypeface = ""
     local globalFontSize = nil
@@ -209,7 +213,7 @@ end
 --- Returns a client-side setting value.
 ---@param settingId unknown
 ---@param modUUID unknown
----@return any
+---@return MCMSettingValue
 function MCMRendering.GetClientStateValue(settingId, modUUID)
     modUUID = modUUID or ModuleUUID
     if not modUUID or not settingId then return nil end

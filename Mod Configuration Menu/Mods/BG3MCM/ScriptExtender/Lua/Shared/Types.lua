@@ -92,18 +92,18 @@
 ---@field ModName string
 ---@field ModUUID string
 ---@field Actions KeybindingUIAction[]
----@field KeybindingSortMode string
+---@field KeybindingSortMode KeybindingSortMode
 
 ---Contains normalized blueprint data ready for construction.
 ---@class PreprocessedBlueprintData
 ---@field ModUUID string
 ---@field SchemaVersion number
----@field Optional boolean
+---@field Optional? boolean|string
 ---@field ModName? string
 ---@field ModDescription? string
----@field KeybindingSortMode string
+---@field KeybindingSortMode KeybindingSortMode
 ---@field ListFolder? string
----@field HiddenFromList? boolean
+---@field HiddenFromList? boolean|string
 ---@field Handles? table
 ---@field Tabs BlueprintTab[]
 ---@field Sections BlueprintSection[]

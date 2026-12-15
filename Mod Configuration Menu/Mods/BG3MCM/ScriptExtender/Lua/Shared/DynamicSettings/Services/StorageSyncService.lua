@@ -23,17 +23,17 @@ local function normalizeStorageType(storageType)
 end
 
 ---@param payload unknown
----@return StorageSyncPayload|nil
+---@return table<string, any>|nil
 local function parsePayload(payload)
     if type(payload) == "table" then
-        ---@cast payload StorageSyncPayload
+        ---@cast payload table<string, any>
         return payload
     end
 
     -- Expects Ext.Json.Parse to throw on a malformed payload; nil tells the caller it was unusable.
     local ok, parsed = pcall(Ext.Json.Parse, payload)
     if ok and type(parsed) == "table" then
-        ---@cast parsed StorageSyncPayload
+        ---@cast parsed table<string, any>
         return parsed
     end
 
@@ -299,6 +299,7 @@ function StorageSyncService:HandleBootstrapPayload(data)
     local payload = parsePayload(data)
     if not payload then return end
 
+    ---@type table<string, table<string, table<string, StorageValue>>>
     local stores = payload.stores or {}
     for storageType, mods in pairs(stores) do
         for moduleUUID, vars in pairs(mods or {}) do

@@ -102,14 +102,16 @@ local function request(data)
     end
 
     local path = data.path
-    ---@type any
+    ---@type table<ValueKey, any>|ValueScalar|nil
     local node = tree.At(roots, path)
     if type(node) ~= "table" then return { error = "changed" } end
+    ---@cast node table<ValueKey, any>
     if data.key ~= nil then
         local failure = write(data, roots)
         if failure then return failure end
-        node = tree.At(roots, path) --[[@as any]]
+        node = tree.At(roots, path) --[[@as table<ValueKey, any>]]
     end
+    ---@cast node table<ValueKey, any>
     ---@type ValuePage
     local result = tree.Page(node, data.page)
     if result.skipped > 0 then MCMDebug(1, "Skipped %d unsupported entries for %s", result.skipped, uuid) end

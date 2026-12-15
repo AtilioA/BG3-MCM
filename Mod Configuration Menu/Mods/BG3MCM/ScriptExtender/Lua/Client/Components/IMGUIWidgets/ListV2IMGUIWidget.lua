@@ -42,7 +42,7 @@
 ---@field RefreshSearchResults fun(self: ListV2IMGUIWidget): nil
 ---@field ElementExists fun(self: ListV2IMGUIWidget, name: string): boolean
 ---@field NormalizeName fun(name: any): string
----@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean, string|nil
+---@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean, string
 ---@field Refresh fun(self: ListV2IMGUIWidget): nil
 ---@field RefreshList fun(self: ListV2IMGUIWidget): nil
 ---@field UpdateCurrentValue fun(self: ListV2IMGUIWidget, value: ListV2SettingValue): nil
@@ -977,7 +977,7 @@ end
 
 --- Attempts to add an element to the list after validation (non-empty, non-duplicate)
 ---@param name any
----@return boolean ok, string|nil reason
+---@return boolean ok, string reason
 function ListV2IMGUIWidget:TryAddElement(name)
     local trimmed = ListV2IMGUIWidget.NormalizeName(name)
     if trimmed == "" then return false, "empty" end

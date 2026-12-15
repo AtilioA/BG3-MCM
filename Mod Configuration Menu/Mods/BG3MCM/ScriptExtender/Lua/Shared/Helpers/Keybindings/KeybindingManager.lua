@@ -34,7 +34,7 @@ function KeybindingManager.IsKeybindingTable(value)
 end
 
 -- Returns true if the given key is an allowed modifier.
----@param key any
+---@param key unknown
 ---@return boolean
 function KeybindingManager.IsActiveModifier(key)
     if type(key) ~= "string" then return false end

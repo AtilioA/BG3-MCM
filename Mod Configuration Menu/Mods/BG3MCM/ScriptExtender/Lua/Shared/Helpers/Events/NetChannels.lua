@@ -37,6 +37,8 @@
 
 local channels = {}
 ---@cast channels NetChannels
+---@type NetChannels
+NetChannels = channels
 
 -- Helper to create NetChannel objects
 ---@param name string
@@ -87,7 +89,5 @@ channels.MCM_SERVER_SEND_STORE_BOOTSTRAP = createChannel("MCM_Server_Send_Store_
 channels._LEGACY = {
     MCM_SERVER_SEND_CONFIGS_TO_CLIENT = "MCM_Server_Send_Configs_To_Client",
 }
-
-NetChannels = channels
 
 return NetChannels

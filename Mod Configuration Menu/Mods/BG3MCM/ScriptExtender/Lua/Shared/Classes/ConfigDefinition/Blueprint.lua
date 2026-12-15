@@ -8,21 +8,21 @@ KeybindingSortMode = {
 ---@class Blueprint
 ---@field private ModUUID string|nil
 ---@field private SchemaVersion? number
----@field private Optional boolean
+---@field private Optional boolean|string
 ---@field private ModName? string
 ---@field private ModDescription? string
 ---@field private Tabs BlueprintTab[]
 ---@field private Settings BlueprintSetting[]
 ---@field private Sections BlueprintSection[]
 ---@field private Handles? table
----@field private KeybindingSortMode? string
+---@field private KeybindingSortMode? KeybindingSortMode
 ---@field private ListFolder? string
----@field private HiddenFromList boolean
+---@field private HiddenFromList boolean|string
 ---@field GetModUUID fun(self: Blueprint): string|nil
 ---@field GetSchemaVersion fun(self: Blueprint): number|nil
----@field GetOptional fun(self: Blueprint): boolean
----@field GetKeybindingSortMode fun(self: Blueprint): string|nil
----@field GetHiddenFromList fun(self: Blueprint): boolean
+---@field GetOptional fun(self: Blueprint): boolean|string
+---@field GetKeybindingSortMode fun(self: Blueprint): KeybindingSortMode|nil
+---@field GetHiddenFromList fun(self: Blueprint): boolean|string
 ---@field GetListFolder fun(self: Blueprint): string|nil
 ---@field GetModName fun(self: Blueprint): string|nil
 ---@field SetModName fun(self: Blueprint, value: string|nil)
@@ -69,19 +69,19 @@ function Blueprint:GetSchemaVersion()
 end
 
 --- Get whether the mod is optional.
----@return boolean
+---@return boolean|string
 function Blueprint:GetOptional()
     return self.Optional
 end
 
 --- Get the keybinding sort mode.
----@return string|nil
+---@return KeybindingSortMode|nil
 function Blueprint:GetKeybindingSortMode()
     return self.KeybindingSortMode
 end
 
 --- Author default for mod-list visibility
----@return boolean hiddenFromList Whether the mod entry starts in Hidden mods
+---@return boolean|string hiddenFromList Whether the mod entry starts in Hidden mods
 function Blueprint:GetHiddenFromList()
     return self.HiddenFromList
 end

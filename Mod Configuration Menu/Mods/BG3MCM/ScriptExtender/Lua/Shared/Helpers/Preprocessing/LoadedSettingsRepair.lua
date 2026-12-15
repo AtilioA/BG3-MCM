@@ -54,9 +54,9 @@ function LoadedSettingsRepair:Repair(blueprint, rawSettings)
     end)
 
     local settings = JsonLayer.FlattenSettingsJSON(rawSettings, function(key, value, path)
-        ---@type table<string, any>|nil
+        ---@type table<string|integer, any>|nil
         local container = containers
-        ---@cast path string[]
+        ---@cast path (string|integer)[]
         for _, part in ipairs(path) do
             ---@type any
             local child = container and container[part]

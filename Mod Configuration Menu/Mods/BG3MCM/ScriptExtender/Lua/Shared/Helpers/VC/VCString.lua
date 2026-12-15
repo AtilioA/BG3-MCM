@@ -309,7 +309,7 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
     local settings = {}
     local lastArg = args[#args]
     if type(lastArg) == "table" then
-        ---@cast lastArg any
+        ---@cast lastArg { updateHandle?: boolean }
         settings = lastArg
         table.remove(args)
     end
@@ -322,7 +322,6 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
         updatedMessage = replaced
     end
 
-    ---@cast settings any
     if settings.updateHandle and Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
         Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
     end

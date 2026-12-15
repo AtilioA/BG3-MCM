@@ -27,7 +27,7 @@
 ---@field name string
 
 ---@class ModListAuthorDefaults
----@field HiddenFromList? boolean
+---@field HiddenFromList? boolean|string
 ---@field ListFolder? string
 
 ---@alias ResolvedModListEntry ModListEntry
@@ -263,6 +263,7 @@ local function assignMod(context, mod, choice, defaults)
     ---@type ModListFolderEntry|nil
     local folder = context.folders[folderId]
     if folder then table.insert(folder.members, mod.id) end
+    ---@type boolean|string|nil
     local hidden = choice.HiddenFromList
     if hidden == nil then hidden = defaults.HiddenFromList end
     local targetGroup = context.groups[folderId] or context.groups[ModListState.MAIN_GROUP]

@@ -145,7 +145,6 @@ function KeybindingsUI.GetAllKeybindings()
         local blueprint = modData.blueprint
         if blueprint then
             local keybindingSortMode = blueprint:GetKeybindingSortMode()
-            ---@cast keybindingSortMode KeybindingSortMode|nil
             ---@type { ModUUID: string, Actions: table[], KeybindingSortMode: KeybindingSortMode|nil }
             local modKeybindings = {
                 ModUUID = modUUID,

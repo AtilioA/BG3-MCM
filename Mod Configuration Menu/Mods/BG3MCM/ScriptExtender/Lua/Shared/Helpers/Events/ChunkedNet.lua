@@ -26,6 +26,25 @@
 
 ---@alias MCMChunkedHandler fun(payload:string)
 
+---@class MCMChunkedNetClient
+---@field _transfers table<string, MCMChunkTransferState>
+---@field _handlers table<string, MCMChunkedHandler>
+---@field _registered? boolean
+---@field RegisterHandler fun(targetChannel: NetChannel, fn: MCMChunkedHandler): boolean
+---@field _onInit fun(payload: table)
+---@field _onPart fun(payload: table)
+---@field _onEnd fun(payload: table)
+---@field RegisterNetListeners fun()
+
+---@class ChunkedNet
+---@field DIRECT_THRESHOLD_BYTES integer
+---@field CHUNK_PAYLOAD_SIZE_BYTES integer
+---@field _counter? integer
+---@field SendJSONToUser fun(userID: integer, targetChannel: NetChannel, payload: table|string): boolean
+---@field SendJSONToAll fun(targetChannel: NetChannel, payload: table|string): boolean
+---@field Client MCMChunkedNetClient
+
+---@type ChunkedNet
 ChunkedNet = ChunkedNet or {}
 
 -- Conservative thresholds to avoid Script Extender ~1MB cap
@@ -218,7 +237,7 @@ end
 ---Send a JSON string or table payload to a specific user, chunking if too large.
 ---@param userID integer
 ---@param targetChannel NetChannel
----@param payload table
+---@param payload table|string
 ---@return boolean
 function ChunkedNet.SendJSONToUser(userID, targetChannel, payload)
     if type(userID) ~= "number" then
@@ -242,7 +261,7 @@ end
 
 ---Broadcast a JSON string or table payload to all clients, chunking if too large.
 ---@param targetChannel NetChannel
----@param payload table
+---@param payload table|string
 ---@return boolean
 function ChunkedNet.SendJSONToAll(targetChannel, payload)
     local channelId = _getChannelId(targetChannel, "ChunkedNet.SendJSONToAll")

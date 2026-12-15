@@ -29,13 +29,14 @@ local DEFAULT_FONT_COLOR = { 192, 192, 192 }
 local DEFAULT_BACKGROUND_COLOR = { 12, 12, 12 }
 local MAX_DUMP_DEPTH = 64
 
+---@type "S"|"C"
 local MACHINE = "C"
 if Ext.IsServer() then MACHINE = "S" end
 
 ---@class Printer: MetaClass
 ---@field Authorship string
 ---@field Prefix string
----@field Machine string
+---@field Machine "S"|"C"
 ---@field Beautify boolean
 ---@field StringifyInternalTypes boolean
 ---@field IterateUserdata boolean
@@ -159,7 +160,9 @@ local function header(self, channel, level)
     elseif self.DebugLevel > 0 then
         h = h .. "[D" .. tostring(level) .. "]"
     end
-    h = h .. "[" .. self.Machine .. "]: "
+    ---@type string
+    local machine = self.Machine
+    h = h .. "[" .. machine .. "]: "
     if not self.ApplyColor then return h end
     -- An instance that set its own colors keeps them.
     if rawget(self, "FontColor") ~= nil or rawget(self, "BackgroundColor") ~= nil then

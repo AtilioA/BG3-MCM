@@ -17,8 +17,8 @@ local MetatableInjection = nil
 ---@param originalModUUID GUIDSTRING The UUID of the mod
 ---@return table<string, any> MCMInstance The injected MCM table
 local function injectSharedMCMTable(modTable, originalModUUID)
-    ---@cast modTable table<string, table<string, any>>
     if not modTable.MCM or table.isEmpty(modTable.MCM) then modTable.MCM = {} end
+    ---@cast modTable { MCM: table<string, any> }
 
     local MCMInstance = MCMAPIMethods.createMCMAPIMethods(originalModUUID)
 
