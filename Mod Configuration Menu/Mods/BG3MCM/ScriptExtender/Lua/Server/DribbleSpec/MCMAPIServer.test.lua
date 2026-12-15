@@ -22,6 +22,7 @@ D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, fu
             },
         })
         mod = { blueprint = blueprint, settingsValues = {} }
+        ---@type table<string, ModConfigData>, table<string, ModConfigData>
         local oldAPI, oldConfig = MCMAPI.mods, ModConfig.mods
         ctx.sandbox:TrackRestore(function()
             MCMAPI.mods = oldAPI

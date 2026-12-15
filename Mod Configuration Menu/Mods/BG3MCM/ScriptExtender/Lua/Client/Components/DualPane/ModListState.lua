@@ -398,6 +398,7 @@ local function entryForMutation(id, kind, folder)
         if folder.name then name = folder.name end
         suggested = folder.suggested
     end
+    ---@cast name string
     return assert(ModListEntry.FromKind(kind, {
         id = id,
         name = name,

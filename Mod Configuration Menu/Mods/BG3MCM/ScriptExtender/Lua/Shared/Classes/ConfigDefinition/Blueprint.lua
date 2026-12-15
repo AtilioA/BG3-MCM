@@ -1,5 +1,4 @@
 ---@enum KeybindingSortMode
----@type { ALPHABETICAL: KeybindingSortMode, BLUEPRINT: KeybindingSortMode, DEFAULT: KeybindingSortMode }
 KeybindingSortMode = {
     ALPHABETICAL = "alphabetical",
     BLUEPRINT = "blueprint",
@@ -26,15 +25,15 @@ KeybindingSortMode = {
 ---@field GetHiddenFromList fun(self: Blueprint): boolean
 ---@field GetListFolder fun(self: Blueprint): string|nil
 ---@field GetModName fun(self: Blueprint): string|nil
----@field SetModName fun(self: Blueprint, value: unknown)
+---@field SetModName fun(self: Blueprint, value: string|nil)
 ---@field GetModDescription fun(self: Blueprint): string|nil
 ---@field GetHandles fun(self: Blueprint): table|nil
 ---@field GetTabs fun(self: Blueprint): BlueprintTab[]
----@field SetTabs fun(self: Blueprint, value: unknown)
+---@field SetTabs fun(self: Blueprint, value: BlueprintTab[])
 ---@field GetSettings fun(self: Blueprint): BlueprintSetting[]
 ---@field GetSections fun(self: Blueprint): BlueprintSection[]
----@field SetSections fun(self: Blueprint, value: unknown)
----@field SetSettings fun(self: Blueprint, value: unknown)
+---@field SetSections fun(self: Blueprint, value: BlueprintSection[])
+---@field SetSettings fun(self: Blueprint, value: BlueprintSetting[])
 ---@field New fun(self: Blueprint, options: PreprocessedBlueprintData|table): Blueprint
 ---@field AddSection fun(self: Blueprint, name: string, description: string): BlueprintSection
 ---@field AddSetting fun(self: Blueprint, settingOptions: table): Blueprint
@@ -108,7 +107,7 @@ function Blueprint:GetModName()
 end
 
 --- Set the mod name.
----@param value unknown
+---@param value string|nil
 function Blueprint:SetModName(value)
     self.ModName = value
 end
@@ -143,7 +142,7 @@ function Blueprint:GetTabs()
 end
 
 --- Set the tabs.
----@param value unknown
+---@param value BlueprintTab[]
 function Blueprint:SetTabs(value)
     self.Tabs = value
     BlueprintShape.InvalidateCache()
@@ -162,14 +161,14 @@ function Blueprint:GetSections()
 end
 
 --- Set the sections.
----@param value unknown
+---@param value BlueprintSection[]
 function Blueprint:SetSections(value)
     self.Sections = value
     BlueprintShape.InvalidateCache()
 end
 
 --- Set the settings.
----@param value unknown
+---@param value BlueprintSetting[]
 function Blueprint:SetSettings(value)
     self.Settings = value
     BlueprintShape.InvalidateCache()

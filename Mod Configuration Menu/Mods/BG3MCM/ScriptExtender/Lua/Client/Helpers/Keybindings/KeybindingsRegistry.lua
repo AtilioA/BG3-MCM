@@ -1,7 +1,7 @@
 ---@alias ActionFilterOptions { includeDeveloper: boolean? }
 
 ---@class KeybindingModActions
----@field _keybindingSortMode string?
+---@field _keybindingSortMode KeybindingSortMode?
 ---@field [string] KeybindingRegistryEntry
 
 ---@class ModKeybindingActionInput
@@ -28,7 +28,7 @@
 
 ---@class ModKeybindingInput
 ---@field ModUUID string
----@field KeybindingSortMode string?
+---@field KeybindingSortMode KeybindingSortMode?
 ---@field Actions ModKeybindingActionInput[]?
 
 ---@type { BehaviorSubject: { Create: fun(value?: unknown): BehaviorSubject } }

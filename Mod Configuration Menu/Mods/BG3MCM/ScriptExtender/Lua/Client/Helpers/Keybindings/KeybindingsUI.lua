@@ -103,10 +103,12 @@ local function buildKeybindingAction(setting, settingIndex, currentBinding)
     local description = setting:GetDescription() or ""
     local tooltip = setting:GetTooltip() or ""
 
+    local defaultValue = setting:GetDefault()
+    ---@cast defaultValue KeybindingV2Input|nil
     ---@type KeybindingKeyboardBinding|nil
-    local defaultKeyboardBinding = setting:GetDefault() and setting:GetDefault().Keyboard
+    local defaultKeyboardBinding = defaultValue and defaultValue.Keyboard
     ---@type KeybindingMouseBinding|nil
-    local defaultMouseBinding = setting:GetDefault() and setting:GetDefault().Mouse
+    local defaultMouseBinding = defaultValue and defaultValue.Mouse
 
     return {
         ActionId = settingId or "",
@@ -142,11 +144,13 @@ function KeybindingsUI.GetAllKeybindings()
         ---@type Blueprint|nil
         local blueprint = modData.blueprint
         if blueprint then
-            ---@type { ModUUID: string, Actions: table[], KeybindingSortMode: string|nil }
+            local keybindingSortMode = blueprint:GetKeybindingSortMode()
+            ---@cast keybindingSortMode KeybindingSortMode|nil
+            ---@type { ModUUID: string, Actions: table[], KeybindingSortMode: KeybindingSortMode|nil }
             local modKeybindings = {
                 ModUUID = modUUID,
                 Actions = {},
-                KeybindingSortMode = blueprint:GetKeybindingSortMode() or KeybindingSortMode.DEFAULT,
+                KeybindingSortMode = keybindingSortMode or KeybindingSortMode.DEFAULT,
             }
 
             for settingIndex, setting in ipairs(blueprint:GetAllSettingsOrdered()) do

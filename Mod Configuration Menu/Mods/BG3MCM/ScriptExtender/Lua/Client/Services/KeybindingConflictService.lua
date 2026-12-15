@@ -85,7 +85,7 @@ function KeybindingConflictService.CheckNativeForConflicts(keybinding, nativeDat
             elseif activeButton and binding.InputType == "Mouse" then
                 ---@type integer|nil
                 local button = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
-                if button == activeButton then
+                if button ~= nil and button == activeButton then
                     transformed =
                         { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
                 end

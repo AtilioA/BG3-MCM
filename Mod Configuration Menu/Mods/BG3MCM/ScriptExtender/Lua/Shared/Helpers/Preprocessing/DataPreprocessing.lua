@@ -118,14 +118,15 @@ local LEGACY_BOOL_TRUE = "true"
 ---@type LegacyBooleanString
 local LEGACY_BOOL_FALSE = "false"
 
----@param value unknown
----@return unknown
+---@param value boolean|string|nil
+---@return boolean
 local function coerceLegacyBoolean(value)
     if value == LEGACY_BOOL_TRUE then
         return true
     elseif value == LEGACY_BOOL_FALSE then
         return false
     end
+    ---@cast value boolean
     return value
 end
 

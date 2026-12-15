@@ -14,10 +14,10 @@
 ---@field GetVisibleIf fun(self: BlueprintSection): VisibleIfDefinition|string
 ---@field GetTabs fun(self: BlueprintSection): BlueprintTab[]
 ---@field GetSettings fun(self: BlueprintSection): BlueprintSetting[]
----@field SetSectionName fun(self: BlueprintSection, value: unknown)
+---@field SetSectionName fun(self: BlueprintSection, value: string)
 ---@field GetOptions fun(self: BlueprintSection): table
 ---@field GetHandles fun(self: BlueprintSection): table|nil
----@field SetSectionDescription fun(self: BlueprintSection, value: unknown)
+---@field SetSectionDescription fun(self: BlueprintSection, value: string)
 ---@field AddSetting fun(self: BlueprintSection, settingOptions: BlueprintSectionSettingOptions): BlueprintSection
 BlueprintSection = _Class:Create("BlueprintSection", nil, {
     SectionName = "",
@@ -82,7 +82,7 @@ function BlueprintSection:GetSettings()
 end
 
 --- Set the section name.
----@param value unknown
+---@param value string
 function BlueprintSection:SetSectionName(value)
     self.SectionName = value
 end
@@ -100,7 +100,7 @@ function BlueprintSection:GetHandles()
 end
 
 --- Set the section description.
----@param value unknown
+---@param value string
 function BlueprintSection:SetSectionDescription(value)
     self.SectionDescription = value
 end

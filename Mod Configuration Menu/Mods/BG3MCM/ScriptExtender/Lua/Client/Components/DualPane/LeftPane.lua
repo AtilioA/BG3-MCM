@@ -27,7 +27,7 @@
 ---@field namePopup ExtuiPopup|nil Folder name popup while it is open
 ---@field resolved ResolvedModList|nil Last resolved mod list
 ---@field listGeneration integer|nil Bumped on every rebuild so stale drag callbacks can tell
----@field New fun(parent: unknown): LeftPane
+---@field New fun(parent: ExtuiTreeParent): LeftPane
 ---@field AddMenuSeparator fun(self: LeftPane, text: string)
 ---@field CreateMenuButton fun(self: LeftPane, text: string, description: string|nil, uuid: string, parent: ExtuiTreeParent|nil): ExtuiButton
 ---@field OpenFromList fun(self: LeftPane, button: ExtuiButton, uuid: string)
@@ -105,7 +105,7 @@ local COLOR_BLUE_INDEX = 3
 local COLOR_ALPHA_INDEX = 4
 
 --- Create the left pane menu host.
----@param parent unknown
+---@param parent ExtuiTreeParent
 ---@return LeftPane
 function LeftPane.New(parent)
     local self = setmetatable({}, LeftPane)
@@ -186,7 +186,7 @@ end
 --- Keep the sidebar open while the pointer is on a popup widget; a popup can extend outside the sidebar.
 ---@param widget ExtuiStyledRenderable
 local function holdSidebarWhileHovered(widget)
-    ---@type ExtuiTreeParent
+    ---@type ExtuiStyledRenderable
     local renderable = widget
     renderable.OnHoverEnter = function()
         holdSidebar("menuRow", true)
@@ -201,7 +201,7 @@ end
 ---@param action fun()
 local function setPopupRowAction(row, action)
     holdSidebarWhileHovered(row)
-    ---@type ExtuiTreeParent
+    ---@type ExtuiStyledRenderable
     local renderableRow = row
     renderableRow.OnClick = function()
         holdSidebar("menuRow", false)
@@ -616,7 +616,7 @@ function LeftPane:ConfigureModListDrag(widget, kind, id, groupId, entry)
     ---@type ExtuiButton|nil
     local dropTarget
     if widget.CanDrag and dragEntry then
-        ---@type ExtuiTreeParent
+        ---@type ExtuiStyledRenderable
         local renderable = widget
         renderable.OnDragStart = function(_, preview)
             holdSidebar("drag", true)
@@ -647,7 +647,7 @@ function LeftPane:ConfigureModListDropTarget(widget, kind, id, groupId, section)
     widget.DragDropType = "MCM_ModList"
     widget.CanDrag = false
     local generation = self.listGeneration
-    ---@type ExtuiTreeParent
+    ---@type ExtuiStyledRenderable
     local renderable = widget
     renderable.OnDragDrop = function(_, source)
         if source.UserData then self:ApplyModListDrop(widget, source.UserData, generation) end

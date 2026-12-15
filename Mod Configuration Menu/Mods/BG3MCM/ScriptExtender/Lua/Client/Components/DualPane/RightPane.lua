@@ -22,7 +22,7 @@
 ---@field currentMod RightPaneCurrentMod
 ---@field FocusModContentChildWindow fun(self: RightPane): boolean
 ---@field GetModGroup fun(self: RightPane, modUUID: string): ExtuiGroup|nil
----@field New fun(parent: unknown): RightPane
+---@field New fun(parent: ExtuiChildWindow): RightPane
 ---@field CreateModGroup fun(self: RightPane, modUUID: string, modName: string|nil, modDescription?: string, hasTabBar?: boolean): ExtuiGroup
 ---@field GetModTabBar fun(self: RightPane, modUUID: string): nil|ExtuiTabBar
 ---@field CreateTab fun(self: RightPane, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
@@ -52,7 +52,7 @@ local TAB_BAR_ID_SUFFIX = "_TABS"
 local TAB_BAR_ID_SUFFIX_LENGTH = -#TAB_BAR_ID_SUFFIX
 
 --- Create the right pane content host.
----@param parent unknown
+---@param parent ExtuiChildWindow
 ---@return RightPane
 function RightPane.New(parent)
     local self = setmetatable({}, RightPane)

@@ -17,7 +17,7 @@
 ---@field GetIconSizes fun(multiplier?: number): vec2
 ---@field new fun(self: IMGUIWidget, _group: ExtuiTreeParent, _setting: BlueprintSetting, _initialValue: MCMSettingValue, _modUUID: string): IMGUIWidget|nil
 ---@field Create fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, initialValue: MCMSettingValue, modUUID: string, widgetClass: IMGUIWidget): IMGUIWidget|nil
----@field UpdateCurrentValue fun(self: IMGUIWidget, _value: unknown)
+---@field UpdateCurrentValue fun(self: IMGUIWidget, _value: MCMSettingValue)
 ---@field ApplyWidgetStyle fun(self: IMGUIWidget, styleName: string)
 ---@field GetOnChangeValue fun(self: IMGUIWidget, _value: unknown): MCMSettingValue
 ---@field ExtractValueFromWidgetEvent fun(widget: IMGUIWidget, eventValue: unknown): MCMSettingValue

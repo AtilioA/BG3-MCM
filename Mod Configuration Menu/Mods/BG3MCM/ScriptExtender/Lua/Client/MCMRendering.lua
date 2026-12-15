@@ -51,7 +51,7 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field EnsureWindowFocused fun()
 ---@field CreateMainIMGUIWindow fun(self: MCMRendering): boolean
 ---@field NotifyMCMWindowReady fun()
----@field LoadMods fun(self: MCMRendering, mods: unknown)
+---@field LoadMods fun(self: MCMRendering, mods: table<string, ModSettings>|nil)
 ---@field CreateModMenu fun(self: MCMRendering): nil
 ---@field ConvertModTablesToBlueprints fun(self: MCMRendering): nil
 ---@field CreateProfileManagementHeader fun(): nil
@@ -372,7 +372,7 @@ function MCMRendering.NotifyMCMWindowReady()
 end
 
 --- Loads mods and (re)creates the MCM window and menu.
----@param mods unknown
+---@param mods table<string, ModSettings>|nil
 function MCMRendering:LoadMods(mods)
     self.mods = mods or {}
     self:ConvertModTablesToBlueprints()

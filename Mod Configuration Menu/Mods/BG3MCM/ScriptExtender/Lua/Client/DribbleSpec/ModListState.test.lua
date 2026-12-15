@@ -56,7 +56,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     --- Resolves and splits the given mod IDs for one state
     ---@param state ModListState
     ---@param ids string[]
-    ---@param defaults? table<string, boolean|ModListAuthorDefaults>
+    ---@param defaults? table<string, boolean>
     ---@return string[] main
     ---@return string[] hidden
     ---@return integer hiddenCount

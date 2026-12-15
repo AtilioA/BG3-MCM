@@ -33,6 +33,7 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
     end)
 
     D.test("pages a mixed map in numeric then text order without serializing descendants", function()
+        ---@type table<ValueKey, any>
         local values = { ["1"] = false, nested = {}, unsupported = function() end }
         values.nested.loop = values
         values.custom = setmetatable({}, {})

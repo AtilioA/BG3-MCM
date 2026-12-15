@@ -1,4 +1,4 @@
----@enum MessageBoxMode
+---@alias MessageBoxMode "ok"|"okcancel"|"yesno"|"yesnocancel"
 ---@type { Ok: MessageBoxMode, OkCancel: MessageBoxMode, YesNo: MessageBoxMode, YesNoCancel: MessageBoxMode }
 MessageBoxMode = {
     Ok = "ok",
