@@ -24,9 +24,12 @@ local function updateLoca()
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')
             if handle ~= nil and value ~= nil then
                 value = (
-                    value:gsub("&[lg]t;", {
+                    value:gsub("&%a+;", {
                         ["&lt;"] = "<",
                         ["&gt;"] = ">",
+                        ["&amp;"] = "&",
+                        ["&quot;"] = '"',
+                        ["&apos;"] = "'",
                     }) --[[@as string]]
                 )
                 if Ext.Loca.GetTranslatedString(handle) ~= value then Ext.Loca.UpdateTranslatedString(handle, value) end
