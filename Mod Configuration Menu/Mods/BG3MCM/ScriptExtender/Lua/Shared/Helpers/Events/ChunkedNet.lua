@@ -421,9 +421,10 @@ local function _finalize(id)
         )
     end
 
-    ---@cast transfer.targetChannel string
+    local targetChannel = transfer.targetChannel
+    ---@cast targetChannel string
     ---@type MCMChunkedHandler|nil
-    local handler = Client._handlers[transfer.targetChannel]
+    local handler = Client._handlers[targetChannel]
     if not handler then
         MCMWarn(0, "No ChunkedNet handler registered for channel '%s'", transfer.targetChannel)
         Client._transfers[id] = nil

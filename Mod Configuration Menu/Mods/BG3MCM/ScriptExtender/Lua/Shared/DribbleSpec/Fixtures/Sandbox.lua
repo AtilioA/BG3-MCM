@@ -85,8 +85,9 @@ return function(storageSyncService, jsonAdapter, settingsService)
         end)
         -- Sends are deny-by-default too: every channel's low-level sends and every raw Ext.Net post drop the message.
         local function drop() end
-        ---@cast NetChannels table<string, table>
-        for _, channel in pairs(NetChannels) do
+        ---@type table<string, table>
+        local netChannels = NetChannels
+        for _, channel in pairs(netChannels) do
             if type(channel) == "table" and channel.DoSendToServer then
                 ctx.stub(channel, "DoSendToServer", drop)
                 ctx.stub(channel, "DoSendToClient", drop)
