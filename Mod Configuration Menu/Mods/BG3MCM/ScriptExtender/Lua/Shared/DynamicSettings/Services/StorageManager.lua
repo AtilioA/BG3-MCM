@@ -1,14 +1,27 @@
 local adapter = Ext.Require("Shared/DynamicSettings/Adapters/ModVarAdapter.lua")
 local tree = Ext.Require("Shared/DynamicSettings/ValueTree.lua")
 local StorageManager = {}
+---@type table<string, boolean>
+local excludedCache = {}
 
 ---@param uuid string
 ---@return boolean
 function StorageManager.Excluded(uuid)
+    local cached = excludedCache[uuid]
+    if cached ~= nil then return cached end
     local mod = Ext.Mod.GetMod(uuid)
-    if not mod or not mod.Info or not mod.Info.Directory then return true end
+    if not mod or not mod.Info or not mod.Info.Directory then
+        excludedCache[uuid] = true
+        return true
+    end
     local marker = "Mods/" .. mod.Info.Directory .. "/MCM_DisableDiscovery.txt"
-    return Ext.IO.LoadFile(marker, "data") ~= nil
+    local isExcluded = Ext.IO.LoadFile(marker, "data") ~= nil
+    excludedCache[uuid] = isExcluded
+    return isExcluded
+end
+
+function StorageManager.ClearExcludedCache()
+    excludedCache = {}
 end
 
 ---@class ModVarRequest : ValueRequest
@@ -21,8 +34,10 @@ local function hasValues(uuid)
     ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars or #vars == 0 then return false end
-    for _, value in pairs(vars) do
-        if value ~= nil then return true end
+    for key, value in pairs(vars) do
+        if (type(key) == "string" or type(key) == "number") and tree.Supported(key) and tree.Supported(value) then
+            return true
+        end
     end
     return false
 end
@@ -30,6 +45,7 @@ end
 --- Only advertise holders with at least one value visible on this side.
 ---@return table<string,boolean>
 function StorageManager.Discover()
+    excludedCache = {}
     ---@type table<string, boolean>
     local found = {}
     if not adapter._sessionLoaded then return found end
@@ -47,7 +63,7 @@ local function validForStore(entry, value)
     if not entry.validate then return true end
     -- Third-party validators can throw instead of returning false.
     local ok, valid = pcall(entry.validate, value)
-    return ok and valid == true
+    return ok and not not valid
 end
 
 ---@param data ModVarRequest
@@ -87,7 +103,7 @@ local function write(data, roots)
 end
 
 ---@param data ModVarRequest
----@return ValuePage|{error:string}
+---@return ValuePage|{saved:boolean}|{error:string}
 local function request(data)
     local uuid = data.uuid
     if not adapter._sessionLoaded then return { error = "denied" } end
@@ -97,20 +113,21 @@ local function request(data)
     ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars then return { error = "unavailable" } end
-    for key, value in pairs(vars) do
-        roots[key] = value
+    local path = data.path
+    if #path >= 1 then
+        local rootKey = path[1]
+        if type(rootKey) == "string" then roots[rootKey] = vars[rootKey] end
+    else
+        for key, value in pairs(vars) do
+            roots[key] = value
+        end
     end
 
-    local path = data.path
     ---@type table<ValueKey, any>|ValueScalar|nil
     local node = tree.At(roots, path)
     if type(node) ~= "table" then return { error = "changed" } end
     ---@cast node table<ValueKey, any>
-    if data.key ~= nil then
-        local failure = write(data, roots)
-        if failure then return failure end
-        node = tree.At(roots, path) --[[@as table<ValueKey, any>]]
-    end
+    if data.key ~= nil then return write(data, roots) or { saved = true } end
     ---@cast node table<ValueKey, any>
     ---@type ValuePage
     local result = tree.Page(node, data.page)
@@ -119,7 +136,7 @@ local function request(data)
 end
 
 ---@param data ModVarRequest
----@return ValuePage|{error:string}
+---@return ValuePage|{saved:boolean}|{error:string}
 function StorageManager.Request(data)
     -- A mod can disappear or its variable holder can fail during a session change.
     local ok, response = pcall(request, data)

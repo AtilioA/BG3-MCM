@@ -274,7 +274,8 @@ function ModVarAdapter:WriteExisting(uuid, key, value, previous, verify)
         vars[key] = value
         if not verify(vars[key]) then return false end
         Ext.Vars.DirtyModVariables(uuid, key)
-        return verify(vars[key])
+        local refreshed = Ext.Vars.GetModVariables(uuid)
+        return refreshed ~= nil and verify(refreshed[key])
     end)
     if ok and saved then return true end
 

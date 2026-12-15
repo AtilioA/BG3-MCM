@@ -2,7 +2,8 @@
 local root = "Mod Configuration Menu/Mods/BG3MCM/ScriptExtender/Lua/"
 local loaded, sessionLoaded, excluded, refused, failDirty = {}, nil, false, false, false
 local values = { settings = { [1] = { enabled = true }, sibling = 1 }, visible = false }
-local reads, dirty = 0, {}
+local unsupportedOnly = { fn = function() end }
+local reads, markerReads, dirty = 0, 0, {}
 local holder = setmetatable({}, {
     __pairs = function() return next, values, nil end,
     __len = function() return 2 end,
@@ -11,8 +12,20 @@ local holder = setmetatable({}, {
         if not refused then values[key] = value end
     end,
 })
+local unsupportedHolder = setmetatable({}, {
+    __pairs = function() return next, unsupportedOnly, nil end,
+    __len = function() return 1 end,
+    __index = unsupportedOnly,
+})
+local emitted = {}
 local env = setmetatable({
     SettingsService = { schema = {} },
+    EventChannels = { MCM_DYNAMIC_SETTING_SAVED = "MCM_DYNAMIC_SETTING_SAVED" },
+    ModEventManager = {
+        Emit = function(_, channel, payload)
+            emitted[#emitted + 1] = { channel = channel, payload = payload }
+        end,
+    },
     MCMDebug = function() end,
     MCMWarn = function() end,
 }, { __index = _G })
@@ -24,16 +37,18 @@ env.Ext = {
     Events = { SessionLoaded = { Subscribe = function(_, fn) sessionLoaded = fn end } },
     Mod = {
         GetMod = function() return { Info = { Directory = "Example" } } end,
-        GetLoadOrder = function() return { "example", "empty" } end,
+        GetLoadOrder = function() return { "example", "empty", "unsupported" } end,
     },
     IO = { LoadFile = function(path, context)
         assert(path == "Mods/Example/MCM_DisableDiscovery.txt" and context == "data")
+        markerReads = markerReads + 1
         if excluded then return "off" end
     end },
     Vars = {
         GetModVariables = function(uuid)
             reads = reads + 1
             if uuid == "empty" then return {} end
+            if uuid == "unsupported" then return unsupportedHolder end
             return holder
         end,
         DirtyModVariables = function(uuid, key)
@@ -52,10 +67,11 @@ sessionLoaded()
 assert(reads == 0)
 excluded = true
 assert(next(browser.Discover()) == nil and reads == 0)
-assert(browser.Request(request).error == "excluded" and reads == 0)
+local markersAfterDiscover = markerReads
+assert(browser.Request(request).error == "excluded" and reads == 0 and markerReads == markersAfterDiscover)
 excluded = false
 local discovered = browser.Discover()
-assert(discovered.example and not discovered.empty)
+assert(discovered.example and not discovered.empty and not discovered.unsupported)
 local page = browser.Request(request)
 assert(page.rows[2].value == false)
 request.path, request.key, request.expected, request.value = { "settings", 1 }, "enabled", true, false
@@ -67,7 +83,8 @@ refused, failDirty = false, true
 assert(browser.Request(request).error == "refused")
 assert(values.settings == original and original[1].enabled)
 values.settings.sibling = 9
-assert(not browser.Request(request).error)
+local writeReply = browser.Request(request)
+assert(writeReply.saved == true and not writeReply.error and not writeReply.rows)
 assert(values.settings[1].enabled == false and original[1].enabled and values.settings.sibling == 9)
 assert(dirty[#dirty] == "example/settings")
 assert(browser.Request(request).error == "changed")
@@ -76,11 +93,14 @@ env.SettingsService.schema.example = { modvar = { visible = { validate = functio
 assert(browser.Request(request).error == "invalid" and values.visible == false)
 env.SettingsService.schema.example.modvar.visible.validate = function() error("validator failed") end
 assert(browser.Request(request).error == "invalid" and values.visible == false)
+env.SettingsService.schema.example.modvar.visible.validate = function() return "truthy" end
+assert(browser.Request(request).saved == true and values.visible == true)
+assert(dirty[#dirty] == "example/visible" and #emitted == 1 and emitted[1].payload.key == "visible")
 env.SettingsService.schema.example = nil
-request.value = false
+request.expected, request.value = true, true
 local writes = #dirty
 assert(browser.Request(request).error == "invalid" and #dirty == writes)
-request.value = true
-assert(not browser.Request(request).error and values.visible == true)
+request.value = false
+assert(browser.Request(request).saved == true and values.visible == false)
 assert(dirty[#dirty] == "example/visible")
 print("ModVar browser: lazy read, opt-out, refusal, rollback, stale edit, validation and write checks passed")
