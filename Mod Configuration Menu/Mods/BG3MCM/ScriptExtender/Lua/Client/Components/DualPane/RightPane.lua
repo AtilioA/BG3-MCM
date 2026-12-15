@@ -414,7 +414,8 @@ function RightPane:ReattachModGroup(modUUID)
     local targetParent = self.parent
     ---@type DetachedWindowUserData|nil
     local detachedUserData = detachedWin.UserData
-    if detachedUserData and detachedUserData.originalParent then targetParent = detachedUserData.originalParent end
+    local originalParent = detachedUserData and detachedUserData.originalParent
+    if originalParent then targetParent = originalParent end
 
     -- Store children count before detaching
     local childrenBefore = #group.Children

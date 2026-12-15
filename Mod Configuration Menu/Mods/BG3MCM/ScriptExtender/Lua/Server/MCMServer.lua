@@ -52,7 +52,7 @@ end
 ---@param modUUID GUIDSTRING The UUID of the mod
 ---@return boolean success
 function MCMServer:SetSettingValue(settingId, value, modUUID)
-    local modSettingsTable = MCMAPI:GetAllModSettings(modUUID)
+    local modSettingsTable = assert(MCMAPI:GetAllModSettings(modUUID))
     local oldValue = modSettingsTable[settingId]
 
     local isValid = MCMAPI:IsSettingValueValid(settingId, value, modUUID)

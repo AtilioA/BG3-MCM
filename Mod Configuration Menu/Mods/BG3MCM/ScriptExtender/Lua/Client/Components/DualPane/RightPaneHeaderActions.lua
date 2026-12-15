@@ -11,7 +11,7 @@
 ---@field reattachBtn ExtuiButton|ExtuiImageButton
 ---@field keybindingsIndicator ExtuiButton|ExtuiImageButton
 ---@field _kbSubscription any
----@field New fun(parent: unknown): HeaderActions
+---@field New fun(parent: ExtuiChildWindow): HeaderActions
 ---@field CreateActionButton fun(self: HeaderActions, text: string, icon: string|nil, tooltip: string|nil, multiplier: number): ExtuiButton|ExtuiImageButton
 ---@field UpdateToggleButtons fun(self: HeaderActions, isCollapsed: unknown)
 ---@field UpdateDetachButtons fun(self: HeaderActions, modUUID: unknown)
@@ -28,7 +28,7 @@ local HEADER_ACTIONS_LEADING_SPACE = 15
 -- REFACTOR: replace DualPane.rightPane calls with encapsulation
 
 --- Create the header action buttons in the parent content window.
----@param parent unknown
+---@param parent ExtuiChildWindow
 ---@return HeaderActions
 function HeaderActions.New(parent)
     local self = setmetatable({}, HeaderActions)

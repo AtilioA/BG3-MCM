@@ -1646,6 +1646,7 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
         assert(dependentSetting)
         local visibleIf = dependentSetting:GetVisibleIf()
+        assert(visibleIf)
         local logicalOperator = visibleIf.LogicalOperator
         assert(logicalOperator)
         D.expect(logicalOperator).toBe("or")
@@ -2440,6 +2441,7 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(blueprint).Not.toBeNil()
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
+        ---@cast value { enabled: boolean, elements: { name: string, enabled: boolean }[] }
         D.expect(value.enabled).toBe(true)
     end)
 end)

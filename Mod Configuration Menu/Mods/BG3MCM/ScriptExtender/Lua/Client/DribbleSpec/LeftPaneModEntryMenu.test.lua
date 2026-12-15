@@ -877,7 +877,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         -- Folders open unless the player closed them.
         D.expect(widgets[2].Visible).toBe(true)
         D.expect(group.DragDropType).toBe(nil)
-        local target = pane.mainDropTargets.f
+        local target = assert(pane.mainDropTargets.f)
         D.expect(widgets[4]).toBe(target)
         D.expect(target.UserData.id).toBe("Main")
         D.expect(target.CanDrag).toBe(false)
