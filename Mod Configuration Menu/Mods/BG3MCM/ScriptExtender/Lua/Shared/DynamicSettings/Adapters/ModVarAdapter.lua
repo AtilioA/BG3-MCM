@@ -270,12 +270,14 @@ function ModVarAdapter:WriteExisting(uuid, key, value, previous, verify)
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars then return false end
     -- SE may throw while serializing a table or flushing the variable cache.
-    local ok, saved = pcall(function()
+    local ok, saved, reason = pcall(function()
         vars[key] = value
-        if not verify(vars[key]) then return false end
+        if not verify(vars[key]) then return false, "verify_after_assign" end
         Ext.Vars.DirtyModVariables(uuid, key)
         local refreshed = Ext.Vars.GetModVariables(uuid)
-        return refreshed ~= nil and verify(refreshed[key])
+        if not refreshed then return false, "refreshed_nil" end
+        if not verify(refreshed[key]) then return false, "verify_after_dirty" end
+        return true, nil
     end)
     if ok and saved then return true end
 
@@ -286,7 +288,9 @@ function ModVarAdapter:WriteExisting(uuid, key, value, previous, verify)
         Ext.Vars.DirtyModVariables(uuid, key)
     end)
     if not restored then MCMWarn(0, "ModVar rollback failed for %s / %s: %s", uuid, key, err) end
-    MCMWarn(0, "ModVar write failed for %s / %s", uuid, key)
+    local detail = reason or "unknown"
+    if not ok then detail = tostring(saved) end
+    MCMWarn(0, "ModVar write failed for %s / %s (%s)", uuid, key, detail)
     return false
 end
 
