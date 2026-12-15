@@ -15,7 +15,7 @@
 ---@field GetMCMParamsFilePath fun(self: ModConfig): string
 ---@field LoadMCMParams fun(): table
 ---@field GetProfiles fun(self: ModConfig): ProfileManager
----@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean
+---@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean, table<string, table>
 ---@field GetSettings fun(self: ModConfig): table<string, ModConfigData>
 ---@field LoadSettingsForMod fun(self: ModConfig, modUUID: string, blueprint: Blueprint, prepareOnly?: boolean, profileName?: string): table|nil
 ---@field HandleLoadedSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settings: table, settingsFilePath: string, prepareOnly?: boolean): table|nil
@@ -242,7 +242,8 @@ end
 --- Load the settings for each mod from the settings file.
 ---@param prepareOnly? boolean Validate and return values without changing settings state or writing settings files.
 ---@param profileName? string Profile to read when preparing a switch.
----@return boolean success, table<string, table> prepared
+---@return boolean success
+---@return table<string, table> prepared
 function ModConfig:LoadSettings(prepareOnly, profileName)
     ---@type table<string, table>
     local prepared = {}

@@ -33,7 +33,7 @@ local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
 ---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem)|nil, skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
 ---@field SetVisibleFrame fun(self: DualPaneController, modUUID: string, shouldEmitEvent?: boolean)
----@field _shouldSkipCollapseOrFade fun(self: DualPaneController)
+---@field _shouldSkipCollapseOrFade fun(self: DualPaneController): boolean
 ---@field HoldSidebar fun(self: DualPaneController, key: string, held: boolean)
 ---@field _isPointerInSidebar fun(self: DualPaneController): boolean
 ---@field _afterPointerLeaves fun(self: DualPaneController, onLeft: fun())
@@ -144,6 +144,7 @@ local function GetMenuColumnWidth()
 end
 
 -- Helper: Check if collapse or fade should be skipped due to a detached right pane or a held sidebar
+---@return boolean
 function DualPaneController:_shouldSkipCollapseOrFade()
     return next(self.sidebarHolds or {}) ~= nil or self.rightPane:IsCurrentModDetached()
 end

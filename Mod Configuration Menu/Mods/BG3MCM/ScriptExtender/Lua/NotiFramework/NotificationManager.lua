@@ -46,7 +46,7 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field CreateIMGUIDontShowAgainButton fun(self: NotificationManager, countdown: number|nil, label: string): ExtuiButton|nil
 ---@field SetupDontShowAgainButtonOnClick fun(self: NotificationManager, button: ExtuiButton): nil
 ---@field StartButtonCountdown fun(self: NotificationManager, button: unknown, countdown: unknown)
----@field CreateIMGUINotification fun(self: NotificationManager, spec: unknown)
+---@field CreateIMGUINotification fun(self: NotificationManager, spec: unknown): NotificationManager|nil
 ---@field InjectNotificationManagerToModTable fun(self: NotificationManager, modUUID: string)
 ---@field CreateNotificationFunctions fun(self: NotificationManager, modUUID: string): table<string, function>
 NotificationManager = _Class:Create("NotificationManager", nil, {

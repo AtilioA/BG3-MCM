@@ -48,8 +48,8 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field ApplyFontSettings fun()
 ---@field ApplyWindowOpacity fun(): nil
 ---@field GetModName fun(self: MCMRendering, modUUID: string): string|nil
----@field GetClientStateValue fun(settingId: unknown, modUUID: unknown)
----@field GetMCMWindowSizeConstraints fun(): {number, number}
+---@field GetClientStateValue fun(settingId: unknown, modUUID: unknown): any
+---@field GetMCMWindowSizeConstraints fun(): [number, number]
 ---@field EnsureWindowIsWithinViewport fun(): boolean
 ---@field EnsureWindowFocused fun()
 ---@field CreateMainIMGUIWindow fun(self: MCMRendering): boolean

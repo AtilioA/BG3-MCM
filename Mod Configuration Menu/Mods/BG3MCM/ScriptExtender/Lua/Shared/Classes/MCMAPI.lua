@@ -32,11 +32,11 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field HandleMissingSetting fun(self: MCMAPI, settingId: string, modSettingsTable: table, modUUID: string)
 ---@field SetSettingValue fun(self: MCMAPI, settingId: string, value: MCMSettingValue, modUUID: string, shouldEmitEvent?: boolean): boolean
 ---@field ResetSettingValue fun(self: MCMAPI, settingId: string, modUUID?: GUIDSTRING, clientRequest?: boolean)
----@field RegisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, callback: unknown)
----@field UnregisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
----@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown)
----@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
----@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown)
+---@field RegisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, callback: unknown): boolean
+---@field UnregisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown): boolean
+---@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown): boolean
+---@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown): boolean|nil
+---@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown): boolean
 
 --- The MCM (Mod Configuration Menu) class is the main entry point for interacting with the Mod Configuration Menu system.
 -- It acts as a high-level interface to the underlying ModConfig and ProfileManager classes, which handle the low-level details of loading, saving, and managing the mod configurations and user profiles, as well as JSON file handling from the JsonLayer class.
