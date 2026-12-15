@@ -15,6 +15,9 @@
 ---@field modUUID? string
 ---@field originalHandle? uint64
 
+---@class RightPaneDetachedWindow : ExtuiWindow
+---@field OnClose fun()
+
 ---@class RightPane
 ---@field parent ExtuiChildWindow
 ---@field contentGroups table<string, ExtuiGroup|nil>
@@ -360,8 +363,7 @@ function RightPane:DetachModGroup(modUUID)
     group.Visible = true
     self.detachedWindows[modUUID] = newWindow
     newWindow.Closeable = true
-    ---@type ExtuiTreeParent
-    local treeWindow = newWindow
+    local treeWindow = newWindow --[[@as RightPaneDetachedWindow]]
     treeWindow.OnClose = function()
         self:ReattachModGroup(modUUID)
     end

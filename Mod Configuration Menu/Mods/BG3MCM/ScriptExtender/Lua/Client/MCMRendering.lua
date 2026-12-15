@@ -20,6 +20,9 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field settingsValues table<string, any> A table of settings for the mod
 ---@field widgets table<string, any> A table of widgets for the mod
 
+---@class MCMRenderingWindowTreeParent : ExtuiTreeParent
+---@field OnClose? fun()
+
 --- Class responsible for rendering the MCM UI to manage mods and profiles.
 --- A table of mod UUIDs, each associated with a table containing widgets and potentially other blueprints and settings.
 -- The MCMRendering class is responsible for creating and managing the IMGUI user interface for MCM.
@@ -341,8 +344,8 @@ function MCMRendering:CreateMainIMGUIWindow()
 
     MCM_WINDOW.Visible = shouldOpenOnStart
     MCM_WINDOW.Open = shouldOpenOnStart
-    ---@type ExtuiTreeParent
-    local windowTreeParent = MCM_WINDOW
+    ---@type MCMRenderingWindowTreeParent
+    local windowTreeParent = MCM_WINDOW --[[@as MCMRenderingWindowTreeParent]]
     windowTreeParent.OnClose = function()
         ModEventManager:Emit(EventChannels.MCM_WINDOW_CLOSED, {}, true)
     end

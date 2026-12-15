@@ -108,6 +108,9 @@ end
 
 ---@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar }
 
+---@class ValueEditorFileSelector : ExtuiCombo
+---@field OnChange fun()
+
 ---@param parent ExtuiChildWindow
 ---@param alive fun():boolean
 ---@return fun(document:SettingsDocument, fileName?:string)
@@ -220,8 +223,7 @@ function Editor.New(parent, alive)
     refresh.OnClick = function()
         loadPage(page, nil, true)
     end
-    ---@type ExtuiStyledRenderable
-    local selector = files
+    local selector = files --[[@as ValueEditorFileSelector]]
     selector.OnChange = function()
         path, history = {}, {}
         loadPage(1)

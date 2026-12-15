@@ -23,6 +23,9 @@ end
 ---@field selectedFile string?
 ---@field show fun(owner:SettingsDocument, fileName?:string)
 
+---@class SettingsViewsOwnerSearchInput : ExtuiInputText
+---@field OnChange fun()
+
 ---@param list ExtuiChildWindow
 ---@param filter ExtuiInputText
 ---@param options OwnerListOptions
@@ -64,8 +67,7 @@ local function renderOwnerList(list, filter, options)
         end
         empty.Visible = not any
     end
-    ---@type ExtuiStyledRenderable
-    local searchInput = filter
+    local searchInput = filter --[[@as SettingsViewsOwnerSearchInput]]
     searchInput.OnChange = applyFilter
     applyFilter()
     ---@type { owner: SettingsDocument, button: ExtuiButton, search: string }

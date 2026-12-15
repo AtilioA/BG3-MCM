@@ -1,3 +1,9 @@
+---@class MCMPrinterInstance : Printer
+---@field LogLevels table<string, boolean>
+---@field PrintDeprecations boolean
+---@field UpdateLogLevels fun(self: MCMPrinterInstance)
+
+---@type MCMPrinterInstance
 MCMPrinter = Printer:New({
     Prefix = "Mod Configuration Menu",
     ApplyColor = true,
@@ -10,7 +16,7 @@ MCMPrinter = Printer:New({
         success = true,
     },
     PrintDeprecations = false,
-})
+}) --[[@as MCMPrinterInstance]]
 
 local CHANNELS = Printer.Channels
 

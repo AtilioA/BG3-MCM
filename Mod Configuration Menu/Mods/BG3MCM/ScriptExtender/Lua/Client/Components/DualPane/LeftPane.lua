@@ -11,6 +11,13 @@
 ---@class MenuEntryUserData
 ---@field originalText? string
 
+---@class LeftPaneFolderNameInput : ExtuiInputText
+---@field OnChange fun()
+
+---@class LeftPaneGroupTreeHeader : ExtuiTree
+---@field OnExpand fun()
+---@field OnCollapse fun()
+
 ---@class LeftPane
 ---@field parent ExtuiTreeParent
 ---@field expandedGroups table<string, boolean>
@@ -272,8 +279,7 @@ function LeftPane:OpenFolderNamePopup(folderId, modUUID)
         self.namePopup = nil
         self:RebuildModEntries(assert(self.mods))
     end
-    ---@type ExtuiStyledRenderable
-    local styledInput = input
+    local styledInput = input --[[@as LeftPaneFolderNameInput]]
     styledInput.OnChange = submit
     local save = popup:AddButton(Ext.Loca.GetTranslatedString("h7c4ad5e52894403493e8470672f35ebe429c"))
     save.Size = { -1, 0 }
@@ -904,8 +910,7 @@ function LeftPane:RenderModListGroup(group, label, createdUUIDs, container)
     box:SetStyle("CellPadding", cellPaddingX, GROUP_CELL_PADDING_Y)
     box.Visible = expanded
     header:SetOpen(expanded, "Always")
-    ---@type ExtuiTreeParent
-    local treeHeader = header
+    local treeHeader = header --[[@as LeftPaneGroupTreeHeader]]
     treeHeader.OnExpand = function()
         self:setGroupExpanded(group, true)
         header:SetStyle("ItemSpacing", HEADER_ITEM_SPACING_X, 2)

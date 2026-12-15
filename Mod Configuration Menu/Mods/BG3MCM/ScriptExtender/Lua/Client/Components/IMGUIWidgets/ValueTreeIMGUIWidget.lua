@@ -5,6 +5,9 @@ local APPLY_SPACE = 5
 local DISABLED_BUTTON_COLOR = { 50, 50, 50, 0.5 }
 local DISABLED_ICON_TINT = { 140, 140, 140, 0.6 }
 
+---@class ValueTreeIMGUIWidgetControl : ExtuiStyledRenderable
+---@field OnChange? fun(...)
+
 ---@param element ExtuiStyledRenderable
 local function disableButton(element)
     element.Disabled = true
@@ -34,8 +37,8 @@ local function input(parent, row, id, changed)
         if type(value) == "string" then
             check:Tooltip():AddText(Ext.Loca.GetTranslatedString("h416eac47g204eg4a36ga721g1f8dfa9bb601"))
         end
-        ---@type ExtuiStyledRenderable
-        local control = check
+        ---@type ValueTreeIMGUIWidgetControl
+        local control = check --[[@as ValueTreeIMGUIWidgetControl]]
         control.OnChange = function()
             if type(value) == "string" then
                 changed(tostring(check.Checked))
@@ -49,8 +52,8 @@ local function input(parent, row, id, changed)
         local integerInput = parent:AddInputInt("", value)
         integerInput.IDContext = id
         integerInput.ItemWidth = width
-        ---@type ExtuiStyledRenderable
-        local control = integerInput
+        ---@type ValueTreeIMGUIWidgetControl
+        local control = integerInput --[[@as ValueTreeIMGUIWidgetControl]]
         control.OnChange = function()
             changed(integerInput.Value[1])
         end
@@ -62,8 +65,8 @@ local function input(parent, row, id, changed)
         field.IDContext = id
         field.ItemWidth = width
         field.Multiline = text:find("\n", 1, true) ~= nil
-        ---@type ExtuiStyledRenderable
-        local control = field
+        ---@type ValueTreeIMGUIWidgetControl
+        local control = field --[[@as ValueTreeIMGUIWidgetControl]]
         control.OnChange = function()
             if row.kind == "number" then
                 changed(tonumber(field.Text))

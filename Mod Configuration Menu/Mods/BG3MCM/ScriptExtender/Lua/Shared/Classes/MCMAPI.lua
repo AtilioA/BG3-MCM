@@ -13,6 +13,7 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field mods table<string, ModConfigData> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field profiles ProfileManager A table of profile data
 ---@field ConfigsLoaded ReplaySubject
+---@field _configsLoaded? boolean
 ---@field private _debouncedWarnings table<string, function>?
 ---@field LoadConfigs fun(self: MCMAPI): nil
 ---@field CreateProfile fun(self: MCMAPI, profileName: string): boolean, string|nil
