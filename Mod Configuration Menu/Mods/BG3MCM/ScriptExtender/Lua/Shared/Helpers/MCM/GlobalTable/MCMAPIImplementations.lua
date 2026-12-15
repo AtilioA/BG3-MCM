@@ -105,8 +105,6 @@ MCMAPIImplementations.CLIENT_ONLY_METHODS = {
 ---@field modUUID string
 ---@field skipDisclaimer? boolean
 
----@alias MCMEmptyArgs {}
-
 ---@class MCMStoreRegisterOptions
 ---@field validate? fun(value: unknown): (boolean, string)? Optional validation function
 

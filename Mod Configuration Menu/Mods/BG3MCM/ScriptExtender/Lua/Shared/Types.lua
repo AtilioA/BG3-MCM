@@ -1,10 +1,5 @@
 ---@meta
 
----@alias unknown nil|boolean|number|string|table|function|thread|userdata
----@alias StorageValue nil|boolean|number|string|table
----@alias MCMSettingValue StorageValue
----@alias RGBAColor number[]
-
 ---Controls how a dynamic setting is stored and synchronized.
 ---@class StorageConfig: UserVariableOptions
 ---@field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.
@@ -39,8 +34,6 @@
 
 ---Stores a complete mouse-backed keybinding_v2 value.
 ---@class KeybindingV2MouseValue
-
----@alias KeybindingV2Value KeybindingV2KeyboardValue|KeybindingV2MouseValue
 
 ---Accepts a complete keybinding_v2 value before canonicalization; runtime tables may carry both devices.
 ---@class KeybindingV2Input
