@@ -453,15 +453,15 @@ function KeybindingsRegistry.ShouldPreventAction(e, triggeredBindings, isKeyboar
 end
 
 ---@param binding unknown
----@param key string
+---@param keyUpper string
 ---@param eventType string
 ---@param isRepeat boolean
 ---@return KeybindingKeyboardBinding|nil
-local function getMatchingKeyboardBinding(binding, key, eventType, isRepeat)
+local function getMatchingKeyboardBinding(binding, keyUpper, eventType, isRepeat)
     if type(binding) ~= "table" then return nil end
     ---@cast binding KeybindingRegistryEntry
     local kb = binding.keyboardBinding
-    if not kb or kb.Key ~= key then return nil end
+    if not kb or type(kb.Key) ~= "string" or kb.Key == "" or kb.Key:upper() ~= keyUpper then return nil end
     if not shouldTriggerEvent(binding, eventType, isRepeat) or not canTriggerBinding(binding) then return nil end
     return kb
 end
@@ -473,6 +473,7 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
 
     local key = e.Key
     if not key or key == "" then return end
+    local keyUpper = tostring(key):upper()
 
     ---@type KeybindingRegistryEntry[]?
     local triggered = nil
@@ -485,7 +486,7 @@ function KeybindingsRegistry.DispatchKeyboardEvent(e)
         for _actionId, binding in
             pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
         do
-            local kb = getMatchingKeyboardBinding(binding, key, eventType, isRepeat)
+            local kb = getMatchingKeyboardBinding(binding, keyUpper, eventType, isRepeat)
             if not kb then goto continue end
             if not inputBinding then
                 ---@type unknown

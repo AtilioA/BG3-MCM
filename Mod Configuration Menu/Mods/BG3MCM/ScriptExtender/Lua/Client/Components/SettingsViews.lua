@@ -16,6 +16,10 @@ local function introduction(parent, title, explanation, note)
     parent:AddSpacing()
 end
 
+---@alias ValueEditorShow fun(document: SettingsDocument, fileName?: string)
+---@alias ValueEditorGetFile fun(): string|nil
+---@alias ValueEditorSetStatus fun(text: string)
+
 ---@class OwnerListOptions
 ---@field owners SettingsDocument[]
 ---@field selectedUUID string?
@@ -63,14 +67,30 @@ local function renderOwnerList(list, filter, options)
     local empty = list:AddText(Ext.Loca.GetTranslatedString("had0eac8bgde2bg49aag8b88g67e881a1e1de"))
     local emptyVisible = false
     empty.Visible = false
+    ---@param text string
+    ---@param query string
+    ---@return boolean
+    local function fuzzyMatch(text, query)
+        if query == "" then return true end
+        local pos = 1
+        for i = 1, #query do
+            local ch = query:sub(i, i)
+            if not ch:match("%s") then
+                local found = text:find(ch, pos, true)
+                if not found then return false end
+                pos = found + 1
+            end
+        end
+        return true
+    end
     ---@param row { search: string, files?: string[] }
     ---@param query string
     ---@return boolean
     local function rowMatches(row, query)
-        if query == "" or row.search:find(query, 1, true) ~= nil then return true end
+        if fuzzyMatch(row.search, query) then return true end
         if row.files then
             for _, file in ipairs(row.files) do
-                if file:lower():find(query, 1, true) ~= nil then return true end
+                if fuzzyMatch(file:lower(), query) then return true end
             end
         end
         return false
@@ -154,10 +174,13 @@ local function populate(left, right, source, pane)
     local selectedFile
     ---@type (fun():string|nil)?
     local currentFile
+    ---@type (fun(text: string))?
+    local setEditorStatus
     ---@param mods table<string,boolean|string[]>
     local function render(mods)
         if activeToken then activeToken.active = false end
         activeToken = nil
+        setEditorStatus = nil
         right:RemoveAllChildren()
         ---@type SettingsDocument[]
         local owners = sources.Documents(source, mods)
@@ -171,9 +194,10 @@ local function populate(left, right, source, pane)
             return
         end
         activeToken = { active = true }
-        ---@type fun(document: SettingsDocument, fileName?: string), fun(): string|nil
-        local show, getFile = editor.New(right, viewAlive(pane, activeToken))
+        ---@type ValueEditorShow, ValueEditorGetFile, ValueEditorSetStatus
+        local show, getFile, setStatus = editor.New(right, viewAlive(pane, activeToken))
         currentFile = getFile
+        setEditorStatus = setStatus
         ---@param owner SettingsDocument
         ---@param fileName string|nil
         local function showOwner(owner, fileName)
@@ -205,8 +229,13 @@ local function populate(left, right, source, pane)
             render(mods)
         end)
         if pending then
-            status.Visible = true
-            status.Label = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
+            local loading = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
+            if setEditorStatus then
+                setEditorStatus(loading)
+            else
+                status.Visible = true
+                status.Label = loading
+            end
         end
     end
     if refreshButton then

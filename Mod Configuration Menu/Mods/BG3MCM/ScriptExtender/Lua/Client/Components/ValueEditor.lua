@@ -167,10 +167,28 @@ local function createStatusBar(parent)
     return status, applyAll, applyAllBase
 end
 
+---@param text string
+---@param query string
+---@return boolean
+local function fuzzyMatch(text, query)
+    if query == "" then return true end
+    local pos = 1
+    for i = 1, #query do
+        local ch = query:sub(i, i)
+        if not ch:match("%s") then
+            local found = text:find(ch, pos, true)
+            if not found then return false end
+            pos = found + 1
+        end
+    end
+    return true
+end
+
 ---@param parent ExtuiChildWindow
 ---@param alive fun():boolean
 ---@return fun(document:SettingsDocument, fileName?:string)
 ---@return fun():string|nil
+---@return fun(text:string, color?:number[])
 function Editor.New(parent, alive)
     local serial = 0
     ---@type SettingsDocument
@@ -523,7 +541,7 @@ function Editor.New(parent, alive)
         local selectedSlot = 0
         local foundPreferred = false
         for index, name in ipairs(document.files) do
-            if query == "" or name:lower():find(query, 1, true) ~= nil then
+            if fuzzyMatch(name:lower(), query) then
                 visibleIndices[#visibleIndices + 1] = index
                 options[#options + 1] = name
                 if preferredFile and name == preferredFile then
@@ -533,11 +551,7 @@ function Editor.New(parent, alive)
                 if #options >= MAX_COMBO_FILES then break end
             end
         end
-        if
-            preferredFile
-            and not foundPreferred
-            and (query == "" or preferredFile:lower():find(query, 1, true) ~= nil)
-        then
+        if preferredFile and not foundPreferred and fuzzyMatch(preferredFile:lower(), query) then
             prependPreferred(document.files, options, visibleIndices, preferredFile)
             selectedSlot = 0
         end
@@ -595,7 +609,7 @@ function Editor.New(parent, alive)
         crumbsDirty = true
         loadPage(1, nil, true)
     end
-    return selectDocument, currentFile
+    return selectDocument, currentFile, setStatus
 end
 
 return Editor
