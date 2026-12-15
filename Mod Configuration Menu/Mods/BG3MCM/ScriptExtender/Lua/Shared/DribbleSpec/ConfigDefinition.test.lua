@@ -23,7 +23,8 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     end)
 
     D.test("constructs nested definitions and stamps ownership", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = "fixture",
             SchemaVersion = 2,
             Optional = true,
@@ -42,7 +43,8 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         D.expect(blueprint:GetModUUID()).toBe("fixture")
         D.expect(blueprint:GetSchemaVersion()).toBe(2)
         D.expect(blueprint:GetOptional()).toBe(true)
@@ -107,7 +109,9 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     end)
 
     D.test("adds isolated settings and sections", function()
-        local blueprint = Blueprint:New({ ModUUID = "fixture" })
+        ---@type table
+        local blueprintData = { ModUUID = "fixture" }
+        local blueprint = Blueprint:New(blueprintData)
         local added = blueprint:AddSection("Added", "Added description")
         D.expect(added:GetLocaName()).toBe("Added")
         D.expect(added:GetDescription()).toBe("Added description")
@@ -133,7 +137,9 @@ D.describe("Config definition fixtures", { tags = { "config-definition", "unit" 
     end)
 
     D.test("invalidates the shape after changing definition structure or an id", function()
-        local blueprint = Blueprint:New({ ModUUID = "fixture" })
+        ---@type table
+        local blueprintData = { ModUUID = "fixture" }
+        local blueprint = Blueprint:New(blueprintData)
         local tab = BlueprintTab:New({})
         local section = BlueprintSection:New({})
         local setting = BlueprintSetting:New({ Id = "before" })

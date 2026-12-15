@@ -18,7 +18,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
 
     D.test("ShouldFixInvalidSettingsAtRootLevel", function(_ctx)
         -- Create a mock blueprint
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -37,7 +40,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = true,
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         -- Create a mock config table with some invalid values
         local config = {
@@ -56,7 +62,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldFixInvalidSettingInsideTab", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Tabs = {
                 BlueprintTab:New({
@@ -81,7 +90,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Sections = {},
+            Settings = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["setting-2"] = "42",
@@ -96,7 +108,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldFixInvalidSettingsInsideTab", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Tabs = {
                 BlueprintTab:New({
@@ -121,7 +136,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Sections = {},
+            Settings = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["setting-1"] = "invalid1",
@@ -137,7 +155,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldFixInvalidSettingInsideTabSection", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Tabs = {
                 BlueprintTab:New({
@@ -158,7 +179,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Sections = {},
+            Settings = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["setting-1"] = "true",
@@ -173,7 +197,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldKeepValidKeybindingV2WithUppercaseModifier", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -186,7 +213,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["open_cpf"] = {
@@ -209,7 +239,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldKeepValidKeybindingV2WithModifierVariants", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -222,7 +255,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local validModifierVariants = { "LCtrl", "lctrl", "LShift", "lshift", "RALT", "none" }
 
@@ -248,7 +284,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldResetInvalidKeybindingV2Modifier", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -261,7 +300,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["open_cpf"] = {
@@ -294,7 +336,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -303,7 +348,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = defaultListValue,
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["list-v2-setting"] = {
@@ -340,7 +388,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -349,7 +400,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = invalidDefault,
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local invalidConfigValue = {
             enabled = { "Gamma" },
@@ -384,7 +438,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
             },
         }
 
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -393,7 +450,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = defaultListValue,
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local validListValue = {
             enabled = true,
@@ -425,7 +485,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldKeepDynamicEnumStringValueUntilChoicesAreInjected", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -437,7 +500,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["dynamic-enum"] = "manually-edited-value",
@@ -449,7 +515,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldKeepDynamicEnumStringValueWithChoicesWhenMarkedDynamic", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -462,7 +531,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     },
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["preset_karlach"] = "Karlach AEE",
@@ -474,7 +546,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
     end)
 
     D.test("ShouldPreserveValidSettingsWhenMixedWithInvalid", function(_ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -493,7 +568,10 @@ D.describe("ValidateAndFixSettings", { tags = { "validate-and-fix", "preprocessi
                     Default = true,
                 }),
             },
-        })
+            Tabs = {},
+            Sections = {},
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["valid-int"] = 7,

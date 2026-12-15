@@ -260,7 +260,8 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(result.main[3].id).toBe(MOD_B)
         D.expect(state:Move(a, "Main", "f", nil, result)).toBe(true)
         result = state:Resolve(mods)
-        D.expect(state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "f", nil, result)).toBe(false)
+        D.expect(state:Move(ModListFolderEntry:New({ id = "f", name = "Folder" }), "Main", "f", nil, result))
+            .toBe(false)
         D.expect(state:Resolve(mods).main[3].id).toBe(MOD_B)
     end)
 
@@ -606,7 +607,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(reason).toBe("unchanged")
         _, reason = state:Move(result.main[1], "Main", "Main", nil, result)
         D.expect(reason).toBe("unchanged")
-        _, reason = state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "g", nil, result)
+        _, reason = state:Move(ModListFolderEntry:New({ id = "f", name = "Folder" }), "Main", "g", nil, result)
         D.expect(reason).toBe("nested")
         D.expect(store.values).toEqual(before)
     end)

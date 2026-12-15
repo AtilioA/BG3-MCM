@@ -26,27 +26,31 @@ D.describe("VCString:ResolveBlueprintText", { tags = { "vcstring", "unit" } }, f
         D.expect(type(translated)).toBe("string")
         D.expect(translated).Not.toBe("")
         D.expect(translated).Not.toBe("Default Text")
-        ---@cast MCMAPI.mods table<string, table>
-        MCMAPI.mods = { [ModuleUUID] = { settingsValues = { ignore_localization = false } } }
+        ---@type table
+        local mods = { [ModuleUUID] = { settingsValues = { ignore_localization = false } } }
+        MCMAPI.mods = mods
         D.expect(VCString:ResolveBlueprintText(handle, "Default Text")).toBe(translated)
     end)
 
     D.test("returns fallback when ignore_localization is true and fallback is non-empty", function()
-        ---@cast MCMAPI.mods table<string, table>
-        MCMAPI.mods = { [ModuleUUID] = { settingsValues = { ignore_localization = true } } }
+        ---@type table
+        local mods = { [ModuleUUID] = { settingsValues = { ignore_localization = true } } }
+        MCMAPI.mods = mods
         D.expect(VCString:ResolveBlueprintText(handle, "Default Text")).toBe("Default Text")
     end)
 
     D.test("returns translated handle when ignore_localization is true but fallback is empty", function()
-        ---@cast MCMAPI.mods table<string, table>
-        MCMAPI.mods = { [ModuleUUID] = { settingsValues = { ignore_localization = true } } }
+        ---@type table
+        local mods = { [ModuleUUID] = { settingsValues = { ignore_localization = true } } }
+        MCMAPI.mods = mods
         D.expect(VCString:ResolveBlueprintText(handle, "")).toBe(translated)
         D.expect(VCString:ResolveBlueprintText(handle, nil)).toBe(translated)
     end)
 
     D.test("falls back to default text when handle is missing or untranslated", function()
-        ---@cast MCMAPI.mods table<string, table>
-        MCMAPI.mods = { [ModuleUUID] = { settingsValues = { ignore_localization = false } } }
+        ---@type table
+        local mods = { [ModuleUUID] = { settingsValues = { ignore_localization = false } } }
+        MCMAPI.mods = mods
         D.expect(VCString:ResolveBlueprintText(nil, "Default Text")).toBe("Default Text")
         D.expect(VCString:ResolveBlueprintText("h_missing", "Default Text")).toBe("Default Text")
     end)

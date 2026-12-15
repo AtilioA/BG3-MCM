@@ -270,7 +270,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
 
     D.test("TestSanitizeBlueprintDispatchesEventButtonValidation", function()
         local modUUID = TestConstants.ModuleUUIDs[1]
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = modUUID,
             SchemaVersion = 1,
             Settings = {
@@ -280,7 +281,8 @@ D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, fun
                     Options = { Cooldown = "not-a-number" },
                 }),
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)).toBeNil()
     end)

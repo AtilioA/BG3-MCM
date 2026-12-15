@@ -12,6 +12,10 @@ TestConstants.Blueprints = {
     SettingsRootLevel = Blueprint:New({
         ModUUID = TestConstants.ModuleUUIDs[1],
         SchemaVersion = 1,
+        Optional = false,
+        KeybindingSortMode = "blueprint",
+        Tabs = {},
+        Sections = {},
         Settings = {
             BlueprintSetting:New({
                 Id = "setting-checkbox",
@@ -49,6 +53,10 @@ TestConstants.Blueprints = {
     SettingsTabLevel = Blueprint:New({
         ModUUID = TestConstants.ModuleUUIDs[1],
         SchemaVersion = 1,
+        Optional = false,
+        KeybindingSortMode = "blueprint",
+        Sections = {},
+        Settings = {},
         Tabs = {
             BlueprintTab:New({
                 TabId = "tab-1",
@@ -93,6 +101,10 @@ TestConstants.Blueprints = {
     SettingsSectionLevel = Blueprint:New({
         ModUUID = TestConstants.ModuleUUIDs[1],
         SchemaVersion = 1,
+        Optional = false,
+        KeybindingSortMode = "blueprint",
+        Sections = {},
+        Settings = {},
         Tabs = {
             BlueprintTab:New({
                 TabId = "tab-1",

@@ -56,7 +56,7 @@ local function checkIfDependencyHasVersionInfo(mod, dependency, loadedDependency
 
     ---@type Module|nil
     local depMod = Ext.Mod.GetMod(dependency.ModuleUUIDString)
-    ---@type ModuleInfo|table
+    ---@type { Name?: string, Author?: string }
     local dependencyInfo = {}
     if depMod and depMod.Info then dependencyInfo = depMod.Info end
 

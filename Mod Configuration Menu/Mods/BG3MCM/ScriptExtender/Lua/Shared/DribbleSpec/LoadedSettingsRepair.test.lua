@@ -17,7 +17,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("TestAddKeysMissingFromBlueprintShouldUseOldIdOnlyIfNoValueOnCurrentId", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -27,7 +28,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Default = "def",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local oldValue = "toto"
         local settings = {
             setting1 = oldValue,
@@ -40,7 +42,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("TestAddKeysMissingFromBlueprintShouldUseNotOldIdOnlyIfValueOnCurrentId", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -50,7 +53,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Default = "def",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local value = "titi"
         local oldValue = "toto"
         local settings = {
@@ -70,7 +74,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             table.insert(notifications, spec.options)
         end)
         local modUUID = TestConstants.ModuleUUIDs[1]
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = modUUID,
             SchemaVersion = 1,
             Settings = {
@@ -88,7 +93,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Default = 42,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
             group = {
@@ -108,13 +114,15 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldKeepNestedListV2AndFlattenGroups", function()
         local listValue = { enabled = false, elements = { { name = "Alpha", enabled = false } } }
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "list-v2-setting", Type = "list_v2", Default = { enabled = true, elements = {} } },
                 { Id = "enabled", Type = "checkbox", Default = false },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
             tab = { ["list-v2-setting"] = listValue },
@@ -126,12 +134,14 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("TestLoadedSettingsRepairShouldUseOldIdAndDropUnknownKeys", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "new-id", OldId = "old-id", Type = "int", Default = 1 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, { ["old-id"] = 7, ["unknown"] = 3 })
 
@@ -140,12 +150,14 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldUseDefaultWithoutOldValue", function(ctx)
         local warn = ctx.spyOn(Mods.BG3MCM, "MCMWarn")
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "setting", OldId = "old-setting", Type = "int", Default = 5 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {})
 
@@ -159,12 +171,14 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
             notified = true
         end)
         local default = { enabled = true, elements = {} }
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "list-v2-setting", Type = "list_v2", Default = default },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, { ["list-v2-setting"] = "legacy" })
 
@@ -174,7 +188,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("TestLoadedSettingsRepairShouldPreserveMouseKeybindingV2", function()
         local settingId = "mouse-keybinding"
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -187,7 +202,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local repaired = LoadedSettingsRepair:Repair(blueprint, {
             [settingId] = {
@@ -205,7 +221,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("TestLoadedSettingsRepairShouldPreserveEmptyUnknownTables", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -214,7 +231,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Default = true,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local settings = {
             ["known-setting"] = false,
@@ -230,7 +248,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
     D.test("renamed legacy array and canonical list load", function(ctx)
         ctx.stub(NotificationManager, "CreateIMGUINotification", function() end)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Settings = {
@@ -241,7 +260,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     Default = { enabled = true, elements = {} },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local migrated = LoadedSettingsRepair:Repair(blueprint, { ["old-list"] = { "first", "second" } })
         D.expect(migrated.list.elements[1].name).toBe("first")
         D.expect(migrated.list.elements[2].name).toBe("second")
@@ -250,7 +270,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("section with list-shaped child setting IDs remains a section", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Tabs = {
@@ -263,7 +284,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local result = LoadedSettingsRepair:Repair(blueprint, { group = { enabled = false, elements = true } })
         D.expect(result.enabled).toBe(false)
         D.expect(result.elements).toBe(true)
@@ -274,11 +296,13 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
         ctx.stub(NotificationManager, "CreateIMGUINotification", function()
             notifications = notifications + 1
         end)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Settings = { { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } } },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         LoadedSettingsRepair:Repair(blueprint, { list = { [1] = "a", extra = "metadata" } })
         LoadedSettingsRepair:Repair(blueprint, { list = { unexpected = "metadata" } })
         D.expect(notifications).toBe(0)
@@ -286,7 +310,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
 
     D.test("cross-branch list and section names load and save independently", function(ctx)
         local modUUID = TestConstants.ModuleUUIDs[1]
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = modUUID,
             SchemaVersion = 1,
             Tabs = {
@@ -305,7 +330,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local list = { enabled = true, elements = { { name = "kept", enabled = false } } }
         local values = LoadedSettingsRepair:Repair(blueprint, { A = { list = list }, list = { enabled = false } })
         local config = setmetatable(
@@ -327,7 +353,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
     end)
 
     D.test("removed list does not overwrite a setting that shares a child key", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Tabs = {
@@ -339,7 +366,8 @@ D.describe("LoadedSettingsRepair", { tags = { "preprocessing", "unit" } }, funct
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local result = LoadedSettingsRepair:Repair(blueprint, {
             T = {
                 enabled = false,

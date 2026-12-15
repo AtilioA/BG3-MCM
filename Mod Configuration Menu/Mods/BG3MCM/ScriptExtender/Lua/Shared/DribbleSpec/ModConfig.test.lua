@@ -24,23 +24,31 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         local blueprint = Blueprint:New({
             ModUUID = modUUID,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
             Tabs = {
-                {
+                BlueprintTab:New({
                     TabId = "A",
                     TabName = "A",
                     Settings = {
-                        { Id = "list", Type = "list_v2", Default = { enabled = true, elements = {} } },
-                        { Id = "count", Type = "int", Default = 1 },
+                        BlueprintSetting:New({
+                            Id = "list",
+                            Type = "list_v2",
+                            Default = { enabled = true, elements = {} },
+                        }),
+                        BlueprintSetting:New({ Id = "count", Type = "int", Default = 1 }),
                     },
-                },
-                {
+                }),
+                BlueprintTab:New({
                     TabId = "list",
                     TabName = "List",
                     Settings = {
-                        { Id = "enabled", Type = "checkbox", Default = true },
+                        BlueprintSetting:New({ Id = "enabled", Type = "checkbox", Default = true }),
                     },
-                },
+                }),
             },
+            Sections = {},
+            Settings = {},
         })
         local originalProfile = ModConfig.profileManager
         ctx.sandbox:TrackRestore(function()
@@ -101,7 +109,11 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             return Blueprint:New({
                 ModUUID = id,
                 SchemaVersion = 1,
-                Settings = { { Id = "enabled", Type = "checkbox", Default = true } },
+                Optional = false,
+                KeybindingSortMode = "blueprint",
+                Tabs = {},
+                Sections = {},
+                Settings = { BlueprintSetting:New({ Id = "enabled", Type = "checkbox", Default = true }) },
             })
         end
         local oldProfile = ModConfig.profileManager
@@ -157,10 +169,16 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
     end)
 
     D.test("Invalid repair result fails without installing defaults or writing", function(ctx)
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = ModuleUUID,
-            Settings = { { Id = "enabled", Type = "checkbox", Default = true } },
-        })
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
+            Settings = { BlueprintSetting:New({ Id = "enabled", Type = "checkbox", Default = true }) },
+        }
+        local blueprint = Blueprint:New(blueprintData)
         ModConfig.mods = { [ModuleUUID] = { blueprint = blueprint } }
         local writes = 0
         ctx.stub(JsonLayer, "SaveJSONFile", function()
@@ -320,8 +338,12 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         local blueprint = Blueprint:New({
             ModUUID = modUUID,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
             Settings = {
-                { Id = settingId, Type = "checkbox", Default = true },
+                BlueprintSetting:New({ Id = settingId, Type = "checkbox", Default = true }),
             },
         })
         local path = "DribbleSpec/save-reload.json"
@@ -350,7 +372,11 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         local blueprint = Blueprint:New({
             ModUUID = ModuleUUID,
             SchemaVersion = 1,
-            Settings = { { Id = "repaired-checkbox", Type = "checkbox", Default = true } },
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
+            Settings = { BlueprintSetting:New({ Id = "repaired-checkbox", Type = "checkbox", Default = true }) },
         })
         local path = "DribbleSpec/repaired-settings.json"
         syncStateFixture.files[path] = "{}"
@@ -369,7 +395,11 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         local blueprint = Blueprint:New({
             ModUUID = ModuleUUID,
             SchemaVersion = 1,
-            Settings = { { Id = "default-checkbox", Type = "checkbox", Default = true } },
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
+            Settings = { BlueprintSetting:New({ Id = "default-checkbox", Type = "checkbox", Default = true }) },
         })
         local path = "DribbleSpec/missing-settings.json"
         ModConfig.mods = { [ModuleUUID] = { blueprint = blueprint } }
@@ -519,7 +549,11 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                     blueprint = Blueprint:New({
                         ModUUID = modUUID,
                         SchemaVersion = 1,
-                        Settings = { { Id = "updated-checkbox", Type = "checkbox", Default = true } },
+                        Optional = false,
+                        KeybindingSortMode = "blueprint",
+                        Tabs = {},
+                        Sections = {},
+                        Settings = { BlueprintSetting:New({ Id = "updated-checkbox", Type = "checkbox", Default = true }) },
                     }),
                 },
             }
@@ -595,7 +629,15 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
         D.test("CheckMCMDependency warns only on the client", function()
             fixtureMod.Dependencies = nil
 
-            ModConfig.CheckMCMDependency(modUUID, Blueprint:New({ ModUUID = modUUID, SchemaVersion = 1 }))
+            ModConfig.CheckMCMDependency(modUUID, Blueprint:New({
+                ModUUID = modUUID,
+                SchemaVersion = 1,
+                Optional = false,
+                KeybindingSortMode = "blueprint",
+                Tabs = {},
+                Sections = {},
+                Settings = {},
+            }))
 
             D.expect(#warnings > 0).toBe(Ext.IsClient())
         end)

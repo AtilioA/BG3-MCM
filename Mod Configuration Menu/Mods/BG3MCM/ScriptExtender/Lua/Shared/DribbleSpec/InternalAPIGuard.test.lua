@@ -29,10 +29,11 @@ D.describe("InternalAPIGuard", { tags = { "internal-api-guard", "unit" } }, func
         ctx.stub(Mods.BG3MCM, "MCMDeprecation", function(...)
             table.insert(warnings, { ... })
         end)
-        ---@cast MCMAPI.mods table<string, table>
-        MCMAPI.mods = {
+        ---@type table
+        local mods = {
             [ModuleUUID] = { settingsValues = { guard_fixture_value = 17 } },
         }
+        MCMAPI.mods = mods
         local value = MCM.Get("guard_fixture_value")
 
         D.expect(value).toBe(17)
