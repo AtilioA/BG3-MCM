@@ -47,8 +47,13 @@ local function renderOwnerList(list, filter, options)
     end
     for _, owner in ipairs(owners) do
         local button = LeftPane.CreateListButton(list, owner.name, owner.uuid)
-        button:Tooltip():AddText(owner.name .. "\n" .. owner.uuid)
-        local search = owner.name .. " " .. owner.uuid
+        local tooltip = owner.name
+        local search = owner.name
+        if not owner.virtual then
+            tooltip = tooltip .. "\n" .. owner.uuid
+            search = search .. " " .. owner.uuid
+        end
+        button:Tooltip():AddText(tooltip)
         if owner.files then search = search .. "\n" .. table.concat(owner.files, "\n") end
         local row = { owner = owner, button = button, search = search:lower() }
         rows[#rows + 1] = row
@@ -139,6 +144,8 @@ local function populate(left, right, source, pane)
         if #owners == 0 then
             currentFile = nil
             selectedUUID, selectedFile = nil, nil
+            local searchInput = filter --[[@as SettingsViewsOwnerSearchInput]]
+            searchInput.OnChange = function() end
             list:RemoveAllChildren()
             right:AddText(Ext.Loca.GetTranslatedString("h609dd2b9g4d1fg48dag8494g3a4ada1dfce4"))
             return
@@ -166,15 +173,9 @@ local function populate(left, right, source, pane)
         local pending = true
         status.Visible = false
         status.Label = ""
-        Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
-            if pending and pane == DualPane and discoverySerial == current then
-                status.Visible = true
-                status.Label = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
-            end
-        end)
         source.discover(function(mods, issue)
-            if pane ~= DualPane or discoverySerial ~= current then return end
             pending = false
+            if pane ~= DualPane or discoverySerial ~= current then return end
             status.Visible = issue ~= nil
             if issue then
                 status.Label = Ext.Loca.GetTranslatedString("he3b1d7f9g5eb7g497dg8cfcg7646eb8bf948")
@@ -183,6 +184,14 @@ local function populate(left, right, source, pane)
             end
             render(mods)
         end)
+        if pending then
+            Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
+                if pending and pane == DualPane and discoverySerial == current then
+                    status.Visible = true
+                    status.Label = Ext.Loca.GetTranslatedString("ha367c829g8e47g4e3cg85bag3695fe2414be")
+                end
+            end)
+        end
     end
     if refreshButton then
         refreshButton.OnClick = function()

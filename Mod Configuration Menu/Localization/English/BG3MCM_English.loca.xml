@@ -717,7 +717,7 @@
     <content contentuid="hda1233a6ge623g43beg8717gafd67ffb1045" version="1">Settings</content>
     <content contentuid="h6866194cgbeceg434fg8bb5g337946fd841c" version="1">ModVars</content>
     <content contentuid="hfd7e44aeg29aag477agb8e9g2d3ba6b7baa9" version="1">JSON</content>
-    <content contentuid="h08069c14geab4g4a2fg8129gfc552b7f4d4f" version="1">Loose JSON files</content>
+    <content contentuid="h08069c14geab4g4a2fg8129gfc552b7f4d4f" version="1">Loose JSON files (experimental)</content>
     <content contentuid="hc1b15993gb1f5g4a30g9b93g24230bb3f68e" version="1">Some mods keep settings in JSON files inside their own folders. The Settings tab shows the controls the mod author defined. Here MCM builds controls from the file contents.</content>
     <content contentuid="ha35bec7fg2501g48c9g9eacg2f7c62010ec3" version="1">Saved to file.</content>
     <content contentuid="h54691233g31f7g4579ga638g9e0bf6732ed0" version="1">Could not save the file. Refresh to check its contents.</content>
@@ -730,4 +730,10 @@
     <content contentuid="h3f8c2b71ga94dg4d6bg8e13g5c7a2f9b0d18" version="1">Jump to</content>
     <content contentuid="h7a1d9e34gb6c2g4f5ag9d78g1e3f6c0a2b95" version="1">Show all groups</content>
     <content contentuid="h6f2c8d14gb7a3g4e9cg8d52g1c4f7a0e3b86" version="1">Refresh list</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e41" version="1">Apply all</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e42" version="1">Apply all pending changes across all levels</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e43" version="1">Other: Configs &amp; Settings</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e44" version="1">Other: Presets &amp; Profiles</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e45" version="1">Other: Unmatched Files</content>
+    <content contentuid="h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e46" version="1">Other: Dumps &amp; Caches</content>
 </contentList>

@@ -12,6 +12,8 @@ local TEXT_VERTICAL_CENTER = 0.5
 local POPUP_TITLE_COLOR = { 255, 255, 255, 1 }
 local POPUP_TITLE = "h3f8c2b71ga94dg4d6bg8e13g5c7a2f9b0d18"
 local POPUP_TOOLTIP = "h7a1d9e34gb6c2g4f5ag9d78g1e3f6c0a2b95"
+local APPLY_ALL = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e41"
+local APPLY_ALL_TOOLTIP = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e42"
 local LOADING_DELAY_MS = 200
 local messages = {
     writeFailed = "h54691233g31f7g4579ga638g9e0bf6732ed0",
@@ -36,18 +38,6 @@ local function shorten(label, maxLength)
     return short
 end
 
----@param name string
----@param path ValueKey[]
----@param depth integer
----@return string
-local function fullPath(name, path, depth)
-    local parts = { name }
-    for i = 1, depth do
-        parts[#parts + 1] = tree.Label(path[i])
-    end
-    return table.concat(parts, " > ")
-end
-
 --- Keep the root, parent and current group on one line. Longer paths get an ancestor menu.
 ---@param bar ExtuiGroup
 ---@param name string
@@ -55,8 +45,9 @@ end
 ---@param go fun(depth:integer)
 local function breadcrumbs(bar, name, path, go)
     bar:RemoveAllChildren()
+    local iconSize = IMGUIWidget.GetIconSizes()
     local function divider()
-        bar:AddImage("ico_browse", IMGUIWidget.GetIconSizes()).SameLine = true
+        bar:AddImage("ico_browse", iconSize).SameLine = true
     end
     ---@param depth integer
     ---@param label string
@@ -77,9 +68,11 @@ local function breadcrumbs(bar, name, path, go)
         local title = popup:AddText(Ext.Loca.GetTranslatedString(POPUP_TITLE))
         title:SetColor("Text", Color.NormalizedRGBA(table.unpack(POPUP_TITLE_COLOR)))
         popup:AddSeparator()
+        local trailText = name
         for i = 1, #path - VISIBLE_LEVELS do
             ---@type string
             local label = tree.Label(path[i])
+            trailText = trailText .. " > " .. label
             local indent = string.rep(" ", math.min(i - 1, ANCESTOR_MAX_INDENT) * ANCESTOR_INDENT_WIDTH)
             local entry = popup:AddSelectable(indent .. shorten(label, MAX_ANCESTOR_LENGTH), nil, {
                 0,
@@ -87,7 +80,7 @@ local function breadcrumbs(bar, name, path, go)
             })
             entry.IDContext = "Ancestor" .. i
             entry:SetStyle("SelectableTextAlign", 0, TEXT_VERTICAL_CENTER)
-            entry:Tooltip():AddText(fullPath(name, path, i))
+            entry:Tooltip():AddText(trailText)
             entry.OnClick = function()
                 go(i)
             end
@@ -106,7 +99,43 @@ local function breadcrumbs(bar, name, path, go)
     end
 end
 
----@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar }
+---@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar, refresh?: boolean }
+---@class PendingValueEdit
+---@field path ValueKey[]
+---@field key ValueKey
+---@field expected ValueScalar
+---@field value ValueScalar
+
+---@param key ValueKey
+---@return string
+local function encodeSegment(key)
+    if type(key) == "number" then return "n:" .. tostring(key) end
+    return "s:" .. #key .. ":" .. key
+end
+
+---@param targetPath ValueKey[]
+---@param leafKey ValueKey
+---@return string
+local function editId(targetPath, leafKey)
+    ---@type string[]
+    local parts = {}
+    for i, segment in ipairs(targetPath) do
+        parts[i] = encodeSegment(segment)
+    end
+    parts[#parts + 1] = encodeSegment(leafKey)
+    return table.concat(parts, "/")
+end
+
+---@param basePath ValueKey[]
+---@param prefix ValueKey[]
+---@return ValueKey[]
+local function combinePath(basePath, prefix)
+    local target = { table.unpack(basePath) }
+    for _, key in ipairs(prefix) do
+        target[#target + 1] = key
+    end
+    return target
+end
 
 ---@class ValueEditorFileSelector : ExtuiCombo
 ---@field OnChange fun()
@@ -124,6 +153,12 @@ function Editor.New(parent, alive)
     files.ItemWidth = -1
     local refresh = parent:AddImageButton("##RefreshValues", "ico_randomize_d", IMGUIWidget.GetIconSizes())
     refresh:Tooltip():AddText(Ext.Loca.GetTranslatedString("h04c15429g95afg4a86g822ag8a1677ce51de"))
+    local applyAllBase = Ext.Loca.GetTranslatedString(APPLY_ALL)
+    local applyAll = parent:AddButton(applyAllBase)
+    applyAll.SameLine = true
+    applyAll.IDContext = "ApplyAll"
+    applyAll.Disabled = true
+    applyAll:Tooltip():AddText(Ext.Loca.GetTranslatedString(APPLY_ALL_TOOLTIP))
     local trail = parent:AddGroup("Path")
     trail.SameLine = true
     parent:AddSeparator()
@@ -133,40 +168,69 @@ function Editor.New(parent, alive)
     local path = {}
     ---@type integer[]
     local history = {}
+    ---@type table<string, PendingValueEdit>
+    local pendingEdits = {}
     local page = 1
+    local crumbsDirty = true
+    local applying = false
     refresh.Disabled = true
     status.Visible = false
+
+    local function updateApplyAll()
+        local count = 0
+        for _ in pairs(pendingEdits) do
+            count = count + 1
+        end
+        applyAll.Disabled = applying or count == 0
+        if count > 0 then
+            applyAll.Label = applyAllBase .. " (" .. count .. ")"
+        else
+            applyAll.Label = applyAllBase
+        end
+    end
+
+    local function clearPendingEdits()
+        applying = false
+        pendingEdits = {}
+        updateApplyAll()
+    end
 
     ---@param request ValueRequestDraft
     ---@param receive fun(result:ValuePage)
     ---@param requestPath? ValueKey[]
-    local function send(request, receive, requestPath)
+    ---@param onError? fun(errorKey:string)
+    local function send(request, receive, requestPath, onError)
         request.path, request.page = requestPath or path, page
         if document.files then request.index = math.tointeger(files.SelectedIndex + 1) end
         serial = serial + 1
         local current = serial
+        local pending = true
         status.Visible = false
         content.Disabled = true
-        Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
-            if current == serial and alive() then
-                status.Visible = true
-                status.Label = Ext.Loca.GetTranslatedString(messages.loading)
-            end
-        end)
         ---@cast request ValueRequest
         document.request(request, function(response)
+            pending = false
             if current ~= serial or not alive() then return end
             serial = serial + 1
             content.Disabled = false
             if response.error then
                 status.Visible = true
                 status.Label = Ext.Loca.GetTranslatedString(messages[response.error] or messages.unavailable)
+                if onError then onError(response.error) end
                 return
             end
             status.Visible = false
             ---@cast response ValuePage
             receive(response)
         end)
+        if pending then
+            Ext.Timer.WaitForRealtime(LOADING_DELAY_MS, function()
+                if current == serial and alive() then
+                    status.Visible = true
+                    status.Label = Ext.Loca.GetTranslatedString(messages.loading)
+                end
+            end)
+        end
     end
 
     ---@param prefix ValueKey[]
@@ -179,54 +243,162 @@ function Editor.New(parent, alive)
             status.Label = Ext.Loca.GetTranslatedString(messages.invalid)
             return
         end
-        local target = { table.unpack(path) }
-        for _, key in ipairs(prefix) do
-            target[#target + 1] = key
-        end
-        send({ key = row.key, expected = row.value, value = value }, function()
-            saved()
-            status.Visible = true
-            status.Label = Ext.Loca.GetTranslatedString(document.saved)
-        end, target)
+        local target = combinePath(path, prefix)
+        local id = editId(target, row.key)
+        send(
+            { key = row.key, expected = row.value, value = value },
+            function()
+                pendingEdits[id] = nil
+                updateApplyAll()
+                saved()
+                status.Visible = true
+                status.Label = Ext.Loca.GetTranslatedString(document.saved)
+            end,
+            target,
+            function(err)
+                if err == "changed" then
+                    pendingEdits[id] = nil
+                    updateApplyAll()
+                end
+            end
+        )
     end
+
+    ---@type ValueTreeRenderOptions
+    local renderOptions = {
+        onDraft = function(prefix, row, value)
+            status.Visible = false
+            local target = combinePath(path, prefix)
+            local id = editId(target, row.key)
+            if value == nil or value == row.value or row.value == nil then
+                pendingEdits[id] = nil
+            else
+                pendingEdits[id] = { path = target, key = row.key, expected = row.value, value = value }
+            end
+            updateApplyAll()
+        end,
+        getDraft = function(prefix, row)
+            local id = editId(combinePath(path, prefix), row.key)
+            local entry = pendingEdits[id]
+            if not entry then return nil end
+            if entry.expected == row.value then return entry.value end
+            pendingEdits[id] = nil
+            updateApplyAll()
+            return nil
+        end,
+    }
 
     ---@param nextPage integer
     ---@param key? ValueKey
     ---@param refreshing? boolean
-    local function loadPage(nextPage, key, refreshing)
+    ---@param postStatus? string
+    local function loadPage(nextPage, key, refreshing, postStatus)
+        if applying then return end
         if key ~= nil then
             history[#history + 1] = page
             path[#path + 1] = key
+            crumbsDirty = true
         end
         page = nextPage
         parent:SetScroll({ 0, 0 })
-        breadcrumbs(trail, document.name, path, function(depth)
-            if depth == #path then
-                loadPage(page, nil, true)
-                return
-            end
-            local previous = assert(history[depth + 1])
-            for i = #path, depth + 1, -1 do
-                history[i], path[i] = nil, nil
-            end
-            loadPage(previous)
-        end)
+        if crumbsDirty then
+            crumbsDirty = false
+            breadcrumbs(trail, document.name, path, function(depth)
+                if depth == #path then
+                    loadPage(page, nil, true)
+                    return
+                end
+                local previous = assert(history[depth + 1])
+                for i = #path, depth + 1, -1 do
+                    history[i], path[i] = nil, nil
+                end
+                crumbsDirty = true
+                loadPage(previous)
+            end)
+        end
         refresh.Disabled = false
         if not refreshing then content.Visible = false end
-        send({}, function(result)
+        send({ refresh = refreshing or nil }, function(result)
             content.Visible = true
             IMGUIHelpers.DestroyChildren(content)
             page = result.page
-            widget.Render(content, result, loadPage, apply)
+            widget.Render(content, result, loadPage, apply, renderOptions)
+            if postStatus then
+                status.Visible = true
+                status.Label = postStatus
+            end
         end)
     end
+
+    applyAll.OnClick = function()
+        if applying then return end
+        ---@type string[]
+        local ids = {}
+        for id in pairs(pendingEdits) do
+            ids[#ids + 1] = id
+        end
+        if #ids == 0 then return end
+        applying = true
+        updateApplyAll()
+        table.sort(ids)
+        ---@type string?
+        local firstError
+        local function finish()
+            applying = false
+            updateApplyAll()
+            ---@type string
+            local message
+            if firstError then
+                message = Ext.Loca.GetTranslatedString(messages[firstError] or messages.unavailable)
+            else
+                message = Ext.Loca.GetTranslatedString(document.saved)
+            end
+            loadPage(page, nil, true, message)
+        end
+        ---@param index integer
+        local function applyNext(index)
+            if index > #ids then
+                finish()
+                return
+            end
+            local id = ids[index]
+            local edit = pendingEdits[id]
+            if not edit then
+                applyNext(index + 1)
+                return
+            end
+            if not tree.ValidEdit(edit.expected, edit.value) then
+                firstError = firstError or "invalid"
+                applyNext(index + 1)
+                return
+            end
+            send(
+                { key = edit.key, expected = edit.expected, value = edit.value },
+                function()
+                    pendingEdits[id] = nil
+                    applyNext(index + 1)
+                end,
+                edit.path,
+                function(err)
+                    if err == "changed" then pendingEdits[id] = nil end
+                    firstError = firstError or err
+                    applyNext(index + 1)
+                end
+            )
+        end
+        applyNext(1)
+    end
+
     refresh.OnClick = function()
+        clearPendingEdits()
         loadPage(page, nil, true)
     end
     local selector = files --[[@as ValueEditorFileSelector]]
     selector.OnChange = function()
+        clearPendingEdits()
         path, history = {}, {}
-        loadPage(1)
+        crumbsDirty = true
+        loadPage(1, nil, true)
     end
     ---@return string|nil
     local function currentFile()
@@ -239,6 +411,7 @@ function Editor.New(parent, alive)
     ---@param fileName string|nil
     local function selectDocument(selected, fileName)
         document = selected
+        clearPendingEdits()
         files.Visible = selected.files ~= nil
         if selected.files then
             files.Options = selected.files
@@ -253,7 +426,8 @@ function Editor.New(parent, alive)
             end
         end
         path, history = {}, {}
-        loadPage(1)
+        crumbsDirty = true
+        loadPage(1, nil, true)
     end
     return selectDocument, currentFile
 end
