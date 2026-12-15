@@ -181,7 +181,7 @@ local function checkDependency(mod, dependency, issues)
 end
 
 ---@param mod Module The mod to check dependencies for.
----@param dependencies ModuleInfo The list of dependencies to check.
+---@param dependencies ModuleInfo[] The list of dependencies to check.
 ---@param issues table The table to record issues in.
 local function checkModDependencies(mod, dependencies, issues)
     for _, dependency in ipairs(dependencies) do

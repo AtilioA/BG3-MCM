@@ -97,8 +97,8 @@ end
 --- Uses legacy NetMessage for public API compatibility only
 local function broadcastDeprecatedNetMessage(eventName, eventData)
     --- Normalize legacy net event data, filling in modUUID/modGUID aliases.
-    ---@param netData table|nil
-    ---@return table
+    ---@param netData table<string, any>|nil
+    ---@return table<string, any>
     local function prepareNetData(netData)
         if not netData or table.isEmpty(netData) then netData = {} end
 
@@ -127,6 +127,7 @@ function ModEventManager.IssueDeprecationWarning()
     -- Gets all the deprecated net listeners (e.g.: MCM_Saved_Setting) and their source files
     ---@return table<string, { source: string, line: integer }[]> listeners The mods using net listeners as mod events and the listeners' locations in the source files
     local function getDeprecatedNetListeners()
+        ---@type table<string, { source: string, line: integer }[]>
         local listeners = {}
         local deprecatedChannels = {
             -- Hardcoded because old mods will still use these even if I change in Channels.lua
@@ -249,6 +250,7 @@ function ModEventManager:Subscribe(eventName, callback)
     end
 
     MCMDebug(1, "Subscribing to mod event: %s", eventName)
+    ---@type integer
     local subIndex = Ext.ModEvents["BG3MCM"][eventName]:Subscribe(callback)
     return subIndex
 end

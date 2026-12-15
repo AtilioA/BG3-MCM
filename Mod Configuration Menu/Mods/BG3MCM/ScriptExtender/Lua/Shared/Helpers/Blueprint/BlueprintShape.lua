@@ -11,6 +11,7 @@ local EMPTY_LIST = {}
 ---@param values BlueprintSettingPath|nil
 ---@return BlueprintSettingPath
 local function copyPath(values)
+    ---@type BlueprintSettingPath
     local copy = {}
     for index, value in ipairs(values or EMPTY_LIST) do
         copy[index] = value
@@ -137,6 +138,7 @@ end
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection
 ---@return BlueprintCacheIndex
 function BlueprintShape:_BuildIndex(blueprint)
+    ---@type BlueprintCacheIndex
     local index = {
         byId = {},
         entries = {},
@@ -199,6 +201,7 @@ end
 ---@param blueprint Blueprint|BlueprintTab|BlueprintSection
 ---@return table<BlueprintSettingId, BlueprintSetting>
 function BlueprintShape:GetAllSettings(blueprint)
+    ---@type table<BlueprintSettingId, BlueprintSetting>
     local settings = {}
     local index = self:GetIndex(blueprint)
 
@@ -270,18 +273,23 @@ function BlueprintShape.InvalidateCache()
     BlueprintCache:InvalidateAll()
 end
 
----@param output table
+---@param output table<string, any>
 ---@param path BlueprintSettingPath
 ---@param key string
 ---@param value MCMSettingValue
 function BlueprintShape.SetNestedSettingValue(output, path, key, value)
+    ---@type table<string, any>
     local target = output
 
     for _, pathKey in ipairs(path or {}) do
+        ---@cast target table<string, table<string, any>>
         if type(target[pathKey]) ~= "table" then target[pathKey] = {} end
-        target = target[pathKey]
+        ---@type table<string, any>
+        local nextTarget = target[pathKey]
+        target = nextTarget
     end
 
+    ---@cast target table<string, any>
     target[key] = value
 end
 

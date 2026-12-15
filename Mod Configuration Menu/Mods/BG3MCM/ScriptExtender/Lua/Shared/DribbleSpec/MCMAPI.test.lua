@@ -1,5 +1,7 @@
 D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
+    ---@type table<string, ModConfigData>
     local originalMCMAPIMods
+    ---@type table<string, ModConfigData>
     local originalModConfigMods
 
     D.beforeEach(function()
@@ -53,6 +55,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -74,6 +77,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -95,6 +99,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -151,6 +156,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = mods
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods[targetModUUID].settingsValues = settings
         end)
         ctx.stub(ModEventManager, "Emit", function() end)
@@ -195,6 +201,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = mods
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods[targetModUUID].settingsValues = settings
         end)
         ctx.stub(ModEventManager, "Emit", function() end)

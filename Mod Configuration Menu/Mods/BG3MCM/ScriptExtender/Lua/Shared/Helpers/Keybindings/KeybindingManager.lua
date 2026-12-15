@@ -11,6 +11,7 @@ KeybindingManager.MOUSE_BUTTON_UNASSIGNED = 0
 KeybindingManager.MODIFIER_NONE = "NONE"
 
 -- These are the supported modifier values; NONE represents an empty/unmodified binding.
+---@type string[]
 KeybindingManager.SUPPORTED_MODIFIERS = {
     KeybindingManager.MODIFIER_NONE,
     "LShift",
@@ -21,6 +22,7 @@ KeybindingManager.SUPPORTED_MODIFIERS = {
     "RAlt",
 }
 
+---@type table<string, boolean>
 local allowedActiveModifiers = {}
 for _, modifier in ipairs(KeybindingManager.SUPPORTED_MODIFIERS) do
     if modifier ~= KeybindingManager.MODIFIER_NONE then allowedActiveModifiers[modifier:upper()] = true end
@@ -32,9 +34,12 @@ function KeybindingManager.IsKeybindingTable(value)
 end
 
 -- Returns true if the given key is an allowed modifier.
+---@param key any
+---@return boolean
 function KeybindingManager.IsActiveModifier(key)
     if type(key) ~= "string" then return false end
 
+    ---@type string
     local normalizedKey = key:upper()
     local isActive = allowedActiveModifiers[normalizedKey] or false
     return isActive
@@ -45,6 +50,7 @@ end
 function KeybindingManager:IsValidModifierKey(modifier)
     if type(modifier) ~= "string" then return false end
 
+    ---@type string
     local normalizedModifier = modifier:upper()
     return normalizedModifier == self.MODIFIER_NONE or self.IsActiveModifier(normalizedModifier)
 end
@@ -54,6 +60,7 @@ end
 function KeybindingManager:IsModifierNull(modifier)
     if modifier == nil then return true end
     if type(modifier) ~= "string" then return false end
+    ---@type string
     local normalized = modifier:upper()
     return normalized == "" or normalized == self.MODIFIER_NONE
 end
@@ -63,6 +70,7 @@ end
 ---@return string[]
 function KeybindingManager:NormalizeModifiers(modifiers)
     local normalized = {}
+    ---@type table<string, boolean>
     local seen = {}
     for _, modifier in ipairs(modifiers or {}) do
         local value = tostring(modifier):upper()
@@ -94,6 +102,7 @@ function KeybindingManager:AdaptModifierKeys(modifiers)
     if modifiers == nil then return {} end
     if type(modifiers) ~= "table" then return nil, modifiers end
 
+    ---@cast modifiers string[]
     for _, modifier in ipairs(modifiers) do
         if not self:IsModifierNull(modifier) and not self:IsValidModifierKey(modifier) then return nil, modifier end
     end

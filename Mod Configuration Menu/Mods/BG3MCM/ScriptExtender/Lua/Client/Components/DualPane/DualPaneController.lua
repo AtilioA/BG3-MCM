@@ -344,6 +344,7 @@ function DualPaneController:initLayout()
     self.menuScrollChildWindow = menuCell:AddChildWindow("MenuScrollChildWindow")
     -- Important to set as, by default, the style (alpha) would be unknown when calling GetStyle
     self.menuScrollChildWindow:SetStyle("Alpha", 1)
+    ---@type ExtuiChildWindow, fun()
     local menu, showMain = SettingsViews.Attach(self, contentCell, contentWindow)
     self.showMain = showMain
     self.leftPane = LeftPane.New(menu)

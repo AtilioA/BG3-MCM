@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 -- Kept below the MCM package so the loader reads test data through Ext.IO.
@@ -156,6 +157,7 @@ D.describe("JsonLayer", { tags = { "json-layer", "blueprint", "unit" } }, functi
     end)
 
     D.describe("misplaced blueprint warning", function()
+        ---@type string[]
         local warnings
 
         D.beforeEach(function(ctx)

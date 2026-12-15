@@ -24,6 +24,7 @@ end
 ---@param changed fun(value:ValueScalar?)
 local function input(parent, row, id, changed)
     local value = row.value
+    ---@type string
     local label = tree.Label(row.key)
     local width = -IMGUIWidget.GetIconSizes()[1] * APPLY_SPACE
     if type(value) == "boolean" or value == "true" or value == "false" then
@@ -126,6 +127,7 @@ function ValueTreeWidget.Render(group, result, navigate, apply)
     for i, row in ipairs(result.rows) do
         local field = group:AddGroup("Entry" .. i)
         if row.kind == "table" then
+            ---@type string
             local label = tree.Label(row.key)
             if row.empty then
                 local arrow = field:AddImageButton("##Browse" .. i, "ico_browse", IMGUIWidget.GetIconSizes())

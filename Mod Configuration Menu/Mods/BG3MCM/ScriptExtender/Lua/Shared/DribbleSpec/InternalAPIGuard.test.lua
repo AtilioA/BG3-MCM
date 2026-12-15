@@ -1,4 +1,5 @@
 D.describe("InternalAPIGuard", { tags = { "internal-api-guard", "unit" } }, function()
+    ---@type table<string, ModConfigData>
     local originalMCMAPIMods
 
     D.beforeEach(function()
@@ -28,6 +29,7 @@ D.describe("InternalAPIGuard", { tags = { "internal-api-guard", "unit" } }, func
         ctx.stub(Mods.BG3MCM, "MCMDeprecation", function(...)
             table.insert(warnings, { ... })
         end)
+        ---@cast MCMAPI.mods table<string, table>
         MCMAPI.mods = {
             [ModuleUUID] = { settingsValues = { guard_fixture_value = 17 } },
         }

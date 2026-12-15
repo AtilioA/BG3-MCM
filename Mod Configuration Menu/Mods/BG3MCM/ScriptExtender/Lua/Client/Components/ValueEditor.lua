@@ -28,8 +28,11 @@ local messages = {
 ---@param maxLength integer
 ---@return string
 local function shorten(label, maxLength)
+    ---@type string
     local short = label:gsub("%s+", " ")
-    if #short > maxLength then short = short:sub(1, maxLength):gsub("[\194-\244][\128-\191]*$", "") .. "..." end
+    if #short > maxLength then
+        short = short:sub(1, maxLength):gsub("[\194-\244][\128-\191]*$", "") .. "..." --[[@as string]]
+    end
     return short
 end
 
@@ -75,6 +78,7 @@ local function breadcrumbs(bar, name, path, go)
         title:SetColor("Text", Color.NormalizedRGBA(table.unpack(POPUP_TITLE_COLOR)))
         popup:AddSeparator()
         for i = 1, #path - VISIBLE_LEVELS do
+            ---@type string
             local label = tree.Label(path[i])
             local indent = string.rep(" ", math.min(i - 1, ANCESTOR_MAX_INDENT) * ANCESTOR_INDENT_WIDTH)
             local entry = popup:AddSelectable(indent .. shorten(label, MAX_ANCESTOR_LENGTH), nil, {

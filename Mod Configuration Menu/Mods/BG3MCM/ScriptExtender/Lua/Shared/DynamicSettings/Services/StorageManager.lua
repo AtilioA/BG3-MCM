@@ -18,6 +18,7 @@ end
 ---@return boolean
 local function hasValues(uuid)
     if StorageManager.Excluded(uuid) then return false end
+    ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars or #vars == 0 then return false end
     for _, value in pairs(vars) do
@@ -29,6 +30,7 @@ end
 --- Only advertise holders with at least one value visible on this side.
 ---@return table<string,boolean>
 function StorageManager.Discover()
+    ---@type table<string, boolean>
     local found = {}
     if not adapter._sessionLoaded then return found end
     for _, uuid in ipairs(Ext.Mod.GetLoadOrder()) do
@@ -49,14 +51,16 @@ local function validForStore(entry, value)
 end
 
 ---@param data ModVarRequest
----@param roots table
+---@param roots table<string, StorageValue>
 ---@return {error:string}?
 local function write(data, roots)
     local uuid, path = data.uuid, data.path
     local target = { table.unpack(path) }
     target[#target + 1] = data.key
     local key = target[1]
+    ---@cast key string
     if tree.At(roots, target) ~= data.expected then return { error = "changed" } end
+    ---@type StorageValue
     local updated = tree.Replace(roots, target, data.expected, data.value)
     if updated == nil then return { error = "invalid" } end
     local previous = roots[key]
@@ -65,6 +69,7 @@ local function write(data, roots)
     ---@type VariableEntry|nil
     local entry = schema and schema.modvar and schema.modvar[key]
     if entry and not validForStore(entry, updated) then return { error = "invalid" } end
+    ---@type boolean
     local saved = adapter:WriteExisting(uuid, key, updated, previous, function(actual)
         return tree.At(actual, target, 2) == data.value
     end)
@@ -87,7 +92,9 @@ local function request(data)
     local uuid = data.uuid
     if not adapter._sessionLoaded then return { error = "denied" } end
     if StorageManager.Excluded(uuid) then return { error = "excluded" } end
+    ---@type table<string, StorageValue>
     local roots = {}
+    ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars then return { error = "unavailable" } end
     for key, value in pairs(vars) do
@@ -95,13 +102,15 @@ local function request(data)
     end
 
     local path = data.path
+    ---@type any
     local node = tree.At(roots, path)
     if type(node) ~= "table" then return { error = "changed" } end
     if data.key ~= nil then
         local failure = write(data, roots)
         if failure then return failure end
-        node = tree.At(roots, path)
+        node = tree.At(roots, path) --[[@as any]]
     end
+    ---@type ValuePage
     local result = tree.Page(node, data.page)
     if result.skipped > 0 then MCMDebug(1, "Skipped %d unsupported entries for %s", result.skipped, uuid) end
     return result

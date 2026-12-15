@@ -204,7 +204,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             return "No match: " .. text
         end)
         page.root = tree.Root()
-        page.group = page.root:AddGroup("Native Keybindings")
+        page.group = page.root:AddGroup("Native Keybindings") --[[@as table]]
         page.searchBar = KeybindingSearchBar:new()
         KeybindingsUI.SearchBar = page.searchBar
         page.widget = NativeKeybindingIMGUIWidget:new(page.group)
@@ -440,6 +440,7 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         end)
         local searchBar = KeybindingSearchBar:new()
         KeybindingsUI.SearchBar = searchBar
+        ---@type ExtuiGroup
         local group = tree.Root():AddGroup("Native Keybindings")
 
         -- Subscribed first, as the MCM keybinding widget is; Rx snapshots observers before delivery.

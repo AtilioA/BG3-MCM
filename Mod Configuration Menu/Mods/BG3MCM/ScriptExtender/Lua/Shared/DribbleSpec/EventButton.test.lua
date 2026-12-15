@@ -1,4 +1,5 @@
 D.describe("Event Button Validation", { tags = { "event-button", "unit" } }, function()
+    ---@type string|nil
     local previousModUUID
 
     D.beforeEach(function()

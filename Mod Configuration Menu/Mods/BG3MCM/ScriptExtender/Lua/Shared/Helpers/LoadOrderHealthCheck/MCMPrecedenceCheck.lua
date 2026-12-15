@@ -2,6 +2,7 @@
 MCMPrecedenceCheck = _Class:Create("MCMPrecedenceCheck", nil, {})
 
 -- Returns a list of mods with an MCM blueprint that are loaded before MCM itself.
+---@return string[]
 function MCMPrecedenceCheck.GetPrecedenceViolations()
     local loadOrder = Ext.Mod.GetLoadOrder()
     local mcmIndex = nil

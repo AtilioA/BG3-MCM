@@ -1,6 +1,10 @@
 -- Defines the interface that every storage adapter must implement.
 
+---@class StorageConfigTable: StorageConfig
+---@field [string] boolean|string
+
 ---@class IStorageAdapter
+---@field DEFAULTS table<string, boolean|string>
 local IStorageAdapter = {}
 IStorageAdapter.__index = IStorageAdapter
 
@@ -11,6 +15,7 @@ IStorageAdapter.DEFAULTS = {}
 ---@param providedConfig? StorageConfig User-provided configuration
 ---@return StorageConfig config The complete configuration with defaults applied
 function IStorageAdapter:ResolveConfig(providedConfig)
+    ---@type StorageConfigTable
     local config = {}
 
     -- Apply defaults first
@@ -20,7 +25,9 @@ function IStorageAdapter:ResolveConfig(providedConfig)
 
     -- Override with user config
     if providedConfig then
-        for k, v in pairs(providedConfig) do
+        ---@type table<string, boolean|string>
+        local provided = providedConfig
+        for k, v in pairs(provided) do
             config[k] = v
         end
     end

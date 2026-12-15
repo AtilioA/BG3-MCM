@@ -11,7 +11,7 @@ end
 
 --- Returns a list of mods that have a null UUID (00000000-0000-0000-0000-000000000000)
 ---@param modManagerInstance ModManager
----@return table invalidMods
+---@return Module[] invalidMods
 function InvalidMods.GetInvalidModsFromLoadOrder(modManagerInstance)
     local invalidMods = {}
     local availableMods = modManagerInstance.AvailableMods or {}

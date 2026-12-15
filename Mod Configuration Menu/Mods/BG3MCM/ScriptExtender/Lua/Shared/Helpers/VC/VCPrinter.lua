@@ -35,7 +35,7 @@ if Ext.IsServer() then MACHINE = "S" end
 ---@class Printer: MetaClass
 ---@field Authorship string
 ---@field Prefix string
----@field Machine "S"|"C"
+---@field Machine string
 ---@field Beautify boolean
 ---@field StringifyInternalTypes boolean
 ---@field IterateUserdata boolean
@@ -150,6 +150,7 @@ end
 ---@param level? integer
 ---@return string
 local function header(self, channel, level)
+    ---@type string
     local h = "[" .. self.Prefix .. "]"
     if channel.leveled then
         h = h .. "[" .. channel.tag .. tostring(level) .. "]"
@@ -218,6 +219,7 @@ function Printer:PrintDebug(debugLevel, ...)
 end
 
 --- Accepts `Dump(info, useOptions?, includeTime?)` (level 1) or `Dump(level, info, useOptions?, includeTime?)`.
+---@param ... any
 function Printer:Dump(...)
     local level, info, useOptions, includeTime = 1, ...
     if type(info) == "number" and select("#", ...) > 1 then
@@ -229,6 +231,7 @@ function Printer:Dump(...)
     if includeTime == true then s = string.format("%s: ", s) end
     s = s .. " "
 
+    ---@type string
     local infoString
     if useOptions == true then
         infoString = Ext.Json.Stringify(info, {
@@ -247,11 +250,13 @@ function Printer:Dump(...)
 end
 
 --- Accepts `DumpArray(array, arrayName?)` (level 1) or `DumpArray(level, array, arrayName?)`.
+---@param ... any
 function Printer:DumpArray(...)
     local level, array, arrayName = 1, ...
     if type(array) == "number" then
         level, array, arrayName = ...
     end
+    ---@cast array table<any, any>
     if level > self.DebugLevel then return end
 
     local name = arrayName or "array"

@@ -12,7 +12,7 @@
 ---@field SaveSettingsForMod fun(self: ModConfig, modUUID: GUIDSTRING)
 ---@field SaveAllSettings fun(self: ModConfig)
 ---@field UpdateAllSettingsForMod fun(self: ModConfig, modUUID: unknown, settings: unknown)
----@field GetMCMParamsFilePath fun(self: ModConfig)
+---@field GetMCMParamsFilePath fun(self: ModConfig): string
 ---@field LoadMCMParams fun(): table
 ---@field GetProfiles fun(self: ModConfig): ProfileManager
 ---@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean
@@ -274,6 +274,8 @@ end
 local function valuesEqual(a, b)
     if a == b then return true end
     if type(a) ~= "table" or type(b) ~= "table" then return false end
+    ---@cast a table<any, any>
+    ---@cast b table<any, any>
     for k, v in pairs(a) do
         if not valuesEqual(v, b[k]) then return false end
     end

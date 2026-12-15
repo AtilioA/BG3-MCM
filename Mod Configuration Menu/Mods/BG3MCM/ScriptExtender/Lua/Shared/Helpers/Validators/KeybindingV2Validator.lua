@@ -9,7 +9,7 @@ local function validateModifierKeys(label, modifiers)
         MCMWarn(0, "Validation failed: %s.ModifierKeys is not a table.", label)
         return false
     end
-    ---@cast modifiers table
+    ---@cast modifiers string[]
     for _, mod in ipairs(modifiers) do
         if not KeybindingManager:IsValidModifierKey(mod) then
             MCMWarn(0, "Validation failed: Invalid modifier key '%s'.", mod)
@@ -84,7 +84,9 @@ function KeybindingV2Validator.Validate(_config, value)
     end
     ---@cast value table
 
+    ---@type KeybindingKeyboardBinding|nil
     local keyboard = value.Keyboard
+    ---@type KeybindingMouseBinding|nil
     local mouse = value.Mouse
     local hasKeyboard = type(keyboard) == "table"
     local hasMouse = type(mouse) == "table"

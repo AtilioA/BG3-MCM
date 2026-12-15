@@ -1,6 +1,7 @@
 local MCMAPIUtils = {}
 
 -- Shared state for deprecation warnings
+---@type table<string, table<string, boolean>>
 local warnedDeprecation = {}
 
 --- Helper function to show a deprecation warning once per mod and method
@@ -39,10 +40,12 @@ end
 ---@param positionalNames string[] List of parameter names in positional order
 ---@param defaults? table<string, any> Default values for optional parameters
 ---@param ... any Additional positional arguments
----@return table args Normalized argument table with all parameters
+---@return table<string, any> args Normalized argument table with all parameters
 function MCMAPIUtils.NormalizeArgs(arg1, positionalNames, defaults, ...)
     -- Check if arg1 is a named table (non-array table or empty table)
     if type(arg1) == "table" and (#arg1 == 0 or next(arg1, #arg1) ~= nil) then
+        ---@cast arg1 table<string, any>
+        ---@type table<string, any>
         local args = {}
         -- Apply defaults first
         for k, v in pairs(defaults or {}) do
@@ -61,6 +64,7 @@ function MCMAPIUtils.NormalizeArgs(arg1, positionalNames, defaults, ...)
 
     -- Handle positional arguments
     local values = { arg1, ... }
+    ---@type table<string, any>
     local args = {}
     for i, name in ipairs(positionalNames) do
         args[name] = values[i]

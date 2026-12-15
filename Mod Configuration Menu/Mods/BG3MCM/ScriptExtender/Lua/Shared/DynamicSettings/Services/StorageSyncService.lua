@@ -4,6 +4,7 @@
 ---@field varName string
 ---@field value StorageValue
 ---@field storageConfig? StorageConfig
+---@field stores? table<string, table<string, table<string, StorageValue>>>
 
 ---@class StorageSyncService
 ---@field _cache table<string, table<string, table<string, StorageValue>>> cache[storageType][moduleUUID][varName]
@@ -22,13 +23,19 @@ local function normalizeStorageType(storageType)
 end
 
 ---@param payload unknown
----@return table|nil
+---@return StorageSyncPayload|nil
 local function parsePayload(payload)
-    if type(payload) == "table" then return payload end
+    if type(payload) == "table" then
+        ---@cast payload StorageSyncPayload
+        return payload
+    end
 
     -- Expects Ext.Json.Parse to throw on a malformed payload; nil tells the caller it was unusable.
     local ok, parsed = pcall(Ext.Json.Parse, payload)
-    if ok and type(parsed) == "table" then return parsed end
+    if ok and type(parsed) == "table" then
+        ---@cast parsed StorageSyncPayload
+        return parsed
+    end
 
     return nil
 end
@@ -36,6 +43,7 @@ end
 ---@return integer[]
 local function getConnectedUserIDs()
     local result = {}
+    ---@type table<number, boolean>
     local seen = {}
     for _, entity in pairs(Ext.Entity.GetAllEntitiesWithComponent("ClientControl")) do
         local userID = entity.UserReservedFor and entity.UserReservedFor.UserID
@@ -51,11 +59,14 @@ end
 ---@param stores table<string, table<string, table<string, StorageValue>>>
 ---@return table<string, table<string, table<string, StorageValue>>>
 local function deepCopyStores(stores)
+    ---@type table<string, table<string, table<string, StorageValue>>>
     local copy = {}
     for storageType, mods in pairs(stores or {}) do
+        ---@type table<string, table<string, StorageValue>>
         local modsCopy = {}
         copy[storageType] = modsCopy
         for moduleUUID, vars in pairs(mods or {}) do
+            ---@type table<string, StorageValue>
             local varsCopy = {}
             modsCopy[moduleUUID] = varsCopy
             for varName, value in pairs(vars or {}) do
@@ -258,7 +269,7 @@ function StorageSyncService:HandleBootstrapRequest(_data, userID)
     return { success = true }
 end
 
----@return table
+---@return { stores: table<string, table<string, table<string, StorageValue>>> }
 function StorageSyncService:BuildBootstrapPayload()
     return { stores = deepCopyStores(self._cache) }
 end

@@ -1,6 +1,10 @@
 -- MCM API Implementations
 -- Contains the core implementations of all MCM API methods
 
+---@class MCMAPIUtilsModule
+---@field WithFlexibleArgs fun(fn: function, positionalNames: string[], defaults?: table<string, any>): function
+---@field WarnOnce fun(modUUID: string, methodName: string, message: string)
+---@type MCMAPIUtilsModule
 local MCMAPIUtils = Ext.Require("Shared/Helpers/MCM/GlobalTable/MCMAPIUtils.lua")
 
 local MCMAPIImplementations = {}
@@ -146,6 +150,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table MCMInstance The table containing all API methods
 function MCMAPIImplementations.createCoreMethods(originalModUUID)
+    ---@type table<string, any>
     local MCMInstance = {}
 
     --- Get the value of a setting
@@ -214,6 +219,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table KeybindingAPI The table containing Keybinding API methods
 function MCMAPIImplementations.createKeybindingAPI(originalModUUID)
+    ---@type table<string, any>
     local KeybindingAPI = {}
 
     --- Get a human-readable string representation of a keybinding
@@ -279,6 +285,7 @@ local function ListGetEnabledNames_Impl(args)
     local setting = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
     local enabledNames = {}
     if type(setting) == "table" and setting.enabled and setting.elements then
+        ---@cast setting ListV2SettingValue
         for _, element in ipairs(setting.elements) do
             if element.enabled then table.insert(enabledNames, element.name) end
         end
@@ -290,6 +297,7 @@ end
 ---@param args MCMListGetImplArgs
 ---@return table<string, true> enabledItems
 local function ListGetEnabled_Impl(args)
+    ---@type table<string, true>
     local enabledItems = {}
     for _, name in ipairs(ListGetEnabledNames_Impl(args)) do
         enabledItems[name] = true
@@ -310,6 +318,7 @@ end
 local function ListIsEnabled_Impl(args)
     local setting = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
     if type(setting) == "table" and setting.enabled and setting.elements then
+        ---@cast setting ListV2SettingValue
         for _, element in ipairs(setting.elements) do
             if element.name == args.itemName then return element.enabled == true end
         end
@@ -329,6 +338,7 @@ local function ListSetEnabled_Impl(args)
     local current = MCMAPI:GetSettingValue(args.listSettingId, args.modUUID)
     if type(current) ~= "table" or type(current.elements) ~= "table" then return false end
     local setting = table.deepcopy(current)
+    ---@cast setting ListV2SettingValue
 
     -- Find and update the element if it exists
     local elementFound = false
@@ -390,6 +400,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table EnumAPI The table containing Enum API methods
 function MCMAPIImplementations.createEnumAPI(originalModUUID)
+    ---@type table<string, any>
     local EnumAPI = {}
 
     --- Update enum choices at runtime.
@@ -411,6 +422,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table ListAPI The table containing List API methods
 function MCMAPIImplementations.createListAPI(originalModUUID)
+    ---@type table<string, any>
     local ListAPI = {}
 
     --- Get a set of enabled items in a list setting
@@ -574,6 +586,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table EventButtonAPI The table containing Event Button API methods
 function MCMAPIImplementations.createEventButtonAPI(originalModUUID)
+    ---@type table<string, any>
     local EventButtonAPI = {
         FeedbackTypes = {
             SUCCESS = "success",
@@ -664,7 +677,7 @@ local function makeDeprecatedWrapper(modUUID, oldName, newPath, impl)
 end
 
 --- Add deprecated alias methods that warn once per mod.
----@param MCMInstance table The MCM instance to add deprecated methods to
+---@param MCMInstance table<string, any> The MCM instance to add deprecated methods to
 ---@param modUUID string The UUID of the mod receiving the methods
 function MCMAPIImplementations.addDeprecatedMethods(MCMInstance, modUUID)
     --- Register a deprecated alias that warns once, then calls the replacement.
@@ -717,7 +730,7 @@ local function InsertModMenuTab_Impl(args)
 end
 
 --- Create client-only methods
----@param MCMInstance table The MCM instance to add client-only methods to
+---@param MCMInstance table<string, any> The MCM instance to add client-only methods to
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 function MCMAPIImplementations.addClientOnlyMethods(MCMInstance, originalModUUID)
     --- Open the MCM window
@@ -762,6 +775,7 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 local AdapterFactory = Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
 
 -- Default storage type for the Store API
+---@type StorageType
 local DEFAULT_STORAGE_TYPE = AdapterFactory.StorageType.Json
 
 --- Resolve a caller-provided storage type, warning and falling back to the default when unrecognized.
@@ -847,6 +861,7 @@ end
 ---@param originalModUUID string The UUID of the mod that will receive these methods
 ---@return table StoreAPI The table containing Store API methods
 function MCMAPIImplementations.createStoreAPI(originalModUUID)
+    ---@type table<string, any>
     local StoreAPI = {}
 
     --- Register a variable for persistence

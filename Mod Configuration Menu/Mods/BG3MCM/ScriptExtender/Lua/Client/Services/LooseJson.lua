@@ -89,6 +89,7 @@ end
 ---@param directory string
 ---@return string[]
 function LooseJson.Files(uuid, directory)
+    ---@type string[]
     local files = {}
     if uuid == ModuleUUID or directory == "" or storage.Excluded(uuid) then return files end
     local paths = Ext.IO.FindFiles("Script Extender/" .. directory, "*.json", nil, true, false)
@@ -104,10 +105,11 @@ end
 
 ---@param file string
 ---@param source string
----@param node table
+---@param node table<ValueKey, any>
 ---@param request ValueRequest
 ---@return string?
 local function write(file, source, node, request)
+    ---@type ValueKey?, ValueScalar?
     local key, value = request.key, request.value
     if node[key] ~= request.expected then return "changed" end
     if value == nil or not tree.ValidEdit(node[key], value) then return "invalid" end
@@ -122,6 +124,8 @@ local function write(file, source, node, request)
         if actual and updated:sub(1, #actual) == actual then Ext.IO.SaveFile(file, source) end
         return "writeFailed"
     end
+    ---@cast key ValueKey
+    ---@cast value ValueScalar
     node[key] = value
 end
 
@@ -133,6 +137,7 @@ function LooseJson.Request(uuid, file, request)
     if storage.Excluded(uuid) then return { error = "excluded" } end
     local data, source = read(file)
     if not data or not source then return { error = "unavailable" } end
+    ---@type table|nil
     local node = tree.At(data, request.path)
     if type(node) ~= "table" then return { error = "changed" } end
     if request.key ~= nil then

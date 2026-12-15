@@ -49,7 +49,7 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field GetMCMWindowSizeConstraints fun(): {number, number}
 ---@field EnsureWindowIsWithinViewport fun(): boolean
 ---@field EnsureWindowFocused fun()
----@field CreateMainIMGUIWindow fun(self: MCMRendering)
+---@field CreateMainIMGUIWindow fun(self: MCMRendering): boolean
 ---@field NotifyMCMWindowReady fun()
 ---@field LoadMods fun(self: MCMRendering, mods: unknown)
 ---@field CreateModMenu fun(self: MCMRendering): nil
@@ -90,6 +90,7 @@ MCM_WINDOW = nil --[[@as ExtuiWindow]] -- will be assigned in CreateMainIMGUIWin
 function MCMRendering.SetClientStateValue(settingId, value, modUUID)
     modUUID = modUUID or ModuleUUID
     if not modUUID or not settingId then return end
+    ---@type ModSettings?
     local mod = MCMClientState.mods[modUUID]
     if not mod or not mod.settingsValues then return end
 
@@ -210,6 +211,7 @@ function MCMRendering.GetClientStateValue(settingId, modUUID)
     modUUID = modUUID or ModuleUUID
     if not modUUID or not settingId then return nil end
 
+    ---@type ModSettings?
     local mod = MCMClientState.mods[modUUID]
     if not mod or not mod.settingsValues then return nil end
 
@@ -301,6 +303,7 @@ function MCMRendering.EnsureWindowFocused()
 end
 
 --- Create the main IMGUI window for MCM
+---@return boolean
 function MCMRendering:CreateMainIMGUIWindow()
     if not Ext.IMGUI then
         MCMWarn(0, "IMGUI is not available, skipping MCM window creation.")
@@ -325,6 +328,7 @@ function MCMRendering:CreateMainIMGUIWindow()
 
     IMGUIHelpers:ApplyDefaultStylesToIMGUIElement(MCM_WINDOW)
 
+    ---@type number, number
     local minWidth, minHeight = table.unpack(MCMRendering.GetMCMWindowSizeConstraints())
     MCM_WINDOW:SetStyle("WindowMinSize", minWidth, minHeight)
     MCM_WINDOW.IDContext = "MCM_WINDOW"
@@ -506,6 +510,7 @@ local function resolveEagerModUUIDs(createdUUIDs)
 
     if MCMAPI:GetSettingValue("restore_last_page", ModuleUUID) == true then
         local cfg = Config:getCfg()
+        ---@type string|nil
         local lastPage = cfg and cfg.lastUsedPage
         if type(lastPage) == "string" and lastPage ~= "" and createdUUIDs[lastPage] then eager[lastPage] = true end
     end
@@ -557,7 +562,9 @@ end
 ---@param modUUID unknown
 function MCMRendering:RenderMenuPageContent(modUUID)
     local modInfo = assert(Ext.Mod.GetMod(modUUID)).Info
+    ---@type Blueprint
     local modBlueprint = self.mods[modUUID].blueprint
+    ---@type table<string, any>
     local modSettings = self.mods[modUUID].settingsValues
     local blueprintTabs = modBlueprint:GetTabs() or {}
     local hasBlueprintTabs = #blueprintTabs > 0

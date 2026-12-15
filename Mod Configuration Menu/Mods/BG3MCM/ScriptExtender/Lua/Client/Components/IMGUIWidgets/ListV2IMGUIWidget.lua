@@ -42,7 +42,7 @@
 ---@field RefreshSearchResults fun(self: ListV2IMGUIWidget): nil
 ---@field ElementExists fun(self: ListV2IMGUIWidget, name: string): boolean
 ---@field NormalizeName fun(name: any): string
----@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean
+---@field TryAddElement fun(self: ListV2IMGUIWidget, name: any): boolean, string|nil
 ---@field Refresh fun(self: ListV2IMGUIWidget): nil
 ---@field RefreshList fun(self: ListV2IMGUIWidget): nil
 ---@field UpdateCurrentValue fun(self: ListV2IMGUIWidget, value: ListV2SettingValue): nil

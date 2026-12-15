@@ -1,9 +1,11 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, function()
+    ---@type table<string, ModConfigData>
     local originalMods
     local syncStateFixture = NewStorageSyncStateFixture(StorageSyncService, JsonAdapter, SettingsService)
 
@@ -115,7 +117,9 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
             [good] = { blueprint = blueprint(good), settingsValues = { enabled = true } },
             [bad] = { blueprint = blueprint(bad), settingsValues = { enabled = false } },
         }
+        ---@type table<string, boolean>, integer
         local writes, profileWrites = {}, 0
+        ---@type string[]
         local warnings = {}
         ctx.stub(Mods.BG3MCM, "MCMWarn", function(_, message, ...)
             warnings[#warnings + 1] = string.format(message, ...)
@@ -424,8 +428,11 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
     D.describe("blueprint loading", function()
         local modUUID = TestConstants.ModuleUUIDs[1]
         local blueprintPath = "Mods/DribbleSpecFixtureMod/MCM_blueprint.json"
+        ---@type ProfileManager
         local originalProfileManager
+        ---@type table
         local fixtureMod
+        ---@type { level: integer, message: string }[]
         local warnings
 
         -- bg3-lint: allow BG3-ENGINE-WRITE -- the loader reads the mod list and mod data from Ext.Mod; tests need a fixture mod there
@@ -616,6 +623,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
 
                 D.expect(ModConfig.mods[modUUID]).Not.toBeNil()
                 D.expect(#warnings).toBe(1)
+                ---@cast warnings { [1]: { level: integer, message: string } }
                 D.expect(warnings[1].level).toBe(0)
                 D.expect(
                     warnings[1].message:find(
@@ -633,6 +641,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 check({})
 
                 D.expect(#warnings).toBe(1)
+                ---@cast warnings { [1]: { level: integer, message: string } }
                 D.expect(
                     warnings[1].message:find(
                         "Mod 'DribbleSpec Fixture Mod' 1.2.3.4 does not have any dependencies",
@@ -649,6 +658,7 @@ D.describe("ModConfig", { tags = { "modconfig", "blueprint", "unit" } }, functio
                 check({})
 
                 D.expect(#warnings).toBe(1)
+                ---@cast warnings { [1]: { level: integer, message: string } }
                 D.expect(
                     warnings[1].message:find("1.2.3.4 requires MCM but does not have MCM as a dependency", 1, true)
                 ).Not

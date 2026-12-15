@@ -59,6 +59,7 @@ NotificationStyles = {
 ---@param severity NotificationSeverity The severity of the notification
 ---@return RGBAColor
 function NotificationStyles:GetStyleBorderColor(severity)
+    ---@type NotificationStyle
     local style = self[severity]
     return style.borderColor
 end

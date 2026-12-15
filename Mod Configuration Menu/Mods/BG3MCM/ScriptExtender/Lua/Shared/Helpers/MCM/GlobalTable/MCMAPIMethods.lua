@@ -1,5 +1,16 @@
 -- Contains the API methods that will be injected into the MCM table
 
+---@class MCMAPIImplementationsModule
+---@field CLIENT_ONLY_METHODS table<string, boolean>
+---@field createCoreMethods fun(originalModUUID: string): table<string, any>
+---@field createEnumAPI fun(originalModUUID: string): table<string, any>
+---@field createKeybindingAPI fun(originalModUUID: string): table<string, any>
+---@field createListAPI fun(originalModUUID: string): table<string, any>
+---@field createEventButtonAPI fun(originalModUUID: string): table<string, any>
+---@field createStoreAPI fun(originalModUUID: string): table<string, any>
+---@field addDeprecatedMethods fun(MCMInstance: table<string, any>, modUUID: string)
+---@field addClientOnlyMethods fun(MCMInstance: table<string, any>, originalModUUID: string)
+---@type MCMAPIImplementationsModule
 local MCMAPIImplementations = Ext.Require("Shared/Helpers/MCM/GlobalTable/MCMAPIImplementations.lua")
 
 local MCMAPIMethods = {}
@@ -24,7 +35,7 @@ local function createClientOnlyStub(methodPath)
 end
 
 --- Inject client-only method stubs into the mod table for server context
----@param modTable table The mod table to inject stubs into
+---@param modTable table<string, any> The mod table to inject stubs into
 ---@param _originalModUUID string The UUID of the mod
 -- bg3-lint: allow BG3-MOVABLE -- shared injection calls it; only the server needs client-only stubs. FIXME: if its caller runs only on the server, move both to Server/
 local function injectClientOnlyStubs(modTable, _originalModUUID)
@@ -36,10 +47,13 @@ local function injectClientOnlyStubs(modTable, _originalModUUID)
             table.insert(parts, part)
         end
 
+        ---@type table<string, any>
         local target = modTable.MCM or {}
         for i = 1, #parts - 1 do
-            target[parts[i]] = target[parts[i]] or {}
-            target = target[parts[i]]
+            ---@type table<string, any>
+            local nextTarget = target[parts[i]] or {}
+            target[parts[i]] = nextTarget
+            target = nextTarget
         end
 
         target[parts[#parts]] = createClientOnlyStub(methodPath)
@@ -48,9 +62,10 @@ end
 
 --- Create and inject all MCM API methods into a mod's table
 ---@param originalModUUID string The UUID of the mod that will receive the API methods
----@param modTable? table Optional mod table to inject methods into directly
----@return table MCMInstance The table containing all API methods
+---@param modTable? table<string, any> Optional mod table to inject methods into directly
+---@return table<string, any> MCMInstance The table containing all API methods
 function MCMAPIMethods.createMCMAPIMethods(originalModUUID, modTable)
+    ---@type table<string, any>
     local MCMInstance = {}
     if modTable and modTable.MCM then MCMInstance = modTable.MCM end
 
@@ -61,6 +76,7 @@ function MCMAPIMethods.createMCMAPIMethods(originalModUUID, modTable)
     MCMInstance.List = MCMInstance.List or {}
 
     -- Create and inject core methods
+    ---@type table<string, any>
     local coreMethods = MCMAPIImplementations.createCoreMethods(originalModUUID)
     for k, v in pairs(coreMethods) do
         MCMInstance[k] = v

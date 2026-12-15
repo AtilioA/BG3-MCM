@@ -18,8 +18,15 @@ D.describe("MCMProxy tab insertion readiness", { tags = { "mcm_proxy_disclaimer"
         MCMClientState.UIReady = savedUIReady
     end)
 
+    --- Fake DualPane view used by CreateTabWithDisclaimer
+    ---@class MCMProxyFakeView
+    ---@field name string
+    ---@field failures integer
+    ---@field disclaimerCalls table[]
+    ---@field disclaimers table[]
+
     --- Records the call and returns the tab and disclaimer element
-    ---@param self table
+    ---@param self MCMProxyFakeView
     ---@return table tab
     ---@return table element
     local function CreateTabWithDisclaimer(self, ...)

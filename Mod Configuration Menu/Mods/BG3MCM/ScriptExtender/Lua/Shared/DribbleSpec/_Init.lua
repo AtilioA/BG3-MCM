@@ -1,4 +1,5 @@
 if Mods.Dribbles then
+    ---@type table
     local modEnv = _ENV
     local modDir = Ext.Mod.GetMod(ModuleUUID).Info.Directory
     ---@type table<string, any>
@@ -27,6 +28,7 @@ if Mods.Dribbles then
         ---@diagnostic disable-next-line: param-type-mismatch -- BG3SE sandboxed load() takes (chunk, env).
         local chunk, err = load(source, testEnv)
         if not chunk then error(err) end
+        ---@type any
         local result = chunk()
         if result ~= nil then
             loadedTestModules[relPath] = result

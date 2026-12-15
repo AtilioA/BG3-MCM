@@ -63,7 +63,11 @@ netEventsRegistry:register(
 local function wireRequestHandlers()
     NetChannels.MCM_MODVAR_BROWSER:SetRequestHandler(function(request, peerId)
         if not peerId or not MCMUtils:IsUserHost(MCMUtils.PeerToUserID(peerId)) then return { error = "denied" } end
-        if request.discover then return { mods = browser.Discover() } end
+        if request.discover then
+            return {
+                mods = browser.Discover() --[[@as table<string, boolean>]],
+            }
+        end
         return browser.Request(request)
     end)
 

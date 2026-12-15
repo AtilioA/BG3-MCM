@@ -468,6 +468,7 @@ D.describe(
                 D.expect(label.Label).toBe("Done")
 
                 ctx.waitUntil(function()
+                    ---@type { Label: string, DestroyCalls: integer }|nil
                     local currentLabel = widget._actionFeedbackLabel
                     return currentLabel == nil
                 end, { timeoutTicks = 60 })
@@ -486,6 +487,7 @@ D.describe(
                 widget:UpdateFeedback("Updated", "success", 1)
 
                 D.expect(label.DestroyCalls).toBe(1)
+                ---@type { Label: string, DestroyCalls: integer }
                 local updatedLabel = widget._actionFeedbackLabel
                 D.expect(updatedLabel.Label).toBe("Updated")
             end)

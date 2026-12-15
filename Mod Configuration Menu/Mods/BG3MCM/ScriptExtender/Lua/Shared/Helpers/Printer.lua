@@ -44,8 +44,11 @@ Ext.ModEvents["BG3MCM"][EventChannels.MCM_INTERNAL_SETTING_SAVED]:Subscribe(func
     if payload.settingId == "debug_level" then
         MCMPrint(0, "Setting debug level to %s", payload.value)
         MCMPrinter.DebugLevel = payload.value
+        ---@type table<string, any>
         local config = Config:getCfg()
-        config.DEBUG.level = payload.value
+        ---@type table<string, any>
+        local debugConfig = config.DEBUG
+        debugConfig.level = payload.value
         Config:SaveCurrentConfig()
     elseif payload.settingId:find("^log_level_") or payload.settingId == "print_deprecation_warnings" then
         MCMPrinter:UpdateLogLevels()

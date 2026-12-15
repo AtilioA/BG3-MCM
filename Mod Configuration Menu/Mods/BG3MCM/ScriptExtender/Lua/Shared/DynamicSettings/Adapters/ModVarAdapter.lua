@@ -6,7 +6,18 @@ local IStorageAdapter = Ext.Require("Shared/DynamicSettings/Adapters/IStorageAda
 
 local DEBUG_LEVEL_DETAIL = 3
 
+---@class ModVarPendingOperation
+---@field type "get"|"set"|"ready"
+---@field key? string
+---@field moduleUUID? string
+---@field storageConfig? StorageConfig
+---@field value? StorageValue
+---@field callback? fun(value: StorageValue)
+---@field fn? fun()
+
 ---@class ModVarAdapter : IStorageAdapter
+---@field _registered table<string, table<string, boolean>>
+---@field _pendingOperations ModVarPendingOperation[]
 local ModVarAdapter = {}
 setmetatable(ModVarAdapter, { __index = IStorageAdapter })
 ModVarAdapter.__index = ModVarAdapter
@@ -153,6 +164,7 @@ function ModVarAdapter:_doGetValue(key, moduleUUID, storageConfig)
     -- Ensure the variable is registered before reading to avoid SE indexing errors
     self:EnsureRegistered(key, moduleUUID, storageConfig)
 
+    ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(moduleUUID)
     if not vars then return nil end
     local v = vars[key]
@@ -196,6 +208,7 @@ function ModVarAdapter:_doSetValue(key, value, moduleUUID, storageConfig)
 
     -- Expects a mod variables API call to throw; the warning after the block reports it.
     local ok, err = pcall(function()
+        ---@type table<string, StorageValue>|nil
         local vars = Ext.Vars.GetModVariables(moduleUUID)
         if not vars then
             MCMWarn(0, "ModVarAdapter:SetValue() - GetModVariables returned nil for %s", moduleUUID)
@@ -253,6 +266,7 @@ end
 ---@return boolean
 function ModVarAdapter:WriteExisting(uuid, key, value, previous, verify)
     if not self._sessionLoaded then return false end
+    ---@type table<string, StorageValue>|nil
     local vars = Ext.Vars.GetModVariables(uuid)
     if not vars then return false end
     -- SE may throw while serializing a table or flushing the variable cache.

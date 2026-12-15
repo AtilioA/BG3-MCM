@@ -26,6 +26,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if unreadable then return false end
                 values[var] = value
                 return true

@@ -30,10 +30,11 @@ local function renderOwnerList(list, filter, options)
     local owners, selectedUUID, selectedFile, show =
         options.owners, options.selectedUUID, options.selectedFile, options.show
     list:RemoveAllChildren()
+    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string }[]
     local rows = {}
     ---@type ExtuiButton?
     local selectedButton
-    ---@param row { owner: SettingsDocument, button: ExtuiButton }
+    ---@param row { owner: SettingsDocument, button: ExtuiButton, search: string }
     ---@param fileName string|nil
     local function selectRow(row, fileName)
         if selectedButton then LeftPane.ApplyActiveState(selectedButton, row.owner.uuid) end
@@ -67,8 +68,8 @@ local function renderOwnerList(list, filter, options)
     local searchInput = filter
     searchInput.OnChange = applyFilter
     applyFilter()
+    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string }
     local chosen
-    ---@type
     for _, row in ipairs(rows) do
         if row.owner.uuid == selectedUUID then
             chosen = row
@@ -120,7 +121,9 @@ local function populate(left, right, source, pane)
     local discoverySerial = 0
     ---@type { active: boolean }?
     local activeToken
+    ---@type string?
     local selectedUUID
+    ---@type string?
     local selectedFile
     ---@type (fun():string|nil)?
     local currentFile
@@ -129,6 +132,7 @@ local function populate(left, right, source, pane)
         if activeToken then activeToken.active = false end
         activeToken = nil
         right:RemoveAllChildren()
+        ---@type SettingsDocument[]
         local owners = sources.Documents(source, mods)
         if #owners == 0 then
             currentFile = nil
@@ -138,6 +142,7 @@ local function populate(left, right, source, pane)
             return
         end
         activeToken = { active = true }
+        ---@type fun(document: SettingsDocument, fileName?: string), fun(): string|nil
         local show, getFile = editor.New(right, viewAlive(pane, activeToken))
         currentFile = getFile
         ---@param owner SettingsDocument
@@ -243,9 +248,11 @@ end
 local function modVars(host, pane)
     introduction(host.right, "h78d8bd01ge6a3g41a1g8cd7g7d88fa78749c", MOD_HELP, "h4c3d29begd21dg4ca5g86c7g5e29c9dba19e")
     host.left:AddSeparatorText(Ext.Loca.GetTranslatedString("h685e721ag8754g488cg991cgf64d43e6aa5d"))
+    ---@type SettingsSource[]
     local sides = { sources.Client }
     if Ext.Net.IsHost() then table.insert(sides, 1, sources.Server) end
     local bar = host.left:AddTable("ModVarSides", #sides):AddRow()
+    ---@type SettingsView[]
     local views = {}
     for _, source in ipairs(sides) do
         local help = "hc743a792g5498g4becg8421gd79f69142d34"

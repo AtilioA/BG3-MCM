@@ -8,6 +8,7 @@ local INTERNAL_API_KEYS = {
 -- Stack level 3 is required because this helper is called from __index: 1=getCallingModUUID, 2=__index, 3=actual mod caller.
 local CALLER_STACK_LEVEL = 3
 
+---@type table<string, table<string, boolean>>
 local warningShown = {}
 
 ---@param modUUID GUIDSTRING|nil
@@ -64,7 +65,9 @@ local function activate()
     local environment = Mods.BG3MCM
     local metatable = getmetatable(environment)
     local globals = metatable.__index
+    ---@type table<string, any>
     local internalValues = {}
+    ---@type table<string, GUIDSTRING>
     local modUUIDsByDirectory = {}
 
     for _, modUUID in ipairs(Ext.Mod.GetLoadOrder()) do

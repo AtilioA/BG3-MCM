@@ -25,6 +25,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if refused and refused[var] then return false end
                 values[var] = value
                 return true

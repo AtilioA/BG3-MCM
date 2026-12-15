@@ -79,10 +79,11 @@ local function keyOrder(a, b)
     return a < b
 end
 
----@param node table
+---@param node table<ValueKey, any>
 ---@return ValueKey[]
 ---@return integer
 local function supportedKeys(node)
+    ---@type ValueKey[], integer
     local keys, skipped = {}, 0
     for key, value in next, node do
         if (type(key) == "string" or type(key) == "number") and supported(key) and supported(value) then
@@ -95,7 +96,7 @@ local function supportedKeys(node)
     return keys, skipped
 end
 
----@param node table
+---@param node table<ValueKey, any>
 ---@param keys ValueKey[]
 ---@return boolean
 local function hasNestedTable(node, keys)
@@ -107,7 +108,7 @@ end
 
 --- Tables without nested tables render inline; empty tables stay disabled.
 ---@param key ValueKey
----@param value table
+---@param value table<ValueKey, any>
 ---@return ValueRow row
 ---@return integer skipped
 local function tableRow(key, value)
@@ -118,6 +119,7 @@ local function tableRow(key, value)
         return row, childSkipped
     end
     if hasNestedTable(value, childKeys) then return row, 0 end
+    ---@type ValueRow[]
     local children = {}
     for j, childKey in ipairs(childKeys) do
         local childValue = value[childKey]
@@ -127,13 +129,14 @@ local function tableRow(key, value)
     return row, childSkipped
 end
 
----@param node table
+---@param node table<ValueKey, any>
 ---@param page integer
 ---@return ValuePage
 function ValueTree.Page(node, page)
     local keys, skipped = supportedKeys(node)
     local pages = math.max(1, math.ceil(#keys / PAGE_SIZE))
     page = math.max(1, math.min(page, pages))
+    ---@type ValueRow[]
     local rows = {}
     for i = (page - 1) * PAGE_SIZE + 1, math.min(page * PAGE_SIZE, #keys) do
         local key = keys[i]
@@ -163,12 +166,16 @@ function ValueTree.Replace(roots, path, expected, value)
         if math.type(old) == "integer" then
             value = math.tointeger(value)
         else
+            ---@cast value number
             value = value + 0.0
         end
     end
     if #path == 1 then return value end
+    ---@type table<ValueKey, any>
     local root = {}
+    ---@type table<ValueKey, any>
     local copy = root
+    ---@type table<ValueKey, any>
     local parent = roots[path[1]]
     for i = 2, #path do
         if getmetatable(parent) ~= nil then return nil end
@@ -180,7 +187,11 @@ function ValueTree.Replace(roots, path, expected, value)
             copy[key] = value
         else
             copy[key] = {}
-            copy, parent = copy[key], parent[key]
+            ---@type table<ValueKey, any>
+            local nextCopy = copy[key]
+            ---@type table<ValueKey, any>
+            local nextParent = parent[key]
+            copy, parent = nextCopy, nextParent
         end
     end
     return root

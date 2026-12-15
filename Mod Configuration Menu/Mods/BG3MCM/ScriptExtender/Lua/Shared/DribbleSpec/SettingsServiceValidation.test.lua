@@ -1,10 +1,12 @@
 -- Covers validation outcomes of SettingsService Get, GetAllForStorageType and Set through a fake storage adapter.
+---@type SettingsService
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
 local AdapterFactory = Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
 
 D.describe("SettingsService validation", { tags = { "store", "unit", "settings-validation" } }, function()
     local MOD = "dribblespec-validation-mod"
     local STORAGE = "fake"
+    ---@type table<string, ModuleSchema>, table<string, table<string, string>>
     local previousSchema, previousVarToStorageType
     ---@type { values: table<string, any>, writes: table[], warnings: string[], events: table[], refuseWrites: boolean }
     local state
@@ -419,6 +421,7 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end
 
     D.test("TestUnknownDeclaredTypeWarnsThenRunsValidator", function()
+        ---@type integer
         local warningsSeenByValidator
         register("v", {
             type = "integer",
@@ -510,6 +513,7 @@ D.describe("SettingsService validation", { tags = { "store", "unit", "settings-v
     end)
 
     D.test("TestReentrantValidatorCanReadItsOwnVariable", function()
+        ---@type StorageValue
         local inner
         local entered = false
         register("v", {

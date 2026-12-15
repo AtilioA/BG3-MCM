@@ -12,6 +12,7 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
 
     D.test("edits a nested boolean without mutating the source or confusing numeric and text keys", function()
         local roots = { options = { [1] = { enabled = true }, ["1"] = "one", count = 7 } }
+        ---@type StorageValue
         local updated = tree.Replace(roots, { "options", 1, "enabled" }, true, false)
         D.expect(updated).toEqual({ [1] = { enabled = false }, ["1"] = "one", count = 7 })
         D.expect(roots.options[1].enabled).toBe(true)
@@ -38,9 +39,12 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
         for i = 20, 1, -1 do
             values[i] = i
         end
+        ---@type ValuePage
         local first = tree.Page(values, 1)
+        ---@cast first { rows: { [10]: ValueRow } }
         D.expect(first.rows[10].key).toBe(10)
         D.expect(first.skipped).toBe(2)
+        ---@type ValuePage
         local last = tree.Page(values, 3)
         D.expect(last.page).toBe(2)
         D.expect(last.rows).toEqual({
@@ -56,7 +60,9 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
             empty = {},
             unsupported = { fn = function() end },
         }
+        ---@type ValuePage
         local page = tree.Page(values, 1)
+        ---@type table<ValueKey, ValueRow>
         local rows = {}
         for _, row in ipairs(page.rows) do
             rows[row.key] = row

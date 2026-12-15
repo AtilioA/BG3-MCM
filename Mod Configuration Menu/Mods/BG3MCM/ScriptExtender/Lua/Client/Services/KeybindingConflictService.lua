@@ -31,7 +31,9 @@ function KeybindingConflictService.CheckMCMForConflicts(keybinding, currentActio
     local registry = KeybindingsRegistry.GetRegistry()
     local currentActionId = currentAction.ActionId
     for modUUID, actions in pairs(registry) do
-        for actionId, action in pairs(actions) do
+        for actionId, action in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
             if
                 actionId ~= "_keybindingSortMode"
                 and not (modUUID == currentModUUID and actionId == currentActionId)

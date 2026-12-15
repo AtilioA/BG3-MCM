@@ -27,6 +27,7 @@ function MCMUtils.SortModsByName(mods)
         return {}
     end
     -- Create an array for the UUIDs, to be sorted
+    ---@type string[]
     local sortedUuids = {}
     for uuid in pairs(mods) do
         table.insert(sortedUuids, uuid)
@@ -77,6 +78,7 @@ end
 
 ---@param module? Guid
 function MCMUtils.SyncModVars(module)
+    ---@type table<string, any>|nil
     local ModVars = Ext.Vars.GetModVariables(module or ModuleUUID)
     -- Redundant but worky :catyep:
     if ModVars then
@@ -105,6 +107,7 @@ function MCMUtils.FormatModVersion(ModuleUUID)
     end
 
     -- Build a new table with only the necessary numbers
+    ---@type integer[]
     local parts = {}
     for i = 1, lastIndex do
         parts[i] = rawVersion[i]

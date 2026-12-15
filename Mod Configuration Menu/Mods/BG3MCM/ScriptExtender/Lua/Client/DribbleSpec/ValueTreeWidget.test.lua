@@ -1,12 +1,16 @@
 D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } }, function()
     D.test("renders leaf groups inline, disables empty groups and applies nested keys", function()
         local widget = Ext.Require("Client/Components/IMGUIWidgets/ValueTreeIMGUIWidget.lua")
+        ---@type table[]
         local created = {}
 
         ---@param kind string
         ---@return table
         local function element(kind)
-            local item = { kind = kind, children = {} }
+            local item = {
+                kind = kind,
+                children = {} --[[@as table[] ]],
+            }
             ---@param childKind string
             ---@return table
             local function add(childKind, ...)
@@ -14,19 +18,21 @@ D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } 
                 local child = element(childKind)
                 child.parent = item
                 if childKind == "Checkbox" then
-                    child.Label, child.Checked = args[1], args[2]
+                    child.Label, child.Checked =
+                        args[1], --[[@as string]]
+                        args[2] --[[@as boolean]]
                 elseif childKind == "InputInt" then
                     child.Text, child.Value = args[1], { args[2] }
                 elseif childKind == "InputText" then
                     child.Text = args[1] or ""
                 elseif childKind ~= "Tooltip" then
-                    child.Label = args[1]
+                    child.Label = args[1] --[[@as string]]
                 end
                 item.children[#item.children + 1] = child
                 created[#created + 1] = child
                 return child
             end
-            item.colors = {}
+            item.colors = {} --[[@as table<string, any>]]
             ---@param key string
             ---@param color any
             function item:SetColor(key, color)
@@ -41,7 +47,7 @@ D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } 
             return setmetatable(item, {
                 __index = function(_, key)
                     if type(key) ~= "string" or key:sub(1, 3) ~= "Add" then return nil end
-                    local childKind = key:sub(4)
+                    local childKind = key:sub(4) --[[@as string]]
                     ---@return table
                     return function(_, ...)
                         return add(childKind, ...)
@@ -80,8 +86,16 @@ D.describe("Value tree widget", { tags = { "modvar_browser", "client", "unit" } 
         }
         local navigated, applied = {}, {}
         widget.Render(element("Group"), page, function(nextPage, key)
+            ---@cast nextPage integer
+            ---@cast key ValueKey
+            ---@cast navigated table[]
             navigated[#navigated + 1] = { nextPage, key }
         end, function(prefix, row, value, saved)
+            ---@cast prefix ValueKey[]
+            ---@cast row ValueRow
+            ---@cast value ValueScalar
+            ---@cast saved fun()
+            ---@cast applied table[]
             applied[#applied + 1] = { prefix = prefix, row = row, value = value, saved = saved }
         end)
 

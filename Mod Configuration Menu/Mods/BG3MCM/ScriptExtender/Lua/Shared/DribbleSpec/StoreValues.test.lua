@@ -2,6 +2,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local FILE_NAME = "mcm_dribblespec_store_values.json"
@@ -112,6 +113,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         syncStateFixture.emittedEvents = {}
         MCM.Store.Set("flag", true)
+        ---@cast syncStateFixture { emittedEvents: { [1]: EmittedEventEntry } }
         D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toBe(false)
     end)
 
@@ -223,7 +225,9 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })
         register("local")
+        ---@type SentToClientEntry[] | StorageSyncPayload[]
         local sent
+        ---@cast syncStateFixture StorageSyncStateFixture
         if Ext.IsServer() then
             sent = syncStateFixture.sentToClients
         else
@@ -239,7 +243,9 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         else
             D.expect(#sent).toBe(1)
         end
+        ---@type table
         local payload
+        ---@cast sent { [1]: { payload: StorageSyncPayload } }
         if Ext.IsServer() then
             payload = sent[1].payload
         else
@@ -265,6 +271,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         MCM.Store.Set("snapshot", { a = 2 })
         first.a = 99
 
+        ---@cast syncStateFixture { emittedEvents: { [1]: EmittedEventEntry } }
         D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toEqual({ a = 1 })
     end)
 

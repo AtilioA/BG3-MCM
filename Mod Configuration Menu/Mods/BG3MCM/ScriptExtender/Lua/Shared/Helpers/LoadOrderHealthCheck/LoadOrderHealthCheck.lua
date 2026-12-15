@@ -92,6 +92,7 @@ end
 
 -- Scans for mods with a "null" UUID (00000000-0000-0000-0000-000000000000) and warns the user.
 function LoadOrderHealthCheck.WarnAboutInvalidUUIDs()
+    ---@type Module[]
     local invalidMods = {}
     local modManager = Ext.Mod.GetModManager()
     if not modManager then return invalidMods end

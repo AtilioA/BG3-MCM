@@ -72,10 +72,12 @@ Sources.Json = {
     saved = "ha35bec7fg2501g48c9g9eacg2f7c62010ec3",
     ---@param receive DiscoveryCallback
     discover = function(receive)
+        ---@type table<string, boolean|string[]>
         local mods = {}
         for _, uuid in ipairs(Ext.Mod.GetLoadOrder()) do
             local mod = Ext.Mod.GetMod(uuid)
             if mod and mod.Info and mod.Info.Directory then
+                ---@type string[]
                 local files = json.Files(uuid, mod.Info.Directory)
                 if #files > 0 then mods[uuid] = files end
             end
@@ -99,6 +101,7 @@ Sources.Json = {
 ---@param mods table<string,boolean|string[]>
 ---@return SettingsDocument[]
 function Sources.Documents(source, mods)
+    ---@type SettingsDocument[]
     local documents = {}
     for uuid, found in pairs(mods) do
         local mod = Ext.Mod.GetMod(uuid)

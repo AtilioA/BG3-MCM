@@ -189,7 +189,9 @@ function KeyPresentationMapping:GetKBViewKey(keybinding)
         return UNASSIGNED_KEYBOARD_MOUSE_STRING
     end
 
+    ---@type string
     local keyStr = ""
+    ---@cast keybinding { Key?: string, ModifierKeys?: string[], Button?: integer }
     if keybinding.Key then keyStr = "[" .. (self.Mapping[keybinding.Key:upper()] or keybinding.Key) .. "]" end
 
     local modifiers = {}

@@ -24,6 +24,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if unreadable then return false end
                 values[var] = value
                 return true
@@ -376,14 +379,17 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        assert(popup.input).Text = "  "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "  "
         assert(assert(popup.buttons)[1]).OnClick()
         local ui = assert(store.values.UI)
         D.expect(ui.Mods or false).toBe(false)
-        assert(popup.input).Text = " existing "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = " existing "
         assert(popup.input).OnChange()
         D.expect(ui.Mods or false).toBe(false)
-        assert(popup.input).Text = " New folder "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = " New folder "
         assert(popup.input).OnChange()
         local created = assert(ui.Mods)[MOD_A].Folder
         ---@cast created string
@@ -437,9 +443,14 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     end
 
     --- Submit a new folder name through the real popup and return what the player sees
+    ---@param pane table
+    ---@param popup table
+    ---@param name string
+    ---@return table text
     local function CreateThroughPopup(pane, popup, name)
         pane:OpenFolderNamePopup(nil, nil)
-        assert(popup.input).Text = name
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = name
         assert(popup.input).OnChange()
         return popup.texts[#popup.texts]
     end
@@ -595,7 +606,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        assert(popup.input).Text = "Tools##x"
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "Tools##x"
         assert(popup.input).OnChange()
         local ui = assert(store.values.UI)
         D.expect(assert(ui.Folders)["fld-3"].Name).toBe("Toolsx")
@@ -1625,7 +1637,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local texts = assert(popup.texts)
         local errorText = assert(texts[#texts])
         D.expect(errorText.Visible).toBe(false)
-        assert(popup.input).Text = "Tools"
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "Tools"
         assert(assert(popup.buttons)[1]).OnClick()
         D.expect(pane.namePopup).toBe(popup)
         D.expect(assert(popup.input).Text).toBe("Tools")

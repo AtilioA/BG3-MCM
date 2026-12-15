@@ -2,6 +2,7 @@ local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsSer
 local AdapterFactory = Ext.Require("Shared/DynamicSettings/Factories/AdapterFactory.lua")
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
@@ -20,9 +21,10 @@ D.describe("Store ModVar defaults", { tags = { "store", "unit" } }, function()
     ---@param ctx table
     ---@param storageType string
     ---@param initialValue StorageValue
-    ---@return table state
+    ---@return { value: StorageValue, writes: integer, pending: fun()[] } state
     local function isolateStorage(ctx, storageType, initialValue)
         local state = { value = initialValue, writes = 0, pending = {} }
+        ---@type IStorageAdapter|nil
         local adapter = AdapterFactory.GetAdapter(storageType)
         ctx.stub(adapter, "EnsureRegistered", function()
             return true

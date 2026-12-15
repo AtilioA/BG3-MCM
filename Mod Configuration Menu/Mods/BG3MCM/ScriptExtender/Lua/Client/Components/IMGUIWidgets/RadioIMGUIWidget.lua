@@ -74,6 +74,7 @@ function RadioIMGUIWidget:SetRadioButtonCallbacks(buttons, setting, modUUID)
     for _, button in ipairs(buttons) do
         button.OnChange = function(value)
             ---@cast value ExtuiRadioButton
+            ---@type string|nil
             local originalValue = button.UserData and button.UserData.OriginalValue
             if value and originalValue ~= nil then
                 IMGUIAPI:SetSettingValue(setting:GetId(), originalValue, modUUID)

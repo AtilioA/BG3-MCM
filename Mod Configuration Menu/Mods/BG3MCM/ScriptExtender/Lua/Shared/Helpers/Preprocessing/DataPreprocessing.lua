@@ -129,7 +129,7 @@ local function coerceLegacyBoolean(value)
     return value
 end
 
----@param tbl table|nil
+---@param tbl table<string, any>|nil
 local function coerceLegacyBooleanOptions(tbl)
     if type(tbl) ~= "table" then return end
     for key, value in pairs(tbl) do
@@ -164,7 +164,7 @@ end
 ---@type table<string, boolean>
 local warnedUnknownKeys = {}
 
----@param tbl table|nil
+---@param tbl table<string|integer, any>|nil
 ---@param allowedKeys table<string, boolean>|nil
 ---@param scopeLabel string
 ---@param modUUID string|nil
@@ -255,7 +255,7 @@ local function checkSettingUnknownKeys(setting, settingLabel, modUUID)
     end
 end
 
----@param settings table[]|nil
+---@param settings table<string, any>[]|nil
 ---@param modUUID string|nil
 ---@return BlueprintSetting[]
 function DataPreprocessing.PreprocessSettings(settings, modUUID)
@@ -304,7 +304,7 @@ function DataPreprocessing:AppendSections(target, rawSections, modUUID)
     end
 end
 
----@param tabData table
+---@param tabData table<string, any>
 ---@param modUUID string
 ---@return BlueprintTab|nil
 function DataPreprocessing:PreprocessTab(tabData, modUUID)
@@ -340,7 +340,7 @@ function DataPreprocessing:PreprocessTab(tabData, modUUID)
     return tab
 end
 
----@param sectionData table
+---@param sectionData table<string, any>
 ---@param modUUID string
 ---@return BlueprintSection|nil
 function DataPreprocessing:PreprocessSection(sectionData, modUUID)
@@ -390,7 +390,7 @@ function DataPreprocessing:PreprocessSection(sectionData, modUUID)
 end
 
 --- Entry point function to preprocess data including SchemaVersion and ModName.
----@param data table The full item data to preprocess
+---@param data table<string, any> The full item data to preprocess
 ---@param modUUID string The UUID of the mod that the item data belongs to
 ---@return PreprocessedBlueprintData The preprocessed data
 function DataPreprocessing:PreprocessData(data, modUUID)
@@ -400,8 +400,11 @@ function DataPreprocessing:PreprocessData(data, modUUID)
         warnUnknownKeys(data.Handles, BlueprintContract.AllowedKeys.TopLevelHandles, modLabel .. " Handles", modUUID)
     end
 
+    ---@type string|nil
     local listFolder = data.ListFolder
-    if type(listFolder) == "string" then listFolder = listFolder:match("^%s*(.-)%s*$") end
+    if type(listFolder) == "string" then
+        listFolder = listFolder:match("^%s*(.-)%s*$") --[[@as string]]
+    end
     if listFolder ~= nil and (type(listFolder) ~= "string" or listFolder:match("^%s*$")) then
         MCMWarn(0, "Ignoring invalid ListFolder for mod %s", modUUID)
         listFolder = nil

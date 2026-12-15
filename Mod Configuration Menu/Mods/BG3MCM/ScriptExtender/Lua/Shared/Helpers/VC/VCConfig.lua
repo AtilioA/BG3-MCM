@@ -31,15 +31,15 @@
 ---@class HelperConfig: MetaClass
 --- @field folderName string The folder where the configuration files are located.
 --- @field configFilePath string The path to the configuration JSON file.
---- @field defaultConfig table The default configuration values for the mod, utilized when the configuration file is not found or when missing keys are detected.
---- @field currentConfig table The current configuration values after loading and potentially updating from a file.
---- @field onConfigReloaded table A list of callbacks to be executed when the configuration is reloaded.
+--- @field defaultConfig table<string, any> The default configuration values for the mod, utilized when the configuration file is not found or when missing keys are detected.
+--- @field currentConfig table<string, any> The current configuration values after loading and potentially updating from a file.
+--- @field onConfigReloaded fun(HelperConfig)[] A list of callbacks to be executed when the configuration is reloaded.
 VCConfig = _Class:Create("HelperConfig")
 
 --- Sets basic configuration properties: folder name, config file path, and default config for the Config object
 --- @param folderName string The name of the folder where the config file is stored.
 --- @param configFilePath string The path to the configuration file relative to the folder.
---- @param defaultConfig table The default configuration values.
+--- @param defaultConfig table<string, any> The default configuration values.
 function VCConfig:SetConfig(folderName, configFilePath, defaultConfig)
     self.folderName = folderName or self.folderName
     self.configFilePath = configFilePath or self.configFilePath
@@ -55,7 +55,7 @@ end
 
 --- Loads a configuration from a file.
 --- @param filePath string The file path to load the configuration from.
---- @return table|nil The loaded configuration table, or nil if loading failed.
+--- @return table<string, any>|nil The loaded configuration table, or nil if loading failed.
 function VCConfig:LoadConfig(filePath)
     local configFileContent = Ext.IO.LoadFile(self:GetModFolderPath(filePath))
     if not configFileContent or configFileContent == "" then
@@ -77,7 +77,7 @@ end
 
 --- Saves the given configuration to a file.
 --- @param filePath string The file path to save the configuration to.
---- @param config table The configuration table to save.
+--- @param config table<string, any> The configuration table to save.
 function VCConfig:SaveConfig(filePath, config)
     local configFileContent = Ext.Json.Stringify(config)
     Ext.IO.SaveFile(self:GetModFolderPath(filePath), configFileContent)
@@ -90,8 +90,8 @@ end
 
 --- Updates an existing configuration with values from the default configuration.
 --- Recursively updates nested tables and ensures key/type consistency.
---- @param existingConfig table The existing configuration to be updated.
---- @param defaultConfig table The default configuration to update or check from.
+--- @param existingConfig table<string, any> The existing configuration to be updated.
+--- @param defaultConfig table<string, any> The default configuration to update or check from.
 --- @return boolean updated true if the configuration was updated, false otherwise.
 function VCConfig:UpdateConfig(existingConfig, defaultConfig)
     local updated = false
@@ -105,8 +105,8 @@ function VCConfig:UpdateConfig(existingConfig, defaultConfig)
 end
 
 --- Recursively update nested tables in an existing configuration.
----@param existingConfig table The existing configuration to update
----@param defaultConfig table The default configuration to update from
+---@param existingConfig table<string, any> The existing configuration to update
+---@param defaultConfig table<string, any> The default configuration to update from
 ---@return boolean updated True if any nested table was updated
 function VCConfig:RecursiveUpdateForNestedTables(existingConfig, defaultConfig)
     local updated = false
@@ -125,8 +125,8 @@ function VCConfig:RecursiveUpdateForNestedTables(existingConfig, defaultConfig)
 end
 
 --- Add keys from the default configuration that are missing in the existing configuration.
----@param existingConfig table The existing configuration to update
----@param defaultConfig table The default configuration to add keys from
+---@param existingConfig table<string, any> The existing configuration to update
+---@param defaultConfig table<string, any> The default configuration to add keys from
 ---@return boolean updated True if a key was added
 function VCConfig:AddMissingKeys(existingConfig, defaultConfig)
     for key, newValue in pairs(defaultConfig) do
@@ -140,8 +140,8 @@ function VCConfig:AddMissingKeys(existingConfig, defaultConfig)
 end
 
 --- Update values in the existing configuration whose type differs from the default.
----@param existingConfig table The existing configuration to update
----@param defaultConfig table The default configuration to update from
+---@param existingConfig table<string, any> The existing configuration to update
+---@param defaultConfig table<string, any> The default configuration to update from
 ---@return boolean updated True if any value was updated
 function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
     local updated = false
@@ -150,7 +150,9 @@ function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
         if type(oldValue) == type(newValue) then goto continue end
         updated = true
         if type(newValue) == "table" then
+            ---@cast newValue table<string, any>
             existingConfig[key] = { enabled = oldValue }
+            ---@cast existingConfig table<string, table<string, any>>
             for subKey, subValue in pairs(newValue) do
                 if existingConfig[key][subKey] == nil then existingConfig[key][subKey] = subValue end
             end
@@ -165,8 +167,8 @@ function VCConfig:UpdateTypesAndValues(existingConfig, defaultConfig)
 end
 
 --- Remove keys from the existing configuration that are not in the default configuration.
----@param existingConfig table The existing configuration to update
----@param defaultConfig table The default configuration to check against
+---@param existingConfig table<string, any> The existing configuration to update
+---@param defaultConfig table<string, any> The default configuration to check against
 ---@return boolean updated True if any key was removed
 function VCConfig:RemoveDeprecatedKeys(existingConfig, defaultConfig)
     local updated = false
@@ -182,7 +184,7 @@ end
 
 --- Loads the configuration from the JSON file, updates it from the defaultConfig if necessary,
 --- and saves back if changes are detected or if the file was not present.
---- @return table jsonConfig The loaded (and potentially updated) configuration.
+--- @return table<string, any> jsonConfig The loaded (and potentially updated) configuration.
 function VCConfig:LoadJSONConfig()
     local jsonConfig = self:LoadConfig(self.configFilePath)
     if not jsonConfig then
@@ -208,7 +210,7 @@ function VCConfig:UpdateCurrentConfig()
 end
 
 --- Accessor for the current configuration.
---- @return table The current configuration.
+--- @return table<string, any> The current configuration.
 function VCConfig:getCfg()
     return self.currentConfig
 end
@@ -222,7 +224,7 @@ function VCConfig:GetCurrentDebugLevel()
 end
 
 --- Register a callback to run when the configuration is reloaded.
----@param callback function The callback to register
+---@param callback fun(HelperConfig) The callback to register
 function VCConfig:AddConfigReloadedCallback(callback)
     if self.onConfigReloaded == nil then self.onConfigReloaded = {} end
 

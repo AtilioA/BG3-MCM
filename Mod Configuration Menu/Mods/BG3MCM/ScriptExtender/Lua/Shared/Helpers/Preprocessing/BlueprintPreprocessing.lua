@@ -58,6 +58,7 @@ function BlueprintPreprocessing.CheckValidIDs(blueprint)
     local function hasValidID(element)
         if not element.GetId then return true end
 
+        ---@type unknown
         local id = element:GetId()
         return type(id) == "string" and id ~= ""
     end
@@ -157,6 +158,7 @@ end
 ---@param blueprint table The blueprint data to verify
 ---@return boolean True if all tab IDs are unique
 function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
+    ---@type table<string, boolean>
     local tabIDs = {}
 
     local isValid = true
@@ -183,6 +185,7 @@ end
 ---@param blueprint table The blueprint data to verify
 ---@return boolean True if all section IDs are unique
 function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
+    ---@type table<string, boolean>
     local sectionIDs = {}
     local isValid = true
 
@@ -209,6 +212,7 @@ end
 ---@param blueprint table The blueprint data to verify
 ---@return boolean True if all setting IDs are unique
 function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
+    ---@type table<string, boolean>
     local settingIDs = {}
     local isValid = true
 
@@ -241,6 +245,7 @@ function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
     BlueprintShape:ForEachElement(blueprint, function(element, elementType)
         if elementType == "setting" then return end
 
+        ---@type table<string, boolean>
         local containerIDs = {}
         for _, section in ipairs(BlueprintShape.GetSections(element)) do
             containerIDs[section:GetId()] = true
@@ -821,6 +826,7 @@ end
 ---@param allowed table<string, boolean>
 ---@return string[]
 local function collectUnknownKeys(value, allowed)
+    ---@cast value table<string|integer, any>
     local unknown = {}
     for key, _ in pairs(value) do
         if type(key) ~= "string" or not allowed[key] then table.insert(unknown, tostring(key)) end
@@ -858,6 +864,7 @@ local function validateVisibleIfConditionsArray(self, conditions, elementType, e
     end
 
     local conditionCount = 0
+    ---@cast conditions table<string|integer, any>
     for key, _ in pairs(conditions) do
         if type(key) ~= "number" or key < 1 or math.floor(key) ~= key then
             MCMWarn(
@@ -890,7 +897,7 @@ end
 
 --- Validates the Conditions array of a VisibleIf group.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
----@param visibleIf table The VisibleIf group to validate
+---@param visibleIf VisibleIfConditionGroup The VisibleIf group to validate
 ---@param blueprint Blueprint The blueprint data for reference
 ---@param elementType string The type of element ("Setting", "Tab", "Section")
 ---@param elementId string The ID of the element being validated
@@ -898,6 +905,7 @@ end
 local function validateVisibleIfConditions(self, visibleIf, blueprint, elementType, elementId)
     if not validateVisibleIfConditionsArray(self, visibleIf.Conditions, elementType, elementId) then return false end
 
+    ---@type table<string, boolean>
     local conditionSignatures = {}
     for i, condition in ipairs(visibleIf.Conditions) do
         if not self:ValidateVisibilityCondition(condition, blueprint, elementType, elementId, i) then return false end
@@ -1179,7 +1187,7 @@ end
 --- Validates the key and modifier keys of a keybinding_v2 keyboard default.
 ---@param self HelperBlueprintPreprocessing The preprocessing instance
 ---@param setting BlueprintSetting The setting to validate
----@param keyboard table The Default.Keyboard table
+---@param keyboard KeybindingKeyboardBinding The Default.Keyboard table
 ---@return boolean True if the key and modifier keys are valid
 local function validateKeyboardDefault(self, setting, keyboard)
     local key = keyboard.Key
@@ -1278,6 +1286,7 @@ end
 ---@return boolean True if the default is valid
 local function validateListV2DefaultValue(self, setting)
     local default = setting.Default
+    ---@cast default table<string, any>
     if type(default) == "table" then
         if default.elements == nil then default.elements = default.Elements end
         if default.enabled == nil then default.enabled = default.Enabled end
@@ -1297,6 +1306,7 @@ local function validateListV2DefaultValue(self, setting)
         return false
     end
 
+    ---@cast default { elements: table[] }
     for _, element in ipairs(default.elements) do
         if type(element) ~= "table" or not element.name or type(element.name) ~= "string" or element.name == "" then
             MCMWarn(
@@ -1569,6 +1579,7 @@ end
 ---@param setting BlueprintSetting
 ---@return boolean
 function BlueprintPreprocessing.BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings(setting)
+    ---@type { Choices?: string[] }
     local opts = setting:GetOptions()
     if type(opts) == "table" and type(opts.Choices) == "table" then
         for _, choice in ipairs(opts.Choices) do
@@ -1585,6 +1596,7 @@ end
 ---@param setting BlueprintSetting
 ---@return boolean
 function BlueprintPreprocessing:BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings(setting)
+    ---@type { Choices?: string[] }
     local opts = setting:GetOptions()
     if type(opts) ~= "table" or type(opts.Choices) ~= "table" then
         MCMWarn(

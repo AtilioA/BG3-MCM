@@ -138,6 +138,7 @@ end
 local function _sendChunkedToUser(userID, targetChannelId, jsonStr)
     local id = _makeTransferId()
     local totalSize = #jsonStr
+    ---@type integer
     local chunkSize = ChunkedNet.CHUNK_PAYLOAD_SIZE_BYTES
     local totalChunks = _computeAndLogChunking(targetChannelId, totalSize, chunkSize, false)
 
@@ -152,8 +153,10 @@ local function _sendChunkedToUser(userID, targetChannelId, jsonStr)
 
     -- PARTS
     local index = 1
+    ---@type integer
     local pos = 1
     while pos <= totalSize do
+        ---@type integer
         local nextPos = math.min(pos + chunkSize - 1, totalSize)
         local data = string.sub(jsonStr, pos, nextPos)
 
@@ -178,6 +181,7 @@ end
 local function _broadcastChunked(targetChannelId, jsonStr)
     local id = _makeTransferId()
     local totalSize = #jsonStr
+    ---@type integer
     local chunkSize = ChunkedNet.CHUNK_PAYLOAD_SIZE_BYTES
     local totalChunks = _computeAndLogChunking(targetChannelId, totalSize, chunkSize, true)
 
@@ -190,8 +194,10 @@ local function _broadcastChunked(targetChannelId, jsonStr)
     })
 
     local index = 1
+    ---@type integer
     local pos = 1
     while pos <= totalSize do
+        ---@type integer
         local nextPos = math.min(pos + chunkSize - 1, totalSize)
         local data = string.sub(jsonStr, pos, nextPos)
 
@@ -415,6 +421,8 @@ local function _finalize(id)
         )
     end
 
+    ---@cast transfer.targetChannel string
+    ---@type MCMChunkedHandler|nil
     local handler = Client._handlers[transfer.targetChannel]
     if not handler then
         MCMWarn(0, "No ChunkedNet handler registered for channel '%s'", transfer.targetChannel)

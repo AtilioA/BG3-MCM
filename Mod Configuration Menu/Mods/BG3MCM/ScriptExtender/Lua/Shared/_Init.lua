@@ -1,6 +1,7 @@
 local function updateLoca()
     for _, file in ipairs({ "BG3MCM_English.loca" }) do
         local fileName = string.format("Localization/English/%s.xml", file)
+        ---@type string|nil
         local contents
 
         -- Catches other LoadFile IO errors; a missing file returns nil. The error is dropped, see the disabled log below.
@@ -19,12 +20,15 @@ local function updateLoca()
         end
 
         for line in string.gmatch(contents, "([^\r\n]+)\r*\n") do
+            ---@type string|nil, string|nil
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')
             if handle ~= nil and value ~= nil then
-                value = value:gsub("&[lg]t;", {
-                    ["&lt;"] = "<",
-                    ["&gt;"] = ">",
-                })
+                value = (
+                    value:gsub("&[lg]t;", {
+                        ["&lt;"] = "<",
+                        ["&gt;"] = ">",
+                    }) --[[@as string]]
+                )
                 if Ext.Loca.GetTranslatedString(handle) ~= value then Ext.Loca.UpdateTranslatedString(handle, value) end
             end
         end

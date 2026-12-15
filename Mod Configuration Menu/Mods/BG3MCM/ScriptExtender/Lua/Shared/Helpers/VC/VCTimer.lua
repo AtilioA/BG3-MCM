@@ -47,6 +47,7 @@ end
 function VCTimer:OnTicksAndTime(ticks, time, fn, ticksOrTime)
     local startTime = Ext.Utils.MonotonicTime()
     local ticksPassed = 0
+    ---@type integer
     local eventID
     if ticksOrTime then
         eventID = Ext.Events.Tick:Subscribe(function()
@@ -68,7 +69,7 @@ function VCTimer:OnTicksAndTime(ticks, time, fn, ticksOrTime)
 end
 
 --- Calls the callback with an intervalInMs and stops calling the callback when the totalTimeInMs is reached.
---- @param callback function The callback to call.
+--- @param callback fun(): boolean|nil The callback to call.
 --- @param intervalInMs number The interval to wait before calling the callback again.
 --- @param totalTimeInMs number The total time to call the callback.
 function VCTimer:CallWithInterval(callback, intervalInMs, totalTimeInMs)
