@@ -82,4 +82,16 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
         D.expect(rows.unsupported).toEqual({ key = "unsupported", kind = "table", empty = true })
         D.expect(page.skipped).toBe(1)
     end)
+
+    D.test("keeps large flat tables as lazy drill-down rows instead of inlining all entries", function()
+        ---@type table<string, integer>
+        local largeFlat = {}
+        for i = 1, 25 do
+            largeFlat["k" .. i] = i
+        end
+        ---@type ValuePage
+        local page = tree.Page({ largeFlat = largeFlat }, 1)
+        D.expect(page.rows).toEqual({ { key = "largeFlat", kind = "table" } })
+        D.expect(page.skipped).toBe(0)
+    end)
 end)

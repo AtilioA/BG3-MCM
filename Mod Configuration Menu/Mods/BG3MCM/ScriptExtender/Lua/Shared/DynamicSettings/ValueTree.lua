@@ -10,6 +10,7 @@
 ---@field key? ValueKey
 ---@field expected? ValueScalar
 ---@field value? ValueScalar
+---@field refresh? boolean
 
 ---@class ValueRow
 ---@field key ValueKey
@@ -26,6 +27,7 @@
 
 local ValueTree = {}
 local PAGE_SIZE = 20
+local INLINE_LIMIT = PAGE_SIZE
 local MAX_TEXT = 2048
 
 --- Keep numeric keys, identifiers and acronyms distinct from ordinary words.
@@ -50,6 +52,8 @@ local function supported(value)
     return kind == "boolean" or (kind == "table" and getmetatable(value) == nil)
 end
 
+ValueTree.Supported = supported
+
 ---@param old any
 ---@param value any
 ---@return boolean
@@ -71,59 +75,70 @@ function ValueTree.At(node, path, start)
     return node
 end
 
----@param a ValueKey
----@param b ValueKey
----@return boolean
-local function keyOrder(a, b)
-    if type(a) ~= type(b) then return type(a) == "number" end
-    return a < b
-end
-
 ---@param node table<ValueKey, any>
----@return ValueKey[]
+---@return number[]
+---@return string[]
 ---@return integer
-local function supportedKeys(node)
-    ---@type ValueKey[], integer
-    local keys, skipped = {}, 0
+local function partitionSupportedKeys(node)
+    ---@type number[], string[], integer
+    local numKeys, strKeys, skipped = {}, {}, 0
     for key, value in next, node do
-        if (type(key) == "string" or type(key) == "number") and supported(key) and supported(value) then
-            keys[#keys + 1] = key
+        local keyType = type(key)
+        if (keyType == "number" or keyType == "string") and supported(key) and supported(value) then
+            if keyType == "number" then
+                numKeys[#numKeys + 1] = key
+            else
+                strKeys[#strKeys + 1] = key
+            end
         else
             skipped = skipped + 1
         end
     end
-    table.sort(keys, keyOrder)
-    return keys, skipped
+    table.sort(numKeys)
+    table.sort(strKeys)
+    return numKeys, strKeys, skipped
 end
 
----@param node table<ValueKey, any>
----@param keys ValueKey[]
----@return boolean
-local function hasNestedTable(node, keys)
-    for _, childKey in ipairs(keys) do
-        if type(node[childKey]) == "table" then return true end
-    end
-    return false
-end
-
---- Tables without nested tables render inline; empty tables stay disabled.
+--- Small flat tables render inline; nested or large tables stay lazy drill-down rows.
 ---@param key ValueKey
 ---@param value table<ValueKey, any>
 ---@return ValueRow row
 ---@return integer skipped
 local function tableRow(key, value)
     local row = { key = key, kind = "table" }
-    local childKeys, childSkipped = supportedKeys(value)
-    if #childKeys == 0 then
+    ---@type number[], string[], integer
+    local numKeys, strKeys, childSkipped = {}, {}, 0
+    local count = 0
+    for childKey, childValue in next, value do
+        local keyType = type(childKey)
+        if (keyType == "number" or keyType == "string") and supported(childKey) and supported(childValue) then
+            if type(childValue) == "table" then return row, 0 end
+            count = count + 1
+            if count > INLINE_LIMIT then return row, 0 end
+            if keyType == "number" then
+                numKeys[#numKeys + 1] = childKey
+            else
+                strKeys[#strKeys + 1] = childKey
+            end
+        else
+            childSkipped = childSkipped + 1
+        end
+    end
+    if count == 0 then
         row.empty = true
         return row, childSkipped
     end
-    if hasNestedTable(value, childKeys) then return row, 0 end
+    table.sort(numKeys)
+    table.sort(strKeys)
     ---@type ValueRow[]
     local children = {}
-    for j, childKey in ipairs(childKeys) do
+    for _, childKey in ipairs(numKeys) do
         local childValue = value[childKey]
-        children[j] = { key = childKey, kind = type(childValue), value = childValue }
+        children[#children + 1] = { key = childKey, kind = type(childValue), value = childValue }
+    end
+    for _, childKey in ipairs(strKeys) do
+        local childValue = value[childKey]
+        children[#children + 1] = { key = childKey, kind = type(childValue), value = childValue }
     end
     row.children = children
     return row, childSkipped
@@ -133,13 +148,21 @@ end
 ---@param page integer
 ---@return ValuePage
 function ValueTree.Page(node, page)
-    local keys, skipped = supportedKeys(node)
-    local pages = math.max(1, math.ceil(#keys / PAGE_SIZE))
+    local numKeys, strKeys, skipped = partitionSupportedKeys(node)
+    local numCount = #numKeys
+    local total = numCount + #strKeys
+    local pages = math.max(1, math.ceil(total / PAGE_SIZE))
     page = math.max(1, math.min(page, pages))
     ---@type ValueRow[]
     local rows = {}
-    for i = (page - 1) * PAGE_SIZE + 1, math.min(page * PAGE_SIZE, #keys) do
-        local key = keys[i]
+    for i = (page - 1) * PAGE_SIZE + 1, math.min(page * PAGE_SIZE, total) do
+        ---@type ValueKey
+        local key
+        if i <= numCount then
+            key = numKeys[i]
+        else
+            key = strKeys[i - numCount]
+        end
         local value = node[key]
         if type(value) == "table" then
             ---@type ValueRow, integer
