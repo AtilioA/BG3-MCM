@@ -14,6 +14,8 @@ local POPUP_TITLE = "h3f8c2b71ga94dg4d6bg8e13g5c7a2f9b0d18"
 local POPUP_TOOLTIP = "h7a1d9e34gb6c2g4f5ag9d78g1e3f6c0a2b95"
 local APPLY_ALL = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e41"
 local APPLY_ALL_TOOLTIP = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e42"
+local FILE_FILTER_HINT = "h9c4e1a72gb3d5g4f8ag8e21g6a5b3c9d0e47"
+local MAX_COMBO_FILES = 100
 local LOADING_DELAY_MS = 200
 local messages = {
     writeFailed = "h54691233g31f7g4579ga638g9e0bf6732ed0",
@@ -99,12 +101,8 @@ local function breadcrumbs(bar, name, path, go)
     end
 end
 
----@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar, refresh?: boolean }
----@class PendingValueEdit
----@field path ValueKey[]
----@field key ValueKey
----@field expected ValueScalar
----@field value ValueScalar
+---@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar, edits?: ValueEditItem[], refresh?: boolean }
+---@alias PendingValueEdit ValueEditItem
 
 ---@param key ValueKey
 ---@return string
@@ -140,6 +138,9 @@ end
 ---@class ValueEditorFileSelector : ExtuiCombo
 ---@field OnChange fun()
 
+---@class ValueEditorFileFilterInput : ExtuiInputText
+---@field OnChange fun()
+
 ---@param parent ExtuiChildWindow
 ---@param alive fun():boolean
 ---@return fun(document:SettingsDocument, fileName?:string)
@@ -148,9 +149,15 @@ function Editor.New(parent, alive)
     local serial = 0
     ---@type SettingsDocument
     local document
+    local fileFilter = parent:AddInputText("##JsonFileFilter", "")
+    fileFilter.Visible = false
+    fileFilter.ItemWidth = -1
+    fileFilter.Hint = Ext.Loca.GetTranslatedString(FILE_FILTER_HINT)
     local files = parent:AddCombo("##JsonFile")
     files.Visible = false
     files.ItemWidth = -1
+    ---@type integer[]
+    local visibleIndices = {}
     local refresh = parent:AddImageButton("##RefreshValues", "ico_randomize_d", IMGUIWidget.GetIconSizes())
     refresh:Tooltip():AddText(Ext.Loca.GetTranslatedString("h04c15429g95afg4a86g822ag8a1677ce51de"))
     local applyAllBase = Ext.Loca.GetTranslatedString(APPLY_ALL)
@@ -195,13 +202,20 @@ function Editor.New(parent, alive)
         updateApplyAll()
     end
 
+    ---@return integer?
+    local function selectedFileIndex()
+        local slot = math.tointeger(files.SelectedIndex + 1)
+        if not slot then return nil end
+        return visibleIndices[slot]
+    end
+
     ---@param request ValueRequestDraft
-    ---@param receive fun(result:ValuePage)
+    ---@param receive fun(result:ValueReply)
     ---@param requestPath? ValueKey[]
     ---@param onError? fun(errorKey:string)
     local function send(request, receive, requestPath, onError)
         request.path, request.page = requestPath or path, page
-        if document.files then request.index = math.tointeger(files.SelectedIndex + 1) end
+        if document.files then request.index = selectedFileIndex() end
         serial = serial + 1
         local current = serial
         local pending = true
@@ -212,15 +226,14 @@ function Editor.New(parent, alive)
             pending = false
             if current ~= serial or not alive() then return end
             serial = serial + 1
-            content.Disabled = false
-            if response.error then
+            if not applying then content.Disabled = false end
+            if response.error and not response.saved then
                 status.Visible = true
                 status.Label = Ext.Loca.GetTranslatedString(messages[response.error] or messages.unavailable)
                 if onError then onError(response.error) end
                 return
             end
             status.Visible = false
-            ---@cast response ValuePage
             receive(response)
         end)
         if pending then
@@ -319,6 +332,7 @@ function Editor.New(parent, alive)
         refresh.Disabled = false
         if not refreshing then content.Visible = false end
         send({ refresh = refreshing or nil }, function(result)
+            ---@cast result ValuePage
             content.Visible = true
             IMGUIHelpers.DestroyChildren(content)
             page = result.page
@@ -330,6 +344,97 @@ function Editor.New(parent, alive)
         end)
     end
 
+    ---@param firstError string?
+    local function finishBatch(firstError)
+        applying = false
+        content.Disabled = false
+        updateApplyAll()
+        ---@type string
+        local message
+        if firstError then
+            message = Ext.Loca.GetTranslatedString(messages[firstError] or messages.unavailable)
+        else
+            message = Ext.Loca.GetTranslatedString(document.saved)
+        end
+        loadPage(page, nil, true, message)
+    end
+
+    ---@param ids string[]
+    local function applyBatchJson(ids)
+        ---@type ValueEditItem[]
+        local edits = {}
+        for i, id in ipairs(ids) do
+            edits[i] = pendingEdits[id]
+        end
+        send(
+            { edits = edits },
+            function(reply)
+                ---@cast reply { saved?: boolean, applied?: integer[], changed?: integer[], error?: string }
+                if reply.applied then
+                    for _, idx in ipairs(reply.applied) do
+                        pendingEdits[ids[idx]] = nil
+                    end
+                end
+                if reply.changed then
+                    for _, idx in ipairs(reply.changed) do
+                        pendingEdits[ids[idx]] = nil
+                    end
+                end
+                finishBatch(reply.error)
+            end,
+            nil,
+            function(err)
+                finishBatch(err)
+            end
+        )
+    end
+
+    ---@param ids string[]
+    local function applySequential(ids)
+        ---@type string?
+        local firstError
+        local index = 1
+        local stepping = false
+        local function pump()
+            if stepping then return end
+            stepping = true
+            while index <= #ids do
+                local id = ids[index]
+                local edit = pendingEdits[id]
+                index = index + 1
+                if edit then
+                    if not tree.ValidEdit(edit.expected, edit.value) then
+                        firstError = firstError or "invalid"
+                    else
+                        local completedSync = false
+                        send(
+                            { key = edit.key, expected = edit.expected, value = edit.value },
+                            function()
+                                pendingEdits[id] = nil
+                                completedSync = true
+                                if not stepping then pump() end
+                            end,
+                            edit.path,
+                            function(err)
+                                if err == "changed" then pendingEdits[id] = nil end
+                                firstError = firstError or err
+                                completedSync = true
+                                if not stepping then pump() end
+                            end
+                        )
+                        if not completedSync then
+                            stepping = false
+                            return
+                        end
+                    end
+                end
+            end
+            stepping = false
+            finishBatch(firstError)
+        end
+        pump()
+    end
+
     applyAll.OnClick = function()
         if applying then return end
         ---@type string[]
@@ -339,54 +444,37 @@ function Editor.New(parent, alive)
         end
         if #ids == 0 then return end
         applying = true
+        content.Disabled = true
         updateApplyAll()
         table.sort(ids)
-        ---@type string?
-        local firstError
-        local function finish()
-            applying = false
-            updateApplyAll()
-            ---@type string
-            local message
-            if firstError then
-                message = Ext.Loca.GetTranslatedString(messages[firstError] or messages.unavailable)
-            else
-                message = Ext.Loca.GetTranslatedString(document.saved)
-            end
-            loadPage(page, nil, true, message)
+        if document.files then
+            applyBatchJson(ids)
+        else
+            applySequential(ids)
         end
-        ---@param index integer
-        local function applyNext(index)
-            if index > #ids then
-                finish()
-                return
-            end
-            local id = ids[index]
-            local edit = pendingEdits[id]
-            if not edit then
-                applyNext(index + 1)
-                return
-            end
-            if not tree.ValidEdit(edit.expected, edit.value) then
-                firstError = firstError or "invalid"
-                applyNext(index + 1)
-                return
-            end
-            send(
-                { key = edit.key, expected = edit.expected, value = edit.value },
-                function()
-                    pendingEdits[id] = nil
-                    applyNext(index + 1)
-                end,
-                edit.path,
-                function(err)
-                    if err == "changed" then pendingEdits[id] = nil end
-                    firstError = firstError or err
-                    applyNext(index + 1)
-                end
-            )
+    end
+
+    ---@param preferredFile string|nil
+    local function rebuildFileOptions(preferredFile)
+        visibleIndices = {}
+        ---@type string[]
+        local options = {}
+        if not document or not document.files then
+            files.Options = options
+            return
         end
-        applyNext(1)
+        local query = fileFilter.Text:lower()
+        local selectedSlot = 0
+        for index, name in ipairs(document.files) do
+            if query == "" or name:lower():find(query, 1, true) ~= nil then
+                visibleIndices[#visibleIndices + 1] = index
+                options[#options + 1] = name
+                if preferredFile and name == preferredFile then selectedSlot = #options - 1 end
+                if #options >= MAX_COMBO_FILES then break end
+            end
+        end
+        files.Options = options
+        files.SelectedIndex = selectedSlot
     end
 
     refresh.OnClick = function()
@@ -403,8 +491,20 @@ function Editor.New(parent, alive)
     ---@return string|nil
     local function currentFile()
         if document and document.files then
-            local index = math.tointeger(files.SelectedIndex + 1)
+            local index = selectedFileIndex()
             if index then return document.files[index] end
+        end
+    end
+    local filterInput = fileFilter --[[@as ValueEditorFileFilterInput]]
+    filterInput.OnChange = function()
+        local previous = currentFile()
+        rebuildFileOptions(previous)
+        local after = currentFile()
+        if after ~= previous then
+            clearPendingEdits()
+            path, history = {}, {}
+            crumbsDirty = true
+            loadPage(1, nil, true)
         end
     end
     ---@param selected SettingsDocument
@@ -412,19 +512,11 @@ function Editor.New(parent, alive)
     local function selectDocument(selected, fileName)
         document = selected
         clearPendingEdits()
-        files.Visible = selected.files ~= nil
-        if selected.files then
-            files.Options = selected.files
-            files.SelectedIndex = 0
-            if fileName then
-                for index, name in ipairs(selected.files) do
-                    if name == fileName then
-                        files.SelectedIndex = index - 1
-                        break
-                    end
-                end
-            end
-        end
+        local hasFiles = selected.files ~= nil
+        files.Visible = hasFiles
+        fileFilter.Text = ""
+        fileFilter.Visible = hasFiles and #selected.files > MAX_COMBO_FILES
+        if hasFiles then rebuildFileOptions(fileName) end
         path, history = {}, {}
         crumbsDirty = true
         loadPage(1, nil, true)

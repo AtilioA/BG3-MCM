@@ -33,11 +33,11 @@ local function renderOwnerList(list, filter, options)
     local owners, selectedUUID, selectedFile, show =
         options.owners, options.selectedUUID, options.selectedFile, options.show
     list:RemoveAllChildren()
-    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string }[]
+    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string, files?: string[], visible: boolean }[]
     local rows = {}
     ---@type ExtuiButton?
     local selectedButton
-    ---@param row { owner: SettingsDocument, button: ExtuiButton, search: string }
+    ---@param row { owner: SettingsDocument, button: ExtuiButton, search: string, files?: string[], visible: boolean }
     ---@param fileName string|nil
     local function selectRow(row, fileName)
         if selectedButton then LeftPane.ApplyActiveState(selectedButton, row.owner.uuid) end
@@ -54,8 +54,7 @@ local function renderOwnerList(list, filter, options)
             search = search .. " " .. owner.uuid
         end
         button:Tooltip():AddText(tooltip)
-        if owner.files then search = search .. "\n" .. table.concat(owner.files, "\n") end
-        local row = { owner = owner, button = button, search = search:lower() }
+        local row = { owner = owner, button = button, search = search:lower(), files = owner.files, visible = true }
         rows[#rows + 1] = row
         button.OnClick = function()
             if selectedButton == button then return end
@@ -63,19 +62,41 @@ local function renderOwnerList(list, filter, options)
         end
     end
     local empty = list:AddText(Ext.Loca.GetTranslatedString("had0eac8bgde2bg49aag8b88g67e881a1e1de"))
+    local emptyVisible = false
+    empty.Visible = false
+    ---@param row { search: string, files?: string[] }
+    ---@param query string
+    ---@return boolean
+    local function rowMatches(row, query)
+        if query == "" or row.search:find(query, 1, true) ~= nil then return true end
+        if row.files then
+            for _, file in ipairs(row.files) do
+                if file:lower():find(query, 1, true) ~= nil then return true end
+            end
+        end
+        return false
+    end
     local function applyFilter()
         local query = filter.Text:lower()
         local any = false
         for _, row in ipairs(rows) do
-            row.button.Visible = row.search:find(query, 1, true) ~= nil
-            if row.button.Visible then any = true end
+            local visible = rowMatches(row, query)
+            if visible ~= row.visible then
+                row.visible = visible
+                row.button.Visible = visible
+            end
+            if visible then any = true end
         end
-        empty.Visible = not any
+        local nextEmpty = not any
+        if nextEmpty ~= emptyVisible then
+            emptyVisible = nextEmpty
+            empty.Visible = nextEmpty
+        end
     end
     local searchInput = filter --[[@as SettingsViewsOwnerSearchInput]]
     searchInput.OnChange = applyFilter
     applyFilter()
-    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string }
+    ---@type { owner: SettingsDocument, button: ExtuiButton, search: string, files?: string[], visible: boolean }
     local chosen
     for _, row in ipairs(rows) do
         if row.owner.uuid == selectedUUID then

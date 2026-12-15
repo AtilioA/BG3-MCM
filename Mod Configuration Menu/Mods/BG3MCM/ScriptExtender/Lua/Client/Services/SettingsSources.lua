@@ -1,7 +1,7 @@
 local storage = Ext.Require("Shared/DynamicSettings/Services/StorageManager.lua")
 local json = Ext.Require("Client/Services/LooseJson.lua")
 
----@alias ValueReply ValuePage|{saved:boolean}|{error:string}
+---@alias ValueReply ValuePage|{saved:boolean, applied?:integer[], changed?:integer[], error?:string}|{error:string}
 ---@class SettingsDocument
 ---@field uuid string
 ---@field name string

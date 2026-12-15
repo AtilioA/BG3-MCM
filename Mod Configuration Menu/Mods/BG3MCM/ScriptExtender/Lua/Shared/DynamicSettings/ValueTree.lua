@@ -1,6 +1,12 @@
 -- Pages contain only immediate children. Paths keep string keys distinct from array indices.
 ---@alias ValueKey string|number
 ---@alias ValueScalar string|number|boolean
+---@class ValueEditItem
+---@field path ValueKey[]
+---@field key ValueKey
+---@field expected ValueScalar
+---@field value ValueScalar
+
 ---@class ValueRequest
 ---@field uuid? string
 ---@field index? integer
@@ -10,6 +16,7 @@
 ---@field key? ValueKey
 ---@field expected? ValueScalar
 ---@field value? ValueScalar
+---@field edits? ValueEditItem[]
 ---@field refresh? boolean
 
 ---@class ValueRow

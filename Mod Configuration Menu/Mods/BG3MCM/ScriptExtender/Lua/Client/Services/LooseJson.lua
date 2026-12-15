@@ -5,6 +5,7 @@ local MAX_BYTES = 1024 * 1024
 local EXTENSION = ".json"
 local BYTE_LBRACE, BYTE_RBRACE = string.byte("{"), string.byte("}")
 local BYTE_LBRACKET, BYTE_RBRACKET = string.byte("["), string.byte("]")
+local BYTE_QUOTE, BYTE_COLON = string.byte('"'), string.byte(":")
 local UNQUOTE_START = 2
 local UNQUOTE_END = -2
 local MIN_NORMALIZED_LENGTH = 3
@@ -89,23 +90,21 @@ local function hasAnyToken(text, tokens)
     return false
 end
 
----@param path string
+---@param lowerPath string
 ---@return boolean
-local function isNoisePath(path)
-    for segment in path:lower():gmatch("[^/]+") do
+local function isNoisePathLower(lowerPath)
+    for segment in lowerPath:gmatch("[^/]+") do
         if NOISE_SEGMENTS[segment] then return true end
     end
     return false
 end
 
----@param relPath string
+---@param lowerPath string
 ---@return LooseJsonCategory
-function LooseJson.ClassifyPath(relPath)
-    local normalized = relPath:gsub("\\", "/")
-    if isNoisePath(normalized) then return "dumps" end
-    local tail = normalized:match("([^/]+)$") or normalized
-    ---@cast tail string
-    local basename = tail:lower()
+local function classifyLower(lowerPath)
+    if isNoisePathLower(lowerPath) then return "dumps" end
+    local basename = lowerPath:match("([^/]+)$") or lowerPath
+    ---@cast basename string
     for _, pattern in ipairs(DUMP_PREFIXES) do
         if basename:find(pattern) then return "dumps" end
     end
@@ -115,13 +114,37 @@ function LooseJson.ClassifyPath(relPath)
     return "other"
 end
 
+---@param relPath string
+---@return LooseJsonCategory
+function LooseJson.ClassifyPath(relPath)
+    return classifyLower((relPath:gsub("\\", "/"):lower()))
+end
+
 ---@param files string[]
 local function sortFilesByPriority(files)
+    ---@type table<string, integer>, table<string, string>
+    local ranks, lowers = {}, {}
+    for _, file in ipairs(files) do
+        local lower = file:lower()
+        lowers[file] = lower
+        ranks[file] = CATEGORY_ORDER[classifyLower(lower)]
+    end
     table.sort(files, function(a, b)
-        local rankA = CATEGORY_ORDER[LooseJson.ClassifyPath(a)]
-        local rankB = CATEGORY_ORDER[LooseJson.ClassifyPath(b)]
+        local rankA, rankB = ranks[a], ranks[b]
         if rankA ~= rankB then return rankA < rankB end
-        return a:lower() < b:lower()
+        return lowers[a] < lowers[b]
+    end)
+end
+
+---@param files string[]
+local function sortFilesAlpha(files)
+    ---@type table<string, string>
+    local lowers = {}
+    for _, file in ipairs(files) do
+        lowers[file] = file:lower()
+    end
+    table.sort(files, function(a, b)
+        return lowers[a] < lowers[b]
     end)
 end
 
@@ -179,11 +202,11 @@ local function matchModKey(index, key)
     return nil
 end
 
----@param relPath string
+---@param lowerPath string
 ---@return boolean
-local function isMCMSettingsPath(relPath)
-    local lower = relPath:lower()
-    return lower:sub(1, #MCM_PROFILES_PREFIX) == MCM_PROFILES_PREFIX or lower:find("^bg3mcm_[^/]+/profiles/") ~= nil
+local function isMCMSettingsPathLower(lowerPath)
+    return lowerPath:sub(1, #MCM_PROFILES_PREFIX) == MCM_PROFILES_PREFIX
+        or lowerPath:find("^bg3mcm_[^/]+/profiles/") ~= nil
 end
 
 ---@param source string
@@ -206,18 +229,17 @@ end
 --- Locate the edited scalar in the validated source so every other byte survives.
 ---@param source string
 ---@param start integer
+---@param firstByte integer
 ---@return integer
-local function tokenEnd(source, start)
-    local first = source:sub(start, start)
-    if first == '"' then
+local function tokenEnd(source, start, firstByte)
+    if firstByte == BYTE_QUOTE then
         local i = start + 1
         while true do
             i = assert(source:find('["\\]', i))
-            if source:sub(i, i) == '"' then return i end
+            if source:byte(i) == BYTE_QUOTE then return i end
             i = i + 2
         end
     end
-    if first:find("[%[%]{}]") then return start end
     return (source:find("[%s,%]}]", start) or (#source + 1)) - 1
 end
 
@@ -262,9 +284,10 @@ function LooseJson.Patch(source, path, value)
             indices[depth] = nil
             if b == BYTE_LBRACKET then indices[depth] = 0 end
         else
-            local stop = tokenEnd(source, start)
+            local stop = tokenEnd(source, start, b)
             pos = stop + 1
-            if source:match("^%s*:", pos) then
+            local nextNonSpace = source:find("%S", pos)
+            if nextNonSpace and source:byte(nextNonSpace) == BYTE_COLON then
                 if depth == matched + 1 and decodeKey(source, start, stop) == path[depth] then matched = depth end
             else
                 matched = advanceArrayIndex(indices, depth, matched, path)
@@ -308,10 +331,11 @@ function LooseJson.Files(uuid, directory)
     if not ok or type(paths) ~= "table" then return files end
     for _, name in ipairs(paths) do
         local normalized = name:gsub("\\", "/")
+        local lowerFull = (directory .. "/" .. normalized):lower()
         if
-            normalized:lower():sub(-#EXTENSION) == EXTENSION
+            lowerFull:sub(-#EXTENSION) == EXTENSION
             and not normalized:find("..", 1, true)
-            and not isMCMSettingsPath(directory .. "/" .. normalized)
+            and not isMCMSettingsPathLower(lowerFull)
         then
             files[#files + 1] = normalized
         end
@@ -324,16 +348,34 @@ end
 ---@field matched table<string, string[]>
 ---@field unmatched table<LooseJsonCategory, string[]>
 
+---@param index LooseJsonModIndex
+---@param dirCache table<string, string|false>
+---@param topDir string?
+---@param relPath string
+---@return string?
+local function resolveOwnerUUID(index, dirCache, topDir, relPath)
+    if topDir then
+        local cached = dirCache[topDir]
+        if cached == false then return nil end
+        if cached then return cached end
+        local matched = matchModKey(index, topDir)
+        dirCache[topDir] = matched or false
+        return matched
+    end
+    return matchModKey(index, relPath:sub(1, -#EXTENSION - 1))
+end
+
 ---@param result LooseJsonDiscovery
 ---@param index LooseJsonModIndex
+---@param dirCache table<string, string|false>
 ---@param raw string
-local function collectDiscoveredFile(result, index, raw)
+local function collectDiscoveredFile(result, index, dirCache, raw)
     local relPath = raw:gsub("\\", "/"):gsub("^/+", "")
-    if relPath:lower():sub(-#EXTENSION) ~= EXTENSION or relPath:find("..", 1, true) then return end
-    if isMCMSettingsPath(relPath) then return end
+    local lowerPath = relPath:lower()
+    if lowerPath:sub(-#EXTENSION) ~= EXTENSION or relPath:find("..", 1, true) then return end
+    if isMCMSettingsPathLower(lowerPath) then return end
     local topDir = relPath:match("^([^/]+)/")
-    local lookupKey = topDir or relPath:sub(1, -#EXTENSION - 1)
-    local uuid = matchModKey(index, lookupKey)
+    local uuid = resolveOwnerUUID(index, dirCache, topDir, relPath)
     if uuid then
         if storage.Excluded(uuid) then return end
         local list = result.matched[uuid]
@@ -344,7 +386,7 @@ local function collectDiscoveredFile(result, index, raw)
         list[#list + 1] = relPath
         return
     end
-    local bucket = result.unmatched[LooseJson.ClassifyPath(relPath)]
+    local bucket = result.unmatched[classifyLower(lowerPath)]
     bucket[#bucket + 1] = relPath
 end
 
@@ -356,17 +398,19 @@ function LooseJson.Discover()
         unmatched = { configs = {}, presets = {}, other = {}, dumps = {} },
     }
     local index = buildModIndex()
+    ---@type table<string, string|false>
+    local dirCache = {}
     -- Script Extender root scan can fail if the directory is inaccessible.
     local ok, paths = pcall(Ext.IO.FindFiles, "", "*.json", nil, true, false)
     if not ok or type(paths) ~= "table" then return result end
     for _, raw in ipairs(paths) do
-        collectDiscoveredFile(result, index, raw)
+        collectDiscoveredFile(result, index, dirCache, raw)
     end
     for _, list in pairs(result.matched) do
         sortFilesByPriority(list)
     end
     for _, bucket in pairs(result.unmatched) do
-        sortFilesByPriority(bucket)
+        sortFilesAlpha(bucket)
     end
     return result
 end
@@ -376,13 +420,61 @@ end
 ---@param updated string
 ---@return string?
 local function saveAndVerify(file, source, updated)
-    if Ext.IO.LoadFile(file) ~= source then return "changed" end
     if not Ext.IO.SaveFile(file, updated) then return "writeFailed" end
     local actual = Ext.IO.LoadFile(file)
     if actual ~= updated then
         if actual and updated:sub(1, #actual) == actual then Ext.IO.SaveFile(file, source) end
         return "writeFailed"
     end
+end
+
+---@param file string
+---@param source string
+---@param data table
+---@param edits ValueEditItem[]
+---@return ValueReply
+local function writeBatch(file, source, data, edits)
+    local updated = source
+    ---@type integer[], integer[], { path: ValueKey[], value: ValueScalar }[]
+    local applied, changed, checks = {}, {}, {}
+    ---@type string?
+    local firstError
+    for i, edit in ipairs(edits) do
+        ---@type table<ValueKey, any>|nil
+        local node = tree.At(data, edit.path)
+        if type(node) ~= "table" or node[edit.key] ~= edit.expected then
+            changed[#changed + 1] = i
+            firstError = firstError or "changed"
+        elseif edit.value == nil or not tree.ValidEdit(node[edit.key], edit.value) then
+            firstError = firstError or "invalid"
+        else
+            local fullPath = { table.unpack(edit.path) }
+            fullPath[#fullPath + 1] = edit.key
+            local patched = LooseJson.Patch(updated, fullPath, edit.value)
+            if not patched or #patched > MAX_BYTES then
+                firstError = firstError or "invalid"
+            else
+                updated = patched
+                ---@cast node table<ValueKey, any>
+                node[edit.key] = edit.value
+                applied[#applied + 1] = i
+                checks[#checks + 1] = { path = fullPath, value = edit.value }
+            end
+        end
+    end
+    if #applied == 0 then
+        return { saved = false, applied = applied, changed = changed, error = firstError or "invalid" }
+    end
+    -- Guard against malformed JSON produced by an unexpected token layout.
+    local ok, parsed = pcall(Ext.Json.Parse, updated)
+    if not ok then return { error = "invalid" } end
+    for _, check in ipairs(checks) do
+        if tree.At(parsed, check.path) ~= check.value then return { error = "invalid" } end
+    end
+    local saveError = saveAndVerify(file, source, updated)
+    if saveError then return { error = saveError } end
+    activeCache = { file = file, source = updated, data = data }
+    return { saved = true, applied = applied, changed = changed, error = firstError }
 end
 
 ---@param file string
@@ -411,38 +503,56 @@ local function write(file, source, node, request)
     return nil, updated
 end
 
+---@param file string
+---@param forceFresh boolean
+---@return table?
+---@return string?
+local function loadActive(file, forceFresh)
+    if not forceFresh and activeCache and activeCache.file == file then return activeCache.data, activeCache.source end
+    local data, source = read(file)
+    if data and source then
+        activeCache = { file = file, source = source, data = data }
+    elseif activeCache and activeCache.file == file then
+        activeCache = nil
+    end
+    return data, source
+end
+
+---@param file string
+---@param source string
+---@param data table
+---@param node table<ValueKey, any>
+---@param request ValueRequest
+---@return ValueReply
+local function writeSingle(file, source, data, node, request)
+    local issue, updated = write(file, source, node, request)
+    if issue then
+        activeCache = nil
+        return { error = issue }
+    end
+    if updated then activeCache = { file = file, source = updated, data = data } end
+    return { saved = true }
+end
+
 ---@param uuid string?
 ---@param file string
 ---@param request ValueRequest
----@return ValuePage|{saved:boolean}|{error:string}
+---@return ValueReply
 function LooseJson.Request(uuid, file, request)
     if uuid and storage.Excluded(uuid) then return { error = "excluded" } end
-    local isWrite = request.key ~= nil
-    ---@type table?, string?
-    local data, source
-    if not isWrite and not request.refresh and activeCache and activeCache.file == file then
-        data, source = activeCache.data, activeCache.source
-    else
-        data, source = read(file)
-        if data and source then
-            activeCache = { file = file, source = source, data = data }
-        elseif activeCache and activeCache.file == file then
-            activeCache = nil
-        end
-    end
+    local isBatch = request.edits ~= nil
+    local forceFresh = isBatch or request.key ~= nil or request.refresh == true
+    local data, source = loadActive(file, forceFresh)
     if not data or not source then return { error = "unavailable" } end
+    if isBatch then
+        local reply = writeBatch(file, source, data, request.edits --[[@as ValueEditItem[] ]])
+        if not reply.saved then activeCache = nil end
+        return reply
+    end
     ---@type table|nil
     local node = tree.At(data, request.path)
     if type(node) ~= "table" then return { error = "changed" } end
-    if isWrite then
-        local issue, updated = write(file, source, node, request)
-        if issue then
-            activeCache = nil
-            return { error = issue }
-        end
-        if updated then activeCache = { file = file, source = updated, data = data } end
-        return { saved = true }
-    end
+    if request.key ~= nil then return writeSingle(file, source, data, node, request) end
     return tree.Page(node, request.page)
 end
 
