@@ -221,6 +221,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         ctx.stub(MCMUtils, "IsClientMainMenu", function()
             return false
         end)
+        ---@cast syncStateFixture StorageSyncStateFixture
         syncStateFixture.StubConnectedUsers(ctx)
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })
@@ -259,6 +260,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         register("unset_typed", { type = "number" })
 
         D.expect(MCM.Store.Get("unset_typed")).toBeNil()
+        ---@cast syncStateFixture StorageSyncStateFixture
         D.expect(syncStateFixture.files[StoreFilePath(FILE_NAME)]).toBeNil()
     end)
 
@@ -293,6 +295,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         local directory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
         local path = string.format("%s/Profiles/Default/UnknownDirectory/%s", directory, FILE_NAME)
+        ---@cast syncStateFixture StorageSyncStateFixture
         D.expect(Ext.Json.Parse(syncStateFixture.files[path])).toEqual({ orphan = 1 })
     end)
 end)

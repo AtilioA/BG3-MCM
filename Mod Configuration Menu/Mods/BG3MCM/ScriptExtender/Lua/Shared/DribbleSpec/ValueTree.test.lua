@@ -42,7 +42,7 @@ D.describe("Value tree", { tags = { "modvar_browser", "unit" } }, function()
         end
         ---@type ValuePage
         local first = tree.Page(values, 1)
-        ---@cast first { rows: { [10]: ValueRow } }
+        ---@cast first ValuePage&{ rows: { [10]: ValueRow } }
         D.expect(first.rows[10].key).toBe(10)
         D.expect(first.skipped).toBe(2)
         ---@type ValuePage

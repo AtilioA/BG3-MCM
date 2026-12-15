@@ -92,10 +92,11 @@ return function(storageSyncService, jsonAdapter, settingsService)
                 ctx.stub(channel, "DoSendToClient", drop)
             end
         end
-        ---@cast Ext { Net: table<string, any> }
-        for name, fn in pairs(Ext.Net) do
+        ---@type table<string, any>
+        local extNet = Ext.Net
+        for name, fn in pairs(extNet) do
             if type(fn) == "function" and (name:find("^Post") or name:find("^Broadcast")) then
-                ctx.stub(Ext.Net, name, drop)
+                ctx.stub(extNet, name, drop)
             end
         end
         ctx.stub(NetChannels.MCM_SERVER_SYNC_STORE_VALUE, "SendToClient", function(_channel, payload, userID)
