@@ -118,6 +118,7 @@ function Sources.Documents(source, mods)
                 request = function(data, receive)
                     data.uuid = uuid
                     if files then data.file = directory .. "/" .. files[data.index] end
+                    ---@cast data ModVarRequest
                     source.request(data, receive)
                 end,
             }

@@ -28,7 +28,7 @@
 ---@field resolved ResolvedModList|nil Last resolved mod list
 ---@field listGeneration integer|nil Bumped on every rebuild so stale drag callbacks can tell
 ---@field New fun(parent: unknown): LeftPane
----@field AddMenuSeparator fun(self: LeftPane, text: unknown)
+---@field AddMenuSeparator fun(self: LeftPane, text: string)
 ---@field CreateMenuButton fun(self: LeftPane, text: string, description: string|nil, uuid: string, parent: ExtuiTreeParent|nil): ExtuiButton
 ---@field OpenFromList fun(self: LeftPane, button: ExtuiButton, uuid: string)
 ---@field StartRankingSession fun(self: LeftPane)
@@ -117,7 +117,7 @@ function LeftPane.New(parent)
 end
 
 --- Add a separator heading to the menu.
----@param text unknown
+---@param text string
 function LeftPane:AddMenuSeparator(text)
     self.parent:AddSeparatorText(text)
 end

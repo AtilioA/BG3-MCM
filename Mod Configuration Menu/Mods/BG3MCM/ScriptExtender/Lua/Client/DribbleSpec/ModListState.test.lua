@@ -254,7 +254,11 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(result.main[1].id).toBe(MOD_C)
         D.expect(state:Move(result.main[1], "Main", "Main", nil, result)).toBe(false)
         local a = { kind = "mod", id = MOD_A }
+        ---@cast a table
+        ---@cast a ResolvedModListEntry
         local b = { kind = "mod", id = MOD_B }
+        ---@cast b table
+        ---@cast b ResolvedModListEntry
         D.expect(state:Move(b, "Main", "Main", a, result)).toBe(true)
         result = state:Resolve(mods)
         D.expect(result.main[3].id).toBe(MOD_B)

@@ -135,6 +135,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
         --- Creates the root node
         ---@return table root
         function tree.Root()
+            ---@cast tree table
+            ---@cast tree NativeKeybindingFakeTree
             local root = NewFakeNode(tree, states, nil, "Root", "Root")
             return root
         end
@@ -167,6 +169,8 @@ D.describe("Native keybinding ownership", { tags = { "native_keybinding_ownershi
             return count(states[node])
         end
 
+        ---@cast tree table
+        ---@cast tree NativeKeybindingFakeTree
         return tree
     end
 

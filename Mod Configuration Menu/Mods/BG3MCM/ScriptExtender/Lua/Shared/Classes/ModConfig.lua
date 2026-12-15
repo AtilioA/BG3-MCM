@@ -6,7 +6,7 @@
 ---@field mods table<string, ModConfigData> Blueprint and settings values for each mod, keyed by modUUID
 ---@field profileManager ProfileManager A table of profile data
 ---@field MCMParamsFilename string
----@field CheckMCMDependency fun(modUUID: unknown, blueprint: unknown)
+---@field CheckMCMDependency fun(modUUID: string, blueprint: Blueprint)
 ---@field GetSettingsFilePath fun(self: ModConfig, modUUID: GUIDSTRING, profileName?: string): string
 ---@field BuildSettingsJSON fun(blueprint: Blueprint, settings: table<string, any>|nil): table
 ---@field SaveSettingsForMod fun(self: ModConfig, modUUID: GUIDSTRING)
@@ -56,6 +56,8 @@ local DEBUG_LEVEL_DETAIL = 3
 
 --- Checks if a mod that has a blueprint has added MCM as a dependency. If it has not and MCM is not optional, a warning is logged.
 -- bg3-lint: allow BG3-MOVABLE -- shared config loading calls it; only the client logs the warning. FIXME: call it only from the client load path and move it to a Client/ ModConfig extension
+---@param modUUID string
+---@param blueprint Blueprint
 function ModConfig.CheckMCMDependency(modUUID, blueprint)
     -- Avoid unnecessary verbosity.
     if Ext.IsServer() or modUUID == ModuleUUID or InvalidMods.IsModInvalid(modUUID) or blueprint:GetOptional() then

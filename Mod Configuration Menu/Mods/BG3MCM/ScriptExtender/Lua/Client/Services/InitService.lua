@@ -54,7 +54,10 @@ function InitClientMCM()
         LoadOrderHealthCheckToggles.RunAllChecks()
 
         if not MCMAPI._configsLoaded then MCMAPI:LoadConfigs() end
-        MCMClientState:LoadMods(MCMAPI.mods)
+        ---@type table|table<string, ModConfigData>
+        local mods = MCMAPI.mods
+        ---@cast mods table<string, ModSettings>
+        MCMClientState:LoadMods(mods)
     elseif _initialized then
         MCMDebug(1, "Client MCM already initialized, not reinitializing.")
         return

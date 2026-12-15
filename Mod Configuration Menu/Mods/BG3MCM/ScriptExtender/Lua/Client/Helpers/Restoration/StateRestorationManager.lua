@@ -6,7 +6,7 @@
 ---@class StateRestorationManager
 ---@field isInitialized boolean Whether the manager has been initialized
 ---@field services table<string, any> Table of registered restoration services
----@field CheckModExists fun(pageId: unknown): boolean
+---@field CheckModExists fun(pageId: string|nil): boolean
 ---@field RegisterService fun(self: StateRestorationManager, name: string, service: table)
 ---@field InitializeServices fun(self: StateRestorationManager)
 StateRestorationManager = {

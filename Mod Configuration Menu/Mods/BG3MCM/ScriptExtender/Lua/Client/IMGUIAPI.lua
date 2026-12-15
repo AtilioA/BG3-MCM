@@ -12,8 +12,8 @@
 ---@field OpenMCMWindow fun(self: IMGUIAPI, playSound: boolean)
 ---@field CloseMCMWindow fun(self: IMGUIAPI, _playSound: boolean)
 ---@field ToggleMCMWindow fun(self: IMGUIAPI, playSound: boolean)
----@field OpenModPage fun(self: IMGUIAPI, tabName: unknown, modUUID: unknown, shouldEmitEvent: unknown)
----@field UpdateSettingUIValue fun(self: IMGUIAPI, settingId: unknown, value: unknown, modUUID: unknown)
+---@field OpenModPage fun(self: IMGUIAPI, tabName: string|nil, modUUID: string, shouldEmitEvent: boolean|nil)
+---@field UpdateSettingUIValue fun(self: IMGUIAPI, settingId: string, value: any, modUUID: string)
 ---@field UpdateEnumSettingChoices fun(self: IMGUIAPI, settingId: string, value: any, modUUID: string)
 ---@field findWidgetForSetting fun(self: IMGUIAPI, settingId: string, modUUID: string): any | nil
 ---@field GetModWidgets fun(self: IMGUIAPI, modUUID: string): table<string, any> | nil
@@ -247,9 +247,9 @@ function IMGUIAPI:ToggleMCMWindow(playSound)
 end
 
 --- Opens a mod page in the MCM window.
----@param tabName unknown
----@param modUUID unknown
----@param shouldEmitEvent unknown
+---@param tabName string|nil
+---@param modUUID string
+---@param shouldEmitEvent boolean|nil
 function IMGUIAPI:OpenModPage(tabName, modUUID, shouldEmitEvent)
     if not DualPane then
         MCMError(0, "Tried to open mod page, but DualPane doesn't exist")

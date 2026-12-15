@@ -26,6 +26,7 @@ end
 --- Subscribes to controller button input for MCM navigation.
 function GamepadInputHandler.RegisterGamepadHandlers()
     Ext.Events.ControllerButtonInput:Subscribe(function(e)
+        ---@cast e EclLuaControllerButtonEventParams
         if not IMGUIAPI:IsMCMWindowOpen() then return end
 
         if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then

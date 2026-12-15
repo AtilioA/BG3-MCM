@@ -47,7 +47,7 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field SetupDontShowAgainButtonOnClick fun(self: NotificationManager, button: ExtuiButton): nil
 ---@field StartButtonCountdown fun(self: NotificationManager, button: unknown, countdown: unknown)
 ---@field CreateIMGUINotification fun(self: NotificationManager, spec: unknown)
----@field InjectNotificationManagerToModTable fun(self: NotificationManager, modUUID: unknown)
+---@field InjectNotificationManagerToModTable fun(self: NotificationManager, modUUID: string)
 ---@field CreateNotificationFunctions fun(self: NotificationManager, modUUID: string): table<string, function>
 NotificationManager = _Class:Create("NotificationManager", nil, {
     IMGUIwindow = nil,
@@ -452,6 +452,7 @@ function NotificationManager:CreateIMGUINotification(spec)
 end
 
 -- bg3-lint: allow BG3-MOVABLE -- mod tables are injected on both sides; TODO: inject on the server once server notifications exist
+---@param modUUID string
 function NotificationManager:InjectNotificationManagerToModTable(modUUID)
     if Ext.IsServer() then return end
     if modUUID == ModuleUUID then return end

@@ -81,8 +81,8 @@ function HeaderActions.New(parent)
     )
     self.detachBtn.SameLine = true
     self.detachBtn.OnClick = function()
-        if DualPane.rightPane.currentMod.group and DualPane.rightPane.currentMod.modUUID then
-            local modUUID = DualPane.rightPane.currentMod.modUUID
+        local modUUID = DualPane.rightPane.currentMod.modUUID
+        if DualPane.rightPane.currentMod.group and modUUID then
             DualPane.rightPane:DetachModGroup(modUUID)
             self:UpdateDetachButtons(modUUID)
         end
@@ -97,8 +97,8 @@ function HeaderActions.New(parent)
     self.reattachBtn.SameLine = true
     self.reattachBtn.Visible = false
     self.reattachBtn.OnClick = function()
-        if DualPane.rightPane.currentMod.group and DualPane.rightPane.currentMod.modUUID then
-            local modUUID = DualPane.rightPane.currentMod.modUUID
+        local modUUID = DualPane.rightPane.currentMod.modUUID
+        if DualPane.rightPane.currentMod.group and modUUID then
             DualPane.rightPane:ReattachModGroup(modUUID)
             self:UpdateDetachButtons(modUUID)
         end

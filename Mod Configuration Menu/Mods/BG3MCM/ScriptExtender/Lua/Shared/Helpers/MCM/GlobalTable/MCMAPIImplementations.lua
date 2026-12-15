@@ -857,7 +857,10 @@ local function Store_RegisterVar_Impl(varName, options, modUUID)
     end
 
     options = options or {}
-    local storage = resolveStorageType(options.storage, "MCM.Store.RegisterVar")
+    ---@type string|StorageType|nil
+    local requestedStorage = options.storage
+    ---@cast requestedStorage StorageType?
+    local storage = resolveStorageType(requestedStorage, "MCM.Store.RegisterVar")
     local finalModUUID = options.modUUID or modUUID
 
     local definition = {

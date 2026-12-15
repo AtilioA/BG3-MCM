@@ -5,11 +5,11 @@
 ---@field IsSliderSetting fun(settingType: string): boolean
 ---@field ValidateSliderSetting fun(self: HelperBlueprintPreprocessing, setting: BlueprintSetting): boolean
 ---@field ValidateVisibilityCondition fun(self: HelperBlueprintPreprocessing, condition: table, blueprint: Blueprint, elementType: string, elementId: string, conditionIndex: number): boolean
----@field VerifyTabIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
----@field VerifySectionIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
----@field VerifySettingIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
----@field VerifySettingKeyUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
----@field VerifyIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: table): boolean
+---@field VerifyTabIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: Blueprint): boolean
+---@field VerifySectionIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: Blueprint): boolean
+---@field VerifySettingIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: Blueprint): boolean
+---@field VerifySettingKeyUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: Blueprint): boolean
+---@field VerifyIDUniqueness fun(self: HelperBlueprintPreprocessing, blueprint: Blueprint): boolean
 BlueprintPreprocessing = _Class:Create("HelperBlueprintPreprocessing", nil)
 -- The UUID of the mod being currently processed
 ---@type string|nil
@@ -155,7 +155,7 @@ function BlueprintPreprocessing:ValidateTabStructure(tabs)
 end
 
 --- Verify that all tabs in the blueprint have unique IDs
----@param blueprint table The blueprint data to verify
+---@param blueprint Blueprint The blueprint data to verify
 ---@return boolean True if all tab IDs are unique
 function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
     ---@type table<string, boolean>
@@ -182,7 +182,7 @@ function BlueprintPreprocessing:VerifyTabIDUniqueness(blueprint)
 end
 
 --- Verify that all sections in the blueprint have unique IDs
----@param blueprint table The blueprint data to verify
+---@param blueprint Blueprint The blueprint data to verify
 ---@return boolean True if all section IDs are unique
 function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
     ---@type table<string, boolean>
@@ -209,7 +209,7 @@ function BlueprintPreprocessing:VerifySectionIDUniqueness(blueprint)
 end
 
 --- Verify that all setting IDs in the blueprint are unique
----@param blueprint table The blueprint data to verify
+---@param blueprint Blueprint The blueprint data to verify
 ---@return boolean True if all setting IDs are unique
 function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
     ---@type table<string, boolean>
@@ -237,7 +237,7 @@ function BlueprintPreprocessing:VerifySettingIDUniqueness(blueprint)
 end
 
 --- Verify that no setting shares an ID with a sibling section or tab, because both would use the same key in the settings file
----@param blueprint table The blueprint data to verify
+---@param blueprint Blueprint The blueprint data to verify
 ---@return boolean True if all setting keys are unique among siblings
 function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
     local isValid = true
@@ -272,7 +272,7 @@ function BlueprintPreprocessing:VerifySettingKeyUniqueness(blueprint)
 end
 
 --- Verify all IDs in the blueprint are unique
----@param blueprint table The blueprint data to verify
+---@param blueprint Blueprint The blueprint data to verify
 ---@return boolean True if all IDs are unique
 function BlueprintPreprocessing:VerifyIDUniqueness(blueprint)
     return self:VerifyTabIDUniqueness(blueprint)

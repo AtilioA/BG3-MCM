@@ -106,6 +106,8 @@ local function breadcrumbs(bar, name, path, go)
     end
 end
 
+---@alias ValueRequestDraft { path?: ValueKey[], page?: integer, index?: integer, key?: ValueKey, expected?: ValueScalar, value?: ValueScalar }
+
 ---@param parent ExtuiChildWindow
 ---@param alive fun():boolean
 ---@return fun(document:SettingsDocument, fileName?:string)
@@ -132,7 +134,7 @@ function Editor.New(parent, alive)
     refresh.Disabled = true
     status.Visible = false
 
-    ---@param request table
+    ---@param request ValueRequestDraft
     ---@param receive fun(result:ValuePage)
     ---@param requestPath? ValueKey[]
     local function send(request, receive, requestPath)
@@ -148,6 +150,7 @@ function Editor.New(parent, alive)
                 status.Label = Ext.Loca.GetTranslatedString(messages.loading)
             end
         end)
+        ---@cast request ValueRequest
         document.request(request, function(response)
             if current ~= serial or not alive() then return end
             serial = serial + 1
@@ -158,6 +161,7 @@ function Editor.New(parent, alive)
                 return
             end
             status.Visible = false
+            ---@cast response ValuePage
             receive(response)
         end)
     end

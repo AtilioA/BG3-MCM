@@ -43,7 +43,7 @@ local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
 ---@field setupHoverHandlers fun(self: DualPaneController, targetWindow: unknown, onEnter: unknown, onLeave: unknown)
 ---@field InitWithWindow fun(self: DualPaneController, window: unknown): DualPaneController
 ---@field initLayout fun(self: DualPaneController)
----@field NormalizeTabName fun(self: DualPaneController, str: unknown): string
+---@field NormalizeTabName fun(self: DualPaneController, str: string|nil): string
 ---@field GenerateTabId fun(self: DualPaneController, modUUID: string, tabName: string|nil): string
 ---@field AttachHoverListeners fun(self: DualPaneController)
 ---@field FadeSidebarOutAlpha fun(self: DualPaneController, durationInS: number): nil
@@ -63,7 +63,7 @@ local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
 ---@field _computeTargetHeaderId fun(self: DualPaneController, modUUID: string|nil): string|nil
 ---@field _toggleCollapsingHeaders fun(self: DualPaneController, group: KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil, targetHeaderId: string|nil)
 ---@field OpenKeybindingsPage fun(self: DualPaneController, modUUID: string|nil)
----@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: unknown)
+---@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: string)
 ---@field DoesModPageExist fun(self: DualPaneController, ID: string): boolean
 ---@field AddMenuSection fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string)
 ---@field CreateContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup
@@ -353,7 +353,7 @@ end
 
 --- Normalize a tab name or ID for matching.
 ---@param _self DualPaneController
----@param str unknown
+---@param str string|nil
 ---@return string
 function DualPaneController.NormalizeTabName(_self, str)
     if not str or str == "" then return "" end
@@ -363,8 +363,8 @@ end
 
 --- Whether a tab matches the identifier by stored ID suffix or stored name.
 ---@param modUUID string
----@param identifier unknown
----@param tab ExtuiTabItem
+---@param identifier string|nil
+---@param tab ExtuiStyledRenderable
 ---@return boolean
 local function isMatchingTab(modUUID, identifier, tab)
     ---@type { tabId?: string, tabName?: string }|nil
@@ -819,6 +819,8 @@ function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
 end
 
 -- Helper called from LeftPane buttons.
+---@param _button unknown
+---@param uuid string
 function DualPaneController:SwitchVisibleContent(_button, uuid)
     self:SetVisibleFrame(uuid)
     self.leftPane:SetActiveItem(uuid)
