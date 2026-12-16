@@ -29,18 +29,21 @@ end
 ---@return table|nil
 function KeybindingConflictService.CheckMCMForConflicts(keybinding, currentAction, currentModUUID)
     local registry = KeybindingsRegistry.GetRegistry()
+    local currentActionId = currentAction.ActionId
     for modUUID, actions in pairs(registry) do
-        for actionId, action in pairs(actions) do
-            if actionId ~= "_keybindingSortMode" then
+        for actionId, action in
+            pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
+        do
+            if
+                actionId ~= "_keybindingSortMode"
+                and not (modUUID == currentModUUID and actionId == currentActionId)
+                and action.allowConflict ~= true
+            then
                 local actionBinding = KeybindingManager:GetActiveV2Binding({
                     Mouse = action.mouseBinding,
                     Keyboard = action.keyboardBinding,
                 })
-                if
-                    not (modUUID == currentModUUID and actionId == currentAction.ActionId)
-                    and action.allowConflict ~= true
-                    and KeybindingManager:AreBindingsEqual(keybinding, actionBinding)
-                then
+                if actionBinding and KeybindingManager:AreBindingsEqual(keybinding, actionBinding) then
                     return { ActionName = action.actionName, Keybinding = actionBinding }
                 end
             end
@@ -62,19 +65,27 @@ function KeybindingConflictService.CheckNativeForConflicts(keybinding, nativeDat
     local activeButton = active.Button
 
     nativeData = nativeData or NativeKeybindings.GetAll()
-    for _, nativeAction in ipairs(nativeData.Public or {}) do
-        for _, binding in ipairs(nativeAction.Bindings or {}) do
+    local publicActions = nativeData.Public
+
+    for i = 1, #publicActions do
+        local nativeAction = publicActions[i]
+        local bindings = nativeAction.Bindings or {}
+        for j = 1, #bindings do
+            local binding = bindings[j]
             ---@type KeybindingKeyboardBinding|KeybindingMouseBinding|nil
             local transformed = nil
             if activeKey and binding.InputType == "Keyboard" then
-                transformed = {
-                    Key = tostring(binding.InputId),
-                    ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
-                }
+                local inputId = tostring(binding.InputId)
+                if inputId == activeKey then
+                    transformed = {
+                        Key = inputId,
+                        ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers),
+                    }
+                end
             elseif activeButton and binding.InputType == "Mouse" then
                 ---@type integer|nil
                 local button = NativeKeybindings.GetVerifiedMouseButton(binding.InputId)
-                if button then
+                if button ~= nil and button == activeButton then
                     transformed =
                         { Button = button, ModifierKeys = KeybindingManager:GetActiveModifiers(binding.Modifiers) }
                 end

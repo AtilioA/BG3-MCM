@@ -5,9 +5,11 @@ local TableInjector = Ext.Require("Shared/Helpers/MCM/GlobalTable/TableInjector.
 local DEBUG_LEVEL_DETAIL = 3
 
 -- Reverse lookup table for ModuleUUID to modTable
+---@type table<string, string>
 ModUUIDToModTableName = {}
 
 -- Utility function to populate the reverse lookup table from already-loaded Mods
+---@param lookupTable table<string, string>
 local function initializeReverseLookupTable(lookupTable)
     for modTableName, modTable in pairs(Mods) do
         if type(modTable) == "table" and modTable.ModuleUUID then lookupTable[modTable.ModuleUUID] = modTableName end
@@ -41,7 +43,7 @@ end
 
 -- Helper: Get and validate the mod table for a given modUUID.
 ---@param modUUID GUIDSTRING The UUID of the mod
----@return table|nil modTable The mod table or nil if not found
+---@return table<string, any>|nil modTable The mod table or nil if not found
 ---@return string|nil modTableName The name of the mod table or nil if not found
 local function getModTableForUUID(modUUID)
     local modTableName = getModTableNameByUUID(modUUID)
@@ -63,6 +65,7 @@ local function setupModsMetatable()
     -- Define a custom __newindex function to listen for new entries in the Mods table
     local modsMetatable = {
         __newindex = function(table, key, value)
+            ---@cast value table<string, any>
             MCMDebug(2, "New mod being added to Mods table: %s", key)
 
             -- Set the new key-value pair in the table as normal

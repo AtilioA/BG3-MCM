@@ -39,9 +39,10 @@ end
 ---@return table<string, any>
 function LoadedSettingsRepair:Repair(blueprint, rawSettings)
     assert(type(rawSettings) == "table", "Loaded settings must be a table.")
+    ---@type table<string, boolean>, table<string, any>
     local listIds, containers = {}, {}
     BlueprintShape:ForEachSetting(blueprint, function(setting, path)
-        ---@type table
+        ---@type table<string, any>
         local container = containers
         for _, id in ipairs(path) do
             local child = container[id] or {}
@@ -55,9 +56,11 @@ function LoadedSettingsRepair:Repair(blueprint, rawSettings)
     end)
 
     local settings = JsonLayer.FlattenSettingsJSON(rawSettings, function(key, value, path)
-        ---@type table|nil
+        ---@type table<string|integer, any>|nil
         local container = containers
+        ---@cast path (string|integer)[]
         for _, part in ipairs(path) do
+            ---@type any
             local child = container and container[part]
             container = child
         end
@@ -96,6 +99,8 @@ function LoadedSettingsRepair.HandleListV2SettingMigration(blueprint, setting, s
     local oldSetting = settings[setting:GetId()]
     if type(oldSetting) ~= "table" or not table.isArray(oldSetting) then return end
 
+    ---@cast oldSetting any[]
+    ---@type ListV2SettingValue
     local migrated = { elements = {}, enabled = true }
     for _, element in ipairs(oldSetting) do
         table.insert(migrated.elements, { name = element, enabled = true })
@@ -140,6 +145,7 @@ end
 ---@param blueprint Blueprint
 ---@param settings table<string, any>
 function LoadedSettingsRepair.RemoveDeprecatedKeys(blueprint, settings)
+    ---@type table<string, boolean>
     local validSettings = {}
 
     BlueprintShape:ForEachSetting(blueprint, function(setting)

@@ -6,7 +6,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     ---@class LeftPaneMenuFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
 
-    ---@param values? table<string, table|false|nil> Initial Store values, e.g. { UI = ... }
+    ---@param values? table<string, StorageValue> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return LeftPaneMenuFakeStore store
     local function FakeStore(values, unreadable)
@@ -24,6 +24,9 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if unreadable then return false end
                 values[var] = value
                 return true
@@ -376,14 +379,17 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        assert(popup.input).Text = "  "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "  "
         assert(assert(popup.buttons)[1]).OnClick()
         local ui = assert(store.values.UI)
         D.expect(ui.Mods or false).toBe(false)
-        assert(popup.input).Text = " existing "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = " existing "
         assert(popup.input).OnChange()
         D.expect(ui.Mods or false).toBe(false)
-        assert(popup.input).Text = " New folder "
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = " New folder "
         assert(popup.input).OnChange()
         local created = assert(ui.Mods)[MOD_A].Folder
         ---@cast created string
@@ -437,9 +443,14 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
     end
 
     --- Submit a new folder name through the real popup and return what the player sees
+    ---@param pane table
+    ---@param popup table
+    ---@param name string
+    ---@return table text
     local function CreateThroughPopup(pane, popup, name)
         pane:OpenFolderNamePopup(nil, nil)
-        assert(popup.input).Text = name
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = name
         assert(popup.input).OnChange()
         return popup.texts[#popup.texts]
     end
@@ -595,7 +606,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             RebuildModEntries = function() end,
         }, LeftPane)
         pane:OpenFolderNamePopup(nil, MOD_A)
-        assert(popup.input).Text = "Tools##x"
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "Tools##x"
         assert(popup.input).OnChange()
         local ui = assert(store.values.UI)
         D.expect(assert(ui.Folders)["fld-3"].Name).toBe("Toolsx")
@@ -746,7 +758,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             entryButtons = {},
             visibility = ModListState:New(store),
         }, LeftPane)
-        ctx.stub(DualPane, "SwitchVisibleContent", function(_, _, uuid)
+        local dualPane = assert(DualPane)
+        ctx.stub(dualPane, "SwitchVisibleContent", function(_, _, uuid)
             pane:SetActiveItem(uuid)
         end)
         ---@cast mods table<string, ModSettings>
@@ -864,7 +877,7 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         -- Folders open unless the player closed them.
         D.expect(widgets[2].Visible).toBe(true)
         D.expect(group.DragDropType).toBe(nil)
-        local target = pane.mainDropTargets.f
+        local target = assert(pane.mainDropTargets.f)
         D.expect(widgets[4]).toBe(target)
         D.expect(target.UserData.id).toBe("Main")
         D.expect(target.CanDrag).toBe(false)
@@ -1395,7 +1408,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("folder dialog only holds the sidebar while its input is active", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        local dualPane = assert(DualPane)
+        ctx.stub(dualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()
@@ -1451,10 +1465,11 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
             return true
         end)
         local toggled, switched = false, false
-        ctx.stub(DualPane, "SwitchVisibleContent", function()
+        local dualPane = assert(DualPane)
+        ctx.stub(dualPane, "SwitchVisibleContent", function()
             switched = true
         end)
-        ctx.stub(DualPane, "ToggleSidebar", function()
+        ctx.stub(dualPane, "ToggleSidebar", function()
             toggled = true
         end)
         ---@type { SetStyle: function, SetColor: function, OnClick: (fun()|nil) }
@@ -1474,7 +1489,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("folder and mod context titles hold the sidebar while hovered", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        local dualPane = assert(DualPane)
+        ctx.stub(dualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         -- ctx.stub replaces only functions; this field is a table, and the menu reads its detached windows.
@@ -1520,7 +1536,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
 
     D.test("a popup row holds the sidebar until hover leave or click", function(ctx)
         local held = false
-        ctx.stub(DualPane, "HoldSidebar", function(_, _, value)
+        local dualPane = assert(DualPane)
+        ctx.stub(dualPane, "HoldSidebar", function(_, _, value)
             held = value
         end)
         local popup = FakePopup()
@@ -1625,7 +1642,8 @@ D.describe("LeftPane mod entry menu", { tags = { "mod_list_visibility", "client"
         local texts = assert(popup.texts)
         local errorText = assert(texts[#texts])
         D.expect(errorText.Visible).toBe(false)
-        assert(popup.input).Text = "Tools"
+        assert(popup.input) --[[@as { Text: string }]]
+            .Text = "Tools"
         assert(assert(popup.buttons)[1]).OnClick()
         D.expect(pane.namePopup).toBe(popup)
         D.expect(assert(popup.input).Text).toBe("Tools")

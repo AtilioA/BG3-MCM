@@ -1,6 +1,7 @@
 local function updateLoca()
     for _, file in ipairs({ "BG3MCM_English.loca" }) do
         local fileName = string.format("Localization/English/%s.xml", file)
+        ---@type string|nil
         local contents
 
         -- Catches other LoadFile IO errors; a missing file returns nil. The error is dropped, see the disabled log below.
@@ -19,12 +20,15 @@ local function updateLoca()
         end
 
         for line in string.gmatch(contents, "([^\r\n]+)\r*\n") do
+            ---@type string|nil, string|nil
             local handle, value = string.match(line, '<content contentuid="(%w+)".->(.+)</content>')
             if handle ~= nil and value ~= nil then
-                value = value:gsub("&[lg]t;", {
-                    ["&lt;"] = "<",
-                    ["&gt;"] = ">",
-                })
+                value = (
+                    value:gsub("&[lg]t;", {
+                        ["&lt;"] = "<",
+                        ["&gt;"] = ">",
+                    }) --[[@as string]]
+                )
                 if Ext.Loca.GetTranslatedString(handle) ~= value then Ext.Loca.UpdateTranslatedString(handle, value) end
             end
         end
@@ -59,7 +63,8 @@ RequireFiles("Shared/", {
     "DynamicSettings/_Init",
 })
 
-local MODVERSION = Ext.Mod.GetMod(ModuleUUID).Info.ModVersion
+local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+local MODVERSION = mcmMod and mcmMod.Info and mcmMod.Info.ModVersion
 if MODVERSION == nil then
     MCMWarn(0, "Volitio's Baldur's Gate 3 Mod Configuration Menu loaded (version unknown)")
 else
@@ -76,7 +81,7 @@ else
     )
 end
 
-MCMAPI = MCMAPI:New({}, "BG3MCM")
+MCMAPI = MCMAPI:New({})
 if Config:getCfg().DEBUG.level > 2 then
     -- Add debug wrapper to BG3MCM (very useful for logging writes and reads)
     MCMAPI = _MetaClass._Debug(MCMAPI)

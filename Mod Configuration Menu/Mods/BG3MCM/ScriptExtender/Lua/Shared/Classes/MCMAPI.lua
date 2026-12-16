@@ -13,6 +13,7 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field mods table<string, ModConfigData> A table of modUUIDs that has a table of blueprints and settings for each mod
 ---@field profiles ProfileManager A table of profile data
 ---@field ConfigsLoaded ReplaySubject
+---@field _configsLoaded? boolean
 ---@field private _debouncedWarnings table<string, function>?
 ---@field LoadConfigs fun(self: MCMAPI): nil
 ---@field CreateProfile fun(self: MCMAPI, profileName: string): boolean, string|nil
@@ -31,12 +32,11 @@ local DEBUG_LEVEL_DETAIL = 3
 ---@field HandleMissingSetting fun(self: MCMAPI, settingId: string, modSettingsTable: table, modUUID: string)
 ---@field SetSettingValue fun(self: MCMAPI, settingId: string, value: MCMSettingValue, modUUID: string, shouldEmitEvent?: boolean): boolean
 ---@field ResetSettingValue fun(self: MCMAPI, settingId: string, modUUID?: GUIDSTRING, clientRequest?: boolean)
----@field RegisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, callback: unknown)
----@field UnregisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
----@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown)
----@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown)
----@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown)
-
+---@field RegisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, callback: unknown): boolean
+---@field UnregisterEventButtonCallback fun(self: MCMAPI, modUUID: unknown, settingId: unknown): boolean
+---@field SetEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown, disabled: unknown, tooltipText: unknown): boolean
+---@field IsEventButtonDisabled fun(self: MCMAPI, modUUID: unknown, settingId: unknown): boolean|nil
+---@field ShowEventButtonFeedback fun(self: MCMAPI, modUUID: unknown, settingId: unknown, message: unknown, feedbackType: unknown, durationInMs: unknown): boolean
 --- The MCM (Mod Configuration Menu) class is the main entry point for interacting with the Mod Configuration Menu system.
 -- It acts as a high-level interface to the underlying ModConfig and ProfileManager classes, which handle the low-level details of loading, saving, and managing the mod configurations and user profiles, as well as JSON file handling from the JsonLayer class.
 --
@@ -138,11 +138,13 @@ function MCMAPI:GetAllModSettings(modUUID)
 
     local mod = self.mods[modUUID]
     if not mod then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Mod %s was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact %s about this issue.",
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
         return {}
     end
@@ -174,12 +176,14 @@ function MCMAPI:GetBlueprintSetting(settingId, modUUID)
 
     local setting = blueprint:GetSettingById(settingId)
     if not setting then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
         return nil
     end
@@ -415,12 +419,14 @@ function MCMAPI:ResetSettingValue(settingId, modUUID, clientRequest)
 
     local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingId)
     if defaultValue == nil then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Setting '%s' not found in the blueprint for mod '%s'. Please contact %s about this issue.",
             settingId,
             modUUID,
-            Ext.Mod.GetMod(modUUID).Info.Author
+            author
         )
     else
         self:SetSettingValue(settingId, defaultValue, modUUID, not shouldEmitEvent)

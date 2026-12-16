@@ -1,5 +1,7 @@
 D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
+    ---@type table<string, ModConfigData>
     local originalMCMAPIMods
+    ---@type table<string, ModConfigData>
     local originalModConfigMods
 
     D.beforeEach(function()
@@ -20,7 +22,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
     ---@return table<string, ModConfigData> mods
     local function CreateDynamicEnumBlueprint(defaultValue, currentValue)
         local modUUID = TestConstants.ModuleUUIDs[1]
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 BlueprintSetting:New({
@@ -33,7 +36,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                     },
                 }),
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         return modUUID,
             blueprint,
@@ -53,6 +57,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -74,6 +79,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -95,6 +101,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = {}
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods = self.mods or {}
             self.mods[targetModUUID] = self.mods[targetModUUID] or {}
             self.mods[targetModUUID].settingsValues = settings
@@ -119,7 +126,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         ---@param defaultValue boolean
         ---@return Blueprint
         local function makeBlueprint(modUUID, defaultValue)
-            return Blueprint:New({
+            ---@type table
+            local blueprintData = {
                 ModUUID = modUUID,
                 SchemaVersion = 1,
                 Settings = {
@@ -130,7 +138,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                         Default = defaultValue,
                     }),
                 },
-            })
+            }
+            return Blueprint:New(blueprintData)
         end
 
         local mods = {
@@ -151,6 +160,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = mods
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods[targetModUUID].settingsValues = settings
         end)
         ctx.stub(ModEventManager, "Emit", function() end)
@@ -168,7 +178,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
     D.test("TestSetKeybindingV2UsesReplacementValue", function(ctx)
         local modUUID = TestConstants.ModuleUUIDs[1]
         local settingId = "canonical-keybinding"
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = modUUID,
             SchemaVersion = 1,
             Settings = {
@@ -179,7 +190,8 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
                     Default = { Keyboard = { Key = "K", ModifierKeys = {} } },
                 }),
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local mods = {
             [modUUID] = {
                 blueprint = blueprint,
@@ -195,6 +207,7 @@ D.describe("MCMAPI", { tags = { "mcmapi", "unit" } }, function()
         MCMAPI.mods = mods
         ModConfig.mods = mods
         ctx.stub(ModConfig, "UpdateAllSettingsForMod", function(self, targetModUUID, settings)
+            ---@cast self ModConfig
             self.mods[targetModUUID].settingsValues = settings
         end)
         ctx.stub(ModEventManager, "Emit", function() end)

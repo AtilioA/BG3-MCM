@@ -101,9 +101,11 @@ function MainMenu.CreateMainMenu()
         local aboutPopupGeneral =
             MCM_WINDOW:AddPopup(Ext.Loca.GetTranslatedString("hf2c6ba6f913344bf8ac81e2a4915213f702g"))
         aboutPopupGeneral:SetColor("PopupBg", Color.HEXToRGBA("#1E1E1E"))
-        local MCMModInfo = Ext.Mod.GetMod(ModuleUUID).Info
-        local modAuthor = MCMModInfo.Author
-        local modVersion = table.concat(MCMModInfo.ModVersion, ".")
+        local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+        local mcmModInfo = mcmMod and mcmMod.Info
+        local modAuthor = (mcmModInfo and mcmModInfo.Author) or "Unknown"
+        local modVersion = (mcmModInfo and mcmModInfo.ModVersion and table.concat(mcmModInfo.ModVersion, "."))
+            or "Unknown"
         IMGUIHelpers.AddSectionHeading(
             aboutPopupGeneral,
             VCString:InterpolateLocalizedMessage("h4a0ed3db05bb46c59094f7d5be8e90fa09d2", modVersion, modAuthor)

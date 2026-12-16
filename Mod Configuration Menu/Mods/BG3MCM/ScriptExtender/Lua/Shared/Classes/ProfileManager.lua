@@ -221,7 +221,7 @@ end
 --- @param profileName? string Profile to use, or the current profile when omitted.
 --- @return string The full path to the settings file.
 function ProfileManager:GetModProfileSettingsPath(modUUID, profileName)
-    local MCMPath = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local MCMPath = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
     profileName = profileName or self:GetCurrentProfile()
     local profilePath = MCMPath .. "/" .. "Profiles" .. "/" .. profileName
 

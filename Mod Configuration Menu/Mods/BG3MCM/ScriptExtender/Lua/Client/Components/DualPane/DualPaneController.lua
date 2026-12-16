@@ -5,6 +5,8 @@
 -- It supports adding mod-specific content and menu sections, facilitating a structured presentation of mod configurations.
 --------------------------------------------
 
+local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
+
 ---@alias SidebarAnimation "expand"|"collapse"
 
 ---@class DualPaneController
@@ -18,6 +20,7 @@
 ---@field currentAnimationState string|nil
 ---@field currentAnimation SidebarAnimation|nil
 ---@field menuScrollChildWindow ExtuiChildWindow
+---@field showMain fun()
 ---@field contentScrollChildWindow ExtuiChildWindow
 ---@field mainLayoutTable ExtuiTable
 ---@field menuCell ExtuiTableCell
@@ -30,7 +33,7 @@
 ---@field InsertModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, callback: fun(tab: ExtuiTabItem)|nil, skipDisclaimer?: boolean, tabId?: string): ExtuiTabItem|nil
 ---@field CreateTabWithDisclaimer fun(self: DualPaneController, modUUID: string, tabName: string|nil, disclaimerLocaKey: string, tabId?: string): ExtuiTabItem|nil, ExtuiText|nil
 ---@field SetVisibleFrame fun(self: DualPaneController, modUUID: string, shouldEmitEvent?: boolean)
----@field _shouldSkipCollapseOrFade fun(self: DualPaneController)
+---@field _shouldSkipCollapseOrFade fun(self: DualPaneController): boolean
 ---@field HoldSidebar fun(self: DualPaneController, key: string, held: boolean)
 ---@field _isPointerInSidebar fun(self: DualPaneController): boolean
 ---@field _afterPointerLeaves fun(self: DualPaneController, onLeft: fun())
@@ -40,7 +43,7 @@
 ---@field setupHoverHandlers fun(self: DualPaneController, targetWindow: unknown, onEnter: unknown, onLeave: unknown)
 ---@field InitWithWindow fun(self: DualPaneController, window: unknown): DualPaneController
 ---@field initLayout fun(self: DualPaneController)
----@field NormalizeTabName fun(self: DualPaneController, str: unknown): string
+---@field NormalizeTabName fun(self: DualPaneController, str: string|nil): string
 ---@field GenerateTabId fun(self: DualPaneController, modUUID: string, tabName: string|nil): string
 ---@field AttachHoverListeners fun(self: DualPaneController)
 ---@field FadeSidebarOutAlpha fun(self: DualPaneController, durationInS: number): nil
@@ -60,7 +63,7 @@
 ---@field _computeTargetHeaderId fun(self: DualPaneController, modUUID: string|nil): string|nil
 ---@field _toggleCollapsingHeaders fun(self: DualPaneController, group: KeybindingsGroupNode|ExtuiGroup|ExtuiStyledRenderable|nil, targetHeaderId: string|nil)
 ---@field OpenKeybindingsPage fun(self: DualPaneController, modUUID: string|nil)
----@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: unknown)
+---@field SwitchVisibleContent fun(self: DualPaneController, _button: unknown, uuid: string)
 ---@field DoesModPageExist fun(self: DualPaneController, ID: string): boolean
 ---@field AddMenuSection fun(self: DualPaneController, sectionName: string, pageName: string, identifier: string)
 ---@field CreateContentGroup fun(self: DualPaneController, identifier: string): ExtuiGroup
@@ -141,6 +144,7 @@ local function GetMenuColumnWidth()
 end
 
 -- Helper: Check if collapse or fade should be skipped due to a detached right pane or a held sidebar
+---@return boolean
 function DualPaneController:_shouldSkipCollapseOrFade()
     return next(self.sidebarHolds or {}) ~= nil or self.rightPane:IsCurrentModDetached()
 end
@@ -297,7 +301,6 @@ function DualPaneController.InitWithWindow(_self, window)
     local self = setmetatable({}, DualPaneController)
     self.window = window
     self:initLayout()
-    self.leftPane = LeftPane.New(self.menuScrollChildWindow)
     self.rightPane = RightPane.New(self.contentScrollChildWindow)
     -- Every close path emits this; OPENED also fires while MCM stays open
     ModEventManager:Subscribe(EventChannels.MCM_WINDOW_CLOSED, function()
@@ -342,12 +345,16 @@ function DualPaneController:initLayout()
     self.menuScrollChildWindow = menuCell:AddChildWindow("MenuScrollChildWindow")
     -- Important to set as, by default, the style (alpha) would be unknown when calling GetStyle
     self.menuScrollChildWindow:SetStyle("Alpha", 1)
+    ---@type ExtuiChildWindow, fun()
+    local menu, showMain = SettingsViews.Attach(self, contentCell, contentWindow)
+    self.showMain = showMain
+    self.leftPane = LeftPane.New(menu)
     self.contentScrollChildWindow = contentWindow:AddChildWindow("ContentScrollChildWindow")
 end
 
 --- Normalize a tab name or ID for matching.
 ---@param _self DualPaneController
----@param str unknown
+---@param str string|nil
 ---@return string
 function DualPaneController.NormalizeTabName(_self, str)
     if not str or str == "" then return "" end
@@ -357,8 +364,8 @@ end
 
 --- Whether a tab matches the identifier by stored ID suffix or stored name.
 ---@param modUUID string
----@param identifier unknown
----@param tab ExtuiTabItem
+---@param identifier string|nil
+---@param tab ExtuiStyledRenderable
 ---@return boolean
 local function isMatchingTab(modUUID, identifier, tab)
     ---@type { tabId?: string, tabName?: string }|nil
@@ -525,6 +532,7 @@ function DualPaneController:Expand()
 end
 
 function DualPaneController:Collapse()
+    if self.sidebarHolds and self.sidebarHolds.settingsSource then return end
     self:CancelAutoCollapse()
     -- self.mainLayoutTable.Resizable = false
 
@@ -747,7 +755,7 @@ function DualPaneController._toggleCollapsingHeaders(_self, group, targetHeaderI
     for _, elem in ipairs(group.Children) do
         local idContext = elem.IDContext
         if idContext ~= nil and string.find(idContext, "_CollapsingHeader", 1, true) ~= nil then
-            MCMDebug(0, "Found collapsing header: %s", idContext)
+            MCMDebug(2, "Found collapsing header: %s", idContext)
             local isTarget = (targetHeaderId ~= nil) and (idContext == targetHeaderId)
             elem:SetOpen(isTarget, "Always")
             elem.Selected = isTarget
@@ -793,6 +801,7 @@ end
 ---@param modUUID string The UUID of the mod to show
 ---@param shouldEmitEvent boolean|nil If true (default), will emit events; if false, won't emit events (prevents recursive loops)
 function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
+    self.showMain()
     if modUUID == ClientGlobals.MCM_HOTKEYS then
         KeybindingsUI.EnsurePopulated()
     elseif MCMClientState then
@@ -811,6 +820,8 @@ function DualPaneController:SetVisibleFrame(modUUID, shouldEmitEvent)
 end
 
 -- Helper called from LeftPane buttons.
+---@param _button unknown
+---@param uuid string
 function DualPaneController:SwitchVisibleContent(_button, uuid)
     self:SetVisibleFrame(uuid)
     self.leftPane:SetActiveItem(uuid)

@@ -13,11 +13,16 @@ D.describe("List default lifecycle", { tags = { "list-default-lifecycle" } }, fu
         blueprint = Blueprint:New({
             ModUUID = uuid,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
             Settings = {
                 BlueprintSetting:New({ Id = "list", Type = "list_v2", Default = authorDefault }),
             },
         })
         mod = { blueprint = blueprint, settingsValues = {} }
+        ---@type table<string, ModConfigData>, table<string, ModConfigData>
         local oldAPI, oldConfig = MCMAPI.mods, ModConfig.mods
         ctx.sandbox:TrackRestore(function()
             MCMAPI.mods = oldAPI
@@ -84,6 +89,10 @@ D.describe("List enabled facade regression", { tags = { "list-enabled-facade" } 
         local blueprint = Blueprint:New({
             ModUUID = uuid,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
             Settings = {
                 BlueprintSetting:New({ Id = "list", Type = "list_v2", Default = default }),
                 BlueprintSetting:New({ Id = "other", Type = "checkbox", Default = true }),

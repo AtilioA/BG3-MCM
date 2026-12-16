@@ -7,7 +7,8 @@ local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sand
 --- Build a blueprint with one root setting and one nested setting, with a cold cache.
 ---@return Blueprint
 local function makeBlueprint()
-    local blueprint = Blueprint:New({
+    ---@type table
+    local blueprintData = {
         ModUUID = TestConstants.ModuleUUIDs[1],
         SchemaVersion = 1,
         Settings = {
@@ -38,7 +39,8 @@ local function makeBlueprint()
                 },
             },
         },
-    })
+    }
+    local blueprint = Blueprint:New(blueprintData)
     -- Cache tests start cold regardless of constructor traversal.
     BlueprintCache:InvalidateAll()
     return blueprint
@@ -211,7 +213,8 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
     end)
 
     D.test("TestBlueprintCacheDoesNotNeedInvalidationForOptionMutation", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Settings = {
@@ -226,7 +229,8 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         BlueprintCache:InvalidateAll()
 
         local setting = blueprint:GetSettingById("dynamic-enum")
@@ -247,7 +251,8 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
     end)
 
     D.test("TestBlueprintCacheOrderedTraversalPreservesSettingOrder", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             ModUUID = TestConstants.ModuleUUIDs[1],
             SchemaVersion = 1,
             Settings = {
@@ -264,7 +269,8 @@ D.describe("BlueprintCache", { tags = { "blueprint-cache", "blueprint", "unit" }
                     Default = false,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local ordered = blueprint:GetAllSettingsOrdered()
         local byId = blueprint:GetAllSettings()

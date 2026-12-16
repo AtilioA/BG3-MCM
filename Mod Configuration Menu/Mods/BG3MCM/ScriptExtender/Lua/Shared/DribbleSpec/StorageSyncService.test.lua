@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 local CONTEXT = "client"
 if Ext.IsServer() then CONTEXT = "server" end
@@ -32,6 +33,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
             table.insert(sent, { ... })
         end)
 
+        ---@type table
         local response = StorageSyncService:HandleBootstrapRequest(nil, 7)
 
         D.expect(response).toEqual({ success = true })
@@ -66,6 +68,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
     end)
 
     D.test("TestJsonResolveConfigAppliesOverridesOnDefaults", function(_ctx)
+        ---@type StorageConfig
         local cfg = JsonAdapter:ResolveConfig({ SyncToServer = true, Client = false })
         D.expect(cfg).toEqual({
             Server = true,
@@ -88,6 +91,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
         D.expect(Ext.IO.SaveFile(path, Ext.Json.Stringify({ [varName] = true }))).toBe(true)
         StorageSyncService:SetCachedValue("json", moduleUUID, varName, false)
 
+        ---@type StorageValue
         local value = JsonAdapter:GetValue(varName, moduleUUID, nil)
         D.expect(value).toBe(false)
     end)
@@ -100,6 +104,7 @@ D.describe("StorageSyncService", { tags = { "storage-sync", "store", "unit" } },
             },
         })
 
+        ---@type { stores: { json: { ["mod-1"]: { k: string, nested: { preferences: { enabled: boolean } } } } } }
         local payload = StorageSyncService:BuildBootstrapPayload()
         D.expect(payload.stores.json["mod-1"]["k"]).toBe("v")
         D.expect(payload.stores.json["mod-1"]["nested"]).toEqual({
@@ -222,6 +227,7 @@ D.describe("StorageSyncService remote values", { tags = { "storage-sync", "store
         StorageSyncService:HandleBootstrapRequest(nil, 7)
 
         local sends = syncStateFixture.bootstrapSends
+        ---@cast sends { [1]: BootstrapSendEntry }
         D.expect(#sends).toBe(1)
         D.expect(sends[1].userID).toBe(7)
         D.expect(sends[1].payload.stores.json[ModuleUUID]).toEqual({ persisted = "disk", cached = "memory" })

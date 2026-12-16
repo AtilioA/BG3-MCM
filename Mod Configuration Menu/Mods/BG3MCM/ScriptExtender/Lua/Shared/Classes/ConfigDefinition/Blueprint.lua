@@ -1,5 +1,4 @@
 ---@enum KeybindingSortMode
----@type { ALPHABETICAL: KeybindingSortMode, BLUEPRINT: KeybindingSortMode, DEFAULT: KeybindingSortMode }
 KeybindingSortMode = {
     ALPHABETICAL = "alphabetical",
     BLUEPRINT = "blueprint",
@@ -9,32 +8,32 @@ KeybindingSortMode = {
 ---@class Blueprint
 ---@field private ModUUID string|nil
 ---@field private SchemaVersion? number
----@field private Optional boolean
+---@field private Optional boolean|string
 ---@field private ModName? string
 ---@field private ModDescription? string
 ---@field private Tabs BlueprintTab[]
 ---@field private Settings BlueprintSetting[]
 ---@field private Sections BlueprintSection[]
 ---@field private Handles? table
----@field private KeybindingSortMode? string
+---@field private KeybindingSortMode? KeybindingSortMode
 ---@field private ListFolder? string
----@field private HiddenFromList boolean
+---@field private HiddenFromList boolean|string
 ---@field GetModUUID fun(self: Blueprint): string|nil
 ---@field GetSchemaVersion fun(self: Blueprint): number|nil
----@field GetOptional fun(self: Blueprint): boolean
----@field GetKeybindingSortMode fun(self: Blueprint): string|nil
----@field GetHiddenFromList fun(self: Blueprint): boolean
+---@field GetOptional fun(self: Blueprint): boolean|string
+---@field GetKeybindingSortMode fun(self: Blueprint): KeybindingSortMode|nil
+---@field GetHiddenFromList fun(self: Blueprint): boolean|string
 ---@field GetListFolder fun(self: Blueprint): string|nil
 ---@field GetModName fun(self: Blueprint): string|nil
----@field SetModName fun(self: Blueprint, value: unknown)
+---@field SetModName fun(self: Blueprint, value: string|nil)
 ---@field GetModDescription fun(self: Blueprint): string|nil
 ---@field GetHandles fun(self: Blueprint): table|nil
 ---@field GetTabs fun(self: Blueprint): BlueprintTab[]
----@field SetTabs fun(self: Blueprint, value: unknown)
+---@field SetTabs fun(self: Blueprint, value: BlueprintTab[])
 ---@field GetSettings fun(self: Blueprint): BlueprintSetting[]
 ---@field GetSections fun(self: Blueprint): BlueprintSection[]
----@field SetSections fun(self: Blueprint, value: unknown)
----@field SetSettings fun(self: Blueprint, value: unknown)
+---@field SetSections fun(self: Blueprint, value: BlueprintSection[])
+---@field SetSettings fun(self: Blueprint, value: BlueprintSetting[])
 ---@field New fun(self: Blueprint, options: PreprocessedBlueprintData|table): Blueprint
 ---@field AddSection fun(self: Blueprint, name: string, description: string): BlueprintSection
 ---@field AddSetting fun(self: Blueprint, settingOptions: table): Blueprint
@@ -70,19 +69,19 @@ function Blueprint:GetSchemaVersion()
 end
 
 --- Get whether the mod is optional.
----@return boolean
+---@return boolean|string
 function Blueprint:GetOptional()
     return self.Optional
 end
 
 --- Get the keybinding sort mode.
----@return string|nil
+---@return KeybindingSortMode|nil
 function Blueprint:GetKeybindingSortMode()
     return self.KeybindingSortMode
 end
 
 --- Author default for mod-list visibility
----@return boolean hiddenFromList Whether the mod entry starts in Hidden mods
+---@return boolean|string hiddenFromList Whether the mod entry starts in Hidden mods
 function Blueprint:GetHiddenFromList()
     return self.HiddenFromList
 end
@@ -108,7 +107,7 @@ function Blueprint:GetModName()
 end
 
 --- Set the mod name.
----@param value unknown
+---@param value string|nil
 function Blueprint:SetModName(value)
     self.ModName = value
 end
@@ -143,7 +142,7 @@ function Blueprint:GetTabs()
 end
 
 --- Set the tabs.
----@param value unknown
+---@param value BlueprintTab[]
 function Blueprint:SetTabs(value)
     self.Tabs = value
     BlueprintShape.InvalidateCache()
@@ -162,14 +161,14 @@ function Blueprint:GetSections()
 end
 
 --- Set the sections.
----@param value unknown
+---@param value BlueprintSection[]
 function Blueprint:SetSections(value)
     self.Sections = value
     BlueprintShape.InvalidateCache()
 end
 
 --- Set the settings.
----@param value unknown
+---@param value BlueprintSetting[]
 function Blueprint:SetSettings(value)
     self.Settings = value
     BlueprintShape.InvalidateCache()

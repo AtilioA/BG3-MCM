@@ -233,7 +233,9 @@ function SettingsService.GetAllForStorageType(moduleUUID, storageType)
     local modSchema = SettingsService.schema[moduleUUID]
     local bucket = modSchema and modSchema[storageType]
     if not bucket then return {} end
+    ---@cast bucket table<string, VariableEntry>
 
+    ---@type table<string, any>
     local result = {}
     local adapter = AdapterFactory.GetAdapter(storageType)
     if not adapter then return result end
@@ -241,6 +243,7 @@ function SettingsService.GetAllForStorageType(moduleUUID, storageType)
         local raw = adapter:GetValue(varName, moduleUUID, entry.storageConfig)
         if raw ~= nil then
             -- Expects coerceAndValidate to throw on an invalid stored value; that key is left out of the result.
+            ---@type boolean, StorageValue|string
             local ok, val = pcall(coerceAndValidate, entry, raw)
             if ok then result[varName] = val end
         else

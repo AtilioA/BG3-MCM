@@ -15,6 +15,9 @@
 ---@field modUUID? string
 ---@field originalHandle? uint64
 
+---@class RightPaneDetachedWindow : ExtuiWindow
+---@field OnClose fun()
+
 ---@class RightPane
 ---@field parent ExtuiChildWindow
 ---@field contentGroups table<string, ExtuiGroup|nil>
@@ -22,7 +25,7 @@
 ---@field currentMod RightPaneCurrentMod
 ---@field FocusModContentChildWindow fun(self: RightPane): boolean
 ---@field GetModGroup fun(self: RightPane, modUUID: string): ExtuiGroup|nil
----@field New fun(parent: unknown): RightPane
+---@field New fun(parent: ExtuiChildWindow): RightPane
 ---@field CreateModGroup fun(self: RightPane, modUUID: string, modName: string|nil, modDescription?: string, hasTabBar?: boolean): ExtuiGroup
 ---@field GetModTabBar fun(self: RightPane, modUUID: string): nil|ExtuiTabBar
 ---@field CreateTab fun(self: RightPane, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
@@ -52,7 +55,7 @@ local TAB_BAR_ID_SUFFIX = "_TABS"
 local TAB_BAR_ID_SUFFIX_LENGTH = -#TAB_BAR_ID_SUFFIX
 
 --- Create the right pane content host.
----@param parent unknown
+---@param parent ExtuiChildWindow
 ---@return RightPane
 function RightPane.New(parent)
     local self = setmetatable({}, RightPane)
@@ -362,8 +365,7 @@ function RightPane:DetachModGroup(modUUID)
     group.Visible = true
     self.detachedWindows[modUUID] = newWindow
     newWindow.Closeable = true
-    ---@type ExtuiTreeParent
-    local treeWindow = newWindow
+    local treeWindow = newWindow --[[@as RightPaneDetachedWindow]]
     treeWindow.OnClose = function()
         self:ReattachModGroup(modUUID)
     end
@@ -414,7 +416,8 @@ function RightPane:ReattachModGroup(modUUID)
     local targetParent = self.parent
     ---@type DetachedWindowUserData|nil
     local detachedUserData = detachedWin.UserData
-    if detachedUserData and detachedUserData.originalParent then targetParent = detachedUserData.originalParent end
+    local originalParent = detachedUserData and detachedUserData.originalParent
+    if originalParent then targetParent = originalParent end
 
     -- Store children count before detaching
     local childrenBefore = #group.Children

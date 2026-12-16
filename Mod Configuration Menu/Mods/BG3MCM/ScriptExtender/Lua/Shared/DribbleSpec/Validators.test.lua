@@ -1,6 +1,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
@@ -15,6 +16,7 @@ D.describe("Setting validators", { tags = { "validators", "unit" } }, function()
         sandbox.Restore()
     end)
 
+    ---@type string|nil
     local previousModUUID
 
     D.beforeEach(function()

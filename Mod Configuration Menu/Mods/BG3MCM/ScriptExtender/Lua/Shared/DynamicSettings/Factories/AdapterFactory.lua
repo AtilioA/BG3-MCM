@@ -46,6 +46,7 @@ end
 --- Sorted, quoted list of registered storage types, for diagnostics.
 ---@return string list e.g. "'json', 'modconfig', 'modvar'"
 function AdapterFactory.KnownTypesList()
+    ---@type string[]
     local names = {}
     for storage in pairs(AdapterFactory.adapters) do
         names[#names + 1] = string.format("'%s'", storage)

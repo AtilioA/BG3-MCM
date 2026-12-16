@@ -351,7 +351,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestValidateAndFixSettingsIncludesNestedTabSettings", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -373,7 +374,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local config = {
             ["nested-int"] = "broken",
@@ -385,21 +387,25 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestUniqueTabIds", function()
-        local uniqueBlueprint = Blueprint:New({
+        ---@type table
+        local uniqueBlueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 { TabId = "tab-1", TabName = "Tab 1" },
                 { TabId = "tab-2", TabName = "Tab 2" },
             },
-        })
-        local duplicateBlueprint = Blueprint:New({
+        }
+        local uniqueBlueprint = Blueprint:New(uniqueBlueprintData)
+        ---@type table
+        local duplicateBlueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 { TabId = "tab-1", TabName = "Tab 1" },
                 { TabId = "tab-2", TabName = "Tab 2" },
                 { TabId = "tab-1", TabName = "Tab 3" },
             },
-        })
+        }
+        local duplicateBlueprint = Blueprint:New(duplicateBlueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(uniqueBlueprint, modUUID)).Not.toBeNil()
@@ -412,7 +418,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         ---@param sectionTabId string Id of the second tab.
         ---@return Blueprint
         local function blueprintWith(sectionId, sectionTabId)
-            return Blueprint:New({
+            ---@type table
+            local blueprintData = {
                 SchemaVersion = 1,
                 Tabs = {
                     {
@@ -431,7 +438,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                     { TabId = sectionTabId, TabName = "Tab 2" },
                 },
-            })
+            }
+            return Blueprint:New(blueprintData)
         end
         local modUUID = TestConstants.ModuleUUIDs[1]
 
@@ -441,7 +449,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestUniqueSectionIds", function()
-        local uniqueBlueprint = Blueprint:New({
+        ---@type table
+        local uniqueBlueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -453,8 +462,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
-        local duplicateBlueprint = Blueprint:New({
+        }
+        local uniqueBlueprint = Blueprint:New(uniqueBlueprintData)
+        ---@type table
+        local duplicateBlueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -467,7 +478,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local duplicateBlueprint = Blueprint:New(duplicateBlueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(uniqueBlueprint, modUUID)).Not.toBeNil()
@@ -475,21 +487,26 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestUniqueSettingIds", function()
-        local uniqueRootLevel = Blueprint:New({
+        ---@type table
+        local uniqueRootLevelData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "setting-a", Type = "checkbox", Default = true },
                 { Id = "setting-b", Type = "checkbox", Default = false },
             },
-        })
-        local duplicateRootLevel = Blueprint:New({
+        }
+        local uniqueRootLevel = Blueprint:New(uniqueRootLevelData)
+        ---@type table
+        local duplicateRootLevelData = {
             SchemaVersion = 1,
             Settings = {
                 { Id = "setting-a", Type = "checkbox", Default = true },
                 { Id = "setting-a", Type = "checkbox", Default = false },
             },
-        })
-        local duplicateTabLevel = Blueprint:New({
+        }
+        local duplicateRootLevel = Blueprint:New(duplicateRootLevelData)
+        ---@type table
+        local duplicateTabLevelData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -501,8 +518,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
-        local duplicateSectionLevel = Blueprint:New({
+        }
+        local duplicateTabLevel = Blueprint:New(duplicateTabLevelData)
+        ---@type table
+        local duplicateSectionLevelData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -520,7 +539,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local duplicateSectionLevel = Blueprint:New(duplicateSectionLevelData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(uniqueRootLevel, modUUID)).Not.toBeNil()
@@ -530,7 +550,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForIntShouldBeNumber", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -539,7 +560,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "not-a-number",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -548,7 +570,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForFloatShouldBeNumber", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -557,8 +580,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "not-a-number",
                 },
             },
-        })
-        local validBlueprint = Blueprint:New({
+        }
+        local blueprint = Blueprint:New(blueprintData)
+        ---@type table
+        local validBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -567,7 +592,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 1.5,
                 },
             },
-        })
+        }
+        local validBlueprint = Blueprint:New(validBlueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)).toBeNil()
@@ -575,7 +601,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForEnumShouldBeOneOfTheOptions", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -587,7 +614,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-4",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -596,7 +624,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForRadioShouldBeOneOfTheOptions", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -608,7 +637,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-4",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -617,7 +647,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForCheckboxShouldBeBoolean", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -626,7 +657,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "not-a-boolean",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -635,7 +667,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForStringShouldBeString", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -644,7 +677,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 42,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -653,7 +687,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForColorShouldBeVec4", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -662,10 +697,12 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 42,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
-        local correctBlueprint = Blueprint:New({
+        ---@type table
+        local correctBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -674,7 +711,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = { 0, 0, 0, 0 },
                 },
             },
-        })
+        }
+        local correctBlueprint = Blueprint:New(correctBlueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
         local sanitizedCorrectBlueprint = BlueprintPreprocessing:SanitizeBlueprint(correctBlueprint, modUUID)
@@ -684,7 +722,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForSliderIntShouldBeInteger", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -697,7 +736,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 42.5,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -706,7 +746,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForSliderFloatShouldBeNumber", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -719,7 +760,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "not-a-number",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -728,7 +770,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForDragIntShouldBeInteger", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -741,7 +784,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 42.5,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -750,7 +794,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForDragFloatShouldBeNumber", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -763,7 +808,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "not-a-number",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -772,7 +818,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForSliderShouldBeBetweenMinAndMax", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -785,7 +832,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 200,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -794,7 +842,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintDefaultForDragShouldBeBetweenMinAndMax", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -807,7 +856,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = 200,
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -816,7 +866,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintShouldHaveOptionsForEnum", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -825,7 +876,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -834,7 +886,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintShouldAllowEmptyChoicesForDynamicEnum", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -846,7 +899,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "runtime-value",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -857,7 +911,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintDynamicFlagForEnumShouldBeBoolean", function()
-        local invalidBlueprint = Blueprint:New({
+        ---@type table
+        local invalidBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -870,7 +925,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "No change",
                 },
             },
-        })
+        }
+        local invalidBlueprint = Blueprint:New(invalidBlueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(invalidBlueprint, modUUID)
@@ -879,7 +935,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintDynamicEnumShouldAllowDefaultOutsideChoices", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -892,7 +949,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "Runtime Only",
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -903,7 +961,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintShouldHaveOptionsForRadio", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -912,8 +971,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
-        local blueprintWithChoices = Blueprint:New({
+        }
+        local blueprint = Blueprint:New(blueprintData)
+        ---@type table
+        local blueprintWithChoicesData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -925,7 +986,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
+        }
+        local blueprintWithChoices = Blueprint:New(blueprintWithChoicesData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)).toBeNil()
@@ -933,7 +995,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintOptionsForEnumShouldHaveAChoicesArrayOfStrings", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -947,8 +1010,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
-        local blueprintWithInvalidChoiceType = Blueprint:New({
+        }
+        local blueprint = Blueprint:New(blueprintData)
+        ---@type table
+        local blueprintWithInvalidChoiceTypeData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -960,8 +1025,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
-        local blueprintWithChoices = Blueprint:New({
+        }
+        local blueprintWithInvalidChoiceType = Blueprint:New(blueprintWithInvalidChoiceTypeData)
+        ---@type table
+        local blueprintWithChoicesData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -976,7 +1043,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
+        }
+        local blueprintWithChoices = Blueprint:New(blueprintWithChoicesData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -990,7 +1058,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintOptionsForRadioShouldHaveAChoicesArrayOfStrings", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1004,8 +1073,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
-        local blueprintWithInvalidChoiceType = Blueprint:New({
+        }
+        local blueprint = Blueprint:New(blueprintData)
+        ---@type table
+        local blueprintWithInvalidChoiceTypeData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1017,8 +1088,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
-        local blueprintWithChoices = Blueprint:New({
+        }
+        local blueprintWithInvalidChoiceType = Blueprint:New(blueprintWithInvalidChoiceTypeData)
+        ---@type table
+        local blueprintWithChoicesData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1033,7 +1106,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Default = "option-1",
                 },
             },
-        })
+        }
+        local blueprintWithChoices = Blueprint:New(blueprintWithChoicesData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -1047,7 +1121,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintShouldHaveMinAndMaxForSlider", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1057,8 +1132,10 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     Options = {},
                 },
             },
-        })
-        local validBlueprint = Blueprint:New({
+        }
+        local blueprint = Blueprint:New(blueprintData)
+        ---@type table
+        local validBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1071,7 +1148,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local validBlueprint = Blueprint:New(validBlueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)).toBeNil()
@@ -1079,7 +1157,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintMinAndMaxForSliderShouldBeNumbers", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1092,7 +1171,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -1101,7 +1181,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("BlueprintMinShouldBeLessThanMaxForSlider", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1114,7 +1195,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
         local modUUID = TestConstants.ModuleUUIDs[1]
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, modUUID)
@@ -1123,7 +1205,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfRejectsUnknownSettingId", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1146,12 +1229,14 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).toBeNil()
 
-        local blueprintWithKnownSettingId = Blueprint:New({
+        ---@type table
+        local blueprintWithKnownSettingIdData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1174,14 +1259,16 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprintWithKnownSettingId = Blueprint:New(blueprintWithKnownSettingIdData)
 
         D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprintWithKnownSettingId, TestConstants.ModuleUUIDs[1])).Not
             .toBeNil()
     end)
 
     D.test("TestBlueprintVisibleIfAllowsValidCondition", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1205,7 +1292,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1218,7 +1306,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfRejectsEmptyConditionGroup", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1233,7 +1322,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     VisibleIf = {},
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).toBeNil()
@@ -1247,7 +1337,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
             table.insert(warnings, message)
         end)
 
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1271,7 +1362,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1286,7 +1378,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
             table.insert(warnings, message)
         end)
 
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1310,7 +1403,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1318,7 +1412,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfAllowsNumberExpectedValue", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1341,7 +1436,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1354,7 +1450,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithStringExpectedValue", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1377,7 +1474,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1390,7 +1488,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithBooleanExpectedValue", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1413,7 +1512,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1426,7 +1526,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfAllowsRelationalOperatorWithNumberExpectedValue", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1449,7 +1550,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1462,7 +1564,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfRejectsDuplicateConditions", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1490,14 +1593,16 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).toBeNil()
     end)
 
     D.test("TestBlueprintVisibleIfAllowsValidOrConditionGroup", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1531,7 +1636,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1540,6 +1646,7 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
         local dependentSetting = sanitizedBlueprint:GetSettingById("dependent-setting")
         assert(dependentSetting)
         local visibleIf = dependentSetting:GetVisibleIf()
+        assert(visibleIf)
         local logicalOperator = visibleIf.LogicalOperator
         assert(logicalOperator)
         D.expect(logicalOperator).toBe("or")
@@ -1557,7 +1664,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestBlueprintVisibleIfAllowsValidTabAndSectionConditions", function()
-        local blueprint = Blueprint:New({
+        ---@type table
+        local blueprintData = {
             SchemaVersion = 1,
             Tabs = {
                 {
@@ -1603,7 +1711,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local blueprint = Blueprint:New(blueprintData)
 
         local sanitizedBlueprint = BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])
         D.expect(sanitizedBlueprint).Not.toBeNil()
@@ -1626,7 +1735,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestKeybindingV2OptionFlagsMustBeBoolean", function()
-        local invalidBlueprint = Blueprint:New({
+        ---@type table
+        local invalidBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1641,9 +1751,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local invalidBlueprint = Blueprint:New(invalidBlueprintData)
 
-        local validBlueprint = Blueprint:New({
+        ---@type table
+        local validBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1665,7 +1777,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local validBlueprint = Blueprint:New(validBlueprintData)
 
         local invalidResult = BlueprintPreprocessing:SanitizeBlueprint(invalidBlueprint, TestConstants.ModuleUUIDs[1])
         local validResult = BlueprintPreprocessing:SanitizeBlueprint(validBlueprint, TestConstants.ModuleUUIDs[1])
@@ -1677,17 +1790,20 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     D.test("TestKeybindingV2DefaultMustBeTable", function()
         local defaults = { true, 42, { Keyboard = 5, Mouse = { Button = 1 } }, { Keyboard = { Key = {} } } }
         for _, default in ipairs(defaults) do
-            local blueprint = Blueprint:New({
+            ---@type table
+            local blueprintData = {
                 SchemaVersion = 1,
                 Settings = { { Id = "kb-setting", Type = "keybinding_v2", Default = default } },
-            })
+            }
+            local blueprint = Blueprint:New(blueprintData)
 
             D.expect(BlueprintPreprocessing:SanitizeBlueprint(blueprint, TestConstants.ModuleUUIDs[1])).toBeNil()
         end
     end)
 
     D.test("TestKeybindingV2MouseDefaultButtonBounds", function()
-        local validBlueprint = Blueprint:New({
+        ---@type table
+        local validBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1702,9 +1818,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local validBlueprint = Blueprint:New(validBlueprintData)
 
-        local invalidBlueprint = Blueprint:New({
+        ---@type table
+        local invalidBlueprintData = {
             SchemaVersion = 1,
             Settings = {
                 {
@@ -1719,7 +1837,8 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
                     },
                 },
             },
-        })
+        }
+        local invalidBlueprint = Blueprint:New(invalidBlueprintData)
 
         local validResult = BlueprintPreprocessing:SanitizeBlueprint(validBlueprint, TestConstants.ModuleUUIDs[1])
         local invalidResult = BlueprintPreprocessing:SanitizeBlueprint(invalidBlueprint, TestConstants.ModuleUUIDs[1])
@@ -1813,9 +1932,11 @@ D.describe("DataPreprocessing", { tags = { "data-preprocessing", "preprocessing"
     end)
 
     D.test("TestHasSchemaVersionsEntry", function()
-        local validData = Blueprint:New({
+        ---@type table
+        local validBlueprintData = {
             SchemaVersion = 1,
-        })
+        }
+        local validData = Blueprint:New(validBlueprintData)
 
         local invalidData1 = {}
 
@@ -2320,6 +2441,7 @@ D.describe("List enabled blueprint regression", { tags = { "list-enabled-regress
         D.expect(blueprint).Not.toBeNil()
         assert(blueprint)
         local value = blueprint:RetrieveDefaultValueForSetting("list")
+        ---@cast value { enabled: boolean, elements: { name: string, enabled: boolean }[] }
         D.expect(value.enabled).toBe(true)
     end)
 end)

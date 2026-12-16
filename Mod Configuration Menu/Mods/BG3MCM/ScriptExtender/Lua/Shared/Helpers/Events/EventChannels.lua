@@ -85,7 +85,7 @@ EventChannels.MCM_EVENT_BUTTON_CLICKED = "MCM_Event_Button_Clicked"
 EventChannels.MCM_ENUM_CHOICES_UPDATED = "MCM_Enum_Choices_Updated"
 
 local function RegisterModEvents()
-    local BG3DirName = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local BG3DirName = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
 
     Ext.RegisterModEvent(BG3DirName, EventChannels.MCM_SETTING_SAVED)
     Ext.RegisterModEvent(BG3DirName, EventChannels.MCM_DYNAMIC_SETTING_SAVED)

@@ -2,8 +2,6 @@
 -- 1.40: Modernized to actually use NetChannel API (Ext.Net.CreateChannel)
 
 ---@class NetChannel
----@field Channel string
----@field Module string
 ---@field Broadcast fun(self:NetChannel, payload:any)
 ---@field SendToClient fun(self:NetChannel, payload:any, userID:integer)
 ---@field SendToServer fun(self:NetChannel, payload:any)
@@ -21,6 +19,7 @@
 ---@field MCM_CHUNK_PART NetChannel
 ---@field MCM_CHUNK_END NetChannel
 ---@field MCM_CLIENT_REQUEST_CONFIGS NetChannel
+---@field MCM_MODVAR_BROWSER NetChannel
 ---@field MCM_CLIENT_REQUEST_SET_SETTING_VALUE NetChannel
 ---@field MCM_CLIENT_REQUEST_RESET_SETTING_VALUE NetChannel
 ---@field MCM_CLIENT_REQUEST_SET_ENUM_CHOICES NetChannel
@@ -36,8 +35,10 @@
 ---@field MCM_SERVER_SEND_STORE_BOOTSTRAP NetChannel
 ---@field _LEGACY table<string, string>
 
----@type Partial<NetChannels>
-NetChannels = {}
+local channels = {}
+---@cast channels NetChannels
+---@type NetChannels
+NetChannels = channels
 
 -- Helper to create NetChannel objects
 ---@param name string
@@ -47,44 +48,45 @@ local function createChannel(name)
 end
 
 -- Cross-context relay channels (broadcast)
-NetChannels.MCM_RELAY_TO_SERVERS = createChannel("MCM_Relay_To_Servers")
-NetChannels.MCM_RELAY_TO_CLIENTS = createChannel("MCM_Relay_To_Clients")
-NetChannels.MCM_EMIT_ON_SERVER = createChannel("MCM_Emit_On_Server")
-NetChannels.MCM_EMIT_ON_CLIENTS = createChannel("MCM_Emit_On_Clients")
+channels.MCM_RELAY_TO_SERVERS = createChannel("MCM_Relay_To_Servers")
+channels.MCM_RELAY_TO_CLIENTS = createChannel("MCM_Relay_To_Clients")
+channels.MCM_EMIT_ON_SERVER = createChannel("MCM_Emit_On_Server")
+channels.MCM_EMIT_ON_CLIENTS = createChannel("MCM_Emit_On_Clients")
 
 -- Server -> Client config push (broadcast)
-NetChannels.MCM_SERVER_SEND_CONFIGS_TO_CLIENT = createChannel("MCM_Server_Send_Configs_To_Client")
+channels.MCM_SERVER_SEND_CONFIGS_TO_CLIENT = createChannel("MCM_Server_Send_Configs_To_Client")
 
 -- Chunked transfer channels (INIT -> CHUNK -> END)
-NetChannels.MCM_CHUNK_INIT = createChannel("MCM_Chunk_Init")
-NetChannels.MCM_CHUNK_PART = createChannel("MCM_Chunk_Part")
-NetChannels.MCM_CHUNK_END = createChannel("MCM_Chunk_End")
+channels.MCM_CHUNK_INIT = createChannel("MCM_Chunk_Init")
+channels.MCM_CHUNK_PART = createChannel("MCM_Chunk_Part")
+channels.MCM_CHUNK_END = createChannel("MCM_Chunk_End")
 
 -- Client request channels (use Request/Reply pattern)
-NetChannels.MCM_CLIENT_REQUEST_CONFIGS = createChannel("MCM_Client_Request_Configs")
-NetChannels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE = createChannel("MCM_Client_Request_Set_Setting_Value")
-NetChannels.MCM_CLIENT_REQUEST_RESET_SETTING_VALUE = createChannel("MCM_Client_Request_Reset_Setting_Value")
-NetChannels.MCM_CLIENT_REQUEST_SET_ENUM_CHOICES = createChannel("MCM_Client_Request_Set_Enum_Choices")
-NetChannels.MCM_ENSURE_MODVAR_REGISTERED = createChannel("MCM_Ensure_ModVar_Registered")
+channels.MCM_CLIENT_REQUEST_CONFIGS = createChannel("MCM_Client_Request_Configs")
+channels.MCM_MODVAR_BROWSER = createChannel("MCM_ModVar_Browser")
+channels.MCM_CLIENT_REQUEST_SET_SETTING_VALUE = createChannel("MCM_Client_Request_Set_Setting_Value")
+channels.MCM_CLIENT_REQUEST_RESET_SETTING_VALUE = createChannel("MCM_Client_Request_Reset_Setting_Value")
+channels.MCM_CLIENT_REQUEST_SET_ENUM_CHOICES = createChannel("MCM_Client_Request_Set_Enum_Choices")
+channels.MCM_ENSURE_MODVAR_REGISTERED = createChannel("MCM_Ensure_ModVar_Registered")
 
 -- Profile management channels (use Request/Reply pattern)
-NetChannels.MCM_CLIENT_REQUEST_PROFILES = createChannel("MCM_Client_Request_Profiles")
-NetChannels.MCM_CLIENT_REQUEST_SET_PROFILE = createChannel("MCM_Client_Request_Set_Profile")
-NetChannels.MCM_CLIENT_REQUEST_CREATE_PROFILE = createChannel("MCM_Client_Request_Create_Profile")
-NetChannels.MCM_CLIENT_REQUEST_DELETE_PROFILE = createChannel("MCM_Client_Request_Delete_Profile")
+channels.MCM_CLIENT_REQUEST_PROFILES = createChannel("MCM_Client_Request_Profiles")
+channels.MCM_CLIENT_REQUEST_SET_PROFILE = createChannel("MCM_Client_Request_Set_Profile")
+channels.MCM_CLIENT_REQUEST_CREATE_PROFILE = createChannel("MCM_Client_Request_Create_Profile")
+channels.MCM_CLIENT_REQUEST_DELETE_PROFILE = createChannel("MCM_Client_Request_Delete_Profile")
 
 -- Notification channel
-NetChannels.MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION = createChannel("MCM_Client_Show_Troubleshooting_Notification")
+channels.MCM_CLIENT_SHOW_TROUBLESHOOTING_NOTIFICATION = createChannel("MCM_Client_Show_Troubleshooting_Notification")
 
 -- Dynamic storage synchronization channels
-NetChannels.MCM_CLIENT_SET_STORE_VALUE = createChannel("MCM_Client_Set_Store_Value")
-NetChannels.MCM_SERVER_SYNC_STORE_VALUE = createChannel("MCM_Server_Sync_Store_Value")
-NetChannels.MCM_CLIENT_REQUEST_STORE_BOOTSTRAP = createChannel("MCM_Client_Request_Store_Bootstrap")
-NetChannels.MCM_SERVER_SEND_STORE_BOOTSTRAP = createChannel("MCM_Server_Send_Store_Bootstrap")
+channels.MCM_CLIENT_SET_STORE_VALUE = createChannel("MCM_Client_Set_Store_Value")
+channels.MCM_SERVER_SYNC_STORE_VALUE = createChannel("MCM_Server_Sync_Store_Value")
+channels.MCM_CLIENT_REQUEST_STORE_BOOTSTRAP = createChannel("MCM_Client_Request_Store_Bootstrap")
+channels.MCM_SERVER_SEND_STORE_BOOTSTRAP = createChannel("MCM_Server_Send_Store_Bootstrap")
 
 -- Legacy string constants for backwards compatibility (deprecated NetMessage usage)
 -- These are kept for postNetMessageToServerAndClients which maintains backwards compatibility
-NetChannels._LEGACY = {
+channels._LEGACY = {
     MCM_SERVER_SEND_CONFIGS_TO_CLIENT = "MCM_Server_Send_Configs_To_Client",
 }
 

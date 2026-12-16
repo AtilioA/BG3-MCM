@@ -34,6 +34,10 @@ D.describe("MCMAPI public facade", { tags = { "mcmapi", "unit" } }, function()
         local blueprint = Blueprint:New({
             ModUUID = modUUID,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
             Settings = {
                 BlueprintSetting:New({
                     Id = settingId,
@@ -90,6 +94,10 @@ D.describe("List enabled client dispatch", { tags = { "list-enabled-client" } },
         local blueprint = Blueprint:New({
             ModUUID = uuid,
             SchemaVersion = 1,
+            Optional = false,
+            KeybindingSortMode = "blueprint",
+            Tabs = {},
+            Sections = {},
             Settings = {
                 BlueprintSetting:New({
                     Id = "list",

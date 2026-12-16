@@ -3,22 +3,28 @@
 ---@class EnumChoicesHelper
 EnumChoicesHelper = {}
 
----@param values table|nil
----@return table
+---@generic T
+---@param values T[]|nil
+---@return T[]
 local function copyArray(values)
+    ---@type any[]
     local copy = {}
-    for index, value in ipairs(values or {}) do
+    ---@type any[]
+    local list = values or {}
+    for index, value in ipairs(list) do
         copy[index] = value
     end
     return copy
 end
 
----@param choices any
+---@param choices unknown
 ---@return boolean
 function EnumChoicesHelper.AreChoicesValid(choices)
     if type(choices) ~= "table" then return false end
 
     if not table.isArray(choices) then return false end
+
+    ---@cast choices unknown[]
 
     for _, choice in ipairs(choices) do
         if type(choice) ~= "string" then return false end
@@ -27,7 +33,7 @@ function EnumChoicesHelper.AreChoicesValid(choices)
     return true
 end
 
----@param choices table|nil
+---@param choices string[]|nil
 ---@return string[]
 function EnumChoicesHelper.CopyChoices(choices)
     return copyArray(choices)
@@ -73,6 +79,7 @@ end
 ---@return boolean
 function EnumChoicesHelper.IsValueValid(setting, value)
     local options = setting and setting:GetOptions()
+    ---@type any
     local choices = options and options.Choices
     if choices == nil then return false end
 

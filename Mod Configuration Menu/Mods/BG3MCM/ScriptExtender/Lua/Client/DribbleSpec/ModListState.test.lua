@@ -9,7 +9,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     ---@class ModListStateFakeStore : MCMStoreAPI
     ---@field values table
 
-    ---@param values? table<string, table|false> Initial Store values, e.g. { UI = ... }
+    ---@param values? table<string, StorageValue> Initial Store values, e.g. { UI = ... }
     ---@param unreadable? boolean Whether the state file failed to parse, so Store refuses writes
     ---@return ModListStateFakeStore store
     local function FakeStore(values, unreadable)
@@ -26,6 +26,9 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if unreadable then return false end
                 values[var] = value
                 return true
@@ -53,7 +56,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
     --- Resolves and splits the given mod IDs for one state
     ---@param state ModListState
     ---@param ids string[]
-    ---@param defaults? table<string, boolean|ModListAuthorDefaults>
+    ---@param defaults? table<string, boolean>
     ---@return string[] main
     ---@return string[] hidden
     ---@return integer hiddenCount
@@ -251,13 +254,18 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(result.main[1].id).toBe(MOD_C)
         D.expect(state:Move(result.main[1], "Main", "Main", nil, result)).toBe(false)
         local a = { kind = "mod", id = MOD_A }
+        ---@cast a table
+        ---@cast a ResolvedModListEntry
         local b = { kind = "mod", id = MOD_B }
+        ---@cast b table
+        ---@cast b ResolvedModListEntry
         D.expect(state:Move(b, "Main", "Main", a, result)).toBe(true)
         result = state:Resolve(mods)
         D.expect(result.main[3].id).toBe(MOD_B)
         D.expect(state:Move(a, "Main", "f", nil, result)).toBe(true)
         result = state:Resolve(mods)
-        D.expect(state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "f", nil, result)).toBe(false)
+        D.expect(state:Move(ModListFolderEntry:New({ id = "f", name = "Folder" }), "Main", "f", nil, result))
+            .toBe(false)
         D.expect(state:Resolve(mods).main[3].id).toBe(MOD_B)
     end)
 
@@ -603,7 +611,7 @@ D.describe("ModListState", { tags = { "mod_list_visibility", "client", "unit" } 
         D.expect(reason).toBe("unchanged")
         _, reason = state:Move(result.main[1], "Main", "Main", nil, result)
         D.expect(reason).toBe("unchanged")
-        _, reason = state:Move({ kind = "folder", id = "f", name = "Folder" }, "Main", "g", nil, result)
+        _, reason = state:Move(ModListFolderEntry:New({ id = "f", name = "Folder" }), "Main", "g", nil, result)
         D.expect(reason).toBe("nested")
         D.expect(store.values).toEqual(before)
     end)

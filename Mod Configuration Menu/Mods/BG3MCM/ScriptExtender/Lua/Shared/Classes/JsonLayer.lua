@@ -87,12 +87,10 @@ function JsonLayer.TryParseModBlueprintJSON(blueprintJSONStr, modUUID)
     if success then
         return data
     else
-        MCMWarn(
-            0,
-            "Invalid MCM Blueprint JSON file for mod %s. Please contact %s for assistance.",
-            Ext.Mod.GetMod(modUUID).Info.Name,
-            Ext.Mod.GetMod(modUUID).Info.Author
-        )
+        local modData = Ext.Mod.GetMod(modUUID)
+        local modName = (modData and modData.Info and modData.Info.Name) or tostring(modUUID)
+        local modAuthor = (modData and modData.Info and modData.Info.Author) or "the mod author"
+        MCMWarn(0, "Invalid MCM Blueprint JSON file for mod %s. Please contact %s for assistance.", modName, modAuthor)
         return nil
     end
 end

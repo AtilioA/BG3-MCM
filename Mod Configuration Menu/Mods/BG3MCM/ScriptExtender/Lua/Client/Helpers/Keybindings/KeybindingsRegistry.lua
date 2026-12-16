@@ -1,7 +1,7 @@
 ---@alias ActionFilterOptions { includeDeveloper: boolean? }
 
 ---@class KeybindingModActions
----@field _keybindingSortMode string?
+---@field _keybindingSortMode KeybindingSortMode?
 ---@field [string] KeybindingRegistryEntry
 
 ---@class ModKeybindingActionInput
@@ -28,7 +28,7 @@
 
 ---@class ModKeybindingInput
 ---@field ModUUID string
----@field KeybindingSortMode string?
+---@field KeybindingSortMode KeybindingSortMode?
 ---@field Actions ModKeybindingActionInput[]?
 
 ---@type { BehaviorSubject: { Create: fun(value?: unknown): BehaviorSubject } }
@@ -452,36 +452,60 @@ function KeybindingsRegistry.ShouldPreventAction(e, triggeredBindings, isKeyboar
     return true
 end
 
+---@param binding unknown
+---@param key string
+---@param eventType string
+---@param isRepeat boolean
+---@return KeybindingKeyboardBinding|nil
+local function getMatchingKeyboardBinding(binding, key, eventType, isRepeat)
+    if type(binding) ~= "table" then return nil end
+    ---@cast binding KeybindingRegistryEntry
+    local kb = binding.keyboardBinding
+    if not kb or kb.Key ~= key then return nil end
+    if not shouldTriggerEvent(binding, eventType, isRepeat) or not canTriggerBinding(binding) then return nil end
+    return kb
+end
+
 ---Dispatches a keyboard event through shared binding identity.
 ---@param e EclLuaKeyInputEventParams
 function KeybindingsRegistry.DispatchKeyboardEvent(e)
-    local triggered = {}
-    ---@type unknown
-    local modifiers = e.Modifiers
-    ---@cast modifiers string[]
-    local inputBinding = { Key = e.Key, ModifierKeys = KeybindingManager:GetActiveModifiers(modifiers) }
+    if next(registry) == nil then return end
+
+    local key = e.Key
+    if not key or key == "" then return end
+
+    ---@type KeybindingRegistryEntry[]?
+    local triggered = nil
+    ---@type KeybindingKeyboardBinding?
+    local inputBinding = nil
+    local eventType = e.Event
+    local isRepeat = e.Repeat
 
     for _modUUID, actions in pairs(registry) do
         for _actionId, binding in
             pairs(actions --[[@as table<string, KeybindingRegistryEntry>]])
         do
-            if type(binding) == "table" then
-                ---@cast binding KeybindingRegistryEntry
-                if
-                    KeybindingManager.IsKeyboardBindingAssigned(binding.keyboardBinding)
-                    and canTriggerBinding(binding)
-                    and shouldTriggerEvent(binding, e.Event, e.Repeat)
-                    and KeybindingManager:AreBindingsEqual(inputBinding, binding.keyboardBinding)
-                then
-                    table.insert(triggered, binding)
-                end
+            local kb = getMatchingKeyboardBinding(binding, key, eventType, isRepeat)
+            if not kb then goto continue end
+            if not inputBinding then
+                ---@type unknown
+                local modifiers = e.Modifiers
+                ---@cast modifiers string[]
+                inputBinding = { Key = key, ModifierKeys = KeybindingManager:GetActiveModifiers(modifiers) }
             end
+            if KeybindingManager:AreBindingsEqual(inputBinding, kb) then
+                if not triggered then triggered = {} end
+                triggered[#triggered + 1] = binding
+            end
+            ::continue::
         end
     end
 
-    if #triggered > 0 and KeybindingsRegistry.ShouldPreventAction(e, triggered, true) then e:PreventAction() end
+    if not triggered then return end
 
-    dispatchCallbacks(e, triggered, e.Event)
+    if KeybindingsRegistry.ShouldPreventAction(e, triggered, true) then e:PreventAction() end
+
+    dispatchCallbacks(e, triggered, eventType)
 end
 
 ---@param button integer

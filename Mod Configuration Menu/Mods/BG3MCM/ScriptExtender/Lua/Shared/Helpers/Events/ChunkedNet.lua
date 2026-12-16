@@ -26,6 +26,25 @@
 
 ---@alias MCMChunkedHandler fun(payload:string)
 
+---@class MCMChunkedNetClient
+---@field _transfers table<string, MCMChunkTransferState>
+---@field _handlers table<string, MCMChunkedHandler>
+---@field _registered? boolean
+---@field RegisterHandler fun(targetChannel: NetChannel, fn: MCMChunkedHandler): boolean
+---@field _onInit fun(payload: table)
+---@field _onPart fun(payload: table)
+---@field _onEnd fun(payload: table)
+---@field RegisterNetListeners fun()
+
+---@class ChunkedNet
+---@field DIRECT_THRESHOLD_BYTES integer
+---@field CHUNK_PAYLOAD_SIZE_BYTES integer
+---@field _counter? integer
+---@field SendJSONToUser fun(userID: integer, targetChannel: NetChannel, payload: table|string): boolean
+---@field SendJSONToAll fun(targetChannel: NetChannel, payload: table|string): boolean
+---@field Client MCMChunkedNetClient
+
+---@type ChunkedNet
 ChunkedNet = ChunkedNet or {}
 
 -- Conservative thresholds to avoid Script Extender ~1MB cap
@@ -138,6 +157,7 @@ end
 local function _sendChunkedToUser(userID, targetChannelId, jsonStr)
     local id = _makeTransferId()
     local totalSize = #jsonStr
+    ---@type integer
     local chunkSize = ChunkedNet.CHUNK_PAYLOAD_SIZE_BYTES
     local totalChunks = _computeAndLogChunking(targetChannelId, totalSize, chunkSize, false)
 
@@ -152,8 +172,10 @@ local function _sendChunkedToUser(userID, targetChannelId, jsonStr)
 
     -- PARTS
     local index = 1
+    ---@type integer
     local pos = 1
     while pos <= totalSize do
+        ---@type integer
         local nextPos = math.min(pos + chunkSize - 1, totalSize)
         local data = string.sub(jsonStr, pos, nextPos)
 
@@ -178,6 +200,7 @@ end
 local function _broadcastChunked(targetChannelId, jsonStr)
     local id = _makeTransferId()
     local totalSize = #jsonStr
+    ---@type integer
     local chunkSize = ChunkedNet.CHUNK_PAYLOAD_SIZE_BYTES
     local totalChunks = _computeAndLogChunking(targetChannelId, totalSize, chunkSize, true)
 
@@ -190,8 +213,10 @@ local function _broadcastChunked(targetChannelId, jsonStr)
     })
 
     local index = 1
+    ---@type integer
     local pos = 1
     while pos <= totalSize do
+        ---@type integer
         local nextPos = math.min(pos + chunkSize - 1, totalSize)
         local data = string.sub(jsonStr, pos, nextPos)
 
@@ -212,7 +237,7 @@ end
 ---Send a JSON string or table payload to a specific user, chunking if too large.
 ---@param userID integer
 ---@param targetChannel NetChannel
----@param payload table
+---@param payload table|string
 ---@return boolean
 function ChunkedNet.SendJSONToUser(userID, targetChannel, payload)
     if type(userID) ~= "number" then
@@ -236,7 +261,7 @@ end
 
 ---Broadcast a JSON string or table payload to all clients, chunking if too large.
 ---@param targetChannel NetChannel
----@param payload table
+---@param payload table|string
 ---@return boolean
 function ChunkedNet.SendJSONToAll(targetChannel, payload)
     local channelId = _getChannelId(targetChannel, "ChunkedNet.SendJSONToAll")
@@ -415,7 +440,10 @@ local function _finalize(id)
         )
     end
 
-    local handler = Client._handlers[transfer.targetChannel]
+    local targetChannel = transfer.targetChannel
+    ---@cast targetChannel string
+    ---@type MCMChunkedHandler|nil
+    local handler = Client._handlers[targetChannel]
     if not handler then
         MCMWarn(0, "No ChunkedNet handler registered for channel '%s'", transfer.targetChannel)
         Client._transfers[id] = nil

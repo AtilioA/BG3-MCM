@@ -8,7 +8,7 @@
 ---@field HandleGamepadInput fun(e: EclLuaControllerButtonEventParams)
 ---@field HandleBackButton fun(e: EclLuaControllerButtonEventParams)
 ---@field GetCurrentModTabBar fun(): ExtuiTabBar|nil
----@field GetActiveTabIndex fun(tabBar: GamepadTabBar|ExtuiTabBar|nil): integer|nil
+---@field GetActiveTabIndex fun(tabBar: GamepadTabBar|ExtuiTabBar|nil): integer|nil, GamepadTabItem|ExtuiStyledRenderable|nil
 ---@field NavigateToTab fun(tabBar: GamepadTabBar|ExtuiTabBar|nil, newIndex: integer): boolean
 ---@field HandleLeftShoulder fun(e: EclLuaControllerButtonEventParams)
 ---@field HandleRightShoulder fun(e: EclLuaControllerButtonEventParams)
@@ -26,6 +26,7 @@ end
 --- Subscribes to controller button input for MCM navigation.
 function GamepadInputHandler.RegisterGamepadHandlers()
     Ext.Events.ControllerButtonInput:Subscribe(function(e)
+        ---@cast e EclLuaControllerButtonEventParams
         if not IMGUIAPI:IsMCMWindowOpen() then return end
 
         if e.Event == KeybindingsRegistry.EVENT_KEY_DOWN and e.Pressed then

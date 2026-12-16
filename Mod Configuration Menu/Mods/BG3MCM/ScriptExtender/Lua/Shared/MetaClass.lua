@@ -13,6 +13,7 @@ _MetaClass.__index = _MetaClass
 local _Index = {}
 local _DebugMetaTable = {
     __index = function(t, k)
+        ---@cast t table<any, any>
         local cls = _Class:GetClass(t[_Index])
         local className = "N/A"
         if cls ~= nil and cls._ClassName then className = cls._ClassName end
@@ -20,13 +21,16 @@ local _DebugMetaTable = {
         return t[_Index][k]
     end,
     __newindex = function(t, k, v)
+        ---@cast t table<any, any>
         local cls = _Class:GetClass(t[_Index])
         local className = "N/A"
         if cls ~= nil and cls._ClassName then className = cls._ClassName end
         Ext.Utils.Print(
             string.format("Writing key-value '%s' '%s' to table-class: '%s' '%s'", k, v, t[_Index], className)
         )
-        t[_Index][k] = v
+        ---@type table<any, any>
+        local target = t[_Index]
+        target[k] = v
     end,
 }
 
@@ -55,9 +59,11 @@ end
 --- @return T[]
 function _MetaClass.FromList(class, items)
     ---@cast class any
+    ---@type any[]
     local list = {}
     for i, item in ipairs(items or {}) do
         if getmetatable(item) == class then
+            ---@cast item any
             list[i] = item
         else
             list[i] = class:New(item)
@@ -74,6 +80,7 @@ function _MetaClass.Init() end
 ---@param object T
 ---@return T
 function _MetaClass._Debug(object)
+    ---@type table<any, any>
     local proxy = {}
     proxy[_Index] = object
     setmetatable(proxy, _DebugMetaTable)
@@ -88,10 +95,12 @@ _Class = {
 
 ---Gets the class object of an object or class descended from _MetaClass
 ---@param object string|table
----@return table|nil
+---@return table<string, any>|nil
 function _Class:GetClass(object)
+    ---@type string|nil
     local className
     if type(object) == "table" then
+        ---@cast object table<string, any>
         className = object._ClassName
     elseif type(object) == "string" then
         className = object
@@ -117,6 +126,7 @@ function _Class:Create(class, parentClass, initial)
     if newClass == nil then
         newClass = initial or {}
         newClass._ClassName = class
+        ---@type table<string, any>
         local mt = _MetaClass
         if parentClass ~= nil then mt = self:GetClass(parentClass) or _MetaClass end
         setmetatable(newClass, mt)

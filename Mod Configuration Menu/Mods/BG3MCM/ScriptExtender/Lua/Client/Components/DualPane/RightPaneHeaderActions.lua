@@ -11,7 +11,7 @@
 ---@field reattachBtn ExtuiButton|ExtuiImageButton
 ---@field keybindingsIndicator ExtuiButton|ExtuiImageButton
 ---@field _kbSubscription any
----@field New fun(parent: unknown): HeaderActions
+---@field New fun(parent: ExtuiChildWindow): HeaderActions
 ---@field CreateActionButton fun(self: HeaderActions, text: string, icon: string|nil, tooltip: string|nil, multiplier: number): ExtuiButton|ExtuiImageButton
 ---@field UpdateToggleButtons fun(self: HeaderActions, isCollapsed: unknown)
 ---@field UpdateDetachButtons fun(self: HeaderActions, modUUID: unknown)
@@ -28,7 +28,7 @@ local HEADER_ACTIONS_LEADING_SPACE = 15
 -- REFACTOR: replace DualPane.rightPane calls with encapsulation
 
 --- Create the header action buttons in the parent content window.
----@param parent unknown
+---@param parent ExtuiChildWindow
 ---@return HeaderActions
 function HeaderActions.New(parent)
     local self = setmetatable({}, HeaderActions)
@@ -81,8 +81,8 @@ function HeaderActions.New(parent)
     )
     self.detachBtn.SameLine = true
     self.detachBtn.OnClick = function()
-        if DualPane.rightPane.currentMod.group and DualPane.rightPane.currentMod.modUUID then
-            local modUUID = DualPane.rightPane.currentMod.modUUID
+        local modUUID = DualPane.rightPane.currentMod.modUUID
+        if DualPane.rightPane.currentMod.group and modUUID then
             DualPane.rightPane:DetachModGroup(modUUID)
             self:UpdateDetachButtons(modUUID)
         end
@@ -97,8 +97,8 @@ function HeaderActions.New(parent)
     self.reattachBtn.SameLine = true
     self.reattachBtn.Visible = false
     self.reattachBtn.OnClick = function()
-        if DualPane.rightPane.currentMod.group and DualPane.rightPane.currentMod.modUUID then
-            local modUUID = DualPane.rightPane.currentMod.modUUID
+        local modUUID = DualPane.rightPane.currentMod.modUUID
+        if DualPane.rightPane.currentMod.group and modUUID then
             DualPane.rightPane:ReattachModGroup(modUUID)
             self:UpdateDetachButtons(modUUID)
         end

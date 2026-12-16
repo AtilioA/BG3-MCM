@@ -64,20 +64,22 @@ D.describe("keybinding identities", { tags = { "keybinding_identity", "client" }
             table.insert(ids, id)
         end)
         local row = {}
-        ---@type KeybindingUIMod
         local a = {
             ModUUID = "mod-a",
             ModName = "Same name",
             Actions = {},
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
-        ---@type KeybindingUIMod
+        ---@cast a table
+        ---@cast a KeybindingUIMod
         local b = {
             ModUUID = "mod-b",
             ModName = "Same name",
             Actions = {},
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
+        ---@cast b table
+        ---@cast b KeybindingUIMod
         local action = { ActionId = "action", Enabled = true }
         ---@cast action table
         ---@cast action KeybindingUIAction

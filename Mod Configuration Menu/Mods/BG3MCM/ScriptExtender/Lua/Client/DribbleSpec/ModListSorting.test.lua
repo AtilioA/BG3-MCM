@@ -9,7 +9,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     ---@class ModListSortingFakeStore : MCMStoreAPI
     ---@field values { UI?: SavedModListUI, ModListPreferences?: SavedModListPreferences }
 
-    ---@param values? table<string, table|false|nil>
+    ---@param values? table<string, StorageValue>
     ---@param refused? table<string, boolean>
     ---@return ModListSortingFakeStore store
     local function FakeStore(values, refused)
@@ -25,6 +25,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 if refused and refused[var] then return false end
                 values[var] = value
                 return true
@@ -231,7 +234,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
             local store = GroupedStore(mode)
             local state = ModListState:New(store)
             local before = state:Resolve(GROUPED_MODS)
-            D.expect(state:Move(entry(before, "x"), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
+            D.expect(state:Move(assert(entry(before, "x")), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
             D.expect(state.preferences:GetFoldersFirst()).toBe(false)
             D.expect(state.preferences:GetSortMode()).toBe("manual")
             local shown = ids(state:Resolve(GROUPED_MODS).main)
@@ -252,9 +255,9 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("within-kind drags keep Folders first", function()
         local state = ModListState:New(GroupedStore("manual"))
         local before = state:Resolve(GROUPED_MODS)
-        D.expect(state:Move(entry(before, "y"), "Main", "Main", entry(before, "x"), before)).toBe(true)
+        D.expect(state:Move(assert(entry(before, "y")), "Main", "Main", entry(before, "x"), before)).toBe(true)
         before = state:Resolve(GROUPED_MODS)
-        D.expect(state:Move(entry(before, MOD_B), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
+        D.expect(state:Move(assert(entry(before, MOD_B)), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
         D.expect(state.preferences:GetFoldersFirst()).toBe(true)
         D.expect(ids(state:Resolve(GROUPED_MODS).main)).toEqual({ "y", "x", MOD_B, MOD_A })
     end)
@@ -268,7 +271,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local before = state:Resolve(GROUPED_MODS)
         D.expect(ids(before.main)).toEqual({ MOD_A, "x", MOD_B })
         -- Unpinned folder onto the pinned mod: it adopts the pin and lands just above the mod.
-        D.expect(state:Move(entry(before, "x"), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
+        D.expect(state:Move(assert(entry(before, "x")), "Main", "Main", entry(before, MOD_A), before)).toBe(true)
         D.expect(state.preferences:GetFoldersFirst()).toBe(true)
         D.expect(ids(state:Resolve(GROUPED_MODS).main)).toEqual({ "x", MOD_A, MOD_B })
     end)
@@ -281,7 +284,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local state = ModListState:New(store)
         local before = state:Resolve(GROUPED_MODS)
         -- Pinned heading referencing the folder: the mod asks for the top of the section.
-        D.expect(state:Move(entry(before, MOD_B), "Main", "Main", entry(before, "x"), before)).toBe(true)
+        D.expect(state:Move(assert(entry(before, MOD_B)), "Main", "Main", entry(before, "x"), before)).toBe(true)
         D.expect(state.preferences:GetFoldersFirst()).toBe(false)
         D.expect(ids(state:Resolve(GROUPED_MODS).main)).toEqual({ MOD_B, "x", MOD_A })
     end)
@@ -299,7 +302,8 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
             local state = ModListState:New(store)
             local before = state:Resolve(mods)
             D.expect(ids(before.main)).toEqual({ ModuleUUID, "x", MOD_A })
-            D.expect(state:Move(entry(before, itemId), "Main", "Main", entry(before, ModuleUUID), before)).toBe(true)
+            D.expect(state:Move(assert(entry(before, itemId)), "Main", "Main", entry(before, ModuleUUID), before))
+                .toBe(true)
             return state
         end
         D.expect(run("x").preferences:GetFoldersFirst()).toBe(true)
@@ -311,7 +315,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
     D.test("a cross-group move and a pin change keep Folders first", function()
         local state = ModListState:New(GroupedStore("manual"))
         local before = state:Resolve(GROUPED_MODS)
-        D.expect(state:Move(entry(before, MOD_A), "Main", "x", nil, before)).toBe(true)
+        D.expect(state:Move(assert(entry(before, MOD_A)), "Main", "x", nil, before)).toBe(true)
         D.expect(state:SetPinned(MOD_B, true)).toBe(true)
         D.expect(state.preferences:GetFoldersFirst()).toBe(true)
     end)
@@ -321,7 +325,7 @@ D.describe("Mod list sorting", { tags = { "mod_list_sorting", "client", "unit" }
         local state = ModListState:New(store)
         local uiBefore = table.deepcopy(store.values.UI)
         local before = state:Resolve(GROUPED_MODS)
-        local saved, reason = state:Move(entry(before, "x"), "Main", "Main", entry(before, MOD_A), before)
+        local saved, reason = state:Move(assert(entry(before, "x")), "Main", "Main", entry(before, MOD_A), before)
         D.expect(saved).toBe(false)
         D.expect(reason).toBe("save")
         D.expect(store.values.UI).toEqual(uiBefore)

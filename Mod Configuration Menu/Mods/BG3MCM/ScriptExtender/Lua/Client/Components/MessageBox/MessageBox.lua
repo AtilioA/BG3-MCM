@@ -1,4 +1,4 @@
----@enum MessageBoxMode
+---@alias MessageBoxMode "ok"|"okcancel"|"yesno"|"yesnocancel"
 ---@type { Ok: MessageBoxMode, OkCancel: MessageBoxMode, YesNo: MessageBoxMode, YesNoCancel: MessageBoxMode }
 MessageBoxMode = {
     Ok = "ok",
@@ -97,6 +97,7 @@ function MessageBox:Create(title, message, mode, modUUID, contextId)
     }
 
     setmetatable(instance, { __index = self })
+    ---@cast instance MessageBox
     return instance
 end
 

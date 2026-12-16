@@ -114,6 +114,9 @@ D.describe("MCM window visibility", { tags = { "visibility", "client", "unit" } 
                 return values[var]
             end,
             Set = function(var, value)
+                ---@cast values table<string, StorageValue>
+                ---@cast var string
+                ---@cast value StorageValue
                 values[var] = value
                 return true
             end,

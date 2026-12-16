@@ -36,7 +36,7 @@ end
 function SettingsFile:_generatePath()
     ---@type Module|nil
     local modInfo = Ext.Mod.GetMod(self.ModuleUUID)
-    local mcmDirectory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local mcmDirectory = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
     local directory = "UnknownDirectory"
     if modInfo then
         directory = modInfo.Info.Directory
@@ -162,6 +162,7 @@ function JsonStorageManager:EnsureRegistered(key, moduleUUID, storageConfig)
     local fileName = DEFAULT_FILE_NAME
     if storageConfig and storageConfig.fileName then fileName = storageConfig.fileName end
     -- Same rules as profile names (ProfileManager)
+    ---@type boolean, string|nil
     local valid, reason
     if type(fileName) == "string" then
         valid, reason = PathValidator:IsValidPathComponent(fileName)
@@ -237,6 +238,7 @@ end
 
 ---@return table<string, table<string, any>>
 function JsonStorageManager:GetAllValues()
+    ---@type table<string, table<string, any>>
     local result = {}
 
     for moduleUUID, handlers in pairs(self._cache) do

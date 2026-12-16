@@ -3,6 +3,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local CONTEXT = "client"
@@ -62,6 +63,7 @@ D.describe("StorageSync registration", { tags = { "storage-sync", "store", "unit
             table.insert(warnings, string.format(fmt, ...))
         end)
 
+        ---@type boolean
         local applied = StorageSyncService:ApplyRemoteValue("json", ModuleUUID, varName, "remote-value")
 
         local warning = table.concat(warnings, "\n")
@@ -80,6 +82,7 @@ D.describe("StorageSync registration", { tags = { "storage-sync", "store", "unit
             storageConfig = { fileName = TEST_FILE_NAME, SyncToServer = true, SyncToClient = true },
         })).toBe(true)
 
+        ---@type boolean
         local applied = StorageSyncService:ApplyRemoteValue("json", ModuleUUID, varName, "remote-value")
         local namedFileValue = ReadStoreFile(TEST_FILE_NAME)[varName]
         local defaultFileValue = ReadStoreFile(DEFAULT_FILE_NAME)[varName]
@@ -93,6 +96,7 @@ D.describe("StorageSync registration", { tags = { "storage-sync", "store", "unit
         local defaultBefore = ReadStoreFileContent(DEFAULT_FILE_NAME)
         local varName = "dribblespec_sync_modvar_" .. CONTEXT
 
+        ---@type boolean
         local applied = StorageSyncService:ApplyRemoteValue("modvar", ModuleUUID, varName, 1)
 
         D.expect(applied).toBe(false)

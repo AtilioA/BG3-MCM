@@ -2,6 +2,7 @@
 local StorageSyncService = Ext.Require("Shared/DynamicSettings/Services/StorageSyncService.lua")
 local JsonAdapter = Ext.Require("Shared/DynamicSettings/Adapters/JsonAdapter.lua")
 local SettingsService = Ext.Require("Shared/DynamicSettings/Services/SettingsService.lua")
+---@type fun(storageSyncService: StorageSyncService, jsonAdapter: JsonStorageManager, settingsService: SettingsService): StorageSyncStateFixture
 local NewStorageSyncStateFixture = Ext.Require("Shared/DribbleSpec/Fixtures/Sandbox.lua")
 
 local FILE_NAME = "mcm_dribblespec_store_values.json"
@@ -112,7 +113,10 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         syncStateFixture.emittedEvents = {}
         MCM.Store.Set("flag", true)
-        D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toBe(false)
+        ---@type EmittedEventEntry[]
+        local emittedEvents = syncStateFixture.emittedEvents
+        ---@cast emittedEvents { [1]: EmittedEventEntry }
+        D.expect(emittedEvents[1].data.oldValue).toBe(false)
     end)
 
     D.test("TestInvalidSetRevertsToDefaultAndEmitsCorrection", function()
@@ -219,11 +223,14 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         ctx.stub(MCMUtils, "IsClientMainMenu", function()
             return false
         end)
+        ---@cast syncStateFixture StorageSyncStateFixture
         syncStateFixture.StubConnectedUsers(ctx)
         local synced = { fileName = FILE_NAME, SyncToClient = true, SyncToServer = true }
         register("synced", { storageConfig = synced })
         register("local")
+        ---@type SentToClientEntry[] | StorageSyncPayload[]
         local sent
+        ---@cast syncStateFixture StorageSyncStateFixture
         if Ext.IsServer() then
             sent = syncStateFixture.sentToClients
         else
@@ -239,7 +246,9 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         else
             D.expect(#sent).toBe(1)
         end
+        ---@type table
         local payload
+        ---@cast sent { [1]: { payload: StorageSyncPayload } }
         if Ext.IsServer() then
             payload = sent[1].payload
         else
@@ -253,6 +262,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         register("unset_typed", { type = "number" })
 
         D.expect(MCM.Store.Get("unset_typed")).toBeNil()
+        ---@cast syncStateFixture StorageSyncStateFixture
         D.expect(syncStateFixture.files[StoreFilePath(FILE_NAME)]).toBeNil()
     end)
 
@@ -265,7 +275,10 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
         MCM.Store.Set("snapshot", { a = 2 })
         first.a = 99
 
-        D.expect(syncStateFixture.emittedEvents[1].data.oldValue).toEqual({ a = 1 })
+        ---@type EmittedEventEntry[]
+        local emittedEvents = syncStateFixture.emittedEvents
+        ---@cast emittedEvents { [1]: EmittedEventEntry }
+        D.expect(emittedEvents[1].data.oldValue).toEqual({ a = 1 })
     end)
 
     D.test("TestLocalSetReplacesSyncedCacheValue", function()
@@ -286,6 +299,7 @@ D.describe("MCM.Store values", { tags = { "store", "unit" } }, function()
 
         local directory = Ext.Mod.GetMod(ModuleUUID).Info.Directory
         local path = string.format("%s/Profiles/Default/UnknownDirectory/%s", directory, FILE_NAME)
+        ---@cast syncStateFixture StorageSyncStateFixture
         D.expect(Ext.Json.Parse(syncStateFixture.files[path])).toEqual({ orphan = 1 })
     end)
 end)

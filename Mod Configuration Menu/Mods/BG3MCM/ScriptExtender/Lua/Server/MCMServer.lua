@@ -30,12 +30,14 @@ function MCMServer:GetAllModSettings(modUUID)
 
     local mod = MCMAPI.mods[modUUID]
     if not mod then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Mod "
                 .. modUUID
                 .. " was not found by MCM.\nDouble check your blueprint filename, directory, and whether it's well-defined. Please contact "
-                .. Ext.Mod.GetMod(modUUID).Info.Author
+                .. author
                 .. " about this issue."
         )
         return {}
@@ -50,7 +52,7 @@ end
 ---@param modUUID GUIDSTRING The UUID of the mod
 ---@return boolean success
 function MCMServer:SetSettingValue(settingId, value, modUUID)
-    local modSettingsTable = MCMAPI:GetAllModSettings(modUUID)
+    local modSettingsTable = assert(MCMAPI:GetAllModSettings(modUUID))
     local oldValue = modSettingsTable[settingId]
 
     local isValid = MCMAPI:IsSettingValueValid(settingId, value, modUUID)
@@ -97,19 +99,16 @@ function MCMServer:ResetSettingValue(settingId, modUUID)
 
     local blueprint = MCMAPI:GetModBlueprint(modUUID)
     if not blueprint then
-        MCMWarn(
-            0,
-            "Blueprint not found for mod '"
-                .. modUUID
-                .. "'. Please contact "
-                .. Ext.Mod.GetMod(modUUID).Info.Author
-                .. " about this issue."
-        )
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
+        MCMWarn(0, "Blueprint not found for mod '" .. modUUID .. "'. Please contact " .. author .. " about this issue.")
         return
     end
 
     local defaultValue = blueprint:RetrieveDefaultValueForSetting(settingId)
     if defaultValue == nil then
+        local modData = Ext.Mod.GetMod(modUUID)
+        local author = (modData and modData.Info and modData.Info.Author) or "the mod author"
         MCMWarn(
             0,
             "Default value for setting '"
@@ -117,7 +116,7 @@ function MCMServer:ResetSettingValue(settingId, modUUID)
                 .. "' not found in the blueprint for mod '"
                 .. modUUID
                 .. "'. Please contact "
-                .. Ext.Mod.GetMod(modUUID).Info.Author
+                .. author
                 .. " about this issue."
         )
     else

@@ -17,7 +17,7 @@
 ---@field GetName fun(self: BlueprintSetting): string
 ---@field GetLocaName fun(self: BlueprintSetting): string|nil
 ---@field GetModUUID fun(self: BlueprintSetting): string|nil
----@field SetModUUID fun(self: BlueprintSetting, modUUID: unknown)
+---@field SetModUUID fun(self: BlueprintSetting, modUUID: string|nil)
 ---@field GetOldId fun(self: BlueprintSetting): string
 ---@field GetVisibleIf fun(self: BlueprintSetting): VisibleIfDefinition|string
 ---@field GetDefault fun(self: BlueprintSetting): MCMSettingValue
@@ -28,15 +28,15 @@
 ---@field GetHandles fun(self: BlueprintSetting): table
 ---@field GetSortOrder fun(self: BlueprintSetting): unknown
 ---@field SetSortOrder fun(self: BlueprintSetting, value: unknown)
----@field SetName fun(self: BlueprintSetting, value: unknown)
----@field SetId fun(self: BlueprintSetting, value: unknown)
----@field SetType fun(self: BlueprintSetting, value: unknown)
----@field SetDefault fun(self: BlueprintSetting, value: unknown)
----@field SetDescription fun(self: BlueprintSetting, value: unknown)
----@field SetTooltip fun(self: BlueprintSetting, value: unknown)
----@field SetSection fun(self: BlueprintSetting, value: unknown)
----@field SetOptions fun(self: BlueprintSetting, value: unknown)
----@field SetHandles fun(self: BlueprintSetting, value: unknown)
+---@field SetName fun(self: BlueprintSetting, value: string)
+---@field SetId fun(self: BlueprintSetting, value: string)
+---@field SetType fun(self: BlueprintSetting, value: string)
+---@field SetDefault fun(self: BlueprintSetting, value: MCMSettingValue)
+---@field SetDescription fun(self: BlueprintSetting, value: string)
+---@field SetTooltip fun(self: BlueprintSetting, value: string)
+---@field SetSection fun(self: BlueprintSetting, value: string)
+---@field SetOptions fun(self: BlueprintSetting, value: table)
+---@field SetHandles fun(self: BlueprintSetting, value: table)
 ---@field GetValue fun(self: BlueprintSetting): MCMSettingValue
 ---@field SetValue fun(_value: MCMSettingValue)
 ---@field ResetToDefault fun()
@@ -132,7 +132,7 @@ function BlueprintSetting:GetModUUID()
 end
 
 --- Set the owning mod UUID.
----@param modUUID unknown
+---@param modUUID string|nil
 function BlueprintSetting:SetModUUID(modUUID)
     self.ModUUID = modUUID
 end
@@ -203,56 +203,56 @@ function BlueprintSetting:SetSortOrder(value)
 end
 
 --- Set the setting name.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetName(value)
     self.Name = value
 end
 
 --- Set the setting ID.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetId(value)
     self.Id = value
     BlueprintShape.InvalidateCache()
 end
 
 --- Set the setting type.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetType(value)
     self.Type = value
 end
 
 --- Set the default value.
----@param value unknown
+---@param value MCMSettingValue
 function BlueprintSetting:SetDefault(value)
     self.Default = value
 end
 
 --- Set the setting description.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetDescription(value)
     self.Description = value
 end
 
 --- Set the setting tooltip.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetTooltip(value)
     self.Tooltip = value
 end
 
 --- Set the section name.
----@param value unknown
+---@param value string
 function BlueprintSetting:SetSection(value)
     self.Section = value
 end
 
 --- Set the setting options.
----@param value unknown
+---@param value table
 function BlueprintSetting:SetOptions(value)
     self.Options = value
 end
 
 --- Set the localization handles.
----@param value unknown
+---@param value table
 function BlueprintSetting:SetHandles(value)
     self.Handles = value
 end

@@ -6,7 +6,7 @@
 ---@field Setting BlueprintSetting
 ---@field optionsLabels string[]
 ---@field new fun(self: EnumIMGUIWidget, group: ExtuiGroup, setting: BlueprintSetting, initialValue: string, modUUID: string): EnumIMGUIWidget
----@field createOptionLabels fun(self: EnumIMGUIWidget, setting: unknown)
+---@field createOptionLabels fun(self: EnumIMGUIWidget, setting: unknown): string[]
 ---@field getLocalizedValue fun(setting: BlueprintSetting, index: integer): string
 ---@field setInitialSelection fun(self: EnumIMGUIWidget, initialValue: unknown)
 ---@field setOnChangeCallback fun(self: EnumIMGUIWidget, setting: unknown, modUUID: unknown)

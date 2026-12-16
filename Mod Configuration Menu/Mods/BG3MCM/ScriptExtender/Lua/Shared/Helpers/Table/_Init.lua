@@ -1,6 +1,7 @@
 --- Utility function to check if a table contains a value
----@param tbl table The table to search
----@param element any The element to find
+---@generic T
+---@param tbl table<any, T> The table to search
+---@param element unknown The element to find
 ---@return boolean Whether the table contains the element
 function table.contains(tbl, element)
     if type(tbl) ~= "table" then return false end
@@ -14,18 +15,21 @@ function table.contains(tbl, element)
 end
 
 ---Utility function to find the index of an element in a table
----@param tbl table The table to search
----@param element any The element to find
+---@generic T
+---@param tbl T[] The table to search
+---@param element unknown The element to find
 ---@return integer|nil i The index of the element in the table, or nil if the element is not found
 function table.indexOf(tbl, element)
-    for i, value in ipairs(tbl) do
+    ---@type any[]
+    local list = tbl
+    for i, value in ipairs(list) do
         if value == element then return i end
     end
     return nil
 end
 
 -- Utility function to check if a table is an array, since Lua couldn't be bothered to separate arrays and hash tables
----@param tbl table The table to check.
+---@param tbl table<any, any> The table to check.
 ---@return boolean True if the table is an array, false otherwise.
 function table.isArray(tbl)
     local index = 0
@@ -48,6 +52,8 @@ end
 function table.deepcopy(value)
     if type(value) ~= "table" then return value end
 
+    ---@cast value table<any, any>
+    ---@type table<any, any>
     local copy = {}
     for k, v in pairs(value) do
         copy[k] = table.deepcopy(v)
@@ -56,8 +62,8 @@ function table.deepcopy(value)
 end
 
 ---Merge default values from source into target recursively without overriding existing target values.
----@param target table
----@param source table
+---@param target table<any, any>
+---@param source table<any, any>
 function table.mergeDefaults(target, source)
     if type(target) ~= "table" or type(source) ~= "table" then return end
 

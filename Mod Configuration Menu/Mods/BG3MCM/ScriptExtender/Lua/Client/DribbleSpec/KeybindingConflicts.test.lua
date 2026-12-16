@@ -29,13 +29,16 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
     ---@param actions table[]
     ---@return nil
     local function Register(modUUID, actions)
-        KeybindingsRegistry.RegisterModKeybindings({
+        local inputs = {
             {
                 ModUUID = modUUID,
                 KeybindingSortMode = KeybindingSortMode.DEFAULT,
                 Actions = actions,
             },
-        }, { includeDeveloper = true })
+        }
+        ---@cast inputs table
+        ---@cast inputs ModKeybindingInput[]
+        KeybindingsRegistry.RegisterModKeybindings(inputs, { includeDeveloper = true })
     end
 
     ---Registers two actions and removes them afterwards.
@@ -67,13 +70,14 @@ D.describe("keybinding native catalog reuse", { tags = { "keybinding_v2", "clien
             }
         end)
 
-        ---@type KeybindingUIMod
         local mod = {
             ModUUID = MOD_A,
             ModName = "M",
             Actions = {},
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
+        ---@cast mod table
+        ---@cast mod KeybindingUIMod
         local action = { ActionId = "a1", ActionName = "a1", AllowConflict = false }
         ---@cast action table
         ---@cast action KeybindingUIAction

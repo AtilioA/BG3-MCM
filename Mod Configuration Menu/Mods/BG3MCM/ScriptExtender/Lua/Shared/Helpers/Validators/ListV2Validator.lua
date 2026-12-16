@@ -22,6 +22,7 @@ function ListV2Validator.Validate(_config, value)
         return false
     end
 
+    ---@cast value ListV2SettingValue
     for _key, element in ipairs(value.elements) do
         if
             type(element) ~= "table"

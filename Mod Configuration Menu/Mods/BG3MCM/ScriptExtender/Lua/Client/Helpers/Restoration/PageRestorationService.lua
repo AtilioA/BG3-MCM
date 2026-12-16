@@ -69,6 +69,7 @@ function PageRestorationService:RestoreLastModPage()
 
     -- Only defer to subtab restoration if it's enabled AND we have a valid restorable subtab for this mod
     local restoreLastSubtabEnabled = MCMAPI:GetSettingValue("restore_last_subtab", ModuleUUID)
+    ---@type string|nil
     local savedSubtab = config.lastUsedModSubTabs and config.lastUsedModSubTabs[lastModUUID]
     local hasValidSubtab = false
     if type(savedSubtab) == "string" and savedSubtab ~= "" then

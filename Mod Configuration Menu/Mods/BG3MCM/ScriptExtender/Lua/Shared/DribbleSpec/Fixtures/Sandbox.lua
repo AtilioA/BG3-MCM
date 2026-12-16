@@ -1,11 +1,29 @@
+---@class SentToClientEntry
+---@field payload StorageSyncPayload
+---@field userID integer
+
+---@class BootstrapSendEntry
+---@field userID integer
+---@field channel string
+---@field payload table
+
+---@class EmittedEventEntry
+---@field name string
+---@field data table
+---@field bothContexts boolean
+
 ---@class StorageSyncStateFixture
 ---@field Isolate fun(self: StorageSyncStateFixture, ctx: table)
 ---@field Restore fun()
----@field files? table<string, string>
----@field sentToClients? table[]
----@field sentToServer? table[]
----@field bootstrapSends? table[]
----@field emittedEvents? table[]
+---@field StubConnectedUsers fun(ctx: table)
+---@field SentUserIDs fun(self: StorageSyncStateFixture): integer[]
+---@field files table<string, string>
+---@field sentToClients SentToClientEntry[]
+---@field sentToServer StorageSyncPayload[]
+---@field bootstrapSends BootstrapSendEntry[]
+---@field emittedEvents EmittedEventEntry[]
+---@field notifications table[]
+---@field modVars table<string, table>
 
 --- Create a test sandbox that isolates storage-sync state, file writes, network sends, notifications, timers, and ModVars.
 --- Writes are deny-by-default: every Ext.IO write goes to an in-memory map, whatever the path.
@@ -14,6 +32,7 @@
 ---@param settingsService SettingsService
 ---@return StorageSyncStateFixture fixture
 return function(storageSyncService, jsonAdapter, settingsService)
+    ---@type table|nil
     local previousState
     local fixture = {}
 
@@ -39,6 +58,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
         settingsService.schema = {}
         settingsService.varToStorageType = {}
 
+        ---@type table<string, string>
         local files = {}
         local realLoadFile = Ext.IO.LoadFile
         self.files = files
@@ -48,10 +68,14 @@ return function(storageSyncService, jsonAdapter, settingsService)
         self.emittedEvents = {}
 
         ctx.stub(Ext.IO, "SaveFile", function(path, content)
+            ---@cast path string
+            ---@cast content string
             files[path] = content
             return true
         end)
         ctx.stub(Ext.IO, "AppendFile", function(path, content)
+            ---@cast path string
+            ---@cast content string
             files[path] = (files[path] or realLoadFile(path) or "") .. content
             return true
         end)
@@ -61,15 +85,19 @@ return function(storageSyncService, jsonAdapter, settingsService)
         end)
         -- Sends are deny-by-default too: every channel's low-level sends and every raw Ext.Net post drop the message.
         local function drop() end
-        for _, channel in pairs(NetChannels) do
+        ---@type table<string, table>
+        local netChannels = NetChannels
+        for _, channel in pairs(netChannels) do
             if type(channel) == "table" and channel.DoSendToServer then
                 ctx.stub(channel, "DoSendToServer", drop)
                 ctx.stub(channel, "DoSendToClient", drop)
             end
         end
-        for name, fn in pairs(Ext.Net) do
+        ---@type table<string, any>
+        local extNet = Ext.Net
+        for name, fn in pairs(extNet) do
             if type(fn) == "function" and (name:find("^Post") or name:find("^Broadcast")) then
-                ctx.stub(Ext.Net, name, drop)
+                ctx.stub(extNet, name, drop)
             end
         end
         ctx.stub(NetChannels.MCM_SERVER_SYNC_STORE_VALUE, "SendToClient", function(_channel, payload, userID)
@@ -87,6 +115,7 @@ return function(storageSyncService, jsonAdapter, settingsService)
 
         self.notifications = {}
         ctx.stub(NotificationManager, "CreateIMGUINotification", function(_, spec)
+            ---@cast spec { id?: string, severity?: string, title?: string, message?: string, options?: table }
             table.insert(self.notifications, {
                 id = spec.id,
                 severity = spec.severity,
@@ -101,12 +130,15 @@ return function(storageSyncService, jsonAdapter, settingsService)
         ctx.stub(Ext.Timer, "WaitForRealtime", drop)
 
         -- ModVars live in a fake table per module.
+        ---@type table<string, table>
         local modVars = {}
         self.modVars = modVars
         ctx.stub(Ext.Vars, "RegisterModVariable", function(moduleUUID)
+            ---@cast moduleUUID string
             modVars[moduleUUID] = modVars[moduleUUID] or {}
         end)
         ctx.stub(Ext.Vars, "GetModVariables", function(moduleUUID)
+            ---@cast moduleUUID string
             modVars[moduleUUID] = modVars[moduleUUID] or {}
             return modVars[moduleUUID]
         end)
@@ -133,8 +165,10 @@ return function(storageSyncService, jsonAdapter, settingsService)
     --- User IDs of the sends to clients, in send order.
     ---@return integer[] userIDs
     function fixture:SentUserIDs()
+        ---@cast self StorageSyncStateFixture
         local userIDs = {}
         for _, send in ipairs(self.sentToClients) do
+            ---@cast send SentToClientEntry
             table.insert(userIDs, send.userID)
         end
         return userIDs
@@ -154,5 +188,6 @@ return function(storageSyncService, jsonAdapter, settingsService)
         previousState = nil
     end
 
+    ---@cast fixture StorageSyncStateFixture
     return fixture
 end

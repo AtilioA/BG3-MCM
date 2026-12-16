@@ -3,6 +3,7 @@
 ]]
 
 ---@class HelperString: nil
+---@field _originalMessages table<string, string>
 VCString = _Class:Create("HelperString", nil)
 
 -- Longest name that never gets shortened to an acronym
@@ -39,6 +40,7 @@ function VCString:LevenshteinDistance(str1, str2, case_sensitive)
 
     local len1 = string.len(str1)
     local len2 = string.len(str2)
+    ---@type table<integer, table<integer, integer>>
     local matrix = {}
     local cost = 0
 
@@ -118,6 +120,7 @@ end
 ---@return boolean
 function VCString:IsStringArray(value)
     if type(value) ~= "table" then return false end
+    ---@cast value table<any, any>
 
     local count = 0
     for k, item in pairs(value) do
@@ -161,7 +164,7 @@ function VCString:UpdateLocalizedMessage(handle, dynamicContent)
     local originalMessage = self._originalMessages[handle]
 
     -- Escape '%' for safe gsub replacement
-    local safeContent = VCString:EscapeReplacement(tostring(dynamicContent))
+    local safeContent = VCString:EscapeReplacement(dynamicContent)
     -- Replace placeholder '[1]' with the dynamic content
     local updatedMessage = string.gsub(originalMessage, "%[1%]", safeContent)
 
@@ -201,6 +204,8 @@ function VCString:Wrap(text, width)
     if type(width) ~= "number" or width <= 0 then error("Width must be a positive integer") end
 
     -- Function to split a string into words
+    ---@param str string
+    ---@return string[]
     local function splitIntoWords(str)
         local words = {}
         for word in str:gmatch("%S+") do
@@ -210,6 +215,9 @@ function VCString:Wrap(text, width)
     end
 
     -- Function to join words into lines of specified width
+    ---@param words string[]
+    ---@param maxWidth integer
+    ---@return string[]
     local function joinWordsIntoLines(words, maxWidth)
         local lines, currentLine = {}, ""
         for _, word in ipairs(words) do
@@ -275,6 +283,8 @@ function VCString:AddNewlinesAfterPeriods(description)
 end
 
 --- Replace <br> tags with newlines in a string
+---@param description? string
+---@return string
 function VCString:ReplaceBrWithNewlines(description)
     if not description or description == "" then return "" end
 
@@ -288,6 +298,8 @@ end
 ---@return string
 function VCString:InterpolateLocalizedMessage(handle, ...)
     local currentMessage = Ext.Loca.GetTranslatedString(handle)
+    ---@cast currentMessage string
+    ---@type string
     local updatedMessage = currentMessage
 
     -- Gather all dynamic content values passed as varargs.
@@ -297,19 +309,24 @@ function VCString:InterpolateLocalizedMessage(handle, ...)
     local settings = {}
     local lastArg = args[#args]
     if type(lastArg) == "table" then
+        ---@cast lastArg { updateHandle?: boolean }
         settings = lastArg
         table.remove(args)
     end
 
     for i, value in ipairs(args) do
+        ---@type string
         local safeValue = VCString:EscapeReplacement(tostring(value))
-        updatedMessage = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
+        ---@type string
+        local replaced = updatedMessage:gsub("%[" .. i .. "%]", safeValue)
+        updatedMessage = replaced
     end
 
     if settings.updateHandle and Ext.Loca.GetTranslatedString(handle) ~= updatedMessage then
         Ext.Loca.UpdateTranslatedString(handle, updatedMessage)
     end
 
+    ---@cast updatedMessage string
     return self:ReplaceBrWithNewlines(updatedMessage)
 end
 
@@ -390,6 +407,7 @@ end
 function VCString:GenerateAcronym(name)
     if not name or name == "" then return "" end
 
+    ---@type string
     local clean_name = name:gsub("[>']", ""):match("^%s*(.-)%s*$") or ""
 
     -- If the name is already short or fully uppercase (e.g. "CCEE", "REL_SE"), return as-is
@@ -401,6 +419,7 @@ function VCString:GenerateAcronym(name)
     clean_name = clean_name:gsub("(%a)(%A)", "%1 %2"):gsub("(%a)(%A)", "%1 %2")
 
     -- Split the name into individual words
+    ---@type string[]
     local words = {}
     for word in clean_name:gmatch("%S+") do
         table_insert(words, word)

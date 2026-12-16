@@ -16,6 +16,12 @@ local SORT_CHOICES = {
     { mode = ModListPreferences.SORT_FREQUENT, handle = "h5a10c3e1d2f84b6e9a7c1f0e3b5d7a04b2c3" },
 }
 
+---@class ModListSettingsSortRadio : ExtuiRadioButton
+---@field OnChange fun()
+
+---@class ModListSettingsFoldersFirstCheckbox : ExtuiCheckbox
+---@field OnChange fun(checkbox: ExtuiCheckbox)
+
 ---@class ModListSettings
 ---@field leftPane LeftPane
 ---@field preferences ModListPreferences
@@ -77,8 +83,7 @@ function ModListSettings:renderOrderChoices()
         local radio = self.group:AddRadioButton(Ext.Loca.GetTranslatedString(choice.handle), choice.mode == mode)
         radio.IDContext = "MCM_ModListSort_" .. choice.mode
         radio.UserData = { mode = choice.mode }
-        ---@type ExtuiStyledRenderable
-        local styledRadio = radio
+        local styledRadio = radio --[[@as ModListSettingsSortRadio]]
         styledRadio.OnChange = function()
             self:SelectMode(choice.mode)
         end
@@ -92,8 +97,7 @@ function ModListSettings:renderActions()
         Ext.Loca.GetTranslatedString("h5a10c3e1d2f84b6e9a7c1f0e3b5d7a06b2c3"),
         self.preferences:GetFoldersFirst()
     )
-    ---@type ExtuiStyledRenderable
-    local styledFoldersFirst = self.foldersFirst
+    local styledFoldersFirst = self.foldersFirst --[[@as ModListSettingsFoldersFirstCheckbox]]
     styledFoldersFirst.OnChange = function(checkbox)
         self:SelectFoldersFirst(checkbox.Checked)
     end

@@ -1,6 +1,6 @@
 ---@class PathValidator
----@field private WINDOWS_INVALID_CHARS string[]
----@field private WINDOWS_INVALID_NAMES string[]
+---@field WINDOWS_INVALID_CHARS string[]
+---@field WINDOWS_INVALID_NAMES string[]
 PathValidator = _Class:Create("PathValidator", nil, {
     -- Windows invalid characters: < > : " / \ | ? *
     WINDOWS_INVALID_CHARS = { "<", ">", ":", '"', "/", "\\", "|", "?", "*" },

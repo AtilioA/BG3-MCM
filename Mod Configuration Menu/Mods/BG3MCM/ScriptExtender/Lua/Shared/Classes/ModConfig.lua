@@ -6,16 +6,16 @@
 ---@field mods table<string, ModConfigData> Blueprint and settings values for each mod, keyed by modUUID
 ---@field profileManager ProfileManager A table of profile data
 ---@field MCMParamsFilename string
----@field CheckMCMDependency fun(modUUID: unknown, blueprint: unknown)
+---@field CheckMCMDependency fun(modUUID: string, blueprint: Blueprint)
 ---@field GetSettingsFilePath fun(self: ModConfig, modUUID: GUIDSTRING, profileName?: string): string
 ---@field BuildSettingsJSON fun(blueprint: Blueprint, settings: table<string, any>|nil): table
 ---@field SaveSettingsForMod fun(self: ModConfig, modUUID: GUIDSTRING)
 ---@field SaveAllSettings fun(self: ModConfig)
 ---@field UpdateAllSettingsForMod fun(self: ModConfig, modUUID: unknown, settings: unknown)
----@field GetMCMParamsFilePath fun(self: ModConfig)
+---@field GetMCMParamsFilePath fun(self: ModConfig): string
 ---@field LoadMCMParams fun(): table
 ---@field GetProfiles fun(self: ModConfig): ProfileManager
----@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean
+---@field LoadSettings fun(self: ModConfig, prepareOnly?: boolean, profileName?: string): boolean, table<string, table>
 ---@field GetSettings fun(self: ModConfig): table<string, ModConfigData>
 ---@field LoadSettingsForMod fun(self: ModConfig, modUUID: string, blueprint: Blueprint, prepareOnly?: boolean, profileName?: string): table|nil
 ---@field HandleLoadedSettings fun(self: ModConfig, modUUID: string, blueprint: Blueprint, settings: table, settingsFilePath: string, prepareOnly?: boolean): table|nil
@@ -56,6 +56,8 @@ local DEBUG_LEVEL_DETAIL = 3
 
 --- Checks if a mod that has a blueprint has added MCM as a dependency. If it has not and MCM is not optional, a warning is logged.
 -- bg3-lint: allow BG3-MOVABLE -- shared config loading calls it; only the client logs the warning. FIXME: call it only from the client load path and move it to a Client/ ModConfig extension
+---@param modUUID string
+---@param blueprint Blueprint
 function ModConfig.CheckMCMDependency(modUUID, blueprint)
     -- Avoid unnecessary verbosity.
     if Ext.IsServer() or modUUID == ModuleUUID or InvalidMods.IsModInvalid(modUUID) or blueprint:GetOptional() then
@@ -151,7 +153,7 @@ end
 
 --- Load the MCM params file from the mod's SE directory.
 function ModConfig:GetMCMParamsFilePath()
-    local mcmFolder = Ext.Mod.GetMod(ModuleUUID).Info.Directory
+    local mcmFolder = assert(Ext.Mod.GetMod(ModuleUUID)).Info.Directory
     return mcmFolder .. "/" .. self.MCMParamsFilename
 end
 
@@ -240,7 +242,8 @@ end
 --- Load the settings for each mod from the settings file.
 ---@param prepareOnly? boolean Validate and return values without changing settings state or writing settings files.
 ---@param profileName? string Profile to read when preparing a switch.
----@return boolean success, table<string, table> prepared
+---@return boolean success
+---@return table<string, table> prepared
 function ModConfig:LoadSettings(prepareOnly, profileName)
     ---@type table<string, table>
     local prepared = {}
@@ -250,7 +253,7 @@ function ModConfig:LoadSettings(prepareOnly, profileName)
         -- Invalid settings belong to this mod; continue loading the other mods.
         ---@type boolean
         local ok, result = pcall(self.LoadSettingsForMod, self, modUUID, mod.blueprint, prepareOnly, profileName)
-        if ok == true and (prepareOnly ~= true or type(result) == "table") then
+        if ok and (prepareOnly ~= true or type(result) == "table") then
             if prepareOnly then prepared[modUUID] = result end
         else
             local errMsg = tostring(result)
@@ -274,6 +277,8 @@ end
 local function valuesEqual(a, b)
     if a == b then return true end
     if type(a) ~= "table" or type(b) ~= "table" then return false end
+    ---@cast a table<any, any>
+    ---@cast b table<any, any>
     for k, v in pairs(a) do
         if not valuesEqual(v, b[k]) then return false end
     end
@@ -411,12 +416,14 @@ end
 ---@param modData Module The mod data for the mod that the blueprint was being loaded for
 ---@param err unknown|nil The error that occurred when loading the blueprint (thrown by JsonLayer)
 function ModConfig.HandleLoadBlueprintError(modData, err)
+    local mcmMod = Ext.Mod.GetMod(ModuleUUID)
+    local mcmAuthor = (mcmMod and mcmMod.Info and mcmMod.Info.Author) or "the mod author"
     if not err then
         MCMWarn(
             0,
             "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue.",
             modData.Info.Name,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author
+            mcmAuthor
         )
         return
     end
@@ -431,7 +438,7 @@ function ModConfig.HandleLoadBlueprintError(modData, err)
             0,
             "An unexpected blueprint error occurred for mod: %s. Please contact %s about this issue:\n%s",
             modData.Info.Name,
-            Ext.Mod.GetMod(ModuleUUID).Info.Author,
+            mcmAuthor,
             err
         )
     end

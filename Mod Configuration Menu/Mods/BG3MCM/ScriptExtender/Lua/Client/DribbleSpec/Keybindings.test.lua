@@ -836,13 +836,14 @@ D.describe("keybinding_v2 runtime", { tags = { "keybinding_v2", "client", "unit"
             return capturedSession
         end)
         InputCallbackManager._HeldModifiers = { LCTRL = true }
-        ---@type KeybindingUIMod
         local captureMod = {
             ModUUID = TEST_MOD_UUID,
             ModName = "Capture test",
             Actions = {},
             KeybindingSortMode = KeybindingSortMode.DEFAULT,
         }
+        ---@cast captureMod table
+        ---@cast captureMod KeybindingUIMod
         widget:StartListeningForInput(captureMod, action, "KeyboardMouse", button)
         D.expect(KeybindingCaptureSession.IsActive()).toBeTruthy()
         D.expect(capturedSession).Not.toBeNil()

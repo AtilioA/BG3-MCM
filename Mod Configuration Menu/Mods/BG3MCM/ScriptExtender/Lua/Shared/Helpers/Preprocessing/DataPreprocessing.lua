@@ -92,8 +92,8 @@ end
 ---@param contextLabel string
 ---@return string|nil
 local function sanitizeOptionalString(value, fieldName, contextLabel)
-    if value ~= nil and type(value) ~= "string" then
-        MCMWarn(0, "Ignoring invalid %s for %s", fieldName, contextLabel)
+    if type(value) ~= "string" then
+        if value ~= nil then MCMWarn(0, "Ignoring invalid %s for %s", fieldName, contextLabel) end
         return nil
     end
     return value
@@ -105,11 +105,11 @@ end
 ---@param defaultTable table|nil
 ---@return table|nil
 local function sanitizeHandles(value, contextLabel, defaultTable)
-    if value ~= nil and type(value) ~= "table" then
-        MCMWarn(0, "Ignoring invalid Handles for %s", contextLabel)
+    if type(value) ~= "table" then
+        if value ~= nil then MCMWarn(0, "Ignoring invalid Handles for %s", contextLabel) end
         return defaultTable
     end
-    return value or defaultTable
+    return value
 end
 
 ---@alias LegacyBooleanString "true"|"false"
@@ -118,8 +118,8 @@ local LEGACY_BOOL_TRUE = "true"
 ---@type LegacyBooleanString
 local LEGACY_BOOL_FALSE = "false"
 
----@param value unknown
----@return unknown
+---@param value boolean|string|nil
+---@return boolean|string|nil
 local function coerceLegacyBoolean(value)
     if value == LEGACY_BOOL_TRUE then
         return true
@@ -129,7 +129,7 @@ local function coerceLegacyBoolean(value)
     return value
 end
 
----@param tbl table|nil
+---@param tbl table<string, any>|nil
 local function coerceLegacyBooleanOptions(tbl)
     if type(tbl) ~= "table" then return end
     for key, value in pairs(tbl) do
@@ -161,23 +161,30 @@ local function formatModAttribution(modUUID)
     return modName, contactSuffix
 end
 
----@param tbl table|nil
+---@type table<string, boolean>
+local warnedUnknownKeys = {}
+
+---@param tbl table<string|integer, any>|nil
 ---@param allowedKeys table<string, boolean>|nil
 ---@param scopeLabel string
 ---@param modUUID string|nil
 local function warnUnknownKeys(tbl, allowedKeys, scopeLabel, modUUID)
     if type(tbl) ~= "table" or type(allowedKeys) ~= "table" then return end
-    local modName, contactSuffix = formatModAttribution(modUUID)
+    ---@type string|nil
+    local modName = nil
+    ---@type string|nil
+    local contactSuffix = nil
     for key, _ in pairs(tbl) do
         if type(key) ~= "string" or not allowedKeys[key] then
-            MCMWarn(
-                0,
-                "Unknown blueprint key '%s' in %s for mod %s.%s",
-                tostring(key),
-                scopeLabel,
-                modName,
-                contactSuffix
-            )
+            local keyStr = tostring(key)
+            local warnKey = tostring(modUUID) .. "|" .. scopeLabel .. "|" .. keyStr
+            if not warnedUnknownKeys[warnKey] then
+                warnedUnknownKeys[warnKey] = true
+                if not modName then
+                    modName, contactSuffix = formatModAttribution(modUUID)
+                end
+                MCMWarn(0, "Unknown blueprint key '%s' in %s for mod %s.%s", keyStr, scopeLabel, modName, contactSuffix)
+            end
         end
     end
 end
@@ -248,7 +255,7 @@ local function checkSettingUnknownKeys(setting, settingLabel, modUUID)
     end
 end
 
----@param settings table[]|nil
+---@param settings table<string, any>[]|nil
 ---@param modUUID string|nil
 ---@return BlueprintSetting[]
 function DataPreprocessing.PreprocessSettings(settings, modUUID)
@@ -297,7 +304,7 @@ function DataPreprocessing:AppendSections(target, rawSections, modUUID)
     end
 end
 
----@param tabData table
+---@param tabData table<string, any>
 ---@param modUUID string
 ---@return BlueprintTab|nil
 function DataPreprocessing:PreprocessTab(tabData, modUUID)
@@ -333,7 +340,7 @@ function DataPreprocessing:PreprocessTab(tabData, modUUID)
     return tab
 end
 
----@param sectionData table
+---@param sectionData table<string, any>
 ---@param modUUID string
 ---@return BlueprintSection|nil
 function DataPreprocessing:PreprocessSection(sectionData, modUUID)
@@ -383,18 +390,21 @@ function DataPreprocessing:PreprocessSection(sectionData, modUUID)
 end
 
 --- Entry point function to preprocess data including SchemaVersion and ModName.
----@param data table The full item data to preprocess
+---@param data table<string, any> The full item data to preprocess
 ---@param modUUID string The UUID of the mod that the item data belongs to
 ---@return PreprocessedBlueprintData The preprocessed data
 function DataPreprocessing:PreprocessData(data, modUUID)
-    local modLabel = "mod " .. tostring(modUUID)
+    local modLabel = "mod " .. modUUID
     warnUnknownKeys(data, BlueprintContract.AllowedKeys.Root, "root", modUUID)
     if type(data.Handles) == "table" then
         warnUnknownKeys(data.Handles, BlueprintContract.AllowedKeys.TopLevelHandles, modLabel .. " Handles", modUUID)
     end
 
+    ---@type string|nil
     local listFolder = data.ListFolder
-    if type(listFolder) == "string" then listFolder = listFolder:match("^%s*(.-)%s*$") end
+    if type(listFolder) == "string" then
+        listFolder = listFolder:match("^%s*(.-)%s*$") --[[@as string]]
+    end
     if listFolder ~= nil and (type(listFolder) ~= "string" or listFolder:match("^%s*$")) then
         MCMWarn(0, "Ignoring invalid ListFolder for mod %s", modUUID)
         listFolder = nil

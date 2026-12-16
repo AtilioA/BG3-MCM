@@ -1,10 +1,5 @@
 ---@meta
 
----@alias unknown nil|boolean|number|string|table|function|thread|userdata
----@alias StorageValue nil|boolean|number|string|table
----@alias MCMSettingValue StorageValue
----@alias RGBAColor number[]
-
 ---Controls how a dynamic setting is stored and synchronized.
 ---@class StorageConfig: UserVariableOptions
 ---@field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.
@@ -24,37 +19,21 @@
 
 ---Represents one configurable list entry.
 ---@class ListV2Element
----@field name string
----@field enabled boolean
 
 ---Stores the enabled state and entries of a list_v2 setting.
 ---@class ListV2SettingValue
----@field enabled boolean
----@field elements ListV2Element[]
 
 ---Represents an assigned keyboard key and its modifiers.
 ---@class KeybindingKeyboardBinding
----@field Key? string
----@field ModifierKeys? string[]
 
 ---Represents an assigned mouse button and its keyboard modifiers.
 ---@class KeybindingMouseBinding
----@field Button? integer
----@field ModifierKeys? string[]
 
 ---Stores a complete keyboard-backed keybinding_v2 value.
 ---@class KeybindingV2KeyboardValue
----@field Keyboard KeybindingKeyboardBinding
----@field Enabled? boolean
----@field AllowConflict? boolean
 
 ---Stores a complete mouse-backed keybinding_v2 value.
 ---@class KeybindingV2MouseValue
----@field Mouse KeybindingMouseBinding
----@field Enabled? boolean
----@field AllowConflict? boolean
-
----@alias KeybindingV2Value KeybindingV2KeyboardValue|KeybindingV2MouseValue
 
 ---Accepts a complete keybinding_v2 value before canonicalization; runtime tables may carry both devices.
 ---@class KeybindingV2Input
@@ -113,18 +92,18 @@
 ---@field ModName string
 ---@field ModUUID string
 ---@field Actions KeybindingUIAction[]
----@field KeybindingSortMode string
+---@field KeybindingSortMode KeybindingSortMode
 
 ---Contains normalized blueprint data ready for construction.
 ---@class PreprocessedBlueprintData
 ---@field ModUUID string
 ---@field SchemaVersion number
----@field Optional boolean
+---@field Optional? boolean|string
 ---@field ModName? string
 ---@field ModDescription? string
----@field KeybindingSortMode string
+---@field KeybindingSortMode KeybindingSortMode
 ---@field ListFolder? string
----@field HiddenFromList? boolean
+---@field HiddenFromList? boolean|string
 ---@field Handles? table
 ---@field Tabs BlueprintTab[]
 ---@field Sections BlueprintSection[]

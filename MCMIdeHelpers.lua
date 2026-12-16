@@ -29,13 +29,13 @@
 
 --- Describes an assigned keyboard key and its modifiers.
 --- @class KeybindingKeyboardBinding
---- @field Key string
---- @field ModifierKeys string[]
+--- @field Key? string
+--- @field ModifierKeys? string[]
 
 --- Describes an assigned mouse button and its keyboard modifiers.
 --- @class KeybindingMouseBinding
---- @field Button integer
---- @field ModifierKeys string[]
+--- @field Button? integer
+--- @field ModifierKeys? string[]
 
 --- Describes a complete keyboard-backed keybinding_v2 value.
 --- @class KeybindingV2KeyboardValue
@@ -182,6 +182,9 @@
 --- @field WriteableOnServer? boolean Allow writes on server
 --- @field WriteableOnClient? boolean Allow writes on client
 --- @field Persistent? boolean Persist values to disk/mod storage
+--- @field SyncOnTick? boolean Client-server sync runs once per game loop tick. Defaults to true.
+--- @field SyncOnWrite? boolean Client-server sync runs at once on write. Defaults to false.
+--- @field DontCache? boolean Disable Lua caching of variable values. Defaults to false.
 --- @field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.
 
 --- @class MCMStoreGetArgs
