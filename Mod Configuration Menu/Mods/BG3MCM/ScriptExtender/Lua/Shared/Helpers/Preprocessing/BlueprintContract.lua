@@ -89,6 +89,7 @@ BlueprintContract = {
             NameHandle = true,
         },
         SectionOptions = {
+            CheckboxColumns = true,
             IsCollapsible = true,
         },
         Setting = {

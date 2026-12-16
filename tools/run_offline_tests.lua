@@ -133,7 +133,13 @@ D = {
         local fn = optsOrFn
         if type(optsOrFn) ~= "function" then fn = maybeFn end
         totalTests = totalTests + 1
+        local restore = {}
         local ctx = {
+            stub = function(object, key, replacement)
+                local original = object[key]
+                restore[#restore + 1] = function() object[key] = original end
+                object[key] = replacement
+            end,
             requireClient = function() end,
             requireServer = function()
                 error("requireServer in offline client runner")
@@ -146,6 +152,7 @@ D = {
             end
             fn(ctx)
         end)
+        for i = #restore, 1, -1 do restore[i]() end
         if ok then
             passedTests = passedTests + 1
         else
@@ -171,7 +178,30 @@ if #suites == 0 then
     }
 end
 
+-- Checkbox grid suites call the production preprocessor and renderer with mock widgets.
+local function loadCheckboxGridDependencies()
+    MCMWarn = function() end
+    MCMDebug = function() end
+    Ext.Mod = { GetMod = function() return nil end }
+    MCMAPI = { GetSettingValue = function() return nil end }
+    Ext.Require("Shared/Helpers/VC/VCString.lua")
+    Ext.Require("Shared/Helpers/Preprocessing/BlueprintContract.lua")
+    Ext.Require("Shared/Helpers/Preprocessing/LegacyCompat.lua")
+    Ext.Require("Shared/Classes/ConfigDefinition/Setting.lua")
+    Ext.Require("Shared/Classes/ConfigDefinition/Section.lua")
+    Ext.Require("Shared/Helpers/Preprocessing/DataPreprocessing.lua")
+    Ext.Require("Client/Components/IMGUIWidgets/IMGUIWidget.lua")
+    Ext.Require("Client/MCMRendering.lua")
+    InputWidgetFactory = { checkbox = function() end }
+    VisibilityManager = { registerCondition = function() end }
+end
+
+local checkboxGridLoaded = false
 for _, suite in ipairs(suites) do
+    if not checkboxGridLoaded and (suite:match("CheckboxGrid%.test%.lua$") or suite:match("CheckboxGridOptions%.test%.lua$")) then
+        loadCheckboxGridDependencies()
+        checkboxGridLoaded = true
+    end
     dofile(suite)
 end
 
