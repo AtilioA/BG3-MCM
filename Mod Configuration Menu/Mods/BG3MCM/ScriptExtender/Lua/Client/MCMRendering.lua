@@ -15,6 +15,7 @@ local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
 local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
 local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
 local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
+local MAX_CHECKBOX_COLUMNS = 3
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
 ---@field settingsValues table<string, any> A table of settings for the mod
@@ -63,9 +64,9 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field EnsureModPageRendered fun(self: MCMRendering, modUUID: string|nil): boolean
 ---@field CreateMainTable fun(self: MCMRendering): nil
 ---@field RenderMenuPageContent fun(self: MCMRendering, modUUID: string)
----@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, table>, modUUID: string): nil
----@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, table>, modUUID: string): nil
----@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, table>, modUUID: string, resetOnOwnLine?: boolean): ExtuiGroup|nil
+---@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, any>, modUUID: string): nil
+---@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, any>, modUUID: string): nil
+---@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, any>, modUUID: string, resetOnOwnLine?: boolean): ExtuiGroup|nil
 ---@field GetAllKeybindings fun(): table<string, table>
 ---@field RegisterAndInitializeKeybindings fun(self: MCMRendering): nil
 ---@field CreateKeybindingsPage fun(): ExtuiGroup
@@ -636,7 +637,7 @@ end
 --- Create a new tab for a mod in the MCM
 ---@param modTabs ExtuiTabBar|nil The main tab for the mod
 ---@param blueprintTab BlueprintTab The tab to create a tab for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, modUUID)
@@ -705,7 +706,7 @@ end
 ---@param sectionIndex number The index of the section
 ---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param section BlueprintSection The section to create a tab for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modSettings, modUUID)
@@ -715,7 +716,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     ---@cast sectionName string
     local sectionId = section:GetId()
     local sectionDescription = section:GetDescription()
-    local sectionOptions = section:GetOptions()
+    local sectionOptions = section:GetOptions() --[[@as table<string, any>]]
     local sectionGroup = modGroup:AddGroup(sectionId)
     sectionGroup.IDContext = modUUID .. "_" .. sectionId .. "_Group"
 
@@ -749,7 +750,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
 
     local settings = section:GetSettings()
     local checkboxColumns = sectionOptions.CheckboxColumns
-    if (checkboxColumns == 2 or checkboxColumns == 3) and #settings >= 2 then
+    if (checkboxColumns == 2 or checkboxColumns == MAX_CHECKBOX_COLUMNS) and #settings >= 2 then
         local columns = math.min(checkboxColumns, #settings)
         local grid = sectionContentElement:AddTable(sectionGroup.IDContext .. "_CheckboxGrid", columns)
         for _ = 1, columns do
@@ -787,7 +788,7 @@ end
 --- Create a new setting for a mod in the MCM
 ---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param setting BlueprintSetting The setting to create a widget for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
 ---@param resetOnOwnLine? boolean Keep the reset control inside a narrow table cell.
 ---@return ExtuiGroup|nil

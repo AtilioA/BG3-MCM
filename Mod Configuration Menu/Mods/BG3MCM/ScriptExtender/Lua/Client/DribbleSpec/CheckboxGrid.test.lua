@@ -1,7 +1,15 @@
+---@class CheckboxGridFakeElement
+---@field kind string
+---@field label? unknown
+---@field detail? unknown
+---@field children CheckboxGridFakeElement[]
+---@field Visible boolean
+---@field SetColor fun(self: CheckboxGridFakeElement)
+
 ---@param kind string
 ---@param label? unknown
 ---@param detail? unknown
----@return any element
+---@return CheckboxGridFakeElement element
 local function fakeElement(kind, label, detail)
     local node = { kind = kind, label = label, detail = detail, children = {}, Visible = true }
     node.SetColor = function() end
@@ -14,12 +22,12 @@ local function fakeElement(kind, label, detail)
                 return child
             end
         end,
-    })
+    }) --[[@as CheckboxGridFakeElement]]
 end
 
----@param node any
+---@param node CheckboxGridFakeElement
 ---@param kind string
----@return any[]
+---@return CheckboxGridFakeElement[]
 local function childrenOf(node, kind)
     local matches = {}
     for _, child in ipairs(node.children) do
@@ -28,19 +36,29 @@ local function childrenOf(node, kind)
     return matches
 end
 
+---@class CheckboxGridFakeWidget
+---@field id string
+---@field value unknown
+---@field modUUID string
+---@field _resetButton { SameLine: boolean }
+---@field MoveResetToOwnLine fun(self: CheckboxGridFakeWidget)
+
 D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "unit" } }, function()
     D.test("keeps hidden slots, wraps in blueprint order, and registers normal widgets", function(ctx)
         local uuid = ModuleUUID
-        local widgets = {}
+        local widgets = {} --[[@as table<string, any>]]
         local renderer = setmetatable({ mods = { [uuid] = { widgets = widgets } } }, { __index = MCMRendering })
+        ---@cast renderer MCMRendering
+        ---@type CheckboxGridFakeWidget[]
         local rendered = {}
         ctx.stub(InputWidgetFactory, "checkbox", function(_, setting, value, modUUID)
+            ---@cast setting BlueprintSetting
             local widget = {
                 id = setting:GetId(),
                 value = value,
                 modUUID = modUUID,
                 _resetButton = { SameLine = true },
-                MoveResetToOwnLine = IMGUIWidget.MoveResetToOwnLine,
+                MoveResetToOwnLine = IMGUIWidget.MoveResetToOwnLine --[[@as fun(self: CheckboxGridFakeWidget)]],
             }
             table.insert(rendered, widget)
             return widget
@@ -49,8 +67,10 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
             LogicalOperator = "and",
             Conditions = { { SettingId = "fourth", Operator = "==", ExpectedValue = true } },
         }
+        ---@type CheckboxGridFakeElement[]
         local hiddenGroups = {}
         ctx.stub(VisibilityManager, "registerCondition", function(_, group, visibleIf)
+            ---@cast group CheckboxGridFakeElement
             if type(visibleIf) == "table" then
                 D.expect(visibleIf).toEqual(condition)
                 hiddenGroups[#hiddenGroups + 1] = group
@@ -58,8 +78,14 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
             end
         end)
         local function checkbox(id, label, default, visibleIf)
-            return { Id = id, Name = label, Tooltip = label .. " help", Type = "checkbox",
-                Default = default, VisibleIf = visibleIf }
+            return {
+                Id = id,
+                Name = label,
+                Tooltip = label .. " help",
+                Type = "checkbox",
+                Default = default,
+                VisibleIf = visibleIf,
+            }
         end
         local section = assert(DataPreprocessing:PreprocessSection({
             SectionId = "features",
@@ -74,8 +100,13 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
             },
         }, uuid))
         local parent = fakeElement("root")
-        renderer:CreateModMenuSection(1, parent, section,
-            { first = false, second = true, third = false, fourth = false }, uuid)
+        renderer:CreateModMenuSection(
+            1,
+            parent --[[@as ExtuiTreeParent]],
+            section,
+            { first = false, second = true, third = false, fourth = false },
+            uuid
+        )
         local content = parent.children[1]
         D.expect(#childrenOf(content, "AddText")).toBe(1)
         local grid = assert(childrenOf(content, "AddTable")[1])
@@ -114,6 +145,7 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
                 return parent:AddGroup(setting:GetId())
             end,
         }, { __index = MCMRendering })
+        ---@cast renderer MCMRendering
         local first = { Id = "first", Type = "checkbox", Default = true }
         local second = { Id = "second", Type = "checkbox", Default = false }
         local text = { Id = "third", Type = "text", Default = "" }
@@ -129,7 +161,7 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
                 Settings = case.settings,
             }, ModuleUUID))
             local parent = fakeElement("root")
-            renderer:CreateModMenuSection(1, parent, section, {}, ModuleUUID)
+            renderer:CreateModMenuSection(1, parent --[[@as ExtuiTreeParent]], section, {}, ModuleUUID)
             local content = parent.children[1]
             D.expect(#childrenOf(content, "AddTable")).toBe(0)
             local groups = childrenOf(content, "AddGroup")

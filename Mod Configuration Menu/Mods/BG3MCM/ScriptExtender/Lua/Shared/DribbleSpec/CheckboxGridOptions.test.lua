@@ -2,14 +2,22 @@
 ---@param secondType string
 ---@return BlueprintSection
 local function preprocessSection(columns, secondType)
+    ---@type string|boolean
+    local default = true
+    if secondType == "text" then default = "" end
     return assert(DataPreprocessing:PreprocessSection({
         SectionId = "features",
         SectionName = "Features",
         Options = { CheckboxColumns = columns, IsCollapsible = true },
         Settings = {
             { Id = "first", Name = "First", Tooltip = "First toggle", Type = "checkbox", Default = false },
-            { Id = "second", Name = "Second", Tooltip = "Second value", Type = secondType,
-                Default = secondType == "text" and "" or true },
+            {
+                Id = "second",
+                Name = "Second",
+                Tooltip = "Second value",
+                Type = secondType,
+                Default = default,
+            },
         },
     }, ModuleUUID))
 end
