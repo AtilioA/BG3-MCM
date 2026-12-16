@@ -22,6 +22,7 @@
 ---@field GetOnChangeValue fun(self: IMGUIWidget, _value: unknown): MCMSettingValue
 ---@field ExtractValueFromWidgetEvent fun(widget: IMGUIWidget, eventValue: unknown): MCMSettingValue
 ---@field UpdateResetButtonVisibility fun(self: IMGUIWidget)
+---@field MoveResetToOwnLine fun(self: IMGUIWidget)
 ---@field IsValueEqualToDefault fun(self: IMGUIWidget, currentValue: unknown, defaultValue: unknown): boolean
 ---@field CreateTitle fun(group: ExtuiTreeParent, titleText: string): ExtuiText|nil
 ---@field InitializeWidget fun(widget: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
@@ -236,6 +237,11 @@ end
 --- @return MCMSettingValue The extracted value
 function IMGUIWidget.ExtractValueFromWidgetEvent(widget, eventValue)
     return widget:GetOnChangeValue(eventValue)
+end
+
+--- Prevent the reset control from being clipped after a long checkbox label in a grid cell.
+function IMGUIWidget:MoveResetToOwnLine()
+    if self._resetButton then self._resetButton.SameLine = false end
 end
 
 --- Updates the visibility of the reset button based on whether current value equals default value

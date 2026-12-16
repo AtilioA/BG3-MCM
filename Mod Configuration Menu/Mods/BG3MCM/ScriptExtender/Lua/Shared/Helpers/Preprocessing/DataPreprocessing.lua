@@ -340,6 +340,32 @@ function DataPreprocessing:PreprocessTab(tabData, modUUID)
     return tab
 end
 
+--- Ignore unsupported grid options without rejecting the rest of the section.
+---@param options table
+---@param settings BlueprintSetting[]
+---@param sectionLabel string
+---@param modUUID string
+local function validateCheckboxColumns(options, settings, sectionLabel, modUUID)
+    if type(options) ~= "table" or options.CheckboxColumns == nil then return end
+
+    local columns = options.CheckboxColumns
+    if columns ~= 2 and columns ~= 3 then
+        options.CheckboxColumns = nil
+        MCMWarn(0, "[%s] %s: Options.CheckboxColumns must be 2 or 3; using the vertical layout.", modUUID, sectionLabel)
+        return
+    end
+
+    for _, setting in ipairs(settings) do
+        local settingType = setting:GetType()
+        if (LegacyCompat.CanonicalTypeAliases[settingType] or settingType) ~= "checkbox" then
+            options.CheckboxColumns = nil
+            MCMWarn(0, "[%s] %s: Options.CheckboxColumns requires a checkbox-only section; using the vertical layout.",
+                modUUID, sectionLabel)
+            return
+        end
+    end
+end
+
 ---@param sectionData table<string, any>
 ---@param modUUID string
 ---@return BlueprintSection|nil
@@ -383,6 +409,7 @@ function DataPreprocessing:PreprocessSection(sectionData, modUUID)
     })
 
     section.Settings = DataPreprocessing.PreprocessSettings(sectionData.Settings, modUUID)
+    validateCheckboxColumns(section:GetOptions(), section.Settings, sectionLabel, modUUID)
 
     self:AppendTabs(section:GetTabs(), sectionData.Tabs, modUUID)
 
