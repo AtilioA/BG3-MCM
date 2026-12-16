@@ -41,7 +41,6 @@ end
 ---@field value unknown
 ---@field modUUID string
 ---@field _resetButton { SameLine: boolean }
----@field MoveResetToOwnLine fun(self: CheckboxGridFakeWidget)
 
 D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "unit" } }, function()
     D.test("keeps hidden slots, wraps in blueprint order, and registers normal widgets", function(ctx)
@@ -58,7 +57,6 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
                 value = value,
                 modUUID = modUUID,
                 _resetButton = { SameLine = true },
-                MoveResetToOwnLine = IMGUIWidget.MoveResetToOwnLine --[[@as fun(self: CheckboxGridFakeWidget)]],
             }
             table.insert(rendered, widget)
             return widget
@@ -135,7 +133,7 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
         end
         D.expect(rendered[1].value).toBe(false)
         for _, widget in ipairs(rendered) do
-            D.expect(widget._resetButton.SameLine).toBe(false)
+            D.expect(widget._resetButton.SameLine).toBe(true)
         end
     end)
 

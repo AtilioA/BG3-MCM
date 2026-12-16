@@ -66,7 +66,7 @@ local MAX_CHECKBOX_COLUMNS = 3
 ---@field RenderMenuPageContent fun(self: MCMRendering, modUUID: string)
 ---@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, any>, modUUID: string): nil
 ---@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, any>, modUUID: string): nil
----@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, any>, modUUID: string, resetOnOwnLine?: boolean): ExtuiGroup|nil
+---@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, any>, modUUID: string): ExtuiGroup|nil
 ---@field GetAllKeybindings fun(): table<string, table>
 ---@field RegisterAndInitializeKeybindings fun(self: MCMRendering): nil
 ---@field CreateKeybindingsPage fun(): ExtuiGroup
@@ -761,7 +761,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
         for index, setting in ipairs(settings) do
             if index > 1 and (index - 1) % columns == 0 then row = grid:AddRow() end
             -- Keep the cell when VisibleIf hides its child, preserving the column without repacking.
-            self:CreateModMenuSetting(row:AddCell(), setting, modSettings, modUUID, true)
+            self:CreateModMenuSetting(row:AddCell(), setting, modSettings, modUUID)
         end
         return
     end
@@ -790,9 +790,8 @@ end
 ---@param setting BlueprintSetting The setting to create a widget for
 ---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
----@param resetOnOwnLine? boolean Keep the reset control inside a narrow table cell.
 ---@return ExtuiGroup|nil
-function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUUID, resetOnOwnLine)
+function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUUID)
     if setting:GetType() == "keybinding_v2" then return nil end
 
     local settingValue = modSettings[setting:GetId()]
@@ -812,7 +811,6 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
         widgetGroup.IDContext = modUUID .. "_" .. setting:GetId() .. "_Group"
 
         local widget = createWidget(widgetGroup, setting, settingValue, modUUID)
-        if resetOnOwnLine and widget then widget:MoveResetToOwnLine() end
         ---@type VisibleIfConditionGroup|string|nil
         local settingVisibleIf = setting:GetVisibleIf()
         if settingVisibleIf then VisibilityManager.registerCondition(modUUID, widgetGroup, settingVisibleIf) end
