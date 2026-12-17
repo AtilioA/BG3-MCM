@@ -15,6 +15,8 @@ local FOOTER_TEXT_COLOR = { 255, 255, 255, 0.5 }
 local SECTION_HEADER_TEXT_COLOR = { 255, 255, 255, 1 }
 local SECTION_HEADER_SEPARATOR_COLOR = { 255, 255, 255, 0.33 }
 local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
+local MAX_CHECKBOX_COLUMNS = 3
+local CHECKBOX_GRID_MIN_COLUMN_WIDTH = 260
 ---@class ModSettings
 ---@field blueprint Blueprint The blueprint for the mod
 ---@field settingsValues table<string, any> A table of settings for the mod
@@ -63,9 +65,10 @@ local SECTION_DESCRIPTION_TEXT_COLOR = { 255, 255, 255, 0.67 }
 ---@field EnsureModPageRendered fun(self: MCMRendering, modUUID: string|nil): boolean
 ---@field CreateMainTable fun(self: MCMRendering): nil
 ---@field RenderMenuPageContent fun(self: MCMRendering, modUUID: string)
----@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, table>, modUUID: string): nil
----@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, table>, modUUID: string): nil
----@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, table>, modUUID: string, resetOnOwnLine?: boolean): ExtuiGroup|nil
+---@field CreateModMenuSubTab fun(self: MCMRendering, modTabs: ExtuiTabBar|nil, blueprintTab: BlueprintTab, modSettings: table<string, any>, modUUID: string): nil
+---@field CreateModMenuSection fun(self: MCMRendering, sectionIndex: number, modGroup: ExtuiTreeParent, section: BlueprintSection, modSettings: table<string, any>, modUUID: string): nil
+---@field CreateModMenuSetting fun(self: MCMRendering, modGroup: ExtuiTreeParent, setting: BlueprintSetting, modSettings: table<string, any>, modUUID: string, compactCheckbox?: boolean): ExtuiGroup|nil
+---@field SupportsAutoColumns fun(self: MCMRendering, grid: ResponsiveCheckboxTable): boolean
 ---@field GetAllKeybindings fun(): table<string, table>
 ---@field RegisterAndInitializeKeybindings fun(self: MCMRendering): nil
 ---@field CreateKeybindingsPage fun(): ExtuiGroup
@@ -565,6 +568,31 @@ local function addConditionalSpacingDummy(parent, modUUID, visibleIf, height)
     return dummy
 end
 
+---@param self MCMRendering
+---@param parent ExtuiTreeParent
+---@param settings BlueprintSetting[]
+---@param modSettings table<string, any>
+---@param modUUID string
+local function renderVerticalSettings(self, parent, settings, modSettings, modUUID)
+    -- Gather setting groups to add dummy separators (which makes them go away if visibility conditions are not met)
+    ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
+    local settingGroups = {}
+    for _, setting in ipairs(settings) do
+        local group = self:CreateModMenuSetting(parent, setting, modSettings, modUUID)
+        if group then
+            table.insert(settingGroups, {
+                group = group,
+                visibleIf = setting:GetVisibleIf(),
+            })
+        end
+    end
+    for i, settingGroup in ipairs(settingGroups) do
+        if i < #settingGroups then
+            addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
+        end
+    end
+end
+
 --- Renders one mod's page content into its right-pane group.
 ---@param modUUID string
 function MCMRendering:RenderMenuPageContent(modUUID)
@@ -611,23 +639,7 @@ function MCMRendering:RenderMenuPageContent(modUUID)
     else
         -- Render root settings directly when blueprint has no tabs
         local rootSettings = modBlueprint:GetSettings() or {}
-        ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
-        local settingGroups = {}
-        for _, setting in ipairs(rootSettings) do
-            local group = self:CreateModMenuSetting(uiGroupMod, setting, modSettings, modUUID)
-            if group then
-                table.insert(settingGroups, {
-                    group = group,
-                    visibleIf = setting:GetVisibleIf(),
-                })
-            end
-        end
-
-        for i, settingGroup in ipairs(settingGroups) do
-            if i < #settingGroups then
-                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
-            end
-        end
+        renderVerticalSettings(self, uiGroupMod, rootSettings, modSettings, modUUID)
     end
 
     createModTabFooter()
@@ -636,7 +648,7 @@ end
 --- Create a new tab for a mod in the MCM
 ---@param modTabs ExtuiTabBar|nil The main tab for the mod
 ---@param blueprintTab BlueprintTab The tab to create a tab for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, modUUID)
@@ -681,31 +693,45 @@ function MCMRendering:CreateModMenuSubTab(modTabs, blueprintTab, modSettings, mo
             self:CreateModMenuSection(sectionIndex, imguiTab, section, modSettings, modUUID)
         end
     elseif #tabSettings > 0 then
-        -- Gather setting groups to add dummy separators (which makes them go away if visibility conditions are not met)
-        ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
-        local settingGroups = {}
-        for _, setting in ipairs(tabSettings) do
-            local group = self:CreateModMenuSetting(imguiTab, setting, modSettings, modUUID)
-            if group then
-                table.insert(settingGroups, {
-                    group = group,
-                    visibleIf = setting:GetVisibleIf(),
-                })
-            end
-        end
-        for i, settingGroup in ipairs(settingGroups) do
-            if i < #settingGroups then
-                addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
-            end
-        end
+        renderVerticalSettings(self, imguiTab, tabSettings, modSettings, modUUID)
     end
+end
+
+--- Check whether the installed Script Extender exposes responsive auto-column tables.
+---@param grid ResponsiveCheckboxTable
+---@return boolean
+function MCMRendering:SupportsAutoColumns(grid)
+    local typeInfo = Ext.Types.TypeOf(grid)
+    local members = typeInfo and typeInfo.Members
+    return members ~= nil and members.MinAutoColumnWidth ~= nil
+end
+
+---@param parent ExtuiTreeParent
+---@param id string
+---@param columns integer
+---@return ResponsiveCheckboxTable grid
+---@return boolean autoColumns
+local function createCheckboxGrid(parent, id, columns)
+    local grid = parent:AddTable(id, columns)
+    ---@cast grid ResponsiveCheckboxTable
+    -- Older ExtUI builds omit MinAutoColumnWidth; inspect the table type instead of reading the property directly, because reading a missing ExtUI property raises an error.
+    if MCMRendering:SupportsAutoColumns(grid) then
+        grid.MinAutoColumnWidth = CHECKBOX_GRID_MIN_COLUMN_WIDTH
+        grid.SizingStretchSame = true
+        grid.NoSavedSettings = true
+        return grid, true
+    end
+    for _ = 1, columns do
+        grid:AddColumn("", "WidthStretch")
+    end
+    return grid, false
 end
 
 --- Create a new section for a mod in the MCM
 ---@param sectionIndex number The index of the section
 ---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param section BlueprintSection The section to create a tab for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
 ---@return nil
 function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modSettings, modUUID)
@@ -715,7 +741,7 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
     ---@cast sectionName string
     local sectionId = section:GetId()
     local sectionDescription = section:GetDescription()
-    local sectionOptions = section:GetOptions()
+    local sectionOptions = section:GetOptions() --[[@as table<string, any>]]
     local sectionGroup = modGroup:AddGroup(sectionId)
     sectionGroup.IDContext = modUUID .. "_" .. sectionId .. "_Group"
 
@@ -749,49 +775,31 @@ function MCMRendering:CreateModMenuSection(sectionIndex, modGroup, section, modS
 
     local settings = section:GetSettings()
     local checkboxColumns = sectionOptions.CheckboxColumns
-    if (checkboxColumns == 2 or checkboxColumns == 3) and #settings >= 2 then
+    if (checkboxColumns == 2 or checkboxColumns == MAX_CHECKBOX_COLUMNS) and #settings >= 2 then
         local columns = math.min(checkboxColumns, #settings)
-        local grid = sectionContentElement:AddTable(sectionGroup.IDContext .. "_CheckboxGrid", columns)
-        for _ = 1, columns do
-            grid:AddColumn("", "WidthStretch")
-        end
-
+        local grid, autoColumns =
+            createCheckboxGrid(sectionContentElement, sectionGroup.IDContext .. "_CheckboxGrid", columns)
         local row = grid:AddRow()
         for index, setting in ipairs(settings) do
-            if index > 1 and (index - 1) % columns == 0 then row = grid:AddRow() end
-            -- Keep the cell when VisibleIf hides its child, preserving the column without repacking.
+            -- Auto columns wrap via TableNextColumn; older builds need explicit rows.
+            -- Both use the same reset cell so a wrapped label cannot push Reset past the edge.
+            if not autoColumns and index > 1 and (index - 1) % columns == 0 then row = grid:AddRow() end
             self:CreateModMenuSetting(row:AddCell(), setting, modSettings, modUUID, true)
         end
         return
     end
 
-    -- Gather setting groups to add dummy separators (which makes them go away if visibility conditions are not met)
-    ---@type { group: ExtuiGroup, visibleIf: VisibleIfDefinition|string }[]
-    local settingGroups = {}
-    for _, setting in ipairs(settings) do
-        local group = self:CreateModMenuSetting(sectionContentElement, setting, modSettings, modUUID)
-        if group then
-            table.insert(settingGroups, {
-                group = group,
-                visibleIf = setting:GetVisibleIf(),
-            })
-        end
-    end
-    for i, settingGroup in ipairs(settingGroups) do
-        if i < #settingGroups then
-            addConditionalSpacingDummy(settingGroup.group, modUUID, settingGroup.visibleIf, SETTING_GROUP_SPACING)
-        end
-    end
+    renderVerticalSettings(self, sectionContentElement, settings, modSettings, modUUID)
 end
 
 --- Create a new setting for a mod in the MCM
 ---@param modGroup ExtuiTreeParent The IMGUI group for the mod
 ---@param setting BlueprintSetting The setting to create a widget for
----@param modSettings table<string, table> The settings for the mod
+---@param modSettings table<string, any> The settings for the mod
 ---@param modUUID string The UUID of the mod
----@param resetOnOwnLine? boolean Keep the reset control inside a narrow table cell.
+---@param compactCheckbox? boolean Use a stable inline reset slot inside the grid.
 ---@return ExtuiGroup|nil
-function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUUID, resetOnOwnLine)
+function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUUID, compactCheckbox)
     if setting:GetType() == "keybinding_v2" then return nil end
 
     local settingValue = modSettings[setting:GetId()]
@@ -810,8 +818,7 @@ function MCMRendering:CreateModMenuSetting(modGroup, setting, modSettings, modUU
         local widgetGroup = modGroup:AddGroup(setting:GetId())
         widgetGroup.IDContext = modUUID .. "_" .. setting:GetId() .. "_Group"
 
-        local widget = createWidget(widgetGroup, setting, settingValue, modUUID)
-        if resetOnOwnLine and widget then widget:MoveResetToOwnLine() end
+        local widget = createWidget(widgetGroup, setting, settingValue, modUUID, compactCheckbox)
         ---@type VisibleIfConditionGroup|string|nil
         local settingVisibleIf = setting:GetVisibleIf()
         if settingVisibleIf then VisibilityManager.registerCondition(modUUID, widgetGroup, settingVisibleIf) end

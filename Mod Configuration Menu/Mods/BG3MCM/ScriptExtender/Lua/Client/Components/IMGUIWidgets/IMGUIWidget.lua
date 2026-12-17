@@ -4,6 +4,9 @@
 ---@class ExtuiInputWidget : ExtuiStyledRenderable
 ---@field OnChange? fun(...)
 
+local RESET_SLOT_PADDING = 8
+local RESET_STRIP_CELL_PADDING = 4
+
 ---@class IMGUIWidget
 ---@field Widget ExtuiInputWidget|nil The actual IMGUI widget object (e.g. SliderInt, Checkbox, etc.)
 ---@field _group ExtuiTreeParent|nil The parent IMGUI container for this widget
@@ -16,18 +19,18 @@
 ---@field EstimateIconSize fun(height: integer): number
 ---@field GetIconSizes fun(multiplier?: number): vec2
 ---@field new fun(self: IMGUIWidget, _group: ExtuiTreeParent, _setting: BlueprintSetting, _initialValue: MCMSettingValue, _modUUID: string): IMGUIWidget|nil
----@field Create fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, initialValue: MCMSettingValue, modUUID: string, widgetClass: IMGUIWidget): IMGUIWidget|nil
+---@field Create fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, initialValue: MCMSettingValue, modUUID: string, widgetClass: IMGUIWidget, compactCheckbox?: boolean): IMGUIWidget|nil
 ---@field UpdateCurrentValue fun(self: IMGUIWidget, _value: MCMSettingValue)
 ---@field ApplyWidgetStyle fun(self: IMGUIWidget, styleName: string)
 ---@field GetOnChangeValue fun(self: IMGUIWidget, _value: unknown): MCMSettingValue
 ---@field ExtractValueFromWidgetEvent fun(widget: IMGUIWidget, eventValue: unknown): MCMSettingValue
 ---@field UpdateResetButtonVisibility fun(self: IMGUIWidget)
----@field MoveResetToOwnLine fun(self: IMGUIWidget)
+---@field _resetPlaceholder ExtuiDummy|nil Reserves the reset slot at the default value
 ---@field IsValueEqualToDefault fun(self: IMGUIWidget, currentValue: unknown, defaultValue: unknown): boolean
 ---@field CreateTitle fun(group: ExtuiTreeParent, titleText: string): ExtuiText|nil
 ---@field InitializeWidget fun(widget: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
 ---@field BindTitleHover fun(group: ExtuiTreeParent, title: ExtuiText|nil, description: ExtuiText|nil)
----@field AddResetButton fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, modUUID: string): nil
+---@field AddResetButton fun(self: IMGUIWidget, group: ExtuiTreeParent, setting: BlueprintSetting, modUUID: string, slot?: ExtuiTreeParent): nil
 ---@field SetupTooltip fun(self: IMGUIWidget, widget: unknown, setting: unknown): ExtuiStyledRenderable|nil
 ---@field SetupDescription fun(widget: ExtuiStyledRenderable, group: ExtuiTreeParent, setting: BlueprintSetting): ExtuiText|nil
 ---@field ApplyDisabledStyle fun(self: IMGUIWidget, element: ExtuiStyledRenderable): nil
@@ -156,8 +159,10 @@ end
 ---@param initialValue MCMSettingValue The initial value of the widget
 ---@param modUUID string The UUID of the mod that owns this widget
 ---@param widgetClass IMGUIWidget The class of the widget to create
+---@param compactCheckbox? boolean Keep Reset in its own cell in either checkbox grid
 ---@return IMGUIWidget|nil widget The created widget instance
-function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
+-- bg3-lint: allow BG3-TOO-MANY-PARAMS -- Fixed factory signature with an optional trailing flag.
+function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass, compactCheckbox)
     local widgetName = setting:GetLocaName()
     if widgetName == nil or widgetName == "" then widgetName = setting:GetId() end
 
@@ -166,7 +171,24 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     local settingType = setting:GetType()
     local title = createSettingTitle(self, group, setting, widgetName, settingType)
 
-    local widget = widgetClass:new(group, setting, initialValue, modUUID)
+    local inputGroup = group
+    ---@type ExtuiTreeParent|nil
+    local resetSlot = nil
+    if compactCheckbox and settingType == "checkbox" then
+        local iconWidth = IMGUIWidget.GetIconSizes()[1]
+        local slotWidth = iconWidth + RESET_SLOT_PADDING
+        local strip = group:AddTable(group.IDContext .. "_InputAndReset", 2)
+        ---@cast strip ResponsiveCheckboxTable
+        strip.NoSavedSettings = true
+        strip:SetStyle("CellPadding", RESET_STRIP_CELL_PADDING, 0)
+        strip:AddColumn("", "WidthStretch")
+        strip:AddColumn("", "WidthFixed", slotWidth)
+        local row = strip:AddRow()
+        inputGroup = row:AddCell()
+        resetSlot = row:AddCell()
+    end
+
+    local widget = widgetClass:new(inputGroup, setting, initialValue, modUUID)
     ---@cast widget IMGUIWidget
     if widget == nil then return nil end
 
@@ -189,7 +211,7 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass)
     widget._needsOnChangeIntercept = true
 
     -- Add reset button after we've set up the widget
-    widget:AddResetButton(group, setting, modUUID)
+    widget:AddResetButton(group, setting, modUUID, resetSlot)
 
     local description = IMGUIWidget.InitializeWidget(widget, group, setting)
     IMGUIWidget.BindTitleHover(group, title or (widget.UserData and widget.UserData.LabelWidget), description)
@@ -239,11 +261,6 @@ function IMGUIWidget.ExtractValueFromWidgetEvent(widget, eventValue)
     return widget:GetOnChangeValue(eventValue)
 end
 
---- Prevent the reset control from being clipped after a long checkbox label in a grid cell.
-function IMGUIWidget:MoveResetToOwnLine()
-    if self._resetButton then self._resetButton.SameLine = false end
-end
-
 --- Updates the visibility of the reset button based on whether current value equals default value
 --- This method doesn't require any parameters as it uses the widget's internal state
 function IMGUIWidget:UpdateResetButtonVisibility()
@@ -254,6 +271,7 @@ function IMGUIWidget:UpdateResetButtonVisibility()
 
     -- Update visibility
     self._resetButton.Visible = not isAtDefaultValue
+    if self._resetPlaceholder then self._resetPlaceholder.Visible = isAtDefaultValue end
 end
 
 --- Compares two values to check if they are equal, handling different types appropriately
@@ -263,30 +281,24 @@ end
 function IMGUIWidget:IsValueEqualToDefault(currentValue, defaultValue)
     if currentValue == nil or defaultValue == nil then return currentValue == defaultValue end
 
-    -- Handle different types
-    local valueType = type(currentValue)
+    if type(currentValue) ~= "table" then return currentValue == defaultValue end
 
-    if valueType == "table" then
-        -- For tables, compare all values
-        if type(defaultValue) ~= "table" then return false end
-        ---@cast currentValue table<string|number, string|number|boolean|table>
-        ---@cast defaultValue table<string|number, string|number|boolean|table>
+    -- For tables, compare all values
+    if type(defaultValue) ~= "table" then return false end
+    ---@cast currentValue table<string|number, string|number|boolean|table>
+    ---@cast defaultValue table<string|number, string|number|boolean|table>
 
-        -- Check if all table keys/values match
-        for k, v in pairs(currentValue) do
-            if defaultValue[k] == nil or not self:IsValueEqualToDefault(v, defaultValue[k]) then return false end
-        end
-
-        -- Check for extra keys in defaultValue
-        for k, _ in pairs(defaultValue) do
-            if currentValue[k] == nil then return false end
-        end
-
-        return true
-    else
-        -- For simple types, just compare directly
-        return currentValue == defaultValue
+    -- Check if all table keys/values match
+    for k, v in pairs(currentValue) do
+        if defaultValue[k] == nil or not self:IsValueEqualToDefault(v, defaultValue[k]) then return false end
     end
+
+    -- Check for extra keys in defaultValue
+    for k, _ in pairs(defaultValue) do
+        if currentValue[k] == nil then return false end
+    end
+
+    return true
 end
 
 --- Create a title for the widget
@@ -341,22 +353,31 @@ end
 ---@param group ExtuiTreeParent The IMGUI group to add the button to
 ---@param setting BlueprintSetting The Setting object that this widget will be responsible for
 ---@param modUUID string The UUID of the mod that owns this widget
+---@param slot? ExtuiTreeParent Dedicated reset cell, if the setting is in a compact grid
 ---@return nil
 ---@see IMGUIAPI:ResetSettingValue
-function IMGUIWidget:AddResetButton(group, setting, modUUID)
-    -- Create the reset button
+function IMGUIWidget:AddResetButton(group, setting, modUUID, slot)
+    local resetParent = slot or group
+    local iconSize = IMGUIWidget.GetIconSizes()
     ---@type ExtuiButton|ExtuiImageButton
-    local resetButton = group:AddImageButton(
+    local resetButton = resetParent:AddImageButton(
         Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479"),
         ClientGlobals.RESET_SETTING_BUTTON_ICON,
-        IMGUIWidget.GetIconSizes()
+        iconSize
     )
     if not resetButton.Image or resetButton.Image.Icon == "" then
         resetButton:Destroy()
-        resetButton = group:AddButton(
-            Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459")
+        -- Reuse the icon cell without widening it or adding a line under the checkbox.
+        resetButton = resetParent:AddButton(
+            slot and "[R]"
+                or Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459")
                 or Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479")
         )
+    end
+    if slot then
+        -- Keep the same footprint at the default value. Only the real button is interactive.
+        resetButton:SetStyle("FramePadding", 0, 0)
+        self._resetPlaceholder = slot:AddDummy(iconSize[1], iconSize[2])
     end
 
     resetButton.IDContext = modUUID .. "_" .. "ResetButton_" .. setting:GetId()
@@ -382,7 +403,7 @@ function IMGUIWidget:AddResetButton(group, setting, modUUID)
             end
         end)
     end
-    resetButton.SameLine = true
+    resetButton.SameLine = slot == nil
 
     -- Store the reset button reference
     self._resetButton = resetButton

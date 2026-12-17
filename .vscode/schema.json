@@ -1323,7 +1323,7 @@
                             "type": "integer",
                             "minimum": 2,
                             "maximum": 3,
-                            "markdownDescription": "Number of columns for a section containing only checkboxes. Omitted options and mixed sections use the vertical layout."
+                            "markdownDescription": "Maximum number of columns for a section containing only checkboxes. The grid uses the configured columns by default and reflows to fewer columns when supported by the Script Extender. Mixed sections and omitted options use the vertical layout."
                         }
                     },
                     "markdownDescription": "Display options for the section."
