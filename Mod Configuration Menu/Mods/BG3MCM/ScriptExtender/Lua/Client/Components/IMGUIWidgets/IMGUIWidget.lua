@@ -5,7 +5,7 @@
 ---@field OnChange? fun(...)
 
 local RESET_SLOT_PADDING = 8
-local RESET_SLOT_RIGHT_GAP = 12
+local RESET_SLOT_RIGHT_GAP = 16
 local RESET_STRIP_CELL_PADDING = 4
 
 ---@class IMGUIWidget
