@@ -85,6 +85,9 @@ D.describe("Validator properties", { tags = { "property", "validators", "unit" }
         local epsilon = 1e-6
         local unbounded = BlueprintSetting:New({ Id = "free", Type = "float", Default = 0 })
         ctx.expect(DataPreprocessing.ValidateSetting(unbounded, high + 0.5)).toBe(true)
+        -- A malformed Options value supplies no numeric bounds.
+        local malformed = BlueprintSetting:New({ Id = "legacy", Type = "float", Default = 0, Options = true })
+        ctx.expect(DataPreprocessing.ValidateSetting(malformed, low - 0.5)).toBe(true)
         for _, kind in ipairs({ "float", "slider_float" }) do
             local setting = BlueprintSetting:New({
                 Id = "fraction",
