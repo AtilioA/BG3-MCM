@@ -102,5 +102,14 @@ if Mods.Dribbles then
         requireTest("Shared/DribbleSpec/SettingsServiceValidation.test.lua")
         requireTest("Shared/DribbleSpec/InternalAPIGuard.test.lua")
         requireTest("Shared/DribbleSpec/ResolveBlueprintText.test.lua")
+        if D.property and D.gen and D.stateful then
+            requireTest("Shared/DribbleSpec/ValidatorProperties.test.lua")
+            requireTest("Shared/DribbleSpec/SettingsProperties.test.lua")
+            requireTest("Shared/DribbleSpec/KeybindingProperties.test.lua")
+            requireTest("Shared/DribbleSpec/JsonProperties.test.lua")
+            requireTest("Shared/DribbleSpec/ProfileProperties.test.lua")
+        else
+            Ext.Utils.PrintWarning("MCM property tests require DribbleSpec with D.property, D.gen and D.stateful")
+        end
     end)
 end
