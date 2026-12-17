@@ -368,16 +368,19 @@ function IMGUIWidget:AddResetButton(group, setting, modUUID, slot)
     if not resetButton.Image or resetButton.Image.Icon == "" then
         resetButton:Destroy()
         -- Reuse the icon cell without widening it or adding a line under the checkbox.
-        resetButton = resetParent:AddButton(
-            slot and "[R]"
-                or Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459")
+        ---@type string
+        local fallbackLabel
+        if slot then
+            fallbackLabel = "[R]"
+        else
+            fallbackLabel = Ext.Loca.GetTranslatedString("hf6cf844cd5fb40d3aca640d5584ed6d47459")
                 or Ext.Loca.GetTranslatedString("h8be200f84a794856bf872e571f4410f19479")
-        )
+        end
+        resetButton = resetParent:AddButton(fallbackLabel)
     end
     if slot then
-        -- Keep the same footprint at the default value. Only the real button is interactive.
-        resetButton:SetStyle("FramePadding", 0, 0)
-        self._resetPlaceholder = slot:AddDummy(iconSize[1], iconSize[2])
+        -- Keep the same outer footprint as a normal reset button at the default value.
+        self._resetPlaceholder = slot:AddDummy(iconSize[1] + RESET_SLOT_PADDING, iconSize[2] + RESET_SLOT_PADDING)
     end
 
     resetButton.IDContext = modUUID .. "_" .. "ResetButton_" .. setting:GetId()

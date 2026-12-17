@@ -225,8 +225,8 @@ D.describe("Checkbox grid rendering", { tags = { "checkbox-grid", "client", "uni
 
                 local placeholder = assert(owner._resetPlaceholder) --[[@as unknown]]
                 ---@cast placeholder CheckboxGridFakeElement
-                D.expect(placeholder.label).toBe(32)
-                D.expect(placeholder.detail).toBe(32)
+                D.expect(placeholder.label).toBe(40)
+                D.expect(placeholder.detail).toBe(40)
                 D.expect(placeholder.Visible).toBe(true)
                 owner._currentValue = false
                 owner:UpdateResetButtonVisibility()
