@@ -5,6 +5,7 @@
 ---@field OnChange? fun(...)
 
 local RESET_SLOT_PADDING = 8
+local RESET_SLOT_RIGHT_GAP = 12
 local RESET_STRIP_CELL_PADDING = 4
 
 ---@class IMGUIWidget
@@ -176,7 +177,7 @@ function IMGUIWidget:Create(group, setting, initialValue, modUUID, widgetClass, 
     local resetSlot = nil
     if compactCheckbox and settingType == "checkbox" then
         local iconWidth = IMGUIWidget.GetIconSizes()[1]
-        local slotWidth = iconWidth + RESET_SLOT_PADDING
+        local slotWidth = iconWidth + RESET_SLOT_PADDING + RESET_SLOT_RIGHT_GAP
         local strip = group:AddTable(group.IDContext .. "_InputAndReset", 2)
         ---@cast strip ResponsiveCheckboxTable
         strip.NoSavedSettings = true
