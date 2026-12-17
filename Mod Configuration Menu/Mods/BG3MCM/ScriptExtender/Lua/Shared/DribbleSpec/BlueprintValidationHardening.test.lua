@@ -251,7 +251,10 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
         D.expect(all["l2"]:GetDefault().elements[2].enabled).toBe(true)
     end)
 
+    -- MCM reports each unknown key only once per mod and scope in a Lua session.
+    local warningCase = 0
     D.test("C11: unknown keys warn without rejecting and root $schema is silent", function()
+        warningCase = warningCase + 1
         local modUUID = TestConstants.ModuleUUIDs[1]
         ---@type Blueprint|nil
         local sanitized
@@ -259,27 +262,27 @@ D.describe("Blueprint validation hardening (#58)", { tags = { "preprocessing", "
             sanitized = preprocessAndSanitize({
                 ["$schema"] = "../.vscode/schema.json",
                 SchemaVersion = 1,
-                UnknownRootKey = 123,
+                ["UnknownRootKey" .. warningCase] = 123,
                 Tabs = {
                     {
                         TabId = "t1",
                         TabName = "Tab 1",
-                        UnknownTabKey = true,
+                        ["UnknownTabKey" .. warningCase] = true,
                         Sections = {
                             {
                                 SectionId = "s1",
                                 SectionName = "Section 1",
-                                UnknownSectionKey = true,
+                                ["UnknownSectionKey" .. warningCase] = true,
                                 Settings = {
                                     {
                                         Id = "flag",
                                         Name = "Flag",
                                         Type = "checkbox",
                                         Default = true,
-                                        UnknownSettingKey = "x",
+                                        ["UnknownSettingKey" .. warningCase] = "x",
                                         Options = {
                                             InlineTitle = true,
-                                            UnknownOptionKey = 99,
+                                            ["UnknownOptionKey" .. warningCase] = 99,
                                         },
                                     },
                                     {
