@@ -208,6 +208,16 @@ local function scheduleBind()
     Ext.UI.Defer(bindMCMButtons)
 end
 
+--- Calls Noesis.ListenForMCMButtons when the subscribed UI root unloads (e.g. KBM/gamepad mode switch).
+---@param sender NoesisBaseComponent
+---@param args { Source: NoesisBaseComponent }|nil
+local function onRootUnloaded(sender, args)
+    if not subscribedRoot or sender ~= subscribedRoot or (args and args.Source ~= sender) then return end
+    subscribedRoot = nil
+    boundWidgets = {}
+    Noesis.ListenForMCMButtons()
+end
+
 --- Binds MCM's main menu and game menu buttons whenever their menu opens, however it was opened.
 --- Noesis access outside Ext.UI.Defer can crash, hence the Defer.
 --- Do not call at script load; a subscription made during LoadModule receives no LSElementAttached events.
@@ -224,6 +234,7 @@ function Noesis.ListenForMCMButtons()
         isSubscribing = false
         if root ~= subscribedRoot then
             root:Subscribe("LSElementAttached", scheduleBind)
+            root:Subscribe("Unloaded", onRootUnloaded)
             subscribedRoot = root
         end
         bindMCMButtons()
