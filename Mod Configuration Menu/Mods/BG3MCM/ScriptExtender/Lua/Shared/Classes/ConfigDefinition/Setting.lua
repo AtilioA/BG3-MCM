@@ -1,3 +1,11 @@
+---Localization handles of a setting. Keys match BlueprintContract.AllowedKeys.SettingHandles.
+---@class BlueprintSettingHandles
+---@field NameHandle? string
+---@field DescriptionHandle? string
+---@field TooltipHandle? string
+---@field ChoicesHandles? string[]
+---@field EventButtonHandles? { LabelHandle?: string, ConfirmDialogHandles?: table<string, string> }
+
 ---@class BlueprintSetting
 ---@field private Id string
 ---@field private OldId string
@@ -9,7 +17,7 @@
 ---@field private Tooltip string
 ---@field private Section string
 ---@field private Options table
----@field private Handles table
+---@field private Handles BlueprintSettingHandles
 ---@field private ModUUID string|nil UUID of the mod that owns this setting; added by the Blueprint at construction
 ---@field GetId fun(self: BlueprintSetting): string
 ---@field GetType fun(self: BlueprintSetting): string
@@ -25,7 +33,7 @@
 ---@field GetTooltip fun(self: BlueprintSetting): string|nil
 ---@field GetSection fun(self: BlueprintSetting): string
 ---@field GetOptions fun(self: BlueprintSetting): table
----@field GetHandles fun(self: BlueprintSetting): table
+---@field GetHandles fun(self: BlueprintSetting): BlueprintSettingHandles
 ---@field GetSortOrder fun(self: BlueprintSetting): unknown
 ---@field SetSortOrder fun(self: BlueprintSetting, value: unknown)
 ---@field SetName fun(self: BlueprintSetting, value: string)
@@ -36,7 +44,7 @@
 ---@field SetTooltip fun(self: BlueprintSetting, value: string)
 ---@field SetSection fun(self: BlueprintSetting, value: string)
 ---@field SetOptions fun(self: BlueprintSetting, value: table)
----@field SetHandles fun(self: BlueprintSetting, value: table)
+---@field SetHandles fun(self: BlueprintSetting, value: BlueprintSettingHandles)
 ---@field GetValue fun(self: BlueprintSetting): MCMSettingValue
 ---@field SetValue fun(_value: MCMSettingValue)
 ---@field ResetToDefault fun()
@@ -184,7 +192,7 @@ function BlueprintSetting:GetOptions()
 end
 
 --- Get the localization handles.
----@return table
+---@return BlueprintSettingHandles
 function BlueprintSetting:GetHandles()
     return self.Handles
 end
@@ -252,7 +260,7 @@ function BlueprintSetting:SetOptions(value)
 end
 
 --- Set the localization handles.
----@param value table
+---@param value BlueprintSettingHandles
 function BlueprintSetting:SetHandles(value)
     self.Handles = value
 end

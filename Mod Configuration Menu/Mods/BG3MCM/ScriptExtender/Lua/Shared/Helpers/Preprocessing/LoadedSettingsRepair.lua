@@ -43,6 +43,7 @@ function LoadedSettingsRepair:Repair(blueprint, rawSettings)
         ---@type table<string, any>
         local container = containers
         for _, id in ipairs(path) do
+            ---@type table<string, any>
             local child = container[id] or {}
             container[id] = child
             container = child
