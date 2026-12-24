@@ -11,6 +11,9 @@ local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
 
 ---@class DualPaneController
 ---@field window any
+---@field isNarrow boolean? True once the measured width is below the compact breakpoint
+---@field collapseOnResizePending boolean? Width-driven collapse deferred by a sidebar hold
+---@field collapsedByResize boolean? True while the sidebar is collapsed solely due to a narrow resize
 ---@field leftPane LeftPane
 ---@field rightPane RightPane
 ---@field isCollapsed boolean
@@ -52,6 +55,8 @@ local SettingsViews = Ext.Require("Client/Components/SettingsViews.lua")
 ---@field Expand fun(self: DualPaneController)
 ---@field Collapse fun(self: DualPaneController)
 ---@field ToggleSidebar fun(self: DualPaneController)
+---@field OnWindowResize fun(self: DualPaneController)
+---@field TryResizeCollapse fun(self: DualPaneController): boolean
 ---@field CreateModTab fun(self: DualPaneController, modUUID: string, tabName: string|nil, tabId?: string): ExtuiTabItem|nil
 ---@field FindTab fun(self: DualPaneController, modUUID: string, tabIdentifier: string|nil): ExtuiTabItem|nil
 ---@field ActivateTab fun(self: DualPaneController, modUUID: string, targetTab: ExtuiTabItem, shouldOpenWindow: boolean|nil)
@@ -105,7 +110,24 @@ ICON_DETACH = "ico_popup_d"
 -- TODO: Generate dynamic expanded target when SE adds support for calculating text width
 -- Blueprint defaults, used if a setting value is missing or not a number.
 local DEFAULT_SIDEBAR_WIDTH = 400
+-- BG3SE's default UI scale is viewport height / 1610.
+-- Leave about 640 unscaled units to the right of the configured sidebar, plus window padding.
+local BASE_UI_HEIGHT = 1610
+local MIN_REMAINING_WIDTH = 660
 local DEFAULT_ANIMATION_DURATION_MS = 200
+
+-- Blueprint setting is hidden until ExtuiWindow.OnResize lands upstream; missing setting keeps resize collapse enabled.
+-- TODO:
+---@return boolean
+local function IsResizeCollapseEnabled()
+    return MCMAPI:GetSettingValue("enable_resize_collapse", ModuleUUID) ~= false
+end
+
+-- Blueprint setting is hidden until ExtuiWindow.OnResize lands upstream; missing setting keeps resize reopen disabled.
+---@return boolean
+local function IsResizeReopenEnabled()
+    return MCMAPI:GetSettingValue("enable_resize_reopen", ModuleUUID) == true
+end
 
 ---@return number
 TARGET_WIDTH_EXPANDED = function()
@@ -156,6 +178,7 @@ function DualPaneController:HoldSidebar(key, held)
     self.sidebarHolds = self.sidebarHolds or {}
     local wasHeld = self.sidebarHolds[key] == true
     self.sidebarHolds[key] = held or nil
+    if wasHeld and not held and self:TryResizeCollapse() then return end
     if held then
         self:CancelAutoCollapse()
         self.menuScrollChildWindow:SetStyle("Alpha", self.windowOpacity)
@@ -325,6 +348,15 @@ function DualPaneController.InitWithWindow(_self, window)
 
     -- Attach hover listeners initially (menu is expanded by default unless collapsed_by_default is true)
     self:AttachHoverListeners()
+    -- Older Script Extender builds reject unknown ExtUI properties.
+    local resizeSupported, resizeError = pcall(function()
+        self.window.OnResize = function()
+            self:OnWindowResize()
+        end
+    end)
+    if not resizeSupported and MCMDebug then
+        MCMDebug(LOG_LEVEL_VERBOSE, "Sidebar resize notifications unavailable: %s", tostring(resizeError))
+    end
     return self
 end
 
@@ -410,7 +442,7 @@ function DualPaneController:AttachHoverListeners()
     else
         self:setupHoverHandlers(HeaderActionsInstance.expandBtn, function()
             local hoverEnabled = MCMAPI:GetSettingValue("enable_hover", ModuleUUID)
-            if not hoverEnabled then return end
+            if not hoverEnabled or (self.isNarrow and IsResizeCollapseEnabled()) then return end
             self.isHovered = true
             self.userHasInteracted = true
             self:CancelAutoCollapse()
@@ -514,6 +546,7 @@ end
 
 -- Expand the sidebar (menu pane) 'asynchronously'
 function DualPaneController:Expand()
+    self.collapsedByResize = false
     self:CancelAutoCollapse()
     -- Set the current animation to expand. This cancels any ongoing collapse animation.
     self.currentAnimation = DualPaneController.ANIMATION_EXPAND
@@ -533,6 +566,7 @@ end
 
 function DualPaneController:Collapse()
     if self.sidebarHolds and self.sidebarHolds.settingsSource then return end
+    self.collapsedByResize = false
     self:CancelAutoCollapse()
     -- self.mainLayoutTable.Resizable = false
 
@@ -550,8 +584,59 @@ function DualPaneController:Collapse()
     end)
 end
 
+--- Collapse once on entering the narrow layout. Reopen on leaving it only when resize reopen is enabled and resize closed it.
+function DualPaneController:OnWindowResize()
+    if not self.window.Open or not self.window.Visible then return end
+    if not IsResizeCollapseEnabled() then
+        self.isNarrow = false
+        self.collapseOnResizePending = false
+        self.collapsedByResize = false
+        return
+    end
+    local width = self.window.LastSize[1] --[[@as number]]
+    local viewportHeight = Ext.IMGUI.GetViewportSize()[2]
+    if width <= 0 or viewportHeight <= 0 then return end
+
+    local narrow = width < (TARGET_WIDTH_EXPANDED() + MIN_REMAINING_WIDTH) * viewportHeight / BASE_UI_HEIGHT
+    if narrow ~= self.isNarrow then
+        self.isNarrow = narrow
+        self.collapseOnResizePending = narrow
+    end
+    if not narrow then
+        if self.collapsedByResize and IsResizeReopenEnabled() then
+            self.collapsedByResize = false
+            if self.isCollapsed or self.currentAnimation == DualPaneController.ANIMATION_COLLAPSE then self:Expand() end
+        end
+        return
+    end
+    self:TryResizeCollapse()
+end
+
+--- Honor existing drag, popup and detached-page guards.
+function DualPaneController:TryResizeCollapse()
+    if
+        not self.collapseOnResizePending
+        or not IsResizeCollapseEnabled()
+        or not self.window.Open
+        or not self.window.Visible
+    then
+        return false
+    end
+    if self:_shouldSkipCollapseOrFade() then return false end
+    self.collapseOnResizePending = false
+    if self.currentAnimation == DualPaneController.ANIMATION_COLLAPSE then return true end
+    if not self.isCollapsed or self.currentAnimation == DualPaneController.ANIMATION_EXPAND then
+        self:Collapse()
+        self.collapsedByResize = true
+        return true
+    end
+    return false
+end
+
 -- Toggle the sidebar, canceling any in-progress animation if needed.
 function DualPaneController:ToggleSidebar()
+    self.collapseOnResizePending = false
+    self.collapsedByResize = false
     self.userHasInteracted = true
 
     -- If we are collapsing (:skull:), cancel and start expanding, vice versa
@@ -663,11 +748,11 @@ end
 
 -- Helper to handle sidebar expansion or collapse
 function DualPaneController:HandleSidebarStateChange(keepSidebarState)
-    if keepSidebarState == true then return end
+    if keepSidebarState == true or self:TryResizeCollapse() then return end
     local enableAutoCollapse = MCMAPI:GetSettingValue("enable_auto_collapse", ModuleUUID)
     if enableAutoCollapse == true then
         self:Collapse()
-    else
+    elseif not (self.isNarrow and IsResizeCollapseEnabled()) then
         self:Expand()
     end
 end
