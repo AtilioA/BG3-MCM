@@ -355,6 +355,37 @@
                             }
                         },
                         {
+                            "Id": "enable_resize_collapse",
+                            "Name": "Enable sidebar collapse on window resize",
+                            "Type": "checkbox",
+                            "Default": true,
+                            "Description": "When enabled, the sidebar automatically collapses when the MCM window becomes too narrow to show it beside the content.",
+                            "Handles": {
+                                "NameHandle": "h4c8e2a91f7b34d6c8a5e9f2b3d7c1a6e94f2",
+                                "DescriptionHandle": "h7d2b5c8e1a94f3b9c6d8e2a4f7b1c5d83e9a"
+                            }
+                        },
+                        {
+                            "Id": "enable_resize_reopen",
+                            "Name": "Reopen sidebar when window widens",
+                            "Type": "checkbox",
+                            "Default": true,
+                            "Description": "When enabled, the sidebar automatically reopens when the MCM window becomes wide enough again, if it was collapsed by resizing.",
+                            "VisibleIf": {
+                                "Conditions": [
+                                    {
+                                        "SettingId": "enable_resize_collapse",
+                                        "Operator": "==",
+                                        "ExpectedValue": true
+                                    }
+                                ]
+                            },
+                            "Handles": {
+                                "NameHandle": "hc272c0fdb64e4462aa75d29ac78b5a3d742e",
+                                "DescriptionHandle": "h256add0da5b74d03b310b5ab815b5c4fc212"
+                            }
+                        },
+                        {
                             "Id": "collapsed_by_default",
                             "Name": "Start collapsed",
                             "Type": "checkbox",

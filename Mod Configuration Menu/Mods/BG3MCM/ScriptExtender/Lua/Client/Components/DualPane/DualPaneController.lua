@@ -116,14 +116,11 @@ local BASE_UI_HEIGHT = 1610
 local MIN_REMAINING_WIDTH = 660
 local DEFAULT_ANIMATION_DURATION_MS = 200
 
--- Blueprint setting is hidden until ExtuiWindow.OnResize lands upstream; missing setting keeps resize collapse enabled.
--- TODO:
 ---@return boolean
 local function IsResizeCollapseEnabled()
-    return MCMAPI:GetSettingValue("enable_resize_collapse", ModuleUUID) ~= false
+    return MCMAPI:GetSettingValue("enable_resize_collapse", ModuleUUID) == true
 end
 
--- Blueprint setting is hidden until ExtuiWindow.OnResize lands upstream; missing setting keeps resize reopen disabled.
 ---@return boolean
 local function IsResizeReopenEnabled()
     return MCMAPI:GetSettingValue("enable_resize_reopen", ModuleUUID) == true
