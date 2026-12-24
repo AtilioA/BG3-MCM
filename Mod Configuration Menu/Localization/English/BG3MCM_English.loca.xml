@@ -158,6 +158,10 @@
     <content contentuid="heb5490e38fcf43099f6e7d3cd50e57e3adde" version="1">Set the keybinding for closing MCM's window.</content>
     <content contentuid="hb2513599ba7a4b689fc3984a9ad9ae1c3d31" version="1">Close MCM window</content>
     <content contentuid="h3eea24a3dff74849a38e04f0fc43b4b54963" version="1">Sidebar settings</content>
+    <!-- bg3-lint: allow BG3-LOCA-UNUSED: keep -->
+    <content contentuid="h7d2b5c8e1a94f3b9c6d8e2a4f7b1c5d83e9a" version="1">When enabled, the sidebar automatically collapses when the MCM window becomes too narrow to show it beside the content.</content>
+    <!-- bg3-lint: allow BG3-LOCA-UNUSED: keep -->
+    <content contentuid="h4c8e2a91f7b34d6c8a5e9f2b3d7c1a6e94f2" version="1">Enable sidebar collapse on window resize</content>
     <content contentuid="h3f6a4e8a570d41c2bf60d673a3bfa1ef3472" version="1">When enabled, the sidebar will automatically collapse after the pointer leaves it, or when another feature opens a mod page.</content>
     <content contentuid="h0636d5bc17f6464f99c1da18831bb38f1561" version="1">Enable automatic sidebar collapse</content>
     <content contentuid="h0813e1fea4fe4400b99a11216d16627be921" version="1">Enable expansion on icon hover</content>

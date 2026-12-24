@@ -677,6 +677,9 @@
                     "Handles": {
                         "NameHandle": "he26ef06bc36043578987ed0e7fe059046206",
                         "DescriptionHandle": "he697e03397c64a9e97a8762743d1111b4b91"
+                    },
+                    "Options": {
+                        "CheckboxColumns": 3
                     }
                 }
             ]

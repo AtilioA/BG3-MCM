@@ -42,7 +42,7 @@ local function warnDeprecation(deprecatedSettingType, modUUID, newType)
 end
 
 --- 'Factory' for creating IMGUI widgets based on the type of setting
----@type table<string, (fun(group: ExtuiTreeParent, setting: BlueprintSetting, settingValue: MCMSettingValue, modUUID: string): IMGUIWidget|nil)|nil>
+---@type table<string, (fun(group: ExtuiTreeParent, setting: BlueprintSetting, settingValue: MCMSettingValue, modUUID: string, compactCheckbox?: boolean): IMGUIWidget|nil)|nil>
 InputWidgetFactory = {
     int = function(group, setting, settingValue, modUUID)
         return IMGUIWidget:Create(group, setting, settingValue, modUUID, IntIMGUIWidget)
@@ -50,8 +50,8 @@ InputWidgetFactory = {
     float = function(group, setting, settingValue, modUUID)
         return IMGUIWidget:Create(group, setting, settingValue, modUUID, FloatIMGUIWidget)
     end,
-    checkbox = function(group, setting, settingValue, modUUID)
-        return IMGUIWidget:Create(group, setting, settingValue, modUUID, CheckboxIMGUIWidget)
+    checkbox = function(group, setting, settingValue, modUUID, compactCheckbox)
+        return IMGUIWidget:Create(group, setting, settingValue, modUUID, CheckboxIMGUIWidget, compactCheckbox)
     end,
     text = function(group, setting, settingValue, modUUID)
         return IMGUIWidget:Create(group, setting, settingValue, modUUID, TextIMGUIWidget)

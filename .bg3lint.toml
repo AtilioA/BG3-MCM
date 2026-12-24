@@ -1,3 +1,6 @@
 optional_apis = ["Ext.IMGUI"]
 types = "strict"
 checker = "luals"
+provisional = [
+    "Mod Configuration Menu/Mods/BG3MCM/MCM_blueprint.json",
+]

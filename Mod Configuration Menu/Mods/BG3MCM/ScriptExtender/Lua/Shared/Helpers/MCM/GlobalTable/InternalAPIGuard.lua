@@ -62,7 +62,7 @@ end
 
 --- Hide internal API values behind a warning metatable on the BG3MCM table.
 local function activate()
-    local environment = Mods.BG3MCM
+    local environment = assert(Mods.BG3MCM)
     local metatable = getmetatable(environment)
     local globals = metatable.__index
     ---@type table<string, any>
