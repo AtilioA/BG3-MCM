@@ -246,6 +246,8 @@ Following are the main components of the MCM Schema. Don't stress over this too 
 
 Thus, the main content of the blueprint is defined in the `Tabs` and `Settings` properties.
 Within each tab, you can define either `Sections` or a list of `Settings`. Sections provide a way to group related settings together under a header.
+
+For a compact section containing only checkboxes, use `"Options": { "CheckboxColumns": 2 }` (up to 2 or 3 columns). Checkboxes appear left to right in blueprint order. Use `SectionDescription` for shared text and each checkbox's `Tooltip` for individual help. Setting IDs, values, and defaults are unchanged. Hidden checkboxes leave empty slots without shifting other checkboxes into earlier columns; row height can still change. The grid uses the configured columns by default and reflows to fewer columns, down to one, when the Script Extender supports responsive auto-column tables. Omit the option to use the vertical layout; mixed sections and invalid column counts also use the vertical layout.
 Each setting has an `Id`, `Name`, `Type`, `Default` value, and at least a `Tooltip` or a `Description`. Each setting `Id` must be unique across the entire blueprint, and that is validated by one of the many validation checks MCM performs.
 
 Future versions of MCM might make this structure less strict, allowing nesting tabs inside sections and vice-versa.

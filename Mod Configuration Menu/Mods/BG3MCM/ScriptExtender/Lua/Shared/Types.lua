@@ -1,5 +1,9 @@
 ---@meta
 
+---Table that supports the Script Extender responsive auto-column flow when exposed.
+---@class ResponsiveCheckboxTable : ExtuiTable
+---@field MinAutoColumnWidth? number
+
 ---Controls how a dynamic setting is stored and synchronized.
 ---@class StorageConfig: UserVariableOptions
 ---@field fileName? string JSON storage only: file name (no directory parts) in the mod's Store directory. Defaults to dynamic_settings.json.

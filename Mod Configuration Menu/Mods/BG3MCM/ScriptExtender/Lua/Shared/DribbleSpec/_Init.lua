@@ -77,6 +77,7 @@ if Mods.Dribbles then
         requireTest("Shared/DribbleSpec/ValueTree.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintShape.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintContractParity.test.lua")
+        requireTest("Shared/DribbleSpec/CheckboxGridOptions.test.lua")
         requireTest("Shared/DribbleSpec/BlueprintValidationHardening.test.lua")
         requireTest("Shared/DribbleSpec/EnumChoicesHelper.test.lua")
         requireTest("Shared/DribbleSpec/ConfigDefinition.test.lua")

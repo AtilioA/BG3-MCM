@@ -12,6 +12,7 @@ if Mods.Dribbles then
         requireTest("Client/DribbleSpec/InitializationIsolation.test.lua")
         requireTest("Client/DribbleSpec/Keybindings.test.lua")
         requireTest("Client/DribbleSpec/VisibilityManager.test.lua")
+        requireTest("Client/DribbleSpec/CheckboxGrid.test.lua")
         requireTest("Client/DribbleSpec/ModListState.test.lua")
         if D.property and D.gen and D.stateful then requireTest("Client/DribbleSpec/ModListProperties.test.lua") end
         requireTest("Client/DribbleSpec/ModListSorting.test.lua")
